@@ -1167,6 +1167,7 @@ window.ArkhamEngine = (function () {
       const q = state.testQueue.shift();
       return testFlow(state, q.statKey, q.difficulty, q.rng, q.opts, q.onDone);
     }
+    runHooks('testFlowFinished', state, flow);
     return doneResult;
   }
 
@@ -1497,6 +1498,14 @@ window.ArkhamEngine = (function () {
   function consumeNegatedLoss(state, inv, type) {
     const api = window.ArkhamEngine;
     return !!(api && typeof api.consumeNegate === 'function' && api.consumeNegate(state, inv, type));
+  }
+
+  function loseResources(state, inv, amount) {
+    const loss = Math.min(Math.max(0, Number(amount) || 0), Math.max(0, Number(inv && inv.resources) || 0));
+    if (!loss) return { lost: 0, negated: false };
+    if (consumeNegatedLoss(state, inv, 'loseResources')) return { lost: 0, negated: true };
+    inv.resources -= loss;
+    return { lost: loss, negated: false };
   }
 
   function applyEncounterOutcome(state, inv, spec) {
@@ -3431,7 +3440,8 @@ window.ArkhamEngine = (function () {
       if (!p) return { ok: false, msg: '现在没有需要选择的事' };
       if (p.inv && p.inv !== inv.id) return { ok: false, msg: '这个选择要由 ' + ((p.invName) || '另一名调查员') + ' 来做' };
       const option = (p.options || []).find((o) => o.key === action.choice);
-      if (!option) return { ok: false, msg: '选择无效' };
+      const inputChoice = p.data && p.data.input && String(action.choice || '').startsWith(String(p.data.input.key) + ':');
+      if (!option && !inputChoice) return { ok: false, msg: '选择无效' };
       if (p.kind === 'encounterWindow') {
         state.pendingChoice = null;
         resolveEncounterWindow(state, action.choice, inv.id);
@@ -4532,7 +4542,7 @@ window.ArkhamEngine = (function () {
     searchEncounterEnemy: searchEncounterEnemy,
     registerEncounterEffect: registerEncounterEffect, registerAssetEffect: registerAssetEffect,
     attachmentsFor: attachmentsFor, discardAttachment: discardAttachment, detachEnemyAttachments: detachEnemyAttachments, runHooks: runHooks,
-    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, damageEnemy: (state, e, dmg) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate,
+    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, damageEnemy: (state, e, dmg) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       defeatInvestigator: applyInvestigatorDefeat }

@@ -3559,6 +3559,7 @@
         } else {
           E.helpers.log(state, '检索牌库：未找到符合条件的支援');
         }
+        b16TruthSearch(state, inv);
         for (var si = inv.deck.length - 1; si > 0; si--) {
           var sj = Math.floor(Math.random() * (si + 1));
           var tmp = inv.deck[si]; inv.deck[si] = inv.deck[sj]; inv.deck[sj] = tmp;
@@ -3584,6 +3585,7 @@
         } else {
           E.helpers.log(state, '检索：弃牌堆与牌库顶均未找到');
         }
+        b16TruthSearch(state, inv);
       } else if (op.k === 'bagSwap') {
         var swapped = 0;
         for (var bi = 0; bi < state.chaos.length; bi++) {
@@ -7601,16 +7603,28 @@
 
   function b16KitNext(state, actor, data) {
     var target = (state.players || []).filter(function (p) { return String(p.id) === String(data.targetId); })[0];
-    if (!target) { state.pendingChoice = null; return; }
+    if (!target) { state.pendingChoice = null; state.b16KitResume = null; return; }
     var opts = b16KitOptions(state, target, data.done || []);
     if (!opts.length) {
       E.helpers.log(state, '特遣队：' + target.name + ' 的三项效果已结算完毕');
       state.pendingChoice = null;
+      state.b16KitResume = null;
       return;
     }
     openPending(state, actor, '10027', '特遣队',
       '选择 ' + target.name + ' 接下来要结算的一项（任意顺序）。', opts,
       { step: 'b16Kit', targetId: target.id, done: (data.done || []).slice() });
+  }
+
+  function b16KitResumeIfClear(state) {
+    var resume = state.b16KitResume;
+    if (!resume) return false;
+    if (state.pendingChoice || state.testFlow || (state.testQueue && state.testQueue.length)) return false;
+    var actor = playerById(state, resume.actorId);
+    if (!actor) { state.b16KitResume = null; return false; }
+    state.b16KitResume = null;
+    b16KitNext(state, actor, { targetId: resume.targetId, done: resume.done || [] });
+    return true;
   }
 
   function b16CosmicInvestigate(state, inv) {
@@ -7644,6 +7658,9 @@
     return true;
   }
   E.consumeNegate = b16ConsumeNegate;
+  E.openPending = openPending;
+  E.registerHook('choiceResolved', function (state) { b16KitResumeIfClear(state); });
+  E.registerHook('testFlowFinished', function (state) { b16KitResumeIfClear(state); });
 
   E.registerHook('damageWouldApply', function (state, req) {
     if (!req || !req.inv || Number(req.amount) <= 0) return;
@@ -7964,18 +7981,18 @@
       if (String(p.choice) === 'b16:balance:add') {
         var balOpts = [];
         for (var bx = 1; bx <= 10; bx++) balOpts.push({ key: 'b16:balX:add:' + bx, label: 'X = ' + bx });
-        openPending(state, pk, '07308', '均衡仪式', '选择 X，加入 X 个诅咒与 X 个祝福。', balOpts,
-          { step: 'b16BalanceX', mode: 'add' });
+        openPending(state, pk, '07308', '均衡仪式', '选择 X，加入 X 个诅咒与 X 个祝福。也可直接输入任意 X。', balOpts,
+          { step: 'b16BalanceX', mode: 'add', input: { min: 1, max: 999, key: 'b16:balX:add', label: '输入 X' } });
       } else {
-        var balMax = Math.min(10,
+        var balMax = Math.min(999,
           (state.chaos || []).filter(function (t) { return t === 'curse'; }).length,
           (state.chaos || []).filter(function (t) { return t === 'bless'; }).length,
           b16HorrorAtLocation(state, pk));
         if (balMax < 1) { H.log(state, '均衡仪式：没有可移除的诅咒/祝福或没有可治愈的恐惧'); state.pendingChoice = null; return; }
         var remOpts = [];
-        for (var rx = 1; rx <= balMax; rx++) remOpts.push({ key: 'b16:balX:remove:' + rx, label: 'X = ' + rx });
-        openPending(state, pk, '07308', '均衡仪式', '选择 X，移除 X 个诅咒与 X 个祝福并治愈 X 点恐惧。', remOpts,
-          { step: 'b16BalanceX', mode: 'remove' });
+        for (var rx = 1; rx <= Math.min(10, balMax); rx++) remOpts.push({ key: 'b16:balX:remove:' + rx, label: 'X = ' + rx });
+        openPending(state, pk, '07308', '均衡仪式', '选择 X，移除 X 个诅咒与 X 个祝福并治愈 X 点恐惧。也可直接输入任意 X。', remOpts,
+          { step: 'b16BalanceX', mode: 'remove', input: { min: 1, max: balMax, key: 'b16:balX:remove', label: '输入 X' } });
       }
       return;
     }
@@ -7983,6 +8000,8 @@
       var balParts = String(p.choice).split(':');
       var balMode = balParts[2];
       var balX = Number(balParts[3]) || 0;
+      var balInput = (p.data && p.data.input) || {};
+      if (!Number.isInteger(balX) || balX < Number(balInput.min || 1) || balX > Number(balInput.max || 99)) return;
       if (balMode === 'add') {
         for (var ba = 0; ba < balX; ba++) { state.chaos.push('curse'); state.chaos.push('bless'); }
         H.log(state, '均衡仪式：加入 ' + balX + ' 个诅咒与 ' + balX + ' 个祝福');
@@ -8040,10 +8059,13 @@
         var kitAssets = (kitTarget2.assetInstances || []).map(function (x, ix) { return { x: x, ix: ix }; })
           .filter(function (a) { return !!b16Def(a.x.id).actionEffect; });
         if (kitAssets.length === 1) {
+          var kitDoneAfter = kitDone.concat(['asset']);
+          state.b16KitResume = { actorId: pk.id, targetId: kitTarget2.id, done: kitDoneAfter };
           var kitOne = H.resolveAssetUse(state, kitTarget2, kitAssets[0].x, Math.random, { free: true });
           H.log(state, '特遣队：' + kitTarget2.name + ' 结算 ' + (b16Def(kitAssets[0].x.id).name || kitAssets[0].x.id) + (kitOne.ok ? '' : '（' + kitOne.msg + '）'));
-          kitDone.push('asset');
-          b16KitNext(state, pk, { targetId: kitTarget2.id, done: kitDone });
+          if (state.pendingChoice || state.testFlow) return;
+          state.b16KitResume = null;
+          b16KitNext(state, pk, { targetId: kitTarget2.id, done: kitDoneAfter });
         } else if (kitAssets.length > 1) {
           openPending(state, pk, '10027', '特遣队', '选择要结算行动能力的支援。',
             kitAssets.map(function (a) { return { key: 'b16:kit:asset:' + a.ix, label: b16Def(a.x.id).name || a.x.id }; }),
@@ -8075,8 +8097,14 @@
       var kitA = (state.players || []).filter(function (x) { return String(x.id) === String(p.data.targetId); })[0];
       var kitAIx = Number(String(p.choice).split(':')[3]);
       if (kitA && kitA.assetInstances && kitA.assetInstances[kitAIx]) {
+        var kitADoneAfter = (p.data.done || []).slice().concat(['asset']);
+        state.b16KitResume = { actorId: pk.id, targetId: p.data.targetId, done: kitADoneAfter };
         var kitARes = H.resolveAssetUse(state, kitA, kitA.assetInstances[kitAIx], Math.random, { free: true });
         H.log(state, '特遣队：' + kitA.name + ' 结算 ' + (b16Def(kitA.assetInstances[kitAIx].id).name || kitA.assetInstances[kitAIx].id) + (kitARes.ok ? '' : '（' + kitARes.msg + '）'));
+        if (state.pendingChoice || state.testFlow) return;
+        state.b16KitResume = null;
+        b16KitNext(state, pk, { targetId: p.data.targetId, done: kitADoneAfter });
+        return;
       }
       var kitADone = (p.data.done || []).slice(); kitADone.push('asset');
       b16KitNext(state, pk, { targetId: p.data.targetId, done: kitADone });

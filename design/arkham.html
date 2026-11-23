@@ -98,7 +98,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .loc::after{content:'';position:absolute;inset:-7px;border-radius:18px;pointer-events:none;opacity:0;
   box-shadow:0 0 0 2px rgba(230,201,138,.7),0 0 30px rgba(230,201,138,.35)}
 .loc.stepIn::after{animation:stepRing .65s ease-out both}
-.loc.intro{animation:locIn .55s cubic-bezier(.2,.7,.2,1) both}
+.loc.intro{animation:none}
 .loc.reveal{animation:locReveal .55s ease both}
 .loc:not(.here):hover{box-shadow:0 14px 30px rgba(0,0,0,.55)}
 
@@ -137,6 +137,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .assets{margin-top:11px;display:flex;flex-wrap:wrap;gap:6px}
 .asset{font-size:11px;padding:4px 8px;border-radius:999px;border:1px solid #6b5836;color:#e3d2ac;background:#2a2318;display:inline-flex;align-items:center;gap:5px}
 .asset.off{opacity:.55}
+.lcard{font-size:9px;padding:1px 5px;border-radius:999px;border:1px solid #6d5a3f;background:rgba(255,255,255,.06);color:#d8b98a;vertical-align:middle}
+.actCardArt{display:block;width:100%;max-width:360px;border-radius:12px;border:1px solid #c8b58e;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .useAsset{font-size:9.5px;padding:2px 6px;border-radius:999px;border:1px solid var(--gold);background:rgba(201,164,92,.12);color:var(--gold2)}
 .useAsset:hover:not(:disabled){background:rgba(201,164,92,.28)}
 .useAsset:disabled{opacity:.45}
@@ -291,6 +293,67 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .toast.on{animation:toastIn .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes toastIn{from{transform:translateX(-50%) translateY(10px) scale(.97)}to{transform:translateX(-50%) translateY(0) scale(1)}}
 
+/* —— 牌组构筑 / 官方牌池 —— */
+.sheet.wide{max-width:980px}
+.deckRows{display:flex;flex-direction:column;gap:7px}
+.deckRow{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid rgba(42,33,24,.24);
+  border-radius:10px;background:rgba(255,255,255,.26)}
+.deckRow .drName{font-family:Georgia,"Songti SC",serif;font-size:14px;font-weight:700;color:#33281b}
+.deckRow .drMeta{flex:1;min-width:0;font-size:11px;color:#6a5740;line-height:1.5}
+.deckRow .drBadge{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid rgba(42,33,24,.28);color:#5b4a34}
+.deckRow .drBadge.custom{border-color:#8a6a33;color:#7a5a24;background:rgba(201,164,92,.16)}
+.deckRow .drBtn{font-size:11px;padding:5px 10px;border-radius:8px;border:1px solid #8a6a33;color:#3d3021;
+  background:rgba(201,164,92,.18);white-space:nowrap}
+.deckRow .drBtn:hover{background:rgba(201,164,92,.34)}
+.poolTop{position:sticky;top:-14px;z-index:3;background:linear-gradient(180deg,#e7d9c2 72%,rgba(231,217,194,0));padding:2px 0 9px}
+.poolSearch{display:flex;gap:7px;align-items:center}
+.poolSearch input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid rgba(42,33,24,.32);
+  background:rgba(255,255,255,.55);color:#2a2118;font:inherit;font-size:12px;outline:none}
+.poolSearch input:focus{border-color:#8a6a33;box-shadow:0 0 0 2px rgba(201,164,92,.18)}
+.poolTabs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.poolTab{font-size:10.5px;padding:4px 9px;border-radius:999px;border:1px solid rgba(42,33,24,.24);
+  color:#5b4a34;background:rgba(255,255,255,.32)}
+.poolTab.sel{border-color:#8a6a33;background:#c9a45c;color:#241c12;font-weight:700}
+.poolStats{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#6a5740;margin:0 0 7px}
+.poolStats b{color:#3d3021}
+.poolList{max-height:44vh;overflow:auto;border:1px solid rgba(42,33,24,.2);border-radius:11px;
+  background:rgba(255,255,255,.22);padding:7px}
+.poolCard{border:1px solid rgba(42,33,24,.18);border-radius:9px;padding:7px 9px;margin-bottom:6px;
+  background:rgba(255,255,255,.30);transition:border-color .15s,background .15s}
+.poolCard:last-child{margin-bottom:0}
+.poolCard.sel{border-color:#8a6a33;background:rgba(201,164,92,.20)}
+.poolCard.full{opacity:.62}
+.pcTop{display:flex;align-items:baseline;gap:6px}
+.pcTop b{font-family:Georgia,"Songti SC",serif;font-size:13.5px;color:#2f2518;min-width:0;flex:1;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcLv{font-size:9.5px;padding:1px 5px;border-radius:999px;background:#3d3021;color:#e8dcc4;white-space:nowrap}
+.pcCost{font-size:10px;color:#6a5740;white-space:nowrap}
+.pcMeta{font-size:10px;color:#77644a;margin-top:2px}
+.pcText{font-size:10.5px;line-height:1.45;color:#4a3d2b;margin-top:3px;max-height:31px;overflow:hidden}
+.pcActions{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px}
+.pcCount{font-size:10px;color:#6a5740;margin-right:2px}
+.pcBtn{width:23px;height:23px;border-radius:7px;border:1px solid #8a6a33;display:grid;place-items:center;
+  font-size:14px;line-height:1;color:#3d3021;background:rgba(201,164,92,.14)}
+.pcBtn:hover:not(:disabled){background:#c9a45c}
+.pcBtn.add{background:#c9a45c;color:#241c12}
+.pcBtn.add:hover:not(:disabled){background:#e6c98a}
+.buildChips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;max-height:58px;overflow:auto}
+.buildChip{font-size:9.5px;padding:2px 6px;border-radius:999px;border:1px solid rgba(42,33,24,.22);
+  background:rgba(255,255,255,.3);color:#5b4a34;white-space:nowrap}
+.buildFoot{position:sticky;bottom:0;z-index:3;margin-top:9px;padding:9px 0 2px;background:linear-gradient(0deg,#e7d9c2 78%,rgba(231,217,194,0))}
+.buildIssues{font-size:10.5px;line-height:1.5;color:#6a5740;min-height:16px}
+.buildIssues.bad{color:#8b3a2f}
+.buildBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.buildBtns button{flex:1;min-width:90px;padding:8px 9px;border-radius:9px;font-size:11px;border:1px solid rgba(42,33,24,.28);
+  background:rgba(255,255,255,.36);color:#3d3021}
+.buildBtns button.primary{background:#c9a45c;border-color:#8a6a33;color:#241c12;font-weight:700}
+.buildBtns button:disabled{opacity:.42}
+@media(max-width:520px){
+  .poolList{max-height:46vh}
+  .buildChips{max-height:44px}
+  .poolTop{top:-10px}
+}
+
 /* 顶部提示条 */
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
   max-width:min(520px,92vw);padding:11px 15px;border-radius:12px;border:1px solid var(--gold);
@@ -335,13 +398,16 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <main class="wrap">
   <section class="mapPanel" id="mapPanel">
     <div class="mapTop">
+      <div id="actTabs" style="display:none;gap:6px;margin:0 0 8px"></div>
       <div class="track">
-        <div class="lbl"><span id="actLabel">密谋 · 第一幕</span><b id="actProg">0 / 3</b></div>
+        <div class="lbl"><span id="actLabel">密谋 · 第一幕</span><span id="btnActCard" style="margin-left:8px;font-size:11px;color:#8b6a3a;border-bottom:1px dashed #b99a68;cursor:pointer;display:none">卡面</span><b id="actProg">0 / 3</b></div>
+        <div id="scenarioStatus" style="font-size:11px;color:#7a6a52;margin-top:2px"></div>
         <div class="bar gold"><i id="actBar" style="width:0%"></i></div>
         <button class="advBtn" id="btnAdvance">线索够了，推进密谋</button>
+        <button class="advBtn" id="btnCultist" style="display:none">抽邪教徒</button>
       </div>
       <div class="track" id="agendaTrack">
-        <div class="lbl"><span id="agendaLabel">议程 · 黑暗逼近</span><b id="agendaProg">0 / 3</b></div>
+        <div class="lbl"><span id="agendaLabel">议程 · 黑暗逼近</span><span id="btnAgendaCard" style="margin-left:8px;font-size:11px;color:#8b6a3a;border-bottom:1px dashed #b99a68;cursor:pointer;display:none">卡面</span><b id="agendaProg">0 / 3</b></div>
         <div class="bar red"><i id="agendaBar" style="width:0%"></i></div>
       </div>
     </div>
@@ -354,11 +420,17 @@ button:disabled{cursor:not-allowed;opacity:.42}
       <div class="phaseLine"><span id="phaseText">调查阶段</span><span id="actionText">行动 3 / 3</span></div>
       <div class="actions">
         <button class="actBtn primary" id="btnInvestigate">调查 <span style="opacity:.6;font-size:11px">1 行动</span></button>
+        <button class="actBtn" id="btnExplore" style="display:none">探索 <span style="opacity:.6;font-size:11px">1 行动</span></button>
         <button class="actBtn" id="btnDraw">抽牌</button>
         <button class="actBtn" id="btnResource">拿资源</button>
         <button class="actBtn" id="btnSkill">查看检定</button>
         <button class="actBtn end" id="btnEnd">结束回合 · 进入敌影</button>
         <button class="actBtn" id="btnResign" style="display:none;grid-column:1/-1">撤退 · 结束本章</button>
+        <button class="actBtn" id="btnActWill" style="display:none">意志检定 · 打断仪式</button>
+        <button class="actBtn" id="btnActAgi" style="display:none">敏捷检定 · 打断仪式</button>
+        <button class="actBtn" id="btnLocAction" style="display:none">地点行动</button>
+        <button class="actBtn" id="btnLocAction2" style="display:none">地点行动 2</button>
+        <button class="actBtn" id="btnActAction" style="display:none">密谋行动</button>
       </div>
       <div class="logBox" id="logBox"></div>
     </section>
@@ -368,13 +440,48 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/games/arkham.js"></script>
+<script src="../assets/arkham/cards/manifest.js?v=20261121s"></script>
+<script src="../js/games/arkham.js?v=20261122z37"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
+<script src="../js/games/arkham-official-cards.js"></script>
+<script src="../js/games/arkham-official-card-effects.js?v=20261122p12"></script>
+<script src="../js/games/arkham-official-scenario-cards.js"></script>
+<script src="../js/games/arkham-scenario-dsl.js?v=20261122z13"></script>
+<script src="../js/games/arkham-official-core.js"></script>
+<script src="../js/games/arkham-official-all.js?v=20261122a2"></script>
+<script src="../js/games/arkham-official-parallel.js?v=20261123p5"></script>
+<script src="../js/games/arkham-official-dunwich.js"></script>
+<script src="../js/games/arkham-official-carcosa.js?v=20261122uo1"></script>
+<script src="../js/games/arkham-official-tfa.js?v=20261121m"></script>
+<script src="../js/games/arkham-official-tcu-cards.js?v=20261121m"></script>
+<script src="../js/games/arkham-official-tcu.js?v=20261121z12"></script>
+<script src="../js/games/arkham-official-tde-cards.js?v=20261121d"></script>
+<script src="../js/games/arkham-official-tde.js?v=20261121g"></script>
+<script src="../js/games/arkham-official-tde-06168.js?v=20261121b"></script>
+<script src="../js/games/arkham-official-tde-06206.js?v=20261122f"></script>
+<script src="../js/games/arkham-official-tde-06247.js?v=20261122a"></script>
+<script src="../js/games/arkham-official-tde-06286.js?v=20261122a"></script>
+<script src="../js/games/arkham-official-tde-06333.js?v=20261122a"></script>
+<script src="../js/games/arkham-official-fidelity.js?v=20261122d"></script>
+<script src="../js/games/arkham-official-variants.js?v=20261122d"></script>
 <script>
 (function(){
   const E = window.ArkhamEngine;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot'}[c]));
+  const fmt = (s) => esc(s)
+    .replace(/\n/g, '<br>')
+    .replace(/&lt;(\/?)(b|strong|i|em|blockquote|hr|br|p)&gt;/g, '<$1$2>')
+    .replace(/\[\[([^\]]+)\]\]/g, '<b>$1</b>')
+    .replace(/\[action\]/gi, '【行动】')
+    .replace(/\[reaction\]/gi, '【反应】')
+    .replace(/\[fast\]/gi, '【快速】')
+    .replace(/\[free\]/gi, '【免费】')
+    .replace(/\[per_investigator\]/gi, '【每名调查员】')
+    .replace(/\[willpower\]/gi, '意志')
+    .replace(/\[intellect\]/gi, '智力')
+    .replace(/\[combat\]/gi, '战力')
+    .replace(/\[agility\]/gi, '敏捷');
   const STORE = 'arkham:campaign';
   const ORDER = Object.keys(E.SCENARIOS).sort((a, b) => ((E.SCENARIOS[a].order || 100) - (E.SCENARIOS[b].order || 100)));
   const UPGRADES = [
@@ -388,15 +495,27 @@ button:disabled{cursor:not-allowed;opacity:.42}
   let state = null;
   let picked = 'detective';
   let pickedSecond = 'scholar';
+  let pickedThird = 'guardian';
+  let pickedFourth = 'reporter';
   let partySize = 2;
   let pickedChapter = ORDER[0] || 'gathering';
+  let pickedPathWinds = 0;
+  let pickedLodgeMember = false;
   let sug = null;
   let seenTest = '';
   let seenEnc = '';
   let endShown = false;
+  let againHandler = null;
   let started = false;
   let interKey = '';
+  let resKey = '';
+  let choiceKey = '';
   let shopOpen = false;
+  let buildInv = '';
+  let buildDeck = [];
+  let buildType = 'all';
+  let buildQuery = '';
+  let deckBuilderOpen = false;
   let mapSig = '';
   let seenReveal = new Set();
   let seenEnemy = new Set();
@@ -406,14 +525,135 @@ button:disabled{cursor:not-allowed;opacity:.42}
   let commitPick = [];
 
   const STAT_LABEL = { will: '意志', int: '智力', combat: '战力', agi: '敏捷' };
+  const TYPE_LABEL = { asset: '资产', event: '事件', skill: '技能' };
+  const FACTION_INFO = {
+    guardian: { name: '守护者', color: '#3f7fe0' },
+    seeker: { name: '探求者', color: '#8b5cf6' },
+    rogue: { name: '流浪者', color: '#2f9e63' },
+    mystic: { name: '神秘者', color: '#e2564a' },
+    survivor: { name: '幸存者', color: '#6f9450' },
+    neutral: { name: '中立', color: '#8a7a62' }
+  };
+  const PLAYER_TYPES = ['asset', 'event', 'skill'];
+  const DECKS_KEY = 'arkham:decks';
+  const OFFICIAL_PACK = window.ArkhamCardsPack || { cards: {} };
+  const OFFICIAL_CARDS = OFFICIAL_PACK.cards || {};
+
+  function plainText(s){
+    return String(s == null ? '' : s)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/\[action\]/gi, '行动')
+      .replace(/\[fast\]/gi, '快速')
+      .replace(/\[reaction\]/gi, '反应')
+      .replace(/\[willpower\]/gi, '意志')
+      .replace(/\[intellect\]/gi, '智力')
+      .replace(/\[combat\]/gi, '战力')
+      .replace(/\[agility\]/gi, '敏捷')
+      .replace(/\[blood\]/gi, '血')
+      .replace(/\[per_investigator\]/gi, '每调查员')
+      .replace(/\[elder_sign\]/gi, '古神印记')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function factionOf(card){
+    return FACTION_INFO[card && card.faction] ? card.faction : 'neutral';
+  }
+
+  const CARD_POOL = (function(){
+    const out = [];
+    const seen = {};
+    Object.keys(OFFICIAL_CARDS).forEach((id) => {
+      const c = OFFICIAL_CARDS[id];
+      if (!c || PLAYER_TYPES.indexOf(c.type) < 0) return;
+      if (c.faction === 'mythos') return;
+      if (c.subtype === 'weakness' || c.subtype === 'basicweakness') return;
+      out.push({
+        id: id, card: c, faction: factionOf(c),
+        level: c.xp != null ? Number(c.xp) || 0 : Number(c.level) || 0,
+        limit: Math.max(1, Math.min(2, Number(c.deckLimit) || 2)),
+        official: true
+      });
+      seen[id] = true;
+    });
+    Object.keys(E.CARDS).forEach((id) => {
+      if (seen[id]) return;
+      const c = E.CARDS[id];
+      if (!c || PLAYER_TYPES.indexOf(c.type) < 0) return;
+      out.push({
+        id: id, card: c, faction: 'neutral', level: Number(c.xp) || 0,
+        limit: 3, official: false
+      });
+    });
+    return out;
+  })();
+
+  function readDecks(){
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DECKS_KEY) || '{}'); } catch (e) { d = {}; }
+    return d && typeof d === 'object' ? d : {};
+  }
+  function savedDeck(id){
+    const d = readDecks();
+    return Array.isArray(d[id]) && d[id].length ? d[id].slice() : null;
+  }
+  function defaultDeckFor(inv){
+    return ((inv && inv.deck) || []).slice();
+  }
+  function investigatorById(id){
+    return E.INVESTIGATORS.find((x) => x.id === id) || E.INVESTIGATORS[0];
+  }
+  function cardInPool(id){
+    return CARD_POOL.find((x) => x.id === id) || null;
+  }
+  function deckIssues(deck, inv){
+    const issues = [];
+    const ids = Array.isArray(deck) ? deck : [];
+    if (ids.length < 18) issues.push('至少 18 张（当前 ' + ids.length + ' 张）');
+    if (ids.length > 30) issues.push('最多 30 张（当前 ' + ids.length + ' 张）');
+    const counts = {};
+    ids.forEach((id) => {
+      counts[id] = (counts[id] || 0) + 1;
+      const entry = cardInPool(id);
+      if (!entry) { issues.push('卡牌不存在：' + id); return; }
+      if (entry.level > 5) issues.push('等级超过 5：' + entry.card.name);
+      if (entry.faction !== 'neutral' && entry.faction !== inv.faction) {
+        issues.push('阵营不符：' + entry.card.name + '（' + (FACTION_INFO[entry.faction] || {}).name + '）');
+      }
+      if (counts[id] > entry.limit) issues.push('超出同名上限：' + entry.card.name);
+    });
+    return { ok: issues.length === 0, issues: issues, counts: counts };
+  }
+  function deckForStart(id){
+    const inv = investigatorById(id);
+    const saved = savedDeck(id);
+    return saved && deckIssues(saved, inv).ok ? saved : null;
+  }
+  function customDecksFor(roster){
+    const out = {};
+    roster.forEach((id) => { const d = deckForStart(id); if (d) out[id] = d; });
+    return out;
+  }
+  function deckLabel(id){
+    const inv = investigatorById(id);
+    const saved = savedDeck(id);
+    const deck = saved || defaultDeckFor(inv);
+    const check = deckIssues(deck, inv);
+    return {
+      inv: inv, deck: deck, saved: saved, check: check,
+      faction: FACTION_INFO[inv.faction] || FACTION_INFO.neutral
+    };
+  }
 
   function toast(msg){
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600);
   }
 
-  function openSheet(html, dark){
-    $('#sheet').className = 'sheet' + (dark ? ' dark' : '');
+  function openSheet(html, dark, wide){
+    $('#sheet').className = 'sheet' + (dark ? ' dark' : '') + (wide ? ' wide' : '');
     $('#sheet').innerHTML = html;
     $('#modal').classList.add('on');
     const sh = $('#sheet');
@@ -422,7 +662,13 @@ button:disabled{cursor:not-allowed;opacity:.42}
     sh.style.animation = '';
   }
   function closeSheet(){
-    if (state && state.pendingInterrogation) return;
+    if (state && (state.pendingInterrogation || state.pendingResolution || state.pendingChoice)) return;
+    if (deckBuilderOpen) {
+      deckBuilderOpen = false;
+      $('#modal').classList.remove('on');
+      if (!state) showStart();
+      return;
+    }
     $('#modal').classList.remove('on');
     if (state && state.phase === 'ended' && state.resolution && !endShown) {
       setTimeout(() => { if (!endShown) showEnd(); }, 80);
@@ -433,23 +679,199 @@ button:disabled{cursor:not-allowed;opacity:.42}
   function readCampaign(){
     let c = null;
     try { c = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { c = null; }
-    if (!c) c = { xp: 0, trauma: 0, chapters: [], upgrades: {} };
+    if (!c) c = { xp: 0, trauma: 0, chapters: [], upgrades: {}, flags: {}, traumas: {} };
     if (!c.chapters) c.chapters = [];
     if (!c.upgrades) c.upgrades = {};
+    if (!c.flags) c.flags = {};
+    if (!c.traumas) c.traumas = {};
     return c;
   }
   function upgradesOf(camp, id){
     const u = (camp.upgrades && camp.upgrades[id]) || {};
     return { health: u.health || 0, sanity: u.sanity || 0, will: u.will || 0, combat: u.combat || 0, int: u.int || 0, agi: u.agi || 0 };
   }
+  function campaignFlagsWithCompleted(camp){
+    const flags = Object.assign({}, camp.flags || {});
+    (camp.chapters || []).forEach((id) => { flags['completed:' + id] = true; });
+    return flags;
+  }
   function currentUpgrades(id){
     return upgradesOf(readCampaign(), id);
   }
 
+  /* ---------------- 牌组构筑 ---------------- */
+  function openDeckBuilder(id){
+    const inv = investigatorById(id);
+    buildInv = id;
+    buildDeck = (savedDeck(id) || defaultDeckFor(inv)).slice();
+    buildType = 'all';
+    buildQuery = '';
+    deckBuilderOpen = true;
+    paintDeckBuilder();
+  }
+
+  function poolMatches(entry, inv){
+    if (entry.faction !== 'neutral' && entry.faction !== inv.faction) return false;
+    if (buildType !== 'all' && entry.card.type !== buildType) return false;
+    if (entry.level > 5) return false;
+    if (!buildQuery) return true;
+    const q = buildQuery.toLowerCase();
+    const c = entry.card;
+    return [c.name, c.subname, c.text, c.traits, TYPE_LABEL[c.type], (FACTION_INFO[entry.faction] || {}).name]
+      .some((x) => String(x == null ? '' : x).toLowerCase().indexOf(q) >= 0);
+  }
+
+  function paintDeckBuilder(focusSearch){
+    const inv = investigatorById(buildInv);
+    const check = deckIssues(buildDeck, inv);
+    const faction = FACTION_INFO[inv.faction] || FACTION_INFO.neutral;
+    const matching = CARD_POOL.filter((x) => poolMatches(x, inv));
+    const shown = matching.slice(0, 300);
+    const chips = Object.keys(check.counts).map((id) => {
+      const e = cardInPool(id);
+      return `<span class="buildChip">${esc(e ? e.card.name : id)} ×${check.counts[id]}</span>`;
+    }).join('');
+    const status = check.ok
+      ? '牌组可用：' + buildDeck.length + ' 张，点击保存后用于下一局。'
+      : check.issues.slice(0, 3).join(' · ');
+    const html = `
+      <div class="sheetHead">
+        <div><h2>牌组构筑</h2><p>${esc(inv.name)} · ${esc(faction.name)} · 18–30 张 · 等级 0–5</p></div>
+        <button class="x" data-close="1">✕</button>
+      </div>
+      <div class="sheetBody">
+        <div class="poolTop">
+          <div class="poolSearch">
+            <input id="poolSearch" value="${esc(buildQuery)}" placeholder="搜索名称 / 文本 / 特性…" autocomplete="off">
+          </div>
+          <div class="poolTabs">
+            ${[['all', '全部'], ['asset', '资产'], ['event', '事件'], ['skill', '技能']].map(([k, label]) =>
+              `<button class="poolTab ${buildType === k ? 'sel' : ''}" data-pool-type="${k}">${label}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="poolStats">
+          <span>可选 <b>${matching.length}</b> 张${matching.length > 300 ? ' · 显示前 300 张，输入搜索缩小范围' : ''}</span>
+          <span>已选 <b>${buildDeck.length}</b> / 30</span>
+        </div>
+        <div class="buildChips">${chips || '<span class="buildChip">尚未选择卡牌</span>'}</div>
+        <div class="poolList">
+          ${shown.map((entry) => {
+            const c = entry.card;
+            const count = check.counts[entry.id] || 0;
+            const full = count >= entry.limit;
+            const cost = c.costText != null ? c.costText : (c.cost != null ? c.cost : '-');
+            const stats = [
+              c.will ? '意+' + c.will : '', c.intellect ? '智+' + c.intellect : '',
+              c.combat ? '战+' + c.combat : '', c.agility ? '敏+' + c.agility : ''
+            ].filter(Boolean).join(' ');
+            return `<div class="poolCard ${count ? 'sel' : ''} ${full ? 'full' : ''}">
+              <div class="pcTop"><b>${esc(c.name)}</b><span class="pcLv">Lv ${entry.level}</span><span class="pcCost">费用 ${esc(cost)}</span></div>
+              <div class="pcMeta">${esc(TYPE_LABEL[c.type] || c.type)} · ${esc((FACTION_INFO[entry.faction] || {}).name || '中立')}${stats ? ' · ' + esc(stats) : ''}${c.traits ? ' · ' + esc(c.traits) : ''}</div>
+              <div class="pcText">${esc(plainText(c.text)) || '—'}</div>
+              <div class="pcActions">
+                <span class="pcCount">${count} / ${entry.limit}</span>
+                <button class="pcBtn" data-pool-sub="${entry.id}" ${count ? '' : 'disabled'}>−</button>
+                <button class="pcBtn add" data-pool-add="${entry.id}" ${full || buildDeck.length >= 30 ? 'disabled' : ''}>+</button>
+              </div>
+            </div>`;
+          }).join('') || '<p style="font-size:11px;color:#6a5740;margin:8px">没有匹配的卡牌。</p>'}
+        </div>
+        <div class="buildFoot">
+          <div class="buildIssues ${check.ok ? '' : 'bad'}">${esc(status)}</div>
+          <div class="buildBtns">
+            <button data-deck-reset="1">恢复默认</button>
+            <button data-deck-clear="1">清空</button>
+            <button class="primary" data-deck-save="1" ${check.ok ? '' : 'disabled'}>保存牌组</button>
+          </div>
+        </div>
+      </div>`;
+    $('#sheet').className = 'sheet wide';
+    $('#sheet').innerHTML = html;
+    $('#modal').classList.add('on');
+
+    bindClose();
+    $('#sheet').querySelectorAll('[data-pool-type]').forEach((b) => {
+      b.onclick = () => { buildType = b.dataset.poolType; paintDeckBuilder(); };
+    });
+    const search = $('#poolSearch');
+    if (search) {
+      search.oninput = () => {
+        buildQuery = search.value;
+        paintDeckBuilder(true);
+      };
+      if (focusSearch) {
+        search.focus();
+        search.setSelectionRange(search.value.length, search.value.length);
+      }
+    }
+    $('#sheet').querySelectorAll('[data-pool-add]').forEach((b) => {
+      b.onclick = () => {
+        if (buildDeck.length >= 30) { toast('牌组最多 30 张'); return; }
+        const entry = cardInPool(b.dataset.poolAdd);
+        if (!entry) return;
+        const n = buildDeck.filter((id) => id === entry.id).length;
+        if (n >= entry.limit) { toast('同名卡最多 ' + entry.limit + ' 张'); return; }
+        buildDeck.push(entry.id);
+        paintDeckBuilder();
+      };
+    });
+    $('#sheet').querySelectorAll('[data-pool-sub]').forEach((b) => {
+      b.onclick = () => {
+        const at = buildDeck.lastIndexOf(b.dataset.poolSub);
+        if (at >= 0) buildDeck.splice(at, 1);
+        paintDeckBuilder();
+      };
+    });
+    const save = $('#sheet').querySelector('[data-deck-save]');
+    if (save) save.onclick = () => {
+      if (!deckIssues(buildDeck, inv).ok) return;
+      const decks = readDecks();
+      decks[buildInv] = buildDeck.slice();
+      localStorage.setItem(DECKS_KEY, JSON.stringify(decks));
+      toast('牌组已保存：' + inv.name);
+      deckBuilderOpen = false;
+      closeSheet();
+      showStart();
+    };
+    const reset = $('#sheet').querySelector('[data-deck-reset]');
+    if (reset) reset.onclick = () => { buildDeck = defaultDeckFor(inv); paintDeckBuilder(); };
+    const clear = $('#sheet').querySelector('[data-deck-clear]');
+    if (clear) clear.onclick = () => { buildDeck = []; paintDeckBuilder(); };
+  }
+
   /* ---------------- 开局 ---------------- */
   function showStart(){
-    const invs = E.INVESTIGATORS;
+    againHandler = null;
+    resKey = '';
+    choiceKey = '';
+    interKey = '';
+    const invs0 = E.INVESTIGATORS;
     const sc = E.SCENARIOS[pickedChapter] || E.SCENARIOS[ORDER[0]] || E.SCENARIOS.gathering;
+    const fixedRoster = Array.isArray(sc.fixedInvestigators) && sc.fixedInvestigators.length ? sc.fixedInvestigators : null;
+    if (fixedRoster) {
+      if (fixedRoster.indexOf(picked) < 0) picked = fixedRoster[0];
+      if (partySize === 2 && (fixedRoster.indexOf(pickedSecond) < 0 || pickedSecond === picked)) {
+        pickedSecond = fixedRoster.find((x) => x !== picked) || picked;
+      }
+    } else {
+      const visible = invs0.filter((x) => !x.hidden);
+      if (!visible.some((x) => x.id === picked)) picked = visible[0].id;
+      if (!visible.some((x) => x.id === pickedSecond) || pickedSecond === picked) pickedSecond = (visible.find((x) => x.id !== picked) || visible[0]).id;
+    }
+    const invs = fixedRoster ? invs0.filter((x) => fixedRoster.indexOf(x.id) >= 0) : invs0.filter((x) => !x.hidden);
+    const poolIds = invs.map((x) => x.id);
+    function pickDistinct(current, used) {
+      return (poolIds.indexOf(current) >= 0 && used.indexOf(current) < 0) ? current : (poolIds.find((id) => used.indexOf(id) < 0) || current);
+    }
+    picked = poolIds.indexOf(picked) >= 0 ? picked : poolIds[0];
+    if (partySize >= 2) pickedSecond = pickDistinct(pickedSecond, [picked]);
+    if (partySize >= 3) pickedThird = pickDistinct(pickedThird, [picked, pickedSecond]);
+    if (partySize >= 4) pickedFourth = pickDistinct(pickedFourth, [picked, pickedSecond, pickedThird]);
+    const rosterIds = [picked, pickedSecond, pickedThird, pickedFourth].slice(0, Math.max(1, partySize));
+    const partyLabel = partySize >= 4 ? '四人热座' : (partySize === 3 ? '三人热座' : (partySize === 2 ? '双人热座' : '单人调查'));
+    const canParty3 = poolIds.length >= 3;
+    const canParty4 = poolIds.length >= 4;
     const camp = readCampaign();
     const done = (camp.chapters || []).indexOf(sc.id) >= 0;
     const how = sc.how || (sc.id === 'midnight'
@@ -463,7 +885,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const own = upgradesOf(camp, picked);
     openSheet(`
       <div class="sheetHead">
-        <div><h2>${esc(sc.name)}</h2><p>${esc(sc.chapter)} · ${partySize === 2 ? '双人热座' : '单人调查'}</p></div>
+        <div><h2>${esc(sc.name)}</h2><p>${esc(sc.chapter)} · ${partyLabel}</p></div>
         <button class="x" data-close="1">✕</button>
       </div>
       <div class="sheetBody">
@@ -474,7 +896,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
             const i = ORDER.indexOf(id);
             const p = i > 0 ? E.SCENARIOS[ORDER[i - 1]] : null;
             const pDone = p ? camp.chapters.indexOf(p.id) >= 0 : true;
-            const cs = ok ? '已完成' : (s.standalone ? '独立支线' : (i === 0 ? '从这里开始' : (pDone ? '可继续' : '推荐先玩' + p.chapter)));
+            const csBase = ok ? '已完成' : (s.campaign ? s.campaign : (s.standalone ? '独立支线' : (i === 0 ? '从这里开始' : (pDone ? '可继续' : '推荐先玩' + p.chapter))));
+            const fid = s.fidelity === 'one-to-one' ? '1:1 手工' : (s.fidelity === 'manual' ? '手工配置' : (s.fidelity === 'variant' ? '官方变体' : (s.fidelity === 'engine' ? '引擎版' : (s.fidelity === 'auto' ? '自动生成' : ''))));
+            const cs = fid ? (ok ? '已完成 · ' + fid : fid + (s.campaign ? ' · ' + s.campaign : '')) : csBase;
             return `<button class="chap ${id === pickedChapter ? 'sel' : ''}" data-ch="${id}">
               <span class="cn">${esc(s.chapter)} · ${esc(s.name)}</span>
               <span class="cs">${cs}</span>
@@ -488,6 +912,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <div class="partyPick">
           <button class="partyBtn ${partySize === 1 ? 'sel' : ''}" data-party="1">单人调查</button>
           <button class="partyBtn ${partySize === 2 ? 'sel' : ''}" data-party="2">双人热座</button>
+          ${canParty3 ? `<button class="partyBtn ${partySize === 3 ? 'sel' : ''}" data-party="3">三人热座</button>` : ''}
+          ${canParty4 ? `<button class="partyBtn ${partySize === 4 ? 'sel' : ''}" data-party="4">四人热座</button>` : ''}
         </div>
         <h3>选择主调查员</h3>
         <div class="pickGrid">
@@ -513,6 +939,46 @@ button:disabled{cursor:not-allowed;opacity:.42}
             </button>`;
           }).join('')}
         </div>` : ''}
+        ${partySize >= 3 ? `
+        <h3>选择第三调查员</h3>
+        <div class="pickGrid">
+          ${invs.filter((x) => [picked, pickedSecond].indexOf(x.id) < 0).map((x) => {
+            const ou = upgradesOf(camp, x.id);
+            return `<button class="pick ${x.id === pickedThird ? 'sel' : ''}" data-pick3="${x.id}">
+              <div class="pn" style="color:${x.color}">${esc(x.name)}</div>
+              <div class="pr">${esc(x.role)} · ${x.health + (ou.health || 0)} 生命 / ${x.sanity + (ou.sanity || 0)} 理智</div>
+              <div class="ps">意志 ${x.stats.will + (ou.will || 0)} · 智力 ${x.stats.int + (ou.int || 0)} · 战力 ${x.stats.combat + (ou.combat || 0)} · 敏捷 ${x.stats.agi + (ou.agi || 0)}<br>${esc(x.abilityText)}</div>
+            </button>`;
+          }).join('')}
+        </div>` : ''}
+        ${partySize >= 4 ? `
+        <h3>选择第四调查员</h3>
+        <div class="pickGrid">
+          ${invs.filter((x) => [picked, pickedSecond, pickedThird].indexOf(x.id) < 0).map((x) => {
+            const ou = upgradesOf(camp, x.id);
+            return `<button class="pick ${x.id === pickedFourth ? 'sel' : ''}" data-pick4="${x.id}">
+              <div class="pn" style="color:${x.color}">${esc(x.name)}</div>
+              <div class="pr">${esc(x.role)} · ${x.health + (ou.health || 0)} 生命 / ${x.sanity + (ou.sanity || 0)} 理智</div>
+              <div class="ps">意志 ${x.stats.will + (ou.will || 0)} · 智力 ${x.stats.int + (ou.int || 0)} · 战力 ${x.stats.combat + (ou.combat || 0)} · 敏捷 ${x.stats.agi + (ou.agi || 0)}<br>${esc(x.abilityText)}</div>
+            </button>`;
+          }).join('')}
+        </div>` : ''}
+        ${sc.noDeck ? `
+        <h3>牌组 · 序章固定配置</h3>
+        <p style="font-size:12.5px;color:#5b4a34">本序章不构筑调查员牌库。每名中立调查员只使用卡背列出的起始场区、起始手牌与固定资源，牌库为空。</p>` : `
+        <h3>牌组 · 官方牌池</h3>
+        <div class="deckRows">
+          ${rosterIds.map((id) => {
+            const d = deckLabel(id);
+            const meta = `${d.faction.name} · ${d.deck.length} 张 · 等级 0–5`;
+            const status = d.check.ok ? '可用' : (d.check.issues[0] || '需要调整');
+            return `<div class="deckRow">
+              <div><div class="drName">${esc(d.inv.name)}</div><div class="drMeta">${esc(meta)} · ${esc(status)}</div></div>
+              <span class="drBadge ${d.saved ? 'custom' : ''}">${d.saved ? '自定义' : '默认'}</span>
+              <button class="drBtn" data-deckbuild="${id}">构筑</button>
+            </div>`;
+          }).join('')}
+        </div>`}
         <details class="shopWrap" ${shopOpen ? 'open' : ''}>
           <summary>调查员成长 · 可用经验 ${camp.xp}</summary>
           <div class="shopGrid">
@@ -528,6 +994,19 @@ button:disabled{cursor:not-allowed;opacity:.42}
           </div>
           <p style="font-size:11px;color:#8b7960;margin-top:6px">升级永久写入战役档，按调查员分别记录。</p>
         </details>
+        ${pickedChapter === 'oa_05325' ? `
+        <h3>战役资源</h3>
+        <p style="font-size:12.5px;color:#5b4a34">Path Winds（来自上一章）；用于宇宙门扉的虚空移动。</p>
+        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap">
+          ${[0, 1, 2, 3, 4, 5].map((n) => `<button class="partyBtn ${pickedPathWinds === n ? 'sel' : ''}" data-pw="${n}">${n}</button>`).join('')}
+        </div>` : ''}
+        ${pickedChapter === 'oa_05197' ? `
+        <h3>潜入路线</h3>
+        <p style="font-size:12.5px;color:#5b4a34">会所成员可直接进入大厅与地窖；局外人需在大门谈判或从后门潜入。</p>
+        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="partyBtn ${!pickedLodgeMember ? 'sel' : ''}" data-lodge="0">局外人渗透</button>
+          <button class="partyBtn ${pickedLodgeMember ? 'sel' : ''}" data-lodge="1">会所成员</button>
+        </div>` : ''}
         <h3>这一章怎么玩</h3>
         <p style="font-size:12.5px;color:#5b4a34">${esc(how)}</p>
         <button class="sheetBtn" id="btnStart">${esc(sc.startLabel || '开始调查')}</button>
@@ -540,6 +1019,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
         }
         showStart();
       };
+    });
+    $('#sheet').querySelectorAll('[data-pw]').forEach((b) => {
+      b.onclick = () => { pickedPathWinds = Number(b.dataset.pw); showStart(); };
+    });
+    $('#sheet').querySelectorAll('[data-lodge]').forEach((b) => {
+      b.onclick = () => { pickedLodgeMember = b.dataset.lodge === '1'; showStart(); };
     });
     $('#sheet').querySelectorAll('[data-ch]').forEach((b) => {
       b.onclick = () => { pickedChapter = b.dataset.ch; showStart(); };
@@ -556,6 +1041,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
     $('#sheet').querySelectorAll('[data-pick2]').forEach((b) => {
       b.onclick = () => { pickedSecond = b.dataset.pick2; showStart(); };
     });
+    $('#sheet').querySelectorAll('[data-pick3]').forEach((b) => {
+      b.onclick = () => { pickedThird = b.dataset.pick3; showStart(); };
+    });
+    $('#sheet').querySelectorAll('[data-pick4]').forEach((b) => {
+      b.onclick = () => { pickedFourth = b.dataset.pick4; showStart(); };
+    });
     $('#sheet').querySelectorAll('[data-buy]').forEach((b) => {
       b.onclick = () => {
         const u = UPGRADES.find((x) => x.key === b.dataset.buy);
@@ -569,18 +1060,30 @@ button:disabled{cursor:not-allowed;opacity:.42}
         showStart();
       };
     });
+    $('#sheet').querySelectorAll('[data-deckbuild]').forEach((b) => {
+      b.onclick = () => openDeckBuilder(b.dataset.deckbuild);
+    });
     const det = $('#sheet').querySelector('.shopWrap');
     if (det) det.addEventListener('toggle', () => { shopOpen = det.open; });
     $('#sheet').querySelector('[data-close]').onclick = closeSheet;
     $('#btnStart').onclick = () => {
       started = true;
       closeSheet();
-      const roster = partySize === 2 ? [picked, pickedSecond] : [picked];
+      const roster = rosterIds.slice();
+      const startSc = E.SCENARIOS[pickedChapter] || {};
+      const startFlags = campaignFlagsWithCompleted(camp);
+      if (pickedChapter === 'oa_05325') startFlags.tcuPathWinds = pickedPathWinds;
+      if (pickedChapter === 'oa_05197' && pickedLodgeMember) startFlags.tcuLodgeMembers = true;
+      const upgradesById = {};
+      roster.forEach((id) => { upgradesById[id] = currentUpgrades(id); });
       state = E.createInitial([], Math.random, {
         investigators: roster,
+        decks: startSc.noDeck ? {} : customDecksFor(roster),
         scenario: pickedChapter,
-        upgradesById: { [picked]: currentUpgrades(picked), [pickedSecond]: currentUpgrades(pickedSecond) },
-        trauma: camp.trauma
+        upgradesById,
+        trauma: camp.trauma,
+        traumas: camp.traumas,
+        flags: startFlags
       });
       seenTest = ''; seenEnc = ''; endShown = false; interKey = '';
       mapSig = ''; seenReveal = new Set(); seenEnemy = new Set(); lastHere = '';
@@ -593,8 +1096,92 @@ button:disabled{cursor:not-allowed;opacity:.42}
   /* ---------------- 渲染 ---------------- */
   function pct(a, b){ return Math.max(0, Math.min(100, Math.round(a / b * 100))); }
 
+  function showLocationCard(k){
+    const L = (state.locations || {})[k] || {};
+    const f = (E.SCENARIO_FACTS || {})[L.cardId] || {};
+    const hasArt = (window.ArkhamCardImages || []).indexOf(L.cardId + '.png') >= 0;
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(f.name || L.name)}</h2><p>${esc(L.cardId)} · 地点</p></div><button class="x" data-close="1">✕</button></div>
+      <div class="sheetBody">
+        ${hasArt ? `<img class="actCardArt" src="../assets/arkham/cards/${L.cardId}.png" alt="地点卡面">` : `<p>${fmt(f.text || '这张卡没有卡图。')}</p>`}
+        <p style="font-size:12px;color:#8b7960;margin-top:10px">隐蔽 ${L.shroud} · 线索 ${L.clues}${f.text ? ' · ' + esc(String(f.text).replace(/\n/g, ' ')) : ''}</p>
+      </div>`);
+    bindClose();
+  }
+
+  function showEnemyCard(e){
+    const f = (E.SCENARIO_FACTS || {})[e.cardId] || {};
+    const hasArt = (window.ArkhamCardImages || []).indexOf(e.cardId + '.png') >= 0;
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(f.name || e.name)}</h2><p>${esc(e.cardId)} · 敌人</p></div><button class="x" data-close="1">✕</button></div>
+      <div class="sheetBody">
+        ${hasArt ? `<img class="actCardArt" src="../assets/arkham/cards/${e.cardId}.png" alt="敌人卡面">` : `<p>${fmt(f.text || '这张卡没有卡图。')}</p>`}
+        <p style="font-size:12px;color:#8b7960;margin-top:10px">战 ${e.fight} · 闪 ${e.evade} · 血 ${Math.max(0,e.health)} / ${e.maxHealth}${f.text ? ' · ' + esc(String(f.text).replace(/\n/g, ' ')) : ''}</p>
+      </div>`);
+    bindClose();
+  }
+
+  function showActCard(){
+    const sc = E.SCENARIOS[state.scenario] || {};
+    const cur = (sc.act || [])[state.act.stage - 1] || {};
+    const id = state.act.cardId || cur.id;
+    const f = (E.SCENARIO_FACTS || {})[id] || {};
+    const front = f.text ? String(f.text) : (cur.text || '这张卡没有额外正面文本。');
+    const back = f.backText ? String(f.backText) : (cur.advanceText || '这张卡没有背面文本。');
+    const backActive = !!(state.flags && state.flags.devourerFinal) || id === '01145';
+    const imgList = (window.ArkhamCardImages || []);
+    const hasArt = imgList.indexOf(id + '.png') >= 0;
+    const hasBackArt = imgList.indexOf(id + 'b.png') >= 0;
+    const artFront = hasArt ? `<img class="actCardArt" src="../assets/arkham/cards/${id}.png" alt="正面卡面">` : `<div style="background:#f6efdf;border:1px solid #d8c7a4;border-radius:10px;padding:12px;line-height:1.65;font-size:13px">${fmt(front)}</div>`;
+    const artBack = hasBackArt ? `<img class="actCardArt" src="../assets/arkham/cards/${id}b.png" alt="背面卡面">` : `<div style="background:#efe6d2;border:1px solid #cdbb96;border-radius:10px;padding:12px;line-height:1.65;font-size:13px">${fmt(back)}</div>`;
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(f.name || cur.label || '当前幕卡')}</h2><p>${esc(id)} · ${esc(f.type || 'act')} · 双面卡</p></div><button class="x" data-close="1">✕</button></div>
+      <div class="sheetBody">
+        <p style="font-size:12px;color:#8b7960">正面${backActive ? '' : ' · 当前生效'}</p>
+        <div style="${backActive ? 'opacity:.5' : 'box-shadow:0 0 0 2px #b08a45;border-radius:12px'}">${artFront}</div>
+        <p style="font-size:12px;color:#8b7960;margin-top:14px">背面${backActive ? ' · 当前生效' : ''}</p>
+        <div style="${backActive ? 'box-shadow:0 0 0 2px #b08a45;border-radius:12px' : 'opacity:.5'}">${artBack}</div>
+      </div>`);
+    bindClose();
+  }
+
+  function agendaCardFact(){
+    const stages = (state.agenda && state.agenda.stages) || [];
+    const ag = stages[state.agenda.stage - 1] || {};
+    const facts = E.SCENARIO_FACTS || {};
+    if (ag.cardId && facts[ag.cardId]) return facts[ag.cardId];
+    if (ag.id && facts[ag.id]) return facts[ag.id];
+    const label = String(ag.label || '').replace(/^议程\s*·\s*/, '').trim();
+    return Object.keys(facts).map((k) => facts[k])
+      .find((f) => f && f.type === 'agenda' && String(f.name || '').trim() === label) || null;
+  }
+
+  function showAgendaCard(){
+    const f = agendaCardFact();
+    if (!f) return;
+    const id = f.id;
+    const ag = (state.agenda.stages || [])[state.agenda.stage - 1] || {};
+    const front = f.text ? String(f.text) : '这张卡没有额外正面文本。';
+    const back = f.backText ? String(f.backText) : '这张卡没有背面文本。';
+    const imgList = window.ArkhamCardImages || [];
+    const hasArt = imgList.indexOf(id + '.png') >= 0;
+    const hasBackArt = imgList.indexOf(id + 'b.png') >= 0;
+    const artFront = hasArt ? `<img class="actCardArt" src="../assets/arkham/cards/${id}.png" alt="议程正面">` : `<div style="background:#f6efdf;border:1px solid #d8c7a4;border-radius:10px;padding:12px;line-height:1.65;font-size:13px">${fmt(front)}</div>`;
+    const artBack = hasBackArt ? `<img class="actCardArt" src="../assets/arkham/cards/${id}b.png" alt="议程背面">` : `<div style="background:#efe6d2;border:1px solid #cdbb96;border-radius:10px;padding:12px;line-height:1.65;font-size:13px">${fmt(back)}</div>`;
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(f.name || ag.label || '当前议程')}</h2><p>${esc(id)} · agenda · 双面卡</p></div><button class="x" data-close="1">✕</button></div>
+      <div class="sheetBody">
+        <p style="font-size:12px;color:#8b7960">正面</p>
+        <div>${artFront}</div>
+        <p style="font-size:12px;color:#8b7960;margin-top:14px">背面</p>
+        <div>${artBack}</div>
+      </div>`);
+    bindClose();
+  }
+
   function render(){
     if (!state) return;
+    state._actAvailable = null;
     const inv = state.inv;
     const bump = {
       res: lastGauge.res !== null && inv.resources !== lastGauge.res,
@@ -615,14 +1202,78 @@ button:disabled{cursor:not-allowed;opacity:.42}
     document.title = '诡镇奇谈 · ' + (state.chapterLabel || '') + ' ' + (state.scenarioName || '');
     const sc = E.SCENARIOS[state.scenario] || E.SCENARIOS.gathering;
     $('#actLabel').textContent = state.act.label || sc.act[0].label;
+    const tabs = $('#actTabs');
+    if (tabs) {
+      if (state.actDecks && state.actDecks.length) {
+        tabs.style.display = 'flex';
+        tabs.innerHTML = state.actDecks.map((t) => {
+          const on = t.key === state.activeAct;
+          return `<button data-actdeck="${esc(t.key)}" style="flex:1;padding:5px 6px;font-size:12px;border-radius:7px;border:1px solid ${on ? '#8b6a3a' : '#cbbd9d'};background:${on ? '#f3e6c9' : '#fffdf7'};color:#3a2a18;${t.done ? 'opacity:.5' : ''}">${esc(t.short || t.label)}${t.done ? ' ✓' : ' · ' + (t.act.stage || 1) + '/3'}</button>`;
+        }).join('');
+      } else {
+        tabs.style.display = 'none';
+        tabs.innerHTML = '';
+      }
+    }
+    const actCardBtn = $('#btnActCard');
+    if (actCardBtn) {
+      const hasCard = !!(E.SCENARIO_FACTS || {})[state.act.cardId] || !!(E.SCENARIO_FACTS || {})[((sc.act || [])[state.act.stage - 1] || {}).id];
+      actCardBtn.style.display = hasCard ? 'inline' : 'none';
+      actCardBtn.onclick = showActCard;
+    }
     const ag = (state.agenda.stages || [])[state.agenda.stage - 1];
     $('#agendaLabel').textContent = (ag && ag.label) || '议程';
-    const isMidnight = state.scenario === 'midnight';
+    const agendaCardBtn = $('#btnAgendaCard');
+    if (agendaCardBtn) {
+      const af = agendaCardFact();
+      agendaCardBtn.style.display = af ? 'inline' : 'none';
+      agendaCardBtn.onclick = showAgendaCard;
+    }
+    const isMidnight = state.scenario === 'midnight' || state.scenario === 'official_midnight';
     const isAbyss = state.scenario === 'abyss';
-    if (state.act.stage >= 2) {
+    const isDevourer = state.scenario === 'official_devourer';
+    const customSc = E.SCENARIOS[state.scenario] || {};
+    const ssEl = $('#scenarioStatus');
+    if (ssEl) {
+      const lines = typeof customSc.statusFor === 'function' ? (customSc.statusFor(state, inv) || []) : [];
+      ssEl.textContent = lines.join(' · ');
+      ssEl.style.display = lines.length ? 'block' : 'none';
+    }
+    if (typeof customSc.actProgress === 'function') {
+      const cp = customSc.actProgress(state, inv);
+      if (cp) {
+        $('#actProg').textContent = cp.text;
+        $('#actBar').style.width = pct(cp.value, cp.max || 1) + '%';
+        state._actAvailable = cp.value;
+      }
+    } else if (isDevourer) {
+      const devAct = (E.SCENARIOS[state.scenario].act || [])[state.act.stage - 1] || {};
+      const actAvailable = state.act.group
+        ? state.players.filter((p) => !p.defeated && (!state.act.groupAt || p.location === state.act.groupAt))
+          .reduce((n, p) => n + (p.clues || 0), 0)
+        : inv.clues;
+      $('#actProg').textContent = state.act.enter
+        ? '前往仪式地'
+        : (devAct.actTest ? (state.act.progress || 0) + ' / ' + (state.act.clues || 0) : actAvailable + ' / ' + (state.act.clues || 0));
+      $('#actBar').style.width = state.act.enter ? '0%' : pct(devAct.actTest ? (state.act.progress || 0) : actAvailable, state.act.clues || 1) + '%';
+      state._actAvailable = actAvailable;
+    } else if (state.act.stage >= 2) {
       const boss = state.enemies.find((e) => e.boss && e.health > 0);
-      $('#actProg').textContent = boss ? boss.name + ' ' + Math.max(0, boss.health) + ' / ' + boss.maxHealth : '首领已倒下';
-      $('#actBar').style.width = boss ? pct(boss.maxHealth - boss.health, boss.maxHealth) + '%' : '100%';
+      if (boss) {
+        $('#actProg').textContent = boss.name + ' ' + Math.max(0, boss.health) + ' / ' + boss.maxHealth;
+        $('#actBar').style.width = pct(boss.maxHealth - boss.health, boss.maxHealth) + '%';
+      } else if (state.act.enter) {
+        state._actAvailable = null;
+        $('#actProg').textContent = '前往仪式地';
+        $('#actBar').style.width = '0%';
+      } else {
+        const actAvailable = state.act.group && state.act.groupAt && state.locations[state.act.groupAt]
+          ? state.players.filter((p) => !p.defeated && p.location === state.act.groupAt).reduce((n, p) => n + (p.clues || 0), 0)
+          : inv.clues;
+        state._actAvailable = actAvailable;
+        $('#actProg').textContent = actAvailable + ' / ' + (state.act.clues || 0);
+        $('#actBar').style.width = pct(actAvailable, state.act.clues || 1) + '%';
+      }
     } else if (isMidnight) {
       const need = state.act.cultists || 3;
       const found = state.cultistsFound || 0;
@@ -633,19 +1284,106 @@ button:disabled{cursor:not-allowed;opacity:.42}
       $('#actProg').textContent = '节点 ' + (need - (state.sigilsLeft || 0)) + ' / ' + need;
       $('#actBar').style.width = pct(need - (state.sigilsLeft || 0), need) + '%';
     } else {
-      $('#actProg').textContent = inv.clues + ' / ' + state.act.clues;
-      $('#actBar').style.width = pct(inv.clues, state.act.clues) + '%';
+      const actAvailable = state.act.group
+        ? state.players.filter((p) => !p.defeated && (!state.act.groupAt || p.location === state.act.groupAt))
+          .reduce((n, p) => n + (p.clues || 0), 0)
+        : inv.clues;
+      $('#actProg').textContent = state.act.evidence != null ? '证据 ' + (state.act.evidence || 0) : (actAvailable + ' / ' + state.act.clues) + (state.act.breaches != null ? ' · 裂口 ' + (state.act.breaches || 0) : '');
+      $('#actBar').style.width = state.act.evidence != null ? pct(state.act.evidence || 0, 8) + '%' : pct(actAvailable, state.act.clues) + '%';
+      state._actAvailable = actAvailable;
     }
-    $('#agendaProg').textContent = state.agenda.doom + ' / ' + state.agenda.max + (state.ritual ? ' · 余 ' + state.ritual.left : '');
-    $('#agendaBar').style.width = pct(state.agenda.doom, state.agenda.max) + '%';
+    const noDoom = !!(E.SCENARIOS[state.scenario] || {}).agendaNoDoom;
+    $('#agendaProg').textContent = state.scenario === 'oa_05325'
+      ? '阿撒托斯 ' + (state.flags.bbtDoom || 0) + '/10 · 议程 ' + (state.agenda.doom || 0) + '/' + state.agenda.max
+      : (noDoom ? '不计量毁灭' : (state.agenda.doom + ' / ' + state.agenda.max + (state.ritual ? ' · 余 ' + state.ritual.left : '')));
+    $('#agendaBar').style.width = noDoom ? '0%' : pct(state.agenda.doom, state.agenda.max) + '%';
     $('#agendaTrack').classList.toggle('warn', !!(state.ritual && state.ritual.left <= 3));
     const btnAdv = $('#btnAdvance');
-    btnAdv.style.display = (state.act.stage === 1 && state.act.clues > 0) ? 'block' : 'none';
-    if (state.act.clues > 0) {
-      btnAdv.disabled = inv.clues < state.act.clues;
-      btnAdv.textContent = inv.clues >= state.act.clues ? '线索够了，推进密谋' : '还需要 ' + (state.act.clues - inv.clues) + ' 个线索';
+    const advSc = E.SCENARIOS[state.scenario] || {};
+    const stageCount = (advSc.act || []).length;
+    const curActDef = ((state.actDefs && state.actDefs.length ? state.actDefs : (advSc.act || []))[state.act.stage - 1]) || {};
+    const canAdvanceStage = state.act.stage < stageCount || !!curActDef.resolution
+      || (typeof curActDef.resolutionChoices === 'function' ? true : !!(curActDef.resolutionChoices && curActDef.resolutionChoices.length)) || !!curActDef.resolutionByFlag;
+    const reqMet = !curActDef.requiresFlag || !!state.flags[curActDef.requiresFlag];
+    btnAdv.style.display = ((!curActDef.actTest && (curActDef.requiresFlag || state.act.enter || (state.act.clues > 0 && canAdvanceStage))) ? 'block' : 'none');
+    if (curActDef.requiresFlag) {
+      btnAdv.disabled = !reqMet;
+      btnAdv.textContent = reqMet ? '条件已满足，推进密谋' : (curActDef.requiresText || '还缺少推进条件');
     }
-    $('#btnResign').style.display = (isMidnight && state.phase === 'investigation') ? 'block' : 'none';
+    const actSpec = curActDef.actTest || null;
+    const here = !state.act.groupAt || inv.location === state.act.groupAt;
+    const canActTest = !!actSpec && here && inv.actions > 0 && (inv.clues || 0) >= (actSpec.clueCost || 0);
+    $('#btnActWill').style.display = actSpec && (actSpec.stats || []).includes('will') ? 'block' : 'none';
+    $('#btnActAgi').style.display = actSpec && (actSpec.stats || []).includes('agi') ? 'block' : 'none';
+    $('#btnActWill').disabled = !canActTest;
+    $('#btnActAgi').disabled = !canActTest;
+    if (actSpec) {
+      $('#btnActWill').textContent = '意志检定 · 打断仪式（花 ' + (actSpec.clueCost || 0) + ' 线索）';
+      $('#btnActAgi').textContent = '敏捷检定 · 打断仪式（花 ' + (actSpec.clueCost || 0) + ' 线索）';
+    }
+    const locAbs = (typeof advSc.locationAbilitiesFor === 'function')
+      ? (advSc.locationAbilitiesFor(state, state.locations[inv.location], inv) || []).filter(Boolean)
+      : [typeof advSc.locationAbilityFor === 'function'
+        ? advSc.locationAbilityFor(state, state.locations[inv.location], inv)
+        : (advSc.locationAbilities || {})[inv.location]].filter(Boolean);
+    ['#btnLocAction', '#btnLocAction2'].forEach((sel, slot) => {
+      const btn = $(sel);
+      if (!btn) return;
+      const ab = locAbs[slot];
+      btn.style.display = ab ? 'block' : 'none';
+      if (!ab) return;
+      const why = typeof ab.can === 'function' ? ab.can(state, inv, state.locations[inv.location]) : null;
+      const cost = ab.cost == null ? 1 : Number(ab.cost) || 0;
+      btn.disabled = inv.actions < cost || !!why;
+      btn.textContent = ab.label || ('地点行动' + (slot ? ' 2' : ''));
+      btn.title = why || '';
+    });
+    const actAction = curActDef.action;
+    $('#btnActAction').style.display = actAction ? 'block' : 'none';
+    if (actAction) {
+      const actWhy = typeof actAction.can === 'function' ? actAction.can(state, inv, curActDef) : null;
+      const actCost = actAction.cost == null ? 1 : (Number(actAction.cost) || 0);
+      $('#btnActAction').disabled = inv.actions < actCost || !!actWhy;
+      $('#btnActAction').title = actWhy || '';
+      $('#btnActAction').textContent = actAction.label || '密谋行动';
+    }
+    if (state.act.enter) {
+      const here = curActDef.enterAll
+        ? state.players.filter((p) => !p.defeated && !p.resigned).every((p) => p.location === state.act.enter)
+        : inv.location === state.act.enter;
+      const atEnter = state.players.filter((p) => !p.defeated && !p.resigned && p.location === state.act.enter);
+      const pool = curActDef.groupClues ? atEnter.reduce((n, p) => n + (p.clues || 0), 0) : (inv.clues || 0);
+      const need = state.act.clues || 0;
+      const clueOk = !curActDef.payAtEnter || need <= 0 || pool >= need;
+      btnAdv.disabled = !here || !clueOk;
+      const name = state.locations[state.act.enter] ? state.locations[state.act.enter].name : '仪式地';
+      btnAdv.textContent = !here
+        ? '先前往' + name
+        : (!clueOk
+          ? '还需要 ' + (need - pool) + ' 个线索'
+          : (need > 0 && curActDef.payAtEnter ? '花费 ' + need + ' 个线索，推进密谋' : '进入' + name + '，推进密谋'));
+    } else if (state.act.clues > 0) {
+      const actAvail = state.act.group
+        ? state.players.filter((p) => !p.defeated && (!state.act.groupAt || p.location === state.act.groupAt)).reduce((n, p) => n + (p.clues || 0), 0)
+        : (state._actAvailable != null ? state._actAvailable : inv.clues);
+      btnAdv.disabled = actAvail < state.act.clues;
+      btnAdv.textContent = actAvail >= state.act.clues ? '线索够了，推进密谋' : '还需要 ' + (state.act.clues - actAvail) + ' 个线索';
+    }
+    const resignSc = E.SCENARIOS[state.scenario] || {};
+    const btnCultist = $('#btnCultist');
+    if (state.cultistDeck && state.cultistDeck.length && state.act.stage === 1) {
+      const per = Number(resignSc.cultistCostPerInvestigator) || 2;
+      const need = per * state.players.filter((p) => !p.defeated).length;
+      const pool = state.players.filter((p) => !p.defeated).reduce((n, p) => n + (p.clues || 0), 0);
+      btnCultist.style.display = 'block';
+      btnCultist.disabled = pool < need || inv.actions < 1;
+      btnCultist.textContent = pool >= need
+        ? '组队花费 ' + need + ' 线索，抽邪教徒牌库顶（剩 ' + state.cultistDeck.length + '）'
+        : '还需要 ' + (need - pool) + ' 个线索抽邪教徒';
+    } else {
+      btnCultist.style.display = 'none';
+    }
+    $('#btnResign').style.display = ((isMidnight || resignSc.canResign) && state.phase === 'investigation') ? 'block' : 'none';
 
     // 地图
     const map = $('#map');
@@ -657,8 +1395,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
     let lines = '';
     Object.keys(state.locations).forEach((k) => {
       const L = state.locations[k];
+      if (L.inPlay === false) return;
       L.links.forEach((to) => {
-        if (k < to) {
+        if (k < to && state.locations[to] && state.locations[to].inPlay !== false) {
           lines += '<line x1="' + L.x + '" y1="' + L.y + '" x2="' + state.locations[to].x + '" y2="' + state.locations[to].y + '"/>';
         }
       });
@@ -667,6 +1406,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 
     Object.keys(state.locations).forEach((k, i) => {
       const L = state.locations[k];
+      if (L.inPlay === false) return;
       const here = inv.location === k;
       const reachable = state.locations[inv.location].links.indexOf(k) >= 0;
       const el = document.createElement('div');
@@ -685,20 +1425,28 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const enemies = E.helpers.enemiesAt(state, k).map((e) => {
         const isNew = !seenEnemy.has(e.id);
         seenEnemy.add(e.id);
+        const scEnemy = E.SCENARIOS[state.scenario] || {};
+        const fBonus = typeof scEnemy.enemyFightBonus === 'function' ? (Number(scEnemy.enemyFightBonus(state, e)) || 0) : 0;
+        const eBonus = typeof scEnemy.enemyEvadeBonus === 'function' ? (Number(scEnemy.enemyEvadeBonus(state, e)) || 0) : 0;
         return `
         <div class="enemy ${e.boss ? 'boss' : ''}${isNew && !firstMap ? ' spawn' : ''}">
           <span class="en">${esc(e.name)}${e.exhausted ? '（已疲惫）' : ''}</span>
-          <span class="stat">战 ${e.fight} / 闪 ${e.evade} / 血 ${Math.max(0, e.health)}</span>
-          ${here && inv.actions > 0 ? `<button data-fight="${e.id}">战斗</button><button data-evade="${e.id}">闪避</button>` : ''}
+          <span class="stat">战 ${e.fight + fBonus + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)} / 闪 ${e.evade + eBonus + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)} / ${e.hideHealth ? '血 —' : '血 ' + Math.max(0, e.health)}</span>
+          ${e.cardId && (window.ArkhamCardImages || []).indexOf(e.cardId + '.png') >= 0 ? `<button data-ecard="${e.id}">卡面</button>` : ''}
+          ${here && inv.actions > 0 ? `<button data-fight="${e.id}">战斗</button><button data-evade="${e.id}">闪避</button>${e.parley ? `<button data-parley="${e.id}">谈判</button>` : ''}${e.actionAbility && !e.actionAbilityDisabled ? `<button data-enemy-ability="${e.id}">${esc(e.actionAbility.label || '行动能力')}</button>` : ''}` : ''}
         </div>`;
       }).join('');
       const sigilRow = (isAbyss && L.sigil) ? `<div class="sigilRow"><span>仪式节点</span>${here && inv.actions > 0 && state.act.stage === 1 ? `<button data-sigil="${k}">熄灭</button>` : ''}</div>` : '';
+      const locKeys = (state.keys || []).filter((key) => key.location === k);
+      const keyRow = locKeys.length ? `<div class="sigilRow"><span>钥匙</span>${locKeys.map((key) => `<span>${esc(key.label)}</span>${here && !key.requiresStory && !(Number(L.clues) || 0) ? `<button data-takekey="${esc(key.key)}">取走（快速）</button>` : ''}`).join('')}</div>` : '';
       el.innerHTML = `
-        <div class="name">${esc(L.name)}</div>
-        <div class="meta"><span>隐蔽 ${L.shroud}</span><span>线索 <b>${L.clues}</b></span></div>
+        <div class="name">${esc(L.name)}${L.cardId && (window.ArkhamCardImages || []).indexOf(L.cardId + '.png') >= 0 ? ` <button class="lcard" data-lcard="${k}">卡面</button>` : ''}</div>
+        <div class="meta"><span>隐蔽 ${L.shroud}</span><span>线索 <b>${L.clues}</b></span>${L.infested ? '<span style="color:#c2412f">蛛巢 · 伤害 1</span>' : ''}${L.horrorMarker ? '<span style="color:#8a5c9e">恐惧标记</span>' : ''}${L.brazier != null ? `<span style="color:${L.brazier ? '#d9a441' : '#8b7960'}">火盆 ${L.brazier ? '已点燃' : '未点燃'}</span>` : ''}${L.breaches != null ? `<span style="color:#8a5c9e">裂口 <b>${L.breaches || 0}</b>/3</span>` : ''}${L.doom ? `<span style="color:#b04a3a">毁灭 <b>${L.doom}</b></span>` : ''}</div>
         <div class="clues">${clues}</div>
+        ${keyRow}
         ${sigilRow}
         ${enemies}
+        ${here && L.lockedDoor && inv.actions > 0 ? `<button data-breakdoor="combat">破门(战)</button><button data-breakdoor="agility">撬锁(敏)</button>` : ''}
         ${reachable && !here ? `<button class="go" data-move="${k}" title="移动到${esc(L.name)}">→</button>` : ''}`;
       map.appendChild(el);
     });
@@ -711,7 +1459,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       ${state.players.length > 1 ? `<div class="partyStrip">
         ${state.players.map((p) => `<div class="partyRow ${p.id === inv.id ? 'on' : ''} ${p.defeated ? 'down' : ''}">
           <span class="partyName">${esc(p.name)}</span>
-          <span>伤 ${p.damage}/${p.maxHealth} · 恐 ${p.horror}/${p.maxSanity}</span>
+          <span>伤 ${p.damage}/${p.maxHealth} · 恐 ${p.horror}/${p.maxSanity - (p.sanityPenalty || 0)}</span>
           <span>线索 ${p.clues}${p.defeated ? ' · 已倒下' : ''}${p.turnDone ? ' · 本回合已结束' : ''}</span>
         </div>`).join('')}
         <div class="turnHint">当前行动者：${esc(inv.name)}${inv.actions > 0 ? '' : ' · 行动已用完，可结束回合'}</div>
@@ -727,14 +1475,22 @@ button:disabled{cursor:not-allowed;opacity:.42}
       <div class="hpRow">
         <div class="hpLabel"><span>伤害 <b>${inv.damage} / ${inv.maxHealth}</b></span><span>${Math.max(0, inv.maxHealth - inv.damage)} 点余量</span></div>
         <div class="hpBar h ${bump.damage ? 'bump' : ''}"><i style="width:${pct(inv.damage, inv.maxHealth)}%"></i></div>
-        <div class="hpLabel" style="margin-top:8px"><span>恐惧 <b>${inv.horror} / ${inv.maxSanity}</b></span><span>${Math.max(0, inv.maxSanity - inv.horror)} 点余量</span></div>
-        <div class="hpBar s ${bump.horror ? 'bump' : ''}"><i style="width:${pct(inv.horror, inv.maxSanity)}%"></i></div>
+        <div class="hpLabel" style="margin-top:8px"><span>恐惧 <b>${inv.horror} / ${inv.maxSanity - (inv.sanityPenalty || 0)}</b></span><span>${Math.max(0, inv.maxSanity - (inv.sanityPenalty || 0) - inv.horror)} 点余量</span></div>
+        <div class="hpBar s ${bump.horror ? 'bump' : ''}"><i style="width:${pct(inv.horror, inv.maxSanity - (inv.sanityPenalty || 0))}%"></i></div>
       </div>
       <div class="pips">
         <div class="pip ${bump.res ? 'bump' : ''}"><div class="k">资源</div><div class="v">${inv.resources}</div></div>
         <div class="pip ${bump.clues ? 'bump' : ''}"><div class="k">线索</div><div class="v">${inv.clues}</div></div>
         <div class="pip ${bump.actions ? 'bump' : ''}"><div class="k">行动</div><div class="v">${inv.actions}</div></div>
       </div>
+      ${(() => {
+        const mine = (state.keys || []).filter((key) => key.holder === inv.id);
+        if (!mine.length) return '';
+        const others = state.players.filter((p) => p.id !== inv.id && p.location === inv.location);
+        return `<div class="assets">${mine.map((key) => `<span class="asset">钥匙 · ${esc(key.label)}
+          ${others.length ? `<button class="useAsset" data-givekey="${esc(key.key)}" data-to="${esc(others[0].id)}">交给 ${esc(others[0].name)}</button>` : ''}
+        </span>`).join('')}</div>`;
+      })()}
       <div class="assets">
         ${inv.assets.length ? inv.assets.map((a, i) => {
           const c = E.CARDS[a];
@@ -748,6 +1504,67 @@ button:disabled{cursor:not-allowed;opacity:.42}
           </span>`;
         }).join('') : '<span style="font-size:11px;color:var(--dim)">还没有资产在场</span>'}
       </div>
+      ${(() => {
+        const list = (state.attachments || []).filter((a) => a && (a.targetType !== 'investigator' || String(a.targetId) === String(inv.id)));
+        if (!list.length) return '';
+        return `<div class="assets">${list.map((a) => {
+          const target = a.targetType === 'enemy'
+            ? (state.enemies || []).find((e) => String(e.id) === String(a.targetId))
+            : a.targetType === 'location' ? state.locations[a.targetId]
+            : a.targetType === 'asset' ? { name: (E.CARDS[a.targetId] || {}).name || a.targetId }
+            : a.targetType === 'investigator' ? { name: (state.players || []).find((p) => String(p.id) === String(a.targetId))?.name || a.targetId }
+            : null;
+          return `<span class="asset">附属 · ${esc(a.name)}${target ? ' → ' + esc(target.name) : ''}
+            ${String(a.cardId) === '10010' ? `<button class="useAsset" data-charm="1" ${inv.actions >= 1 ? '' : 'disabled'}>谈判</button>` : ''}
+          </span>`;
+        }).join('')}</div>`;
+      })()}
+      ${(() => {
+        const list = (state.effects || []).filter((e) => !e.invId || String(e.invId) === String(inv.id));
+        if (!list.length) return '';
+        const label = (e) => e.kind === 'testBonus' ? `技能 +${e.value}${e.stat ? '（' + e.stat + '）' : ''}`
+          : e.kind === 'noEnemyAttack' ? '非精英敌人不能攻击'
+          : e.kind === 'redirectAttacks' ? '敌人攻击改为攻击你'
+          : e.kind === 'skipToken' ? '检定不揭示标记'
+          : e.kind === 'statReplace' ? `用 ${e.source} 替代 ${e.stat}`
+          : e.kind === 'autoSuccess' ? '下次检定成功'
+          : e.kind === 'tokenTreatElder' ? '标记视作古神'
+          : (e.kind || '持续效果');
+        return `<div class="assets">${list.map((e) => `<span class="asset off">效果 · ${esc(e.source || '')} ${esc(label(e))}${e.scope === 'phase' ? ' · 本阶段' : (e.scope === 'round' ? ' · 本轮' : '')}</span>`).join('')}</div>`;
+      })()}
+      ${(() => {
+        const inPlay = (state.eventAssets || []).filter((x) => String(x.ownerId) === String(inv.id));
+        const sealed = (state.sealedTokens || []).filter((x) => inPlay.some((p) => p.cardId === x.cardId));
+        if (!inPlay.length) return '';
+        return `<div class="assets">${inPlay.map((x) => `<span class="asset off">在场 · ${esc(x.name)}${sealed.length ? ' · 封印 ' + sealed.length : ''}</span>`).join('')}</div>`;
+      })()}
+      ${(() => {
+        const hereStory = (state.storyAssets || []).filter((sa) => (sa.global || sa.location === inv.location) && !sa.controller);
+        if (!hereStory.length) return '';
+        return `<div class="assets">${hereStory.map((sa) => `<span class="asset">剧情 · ${esc(sa.name)}
+          ${sa.actionLabel ? `<button class="useAsset" data-story-ability="${esc(sa.key)}" ${inv.actions >= (Number(sa.actionCost == null ? 1 : sa.actionCost)) ? '' : 'disabled'}>${esc(sa.actionLabel)}</button>` : '<span style="font-size:11px;color:var(--dim)">在此处</span>'}
+        </span>`).join('')}</div>`;
+      })()}
+      ${(inv.threats || []).length ? `<div class="assets">${inv.threats.map((t) => `<span class="asset off">威胁 · ${esc(t.name)}
+        ${t.noAction ? '<span style="font-size:11px;color:var(--dim)">轮末弃</span>' : (t.permanent ? '<span style="font-size:11px;color:var(--dim)">永久</span>' : `<button class="useAsset" data-threat="${t.id}" ${inv.actions >= (Number(t.cost) || 1) ? '' : 'disabled'}>${esc(t.actionLabel || '检定摆脱')}</button>`)}</span>`).join('')}</div>` : ''}
+      ${(state.pursuit || []).length ? `<div class="assets">${state.pursuit.map((e) => `<span class="asset off">追击区 · ${esc(e.name)} 战 ${e.fight} / 闪 ${e.evade} / 血 ${Math.max(0, Number(e.health) || 0)}</span>`).join('')}</div>` : ''}
+      ${(() => {
+        const mine = (state.storyAssets || []).filter((sa) => sa.controller === inv.id);
+        if (!mine.length) return '';
+        return `<div class="assets">${mine.map((sa, i) => {
+          const pools = [];
+          if (sa.maxHealth) pools.push('伤 ' + sa.health + '/' + sa.maxHealth);
+          if (sa.maxSanity) pools.push('恐 ' + sa.sanity + '/' + sa.maxSanity);
+          const sc = E.SCENARIOS[state.scenario] || {};
+          const ab = (typeof sc.storyAbilityFor === 'function') ? sc.storyAbilityFor(state, sa, inv) : null;
+          const why = (ab && typeof ab.can === 'function') ? (ab.can(state, inv, sa) || null) : null;
+          const abCost = ab ? (Number(ab.cost == null ? 1 : ab.cost) || 0) : 0;
+          return `<span class="asset ${sa.exhausted ? 'off' : ''}">剧情支援 · ${esc(sa.name)}${pools.length ? ' · ' + pools.join('  ') : ''}
+            ${ab ? `<button class="useAsset" data-story-ability="${esc(sa.key)}" ${(!why && inv.actions >= abCost) ? '' : 'disabled'} title="${esc(why || '')}">${esc(ab.label)}</button>` : ''}
+            <button class="useAsset" data-story="${esc(sa.key)}">${sa.exhausted ? '重整' : '横置'}</button>
+          </span>`;
+        }).join('')}</div>`;
+      })()}
       <div class="commitRow">
         <span>投入检定</span>
         ${inv.hand.map((id, i) => {
@@ -756,25 +1573,54 @@ button:disabled{cursor:not-allowed;opacity:.42}
         }).join('') || '<span class="dim">手牌为空</span>'}
       </div>
       <div class="handWrap">
-        <div class="handHead"><span>手牌 <b>${inv.hand.length}</b> / 牌库 ${inv.deck.length}</span><span>${state.mulliganAvailable && inv.actions === 3 ? '<button class="mulliganBtn" data-mulligan="1">重抽起手</button>' : '点击出牌'}</span></div>
+        <div class="handHead"><span>手牌 <b>${inv.hand.length}</b>${(() => { const sc = E.SCENARIOS[state.scenario] || {}; const cap = typeof sc.handLimitFor === 'function' ? Number(sc.handLimitFor(state, inv)) : 8; return cap > 0 ? ` / 上限 ${cap}` : ''; })()} / 牌库 ${inv.deck.length}</span><span>${state.mulliganAvailable && inv.actions === 3 ? '<button class="mulliganBtn" data-mulligan="1">重抽起手</button>' : '点击出牌'}</span></div>
         <div class="hand">
           ${inv.hand.map((id, i) => {
             const c = E.CARDS[id];
-            return `<button class="card ${c.type === 'event' ? 'event' : ''}" data-play="${i}" ${(inv.resources < c.cost || inv.actions < 1) ? 'disabled' : ''}>
-              <span class="cost">${c.cost}</span>
+            const cardCost = Number(c.cost) || 0;
+            const costLabel = c.costText != null ? c.costText : (c.cost != null ? c.cost : '-');
+            return `<button class="card ${c.type === 'event' ? 'event' : ''}" data-play="${i}" ${(c.type === 'skill' || inv.resources < cardCost || inv.actions < 1) ? 'disabled' : ''}>
+              <span class="cost">${esc(costLabel)}</span>
               <div class="cn">${esc(c.name)}</div>
-              <div class="ct">${c.type === 'asset' ? '资产' : '事件'}</div>
-              <div class="cx">${esc(c.text)}</div>
+              <div class="ct">${c.type === 'asset' ? '资产' : (c.type === 'skill' ? '技能 · 投入用' : '事件')}</div>
+              <div class="cx">${esc(plainText(c.text))}</div>
             </button>`;
           }).join('') || '<span style="font-size:11px;color:var(--dim)">手牌空了</span>'}
         </div>
+        ${(() => {
+          const playable = (inv.discard || []).map((id, i) => ({ id, i })).filter((x) => {
+            const c = E.CARDS[x.id];
+            return c && c.type === 'event' && /从你的弃牌堆中打出|从弃牌堆中打出/.test(String(c.text || ''));
+          });
+          if (!playable.length) return '';
+          return `<div class="handHead" style="margin-top:8px"><span>弃牌堆可打出 <b>${playable.length}</b></span><span>点击结算</span></div>
+            <div class="hand">
+              ${playable.map((x) => {
+                const c = E.CARDS[x.id];
+                return `<button class="card event" data-play-discard="${x.i}" ${inv.resources < (Number(c.cost) || 0) ? 'disabled' : ''}>
+                  <span class="cost">${esc(c.costText != null ? c.costText : (c.cost != null ? c.cost : '-'))}</span>
+                  <div class="cn">${esc(c.name)}</div>
+                  <div class="ct">弃牌堆 · 事件</div>
+                  <div class="cx">${esc(plainText(c.text))}</div>
+                </button>`;
+              }).join('')}
+            </div>`;
+        })()}
       </div>`;
 
     $('#phaseText').textContent = state.phase === 'ended' ? '本章结束' : '调查阶段';
     $('#actionText').textContent = '行动 ' + inv.actions + ' / 3';
+    const forcedInvestigate = !!inv.forcedInvestigate && state.phase !== 'ended';
     $('#btnInvestigate').disabled = inv.actions < 1 || state.locations[inv.location].clues <= 0 || state.phase === 'ended';
-    $('#btnDraw').disabled = inv.actions < 1 || state.phase === 'ended';
-    $('#btnResource').disabled = inv.actions < 1 || state.phase === 'ended';
+    $('#btnExplore').style.display = sc.explore ? 'block' : 'none';
+    $('#btnExplore').disabled = inv.actions < 1 || !(state.explorationDeck || []).length || state.phase === 'ended' || forcedInvestigate;
+    $('#btnDraw').disabled = inv.actions < 1 || state.phase === 'ended' || forcedInvestigate;
+    $('#btnResource').disabled = inv.actions < 1 || state.phase === 'ended' || forcedInvestigate;
+    ['#btnExplore', '#btnDraw', '#btnResource'].forEach((sel) => {
+      const el = $(sel);
+      if (forcedInvestigate) el.title = '闹鬼：本轮的下一个行动必须是调查';
+      else el.removeAttribute('title');
+    });
     $('#btnEnd').disabled = state.phase === 'ended';
     $('#btnEnd').textContent = state.phase === 'ended' ? '本章结束'
       : (state.players.length > 1 ? '结束 ' + inv.name + ' 回合' : '结束回合');
@@ -782,8 +1628,28 @@ button:disabled{cursor:not-allowed;opacity:.42}
     $('#logBox').innerHTML = state.logs.slice(-8).reverse().map((l) => '<p>' + esc(l) + '</p>').join('');
     lastGauge = { res: inv.resources, clues: inv.clues, actions: inv.actions, damage: inv.damage, horror: inv.horror };
 
+    // 事件选择弹层
+    let modalShown = false;
+    if (state.pendingChoice) {
+      modalShown = true;
+      const key = state.pendingChoice.id || 'choice';
+      if (key !== choiceKey) {
+        choiceKey = key;
+        showChoice();
+      }
+    }
+    // 结局选择弹层
+    else if (state.pendingResolution) {
+      modalShown = true;
+      const key = state.pendingResolution.id || 'resolution';
+      if (key !== resKey) {
+        resKey = key;
+        showResolution();
+      }
+    }
     // 审问弹层
-    if (state.pendingInterrogation) {
+    else if (state.pendingInterrogation) {
+      modalShown = true;
       const key = state.pendingInterrogation.id + '|' + state.pendingInterrogation.name;
       if (key !== interKey) {
         if (state.lastTest) seenTest = state.lastTest.seq ? 'seq' + state.lastTest.seq : JSON.stringify(state.lastTest);
@@ -793,14 +1659,85 @@ button:disabled{cursor:not-allowed;opacity:.42}
     // 检定弹层
     else if (state.lastTest && (!state.lastTest.inv || state.lastTest.inv === inv.id)) {
       const sig = state.lastTest.seq ? 'seq' + state.lastTest.seq : JSON.stringify(state.lastTest);
-      if (sig !== seenTest) { seenTest = sig; showTest(state.lastTest); }
+      if (sig !== seenTest) { seenTest = sig; showTest(state.lastTest); modalShown = true; }
     }
-    // 遭遇弹层
+    // 遭遇弹层：让位于选择、结局、审问与检定弹层，避免互相覆盖后卡死
     if (state.encounterCurrent) {
       const sig = state.round + '|' + state.encounterCurrent.key;
-      if (sig !== seenEnc) { seenEnc = sig; showEncounter(state.encounterCurrent); }
+      if (modalShown) seenEnc = sig;
+      else if (sig !== seenEnc) { seenEnc = sig; showEncounter(state.encounterCurrent); }
     }
     if (state.phase === 'ended' && state.resolution && !endShown) showEnd();
+  }
+
+  function showTargetPicker(index, targets, source){
+    const list = (targets && targets.options) || [];
+    if (!list.length){ toast('当前没有可选目标'); return; }
+    const who = targets.kind === 'asset' ? '支援' : targets.kind === 'assetHand' ? '手牌支援' : targets.kind === 'location' ? '地点' : targets.kind === 'investigator' ? '调查员' : '敌人';
+    const verb = targets.kind === 'assetHand' ? '打出' : '作用';
+    const options = list.map((o) => `<button class="sheetBtn" data-target="${esc(o.id)}" style="margin-top:8px">${esc(o.name)}${o.sub ? ' · ' + esc(o.sub) : ''}${o.health !== undefined ? ' · 生命 ' + esc(o.health) : ''}${o.engaged ? ' · 交战中' : ''}</button>`).join('');
+    openSheet(`
+      <div class="sheetHead"><div><h2>选择目标</h2><p>选择这张事件要${verb}的${who}。</p></div></div>
+      <div class="sheetBody">${options}</div>`);
+    $('#sheet').querySelectorAll('[data-target]').forEach((b) => {
+      b.onclick = () => {
+        doAct({ type: source === 'discard' ? 'playDiscard' : 'play', index, target: b.dataset.target });
+        closeSheet();
+      };
+    });
+  }
+
+  function showChoice(){
+    const p = state.pendingChoice;
+    if (!p) return;
+    const options = (p.options || []).map((o) => `<button class="sheetBtn" data-choice="${esc(o.key)}" style="margin-top:8px">${esc(o.label || o.key)}</button>`).join('');
+    const num = p.data && p.data.input;
+    const custom = num ? `<div style="display:flex;gap:8px;margin-top:10px">
+      <input id="choiceNumber" type="number" inputmode="numeric" min="${Number(num.min) || 1}" max="${Number(num.max) || 99}" value="${Number(num.min) || 1}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt)">
+      <button id="choiceNumberGo" class="sheetBtn" style="margin-top:0;flex:0 0 auto">${esc(num.label || '确定')}</button>
+    </div>` : '';
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(p.title || '选择')}</h2><p>${esc(p.text || '')}</p></div></div>
+      <div class="sheetBody">${options}${custom}</div>`);
+    $('#sheet').querySelectorAll('[data-choice]').forEach((b) => {
+      b.onclick = () => {
+        choiceKey = '';
+        doAct({ type: 'choose', choice: b.dataset.choice });
+        closeSheet();
+      };
+    });
+    if (num) {
+      $('#choiceNumberGo').onclick = () => {
+        const v = Number($('#choiceNumber').value);
+        if (!Number.isInteger(v) || v < Number(num.min) || v > Number(num.max)) {
+          toast(`请输入 ${Number(num.min)}–${Number(num.max)} 的整数`);
+          return;
+        }
+        choiceKey = '';
+        doAct({ type: 'choose', choice: num.key + ':' + v });
+        closeSheet();
+      };
+    }
+  }
+
+  function showResolution(){
+    const p = state.pendingResolution;
+    if (!p) return;
+    const sc = E.SCENARIOS[state.scenario] || {};
+    const choices = (p.choices || []).map((id) => {
+      const r = (sc.resolutions || {})[id] || {};
+      return `<button class="sheetBtn" data-res="${esc(id)}" style="margin-top:8px">${esc(r.label || id)}</button>`;
+    }).join('');
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(p.title || '结局选择')}</h2><p>${esc(p.text || '')}</p></div></div>
+      <div class="sheetBody">${choices}</div>`);
+    $('#sheet').querySelectorAll('[data-res]').forEach((b) => {
+      b.onclick = () => {
+        resKey = '';
+        $('#modal').classList.remove('on');
+        doAct({ type: 'resolve', choice: b.dataset.res });
+      };
+    });
   }
 
   function showInterrogation(){
@@ -862,16 +1799,25 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const sc = E.SCENARIOS[state.scenario] || E.SCENARIOS[ORDER[0]] || E.SCENARIOS.gathering;
     const camp = readCampaign();
     let gain = 0;
-    if (r.result === 'win') {
-      gain = sc.xp != null ? sc.xp : (sc.id === 'abyss' ? 4 : (sc.id === 'midnight' ? 3 : 2));
+    if (r.result === 'win' || r.result === 'resign') {
+      gain = state.xpAward != null ? Number(state.xpAward) || 0
+        : (r.result === 'resign' ? Math.min(3, state.cultistsFound || 0) : (sc.xp != null ? sc.xp : (sc.id === 'abyss' ? 4 : (sc.id === 'midnight' ? 3 : 2))));
       camp.xp += gain;
-      if (camp.chapters.indexOf(sc.id) < 0) camp.chapters.push(sc.id);
-    } else if (r.result === 'resign') {
-      gain = Math.min(3, state.cultistsFound || 0);
-      camp.xp += gain;
+      if (r.result === 'win' && camp.chapters.indexOf(sc.id) < 0) camp.chapters.push(sc.id);
     } else {
       camp.trauma += 1;
+      const fallen = (state.players || []).filter((p) => p.defeated);
+      (fallen.length ? fallen : (state.players || [])).forEach((p) => {
+        const t = camp.traumas[p.id] || (camp.traumas[p.id] = { physical: 0, mental: 0 });
+        const physical = (Number(p.damage) || 0) >= (Number(p.maxHealth) || 99) && (Number(p.horror) || 0) < (Number(p.maxSanity) || 99);
+        if (physical) t.physical += 1;
+        else t.mental += 1;
+      });
     }
+    // 只把本章声明的战役标记带进战役档，避免把本场 once 标记污染后续章节
+    (sc.campaignFlags || []).forEach((k) => {
+      if (state.flags[k] !== undefined) camp.flags[k] = state.flags[k];
+    });
     localStorage.setItem(STORE, JSON.stringify(camp));
     const orderIndex = ORDER.indexOf(sc.id);
     const nextId = sc.next !== undefined ? sc.next : (orderIndex >= 0 ? ORDER[orderIndex + 1] : null);
@@ -893,16 +1839,15 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <button class="sheetBtn" id="btnAgain">${canNext ? '进入' + nextSc.chapter + ' · ' + nextSc.name : '再调查一次'}</button>
         <button class="sheetBtn" id="btnHome" style="margin-top:8px;background:transparent;color:#5b4a34">返回大厅</button>
       </div>`);
-    $('#btnAgain').onclick = () => {
+    againHandler = () => {
       const next = canNext ? nextId : state.scenario;
       pickedChapter = next;
       const roster = state.players.map((p) => p.id);
       const ups = {};
       roster.forEach((id) => { ups[id] = currentUpgrades(id); });
-      state = E.createInitial([], Math.random, { investigators: roster, scenario: next, upgradesById: ups, trauma: camp.trauma });
+      state = E.createInitial([], Math.random, { investigators: roster, decks: customDecksFor(roster), scenario: next, upgradesById: ups, trauma: camp.trauma, flags: campaignFlagsWithCompleted(camp) });
       seenTest = ''; seenEnc = ''; endShown = false; interKey = ''; closeSheet(); render();
     };
-    $('#btnHome').onclick = () => { location.href = '../index.html'; };
   }
 
   function bindClose(){
@@ -915,26 +1860,85 @@ button:disabled{cursor:not-allowed;opacity:.42}
     if (commitPick.length && ['investigate', 'fight', 'evade', 'breakSigil'].indexOf(action.type) >= 0) {
       action.commit = commitPick.slice();
     }
-    const r = E.act(state, action, state.inv.id, Math.random);
+    const r = E.act(state, action, action.type === 'choose' && state.pendingChoice && state.pendingChoice.inv ? state.pendingChoice.inv : state.inv.id, Math.random);
     if (r.state) state = r.state;
     if (!r.ok && r.msg) toast(r.msg);
     if (r.ok) commitPick = [];
     render();
   }
 
+  function beginParley(enemyId) {
+    if (!state) return;
+    const enemy = state.enemies.find((e) => e.id === enemyId && e.health > 0);
+    if (!enemy || !enemy.parley) return;
+    if (enemy.parley.discard == null) {
+      doAct({ type: 'parley', enemy: enemyId });
+      return;
+    }
+    const n = enemy.parley.discard;
+    if (state.inv.hand.length < n) { toast('手牌不够 ' + n + ' 张'); return; }
+    openSheet(`
+      <div class="sheetHead"><div><h2>与 ${esc(enemy.name)} 谈判</h2><p>选择并弃掉 ${n} 张手牌</p></div><button class="x" data-close="1">✕</button></div>
+      <div class="sheetBody">
+        ${state.inv.hand.map((id, i) => `<label class="pickRow"><input type="checkbox" class="parleyCard" value="${i}"> <b>${esc((E.CARDS[id] && E.CARDS[id].name) || id)}</b></label>`).join('')}
+        <button class="actBtn primary" id="parleyGo" style="width:100%;margin-top:12px">确认弃牌并谈判</button>
+      </div>`);
+    bindClose();
+    $('#parleyGo').onclick = () => {
+      const cards = Array.from(document.querySelectorAll('.parleyCard:checked')).map((n) => Number(n.value));
+      if (cards.length !== n) { toast('要选择 ' + n + ' 张手牌'); return; }
+      closeSheet();
+      doAct({ type: 'parley', enemy: enemyId, cards });
+    };
+  }
+
   $('#map').addEventListener('click', (ev) => {
     const mv = ev.target.closest('[data-move]');
     if (mv) { doAct({ type: 'move', to: mv.dataset.move }); return; }
+    const tk = ev.target.closest('[data-takekey]');
+    if (tk) { doAct({ type: 'takeKey', key: tk.dataset.takekey }); return; }
     const f = ev.target.closest('[data-fight]');
     if (f) { doAct({ type: 'fight', enemy: f.dataset.fight }); return; }
     const e = ev.target.closest('[data-evade]');
     if (e) { doAct({ type: 'evade', enemy: e.dataset.evade }); return; }
+    const ea = ev.target.closest('[data-enemy-ability]');
+    if (ea) { doAct({ type: 'enemyAbility', enemy: ea.dataset.enemyAbility }); return; }
+    const p = ev.target.closest('[data-parley]');
+    if (p) { beginParley(p.dataset.parley); return; }
     const sg = ev.target.closest('[data-sigil]');
     if (sg) { doAct({ type: 'breakSigil', at: sg.dataset.sigil }); return; }
+    const bd = ev.target.closest('[data-breakdoor]');
+    if (bd) { doAct({ type: 'breakDoor', stat: bd.dataset.breakdoor }); return; }
+    const ec = ev.target.closest('[data-ecard]');
+    if (ec) {
+      const e = (state.enemies || []).find((x) => x.id === ec.dataset.ecard);
+      if (e) showEnemyCard(e);
+      return;
+    }
+    const lc = ev.target.closest('[data-lcard]');
+    if (lc) { showLocationCard(lc.dataset.lcard); return; }
+  });
+  $('#actTabs').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-actdeck]');
+    if (b) doAct({ type: 'selectActDeck', key: b.dataset.actdeck });
   });
   $('#invPanel').addEventListener('click', (ev) => {
     const ua = ev.target.closest('[data-use]');
     if (ua) { doAct({ type: 'useAsset', index: Number(ua.dataset.use) }); return; }
+    const ch = ev.target.closest('[data-charm]');
+    if (ch) { doAct({ type: 'charm' }); return; }
+    const th = ev.target.closest('[data-threat]');
+    if (th) { doAct({ type: 'resolveThreat', index: Number(th.dataset.threat) }); return; }
+    const gk = ev.target.closest('[data-givekey]');
+    if (gk) { doAct({ type: 'giveKey', key: gk.dataset.givekey, to: gk.dataset.to }); return; }
+    const sba = ev.target.closest('[data-story-ability]');
+    if (sba) { doAct({ type: 'storyAbility', key: sba.dataset.storyAbility }); return; }
+    const st = ev.target.closest('[data-story]');
+    if (st) {
+      const sa = (state.storyAssets || []).find((x) => x.key === st.dataset.story);
+      if (sa) { sa.exhausted = !sa.exhausted; render(); }
+      return;
+    }
     const cm = ev.target.closest('[data-commit]');
     if (cm) {
       const i = Number(cm.dataset.commit);
@@ -946,11 +1950,27 @@ button:disabled{cursor:not-allowed;opacity:.42}
     }
     const m = ev.target.closest('[data-mulligan]');
     if (m) { doAct({ type: 'mulligan' }); return; }
+    const pd = ev.target.closest('[data-play-discard]');
+    if (pd) {
+      const index = Number(pd.dataset.playDiscard);
+      const cardId = state && state.inv && state.inv.discard[index];
+      const targets = cardId && E.getEventTargets ? E.getEventTargets(state, state.inv, cardId) : null;
+      if (targets) showTargetPicker(index, targets, 'discard');
+      else doAct({ type: 'playDiscard', index });
+      return;
+    }
     const p = ev.target.closest('[data-play]');
-    if (p) doAct({ type: 'play', index: Number(p.dataset.play) });
+    if (p) {
+      const index = Number(p.dataset.play);
+      const cardId = state && state.inv && state.inv.hand[index];
+      const targets = cardId && E.getEventTargets ? E.getEventTargets(state, state.inv, cardId) : null;
+      if (targets) showTargetPicker(index, targets);
+      else doAct({ type: 'play', index });
+    }
   });
   $('#btnMoveNone');
   $('#btnInvestigate').onclick = () => doAct({ type: 'investigate' });
+  $('#btnExplore').onclick = () => doAct({ type: 'explore' });
   $('#btnDraw').onclick = () => doAct({ type: 'draw' });
   $('#btnResource').onclick = () => doAct({ type: 'resource' });
   $('#btnSkill').onclick = () => {
@@ -960,14 +1980,22 @@ button:disabled{cursor:not-allowed;opacity:.42}
   $('#btnEnd').onclick = () => doAct({ type: 'endTurn' });
   $('#btnResign').onclick = () => doAct({ type: 'resign' });
   $('#btnAdvance').onclick = () => doAct({ type: 'advanceAct' });
+  $('#btnCultist').onclick = () => doAct({ type: 'drawCultist' });
+  $('#btnActWill').onclick = () => doAct({ type: 'actTest', stat: 'will' });
+  $('#btnActAgi').onclick = () => doAct({ type: 'actTest', stat: 'agi' });
+  $('#btnLocAction').onclick = () => doAct({ type: 'locationAbility', slot: 0 });
+  $('#btnLocAction2').onclick = () => doAct({ type: 'locationAbility', slot: 1 });
+  $('#btnActAction').onclick = () => doAct({ type: 'actAbility' });
   $('#btnBack').onclick = () => { location.href = '../index.html'; };
   $('#btnRestart').onclick = () => {
     if (!state) return;
     state = E.createInitial([], Math.random, {
       investigators: state.players.map((p) => p.id),
+      decks: customDecksFor(state.players.map((p) => p.id)),
       scenario: state.scenario,
       upgradesById: Object.fromEntries(state.players.map((p) => [p.id, currentUpgrades(p.id)])),
-      trauma: readCampaign().trauma
+      trauma: readCampaign().trauma,
+      flags: state.scenario === 'oa_05325' ? { tcuPathWinds: state.flags.tcuPathWinds || 0 } : {}
     });
     seenTest = ''; seenEnc = ''; endShown = false; interKey = '';
     mapSig = ''; seenReveal = new Set(); seenEnemy = new Set(); lastHere = ''; lastRound = 0;
@@ -1021,8 +2049,26 @@ button:disabled{cursor:not-allowed;opacity:.42}
 
   // 关闭弹层
   $('#modal').addEventListener('click', (ev) => {
+    if (ev.target.closest('#btnAgain') && againHandler) { againHandler(); return; }
+    if (ev.target.closest('#btnHome')) { location.href = '../index.html'; return; }
     if (ev.target.id === 'modal') closeSheet();
   });
+
+  // 页面验收用调试入口：仅在 ?debug=1 时暴露，正常游戏不启用
+  if (/[?&]debug=1(?:&|$)/.test(location.search)) {
+    window.__arkhamTest = {
+      get: () => state,
+      set: (mutate) => {
+        if (!state) return null;
+        mutate(state);
+        choiceKey = ''; resKey = ''; interKey = ''; seenEnc = ''; seenTest = '';
+        endShown = false; mapSig = ''; lastRound = 0;
+        closeSheet(); render();
+        return state;
+      },
+      render: () => render()
+    };
+  }
 
   // 初始化
   showStart();
@@ -1030,4 +2076,14 @@ button:disabled{cursor:not-allowed;opacity:.42}
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
 

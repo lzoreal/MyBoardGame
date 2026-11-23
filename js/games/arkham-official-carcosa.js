@@ -1,0 +1,1960 @@
+/* 诡镇奇谈 · The Path to Carcosa
+ *
+ * 声明式剧本层的手工配置。卡名/遮蔽/线索/卡面文本来自
+ * arkham-official-scenario-cards.js，本文件只写地图、setup、阈值和结局。
+ *
+ * 已落地：03043《谢幕》、03061《最后的王者》。
+ */
+(function () {
+  const E = window.ArkhamEngine;
+  if (!E || !E.defineScenario) return;
+
+  const living = (state) => (state.players || state.investigators || []).filter((p) => !p.defeated && !p.resigned);
+
+  /* ---------------- 03043 谢幕 Curtain Call ---------------- */
+
+  const CC_PRIVATE = ['03053', '03054', '03055', '03056', '03057', '03058'];
+  const CC_LOBBY_POOL = ['03054', '03056', '03057'];
+  const CC_BACKSTAGE_POOL = ['03053', '03055', '03058'];
+  CC_PRIVATE.forEach((id) => { /* 由 location spec 声明 */ });
+
+  E.defineScenario({
+    key: 'oa_03043', scenarioId: '03043',
+    chapter: 'The Path to Carcosa · 第一章',
+    campaign: 'The Path to Carcosa',
+    name: '谢幕', subtitle: 'Curtain Call',
+    order: 30001, next: 'oa_03061', xp: 3,
+    start: '03049', startLabel: '在剧院醒来',
+    intro: '中场休息时你睡着了。醒来时观众席只剩尸体，剧院的幕布被撕开，空气里有一股焦味。',
+    how: '官方流程：剧院、前厅、楼座、后台先入场；前厅/后台揭示时各带出 2 处私密地点。第一幕凑 3 线索后在随机私密地点遭遇苍白面具下的男子，并随机进入三种第二幕之一；第二幕他逃脱时把恐惧/标记扩散到剧院，第三幕在燃烧的剧院里击败他或撤到前厅。',
+    map: '03049>03050,03051,03052;03050>03049,03051;03052>03049;03051>03049,03050;03054>03050;03056>03050;03057>03050;03053>03052;03055>03052;03058>03052',
+    locations: {
+      '03049': {},
+      '03050': {
+        onReveal: [{ log: '前厅揭示：走廊门后传来动静。' }],
+        ability: { label: '行动×2：抽取 3 张卡牌', cost: 2, ops: [{ draw: 3 }] }
+      },
+      '03051': {
+        onLeave: [{ if: { loc: '03051' }, then: [{ damage: 2 }, { log: '从楼座跳回剧院：受到 2 点伤害。' }] }]
+      },
+      '03052': { onReveal: [{ log: '后台揭示：布景后面还有通道。' }] },
+      '03053': { ability: { label: '照明室：手牌费用 +2（被动）', ops: [{ log: '照明室：你每张手牌的费用提升 2 点。' }] } },
+      '03054': { ability: { label: '行动：从售票处偷 5 资源（每场一次）', once: 'ccBoxOffice', ops: [{ resource: 5 }, { flag: 'stoleBoxOffice' }] } },
+      '03055': { ability: { label: '调查（智力 8，之后弃 1 张手牌）', ops: [{ test: { stat: 'int', difficulty: 8, label: '演员休息室', onSuccess: [{ clue: 2 }, { discardHand: 1 }] } }] } },
+      '03056': { ability: { label: '行动×3：治愈 3 点恐惧', cost: 3, ops: [{ horror: -3 }] } },
+      '03057': { onInvestigateFail: [{ horror: 1 }] },
+      '03058': {
+        onReveal: [
+          { if: { players: 1 }, then: [{ spawn: { enemy: 'ccRats', at: 'here' } }], else: [{ spawn: { enemy: 'ccRats', at: 'here' } }, { spawn: { enemy: 'ccRats', at: 'here' } }] },
+          { log: '机关室：鼠群从墙里涌出。' }
+        ]
+      }
+    },
+    setup: [
+      { op: 'inPlay', cards: CC_PRIVATE, value: false }
+    ],
+    enemies: {
+      ccMan: {
+        card: '03059', cardId: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 3,
+        damage: 1, horror: 1, aloof: true, elite: true, traits: '类人. 精英',
+        text: '生成：距离所有调查员最远的地点。冷漠。行动：调查，难度 +2；成功改为击败他。'
+      },
+      ccEmissary: {
+        card: '03060', cardId: '03060', name: '皇家密使', fight: 4, evade: 2, health: 4,
+        damage: 2, horror: 1, massive: true, hunter: true, retaliate: true,
+        preyStat: 'will', traits: '怪物. 精英',
+        enemyPhaseEndHorror: 1
+      },
+      ccRats: { name: '鼠群', fight: 1, evade: 3, health: 2, damage: 1, horror: 0, traits: '生物' }
+    },
+    agenda: [
+      {
+        id: '03044', doom: 6,
+        onAdvance: [
+          { spawn: { enemy: 'ccEmissary', at: '03049' } },
+          { log: '第一幕结束：皇家密使在剧院现身。' }
+        ]
+      },
+      {
+        id: '03045', doom: 6, resolution: 'R4'
+      }
+    ],
+    act: [
+      {
+        id: '03046', clues: 3,
+        onAdvance: [{ log: '第一幕完成，第二幕开始。' }]
+      },
+      {
+        id: '03047a', cardIdsByFlag: { ccVariantB: '03047b', ccVariantC: '03047c' },
+        clues: 0, autoAdvance: { flag: 'ccManEscaped' }
+      },
+      {
+        id: '03048', clues: 0, autoAdvance: { allResigned: true },
+        resolutionChoices: ['R1', 'R2'],
+        resolutionTitle: '谢幕之后'
+      }
+    ],
+    resolutions: {
+      R1: { label: 'R1 · 报警', text: '你们决定去警察局报案，但没人相信剧院里发生的事。', result: 'win', flags: { ccWarnPolice: true } },
+      R2: { label: 'R2 · 自己解决', text: '警察不会相信你们，你们决定自己继续调查。', result: 'win', flags: { ccOwnInvestigation: true } },
+      R4: { label: 'R4 · 加演曲目', text: '皇家密使的演出没有结束，你们全部被恐惧吞没。', result: 'lose' }
+    },
+    winText: '你们在燃烧的剧院里活了下来，带着那张写着派对地址的纸条离开。',
+    loseText: '剧院在火焰中坍塌，你们没能走出来。'
+  });
+
+  const cc = E.SCENARIOS.oa_03043;
+
+  /* Setup：前厅/后台各带出 2 处私密地点；其余留作第一幕的随机地点。 */
+  const ccBaseSetup = cc.hooks.setup;
+  cc.hooks.setup = (state, payload) => {
+    ccBaseSetup(state, payload);
+    state.flags = state.flags || {};
+    const pick = (pool, n) => {
+      const copy = pool.slice();
+      const out = [];
+      while (copy.length && out.length < n) out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+      return out;
+    };
+    const lobby = pick(CC_LOBBY_POOL, 2);
+    const backstage = pick(CC_BACKSTAGE_POOL, 2);
+    [...lobby, ...backstage].forEach((id) => {
+      const l = state.locations[id];
+      if (!l) return;
+      l.inPlay = true;
+      l.revealed = true;
+    });
+    state.ccSetAside = CC_PRIVATE.filter((id) => !lobby.includes(id) && !backstage.includes(id));
+    // 官方：楼座在剧院内；前厅与后台各自连着私密房间。
+    state.locations['03050'].revealed = true;
+    state.locations['03052'].revealed = true;
+    state.locations['03051'].revealed = true;
+    state.locations['03049'].revealed = true;
+    logAdd(state, '前厅带出 ' + lobby.map((id) => state.locations[id].name).join('、') + '；后台带出 ' + backstage.map((id) => state.locations[id].name).join('、'));
+  };
+
+  function logAdd(state, text) {
+    state.logs = state.logs || [];
+    state.logs.push(text);
+  }
+
+  /* 第一幕推进：随机选择一处仍放在一边的私密地点，放男子；再随机选第二幕版本。 */
+  cc.hooks.actAdvanced = (state, payload) => {
+    if (!payload || payload.stage !== 2) return;
+    const pool = (state.ccSetAside || []).filter((id) => state.locations[id] && !state.locations[id].inPlay);
+    let target = null;
+    if (pool.length) {
+      target = pool[Math.floor(Math.random() * pool.length)];
+      state.locations[target].inPlay = true;
+      state.locations[target].revealed = true;
+      state.ccSetAside = pool.filter((id) => id !== target);
+    } else {
+      target = Object.keys(state.locations).find((id) => state.locations[id].inPlay);
+    }
+    if (target) {
+      state.locations[target].revealed = true;
+      E.helpers.spawnEnemy(state, 'ccMan', target);
+      state.act.cardId = '03047a';
+      logAdd(state, '苍白面具下的男子出现在' + state.locations[target].name + '。');
+    }
+    const variants = ['03047a', '03047b', '03047c'];
+    const v = variants[Math.floor(Math.random() * variants.length)];
+    state.act.cardId = v;
+    state.flags.ccVariant = v;
+    state.act.label = E.SCENARIOS.oa_03043.act[1].label;
+    if (v === '03047a') {
+      state.chaos.push('cultist', 'cultist');
+      logAdd(state, '第二幕（火焰）：混乱袋加入 2 个[cultist]。');
+    } else if (v === '03047b') {
+      state.chaos.push('tablet', 'tablet');
+      logAdd(state, '第二幕（淤泥）：混乱袋加入 2 个[tablet]。');
+    } else {
+      state.chaos.push('elder_thing', 'elder_thing');
+      logAdd(state, '第二幕（洪水）：混乱袋加入 2 个[elder_thing]。');
+    }
+  };
+
+  /* 第二幕目标：男子将要从场上弃掉时，改为移到前厅并进入第三幕。 */
+  cc.hooks.enemyDefeated = (state, payload) => {
+    const enemy = payload && payload.enemy;
+    if (!enemy || enemy.key !== 'ccMan') return;
+    if (state.act.stage === 2) {
+      state.flags.ccManEscaped = true;
+      E.helpers.spawnEnemy(state, 'ccMan', '03050');
+      logAdd(state, '苍白面具下的男子没有离开游戏：他退到前厅重新站起。');
+      E.helpers.advanceAct(state);
+      return;
+    }
+    state.flags.ccManDefeated = true;
+    logAdd(state, '苍白面具下的男子终于倒下。');
+  };
+
+  /* 第三幕：男子不在场时前厅才能撤退。 */
+  cc.resignAt = ['03050'];
+  cc.canResign = true;
+  cc.resignGuard = (state) => state.act.stage >= 3 && !(state.enemies || []).some((e) => e.key === 'ccMan' && e.health > 0);
+  cc.resignGuardText = '苍白面具下的男子还在场上，前厅不能撤退。';
+  cc.resignResolution = 'R1';
+
+  /* 皇家密使进入胜利区：议程重置到 1，并在其上放 3 毁灭。 */
+  const ccEnemyDefeated = cc.hooks.enemyDefeated;
+  cc.hooks.enemyDefeated = (state, payload) => {
+    if (ccEnemyDefeated) ccEnemyDefeated(state, payload);
+    const enemy = payload && payload.enemy;
+    if (!enemy || enemy.key !== 'ccEmissary') return;
+    state.agenda.stage = 1;
+    state.agenda.cardId = '03044';
+    state.agenda.max = 6;
+    state.agenda.doom = 3;
+    state.agenda.label = E.SCENARIOS.oa_03043.agenda[0].label;
+    logAdd(state, '皇家密使进入胜利区：议程重置，并放置 3 个毁灭标记。');
+  };
+
+  /* ---------------- 03061 最后的王者 The Last King ---------------- */
+
+  const LK_LOCS = ['03070', '03071', '03072', '03073', '03074', '03075'];
+  const LK_GUESTS = [
+    { key: 'lkConstance', name: '康斯坦丝·杜梅因', enemy: 'lkConstanceE', stat: 'int', diff: 3, card: '03065b' },
+    { key: 'lkJordan', name: '乔丹·佩里', enemy: 'lkJordanE', stat: 'will', diff: 3, card: '03066b' },
+    { key: 'lkHaruko', name: '石丸春子', enemy: 'lkHarukoE', stat: 'will', diff: 2, card: '03067b' },
+    { key: 'lkSebastien', name: '塞巴斯蒂安·莫罗', enemy: 'lkSebastienE', stat: 'will', diff: 3, card: '03068b' },
+    { key: 'lkAshleigh', name: '阿什莉·克拉克', enemy: 'lkAshleighE', stat: 'agi', diff: 2, card: '03069b' }
+  ];
+
+  E.defineScenario({
+    key: 'oa_03061', scenarioId: '03061',
+    chapter: 'The Path to Carcosa · 第二章',
+    campaign: 'The Path to Carcosa',
+    name: '最后的王者', subtitle: 'The Last King',
+    order: 30002, next: 'oa_03120', xp: 2,
+    start: '03070', startLabel: '进入杜梅因宅邸',
+    canResign: true, resignAt: ['03070'], resignResolution: 'R1',
+    intro: '你们受邀来到康斯坦丝·杜梅因的宅邸参加《黄衣之王》的庆功宴。宾客们举止优雅，但这座房子正在慢慢露出它的真相。',
+    how: '官方流程：门厅出发，五个旁人在除门厅外的五个地点；每个地点有 1+调查员人数的线索和一次谈判。线索拿空时旁人翻面成附身怪物。议程 1 推进生成黛安娜·迪瓦恩；议程 2 每次到阈值改为翻开一张“令人作呕的现实”，五名旁人全部翻面后进入 R3。',
+    map: '03070>03071,03072,03073;03071>03072,03075;03072>03074;03073>03074;03075>03074',
+    locations: {
+      '03070': { ability: { label: '撤退：离开宅邸', op: 'resign', ops: [{ log: '你离开宅邸，带着所知的信息准备下一步。' }] } },
+      '03071': {},
+      '03072': {},
+      '03073': { onLeave: [{ test: { stat: 'will', difficulty: 2, label: '画廊的凝视', onFail: [{ horror: 1 }] } }] },
+      '03074': { onEnter: [{ discardTopHorror: true }, { log: '庭院：你踩到湿冷的草丛，弃掉遭遇牌库顶 1 张。' }] },
+      '03075': { ability: { label: '行动：治愈 1 恐惧，然后揭示混乱标记', ops: [{ horror: -1 }, { tokenReady: { symbols: ['skull', 'auto_fail'], horror: 1, doom: 1 } }] } }
+    },
+    setup: [],
+    /* 官方五名旁人在谈判清空线索后翻面，生成入口：
+       spawn: { enemy: 'lkConstanceE' } / spawn: { enemy: 'lkJordanE' }
+       spawn: { enemy: 'lkHarukoE' } / spawn: { enemy: 'lkSebastienE' }
+       spawn: { enemy: 'lkAshleighE' } */
+    enemies: {
+      lkConstanceE: { card: '03065b', name: '康斯坦丝·杜梅因', fight: 4, evade: 1, health: 6, damage: 2, horror: 0, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
+      lkJordanE: { card: '03066b', name: '乔丹·佩里', fight: 2, evade: 2, health: 8, damage: 1, horror: 1, hunter: true, elite: true, enemyPhaseStartHeal: 1, traits: '怪物. 附身. 精英' },
+      lkHarukoE: { card: '03067b', name: '石丸春子', fight: 6, evade: 3, health: 4, damage: 1, horror: 1, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
+      lkSebastienE: { card: '03068b', name: '塞巴斯蒂安·莫罗', fight: 3, evade: 3, health: 5, damage: 2, horror: 2, hunter: true, retaliate: true, elite: true, traits: '怪物. 附身. 精英' },
+      lkAshleighE: { card: '03069b', name: '阿什莉·克拉克', fight: 2, evade: 4, health: 5, damage: 1, horror: 2, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
+      lkDianne: { card: '03081', name: '黛安娜·迪瓦恩', fight: 2, evade: 2, health: 3, damage: 1, horror: 1, aloof: true, elite: true, traits: '类人. 异教徒. 精英' }
+    },
+    agenda: [
+      {
+        id: '03062', doom: 3,
+        onAdvance: [{ log: '礼节性迟到：黛安娜·迪瓦恩来到现场。' }]
+      },
+      {
+        id: '03063', doom: 3, resolution: 'R3'
+      }
+    ],
+    act: [
+      { id: '03064', clues: 99 }
+    ],
+    encounters: [
+      { id: '03082', cardId: '03082', name: '正式晚宴', ops: [{ horror: 1 }, { damage: 1 }, { log: '正式晚宴：你被迫在众人面前失态，受到 1 点恐惧和 1 点伤害。' }] },
+      { id: '03083', cardId: '03083', name: '难缠的客人', ops: [{ action: -1 }, { log: '难缠的客人：额外花 1 个行动才能谈判。' }] }
+    ],
+    resolutions: {
+      R1: { label: 'R1 · 带着情报离开', text: '你们逃出了宅邸，记住了那些宾客的名字。', result: 'win', flags: { lkEscaped: true } },
+      R2: { label: 'R2 · 全员被击败', text: '你们醒来时宅邸已经恢复原样，但记忆里只剩下尖叫。', result: 'lose', flags: { lkDefeated: true } },
+      R3: { label: 'R3 · 真相吞噬一切', text: '五位宾客全部变成怪物，宅邸里的现实被彻底撕开。', result: 'lose', flags: { lkAllMonsters: true } }
+    },
+    winText: '你们从门厅离开宅邸，身后传来酒杯碎裂的声音。',
+    loseText: '宅邸里的灯光一盏盏熄灭，你们没能再走出门厅。'
+  });
+
+  const lk = E.SCENARIOS.oa_03061;
+
+  lk.hooks.setup = (state) => {
+    state.flags = state.flags || {};
+    state.lkGuests = [];
+    const targets = LK_LOCS.filter((id) => id !== '03070');
+    const guestCopy = LK_GUESTS.slice();
+    const guests = [];
+    targets.forEach((loc) => {
+      const g = guestCopy.splice(Math.floor(Math.random() * guestCopy.length), 1)[0];
+      if (!g) return;
+      const l = state.locations[loc];
+      l.inPlay = true;
+      l.revealed = true;
+      l.clues = 1 + living(state).length;
+      l.bystander = Object.assign({}, g, { location: loc, clues: l.clues });
+      state.lkGuests.push(l.bystander);
+      guests.push(g.name + '@' + l.name);
+    });
+    state.locations['03070'].inPlay = true;
+    state.locations['03070'].revealed = true;
+    logAdd(state, '旁人随机入场：' + guests.join('，'));
+    buildGuestAbilities(state);
+  };
+
+  function buildGuestAbilities(state) {
+    const sc = E.SCENARIOS.oa_03061;
+    const seen = {};
+    Object.keys(state.locations).forEach((id) => {
+      const l = state.locations[id];
+      if (!l.bystander || seen[l.bystander.key]) return;
+      seen[l.bystander.key] = true;
+      const g = l.bystander;
+      const base = sc.locationAbilities && sc.locationAbilities[id];
+      if (base) return;
+      sc.locationAbilities = sc.locationAbilities || {};
+      sc.locationAbilities[id] = {
+        label: '谈判：' + g.name + '（' + ({ int: '智力', will: '意志', agi: '敏捷' }[g.stat]) + ' ' + g.diff + '）',
+        cost: 1,
+        use(state2, inv, _loc, rng) {
+          const here = state2.locations[inv.location];
+          if (!here || !here.bystander) return { ok: false, msg: '这里已经没有可谈判的旁人' };
+          return E.helpers.runTestThen(state2, g.stat, g.diff, rng || Math.random, { inv: inv }, (ok) => {
+          if (!ok) {
+            logAdd(state2, g.name + '没有理你，谈判失败。');
+            return { text: g.name + '拒绝回答。' };
+          }
+          const take = Math.min(1, Number(here.clues) || 0);
+          here.clues -= take;
+          if (take) E.helpers.gainClues(state2, inv, take, here);
+          if (here.bystander) here.bystander.clues = here.clues;
+          logAdd(state2, '你从' + g.name + '处得到 ' + take + ' 个线索。');
+          if (Number(here.clues) <= 0) flipGuest(state2, here);
+          return { text: '你从' + g.name + '处得到 ' + take + ' 个线索。' };
+          });
+        }
+      };
+    });
+  }
+
+  function flipGuest(state, loc) {
+    const g = loc.bystander;
+    if (!g) return;
+    loc.bystander = null;
+    const allAt = living(state).filter((p) => p.location === loc.id);
+    allAt.forEach((p) => E.helpers.takeHorror(state, p, 1));
+    E.helpers.spawnEnemy(state, g.enemy, loc.id);
+    state.flags.lkTransformed = (Number(state.flags.lkTransformed) || 0) + 1;
+    logAdd(state, '令人作呕的现实：' + g.name + '在' + loc.name + '翻面成怪物。');
+  }
+
+  /* 议程 1 推进：黛安娜出现在线索最少的旁人所在地点。 */
+  lk.hooks.agendaAdvanced = (state, payload) => {
+    if (!payload || payload.stage !== 2) return;
+    const pool = (state.lkGuests || []).filter((g) => {
+      const l = state.locations[g.location];
+      return l && l.bystander && l.bystander.key === g.key;
+    }).sort((a, b) => (Number(state.locations[a.location].clues) || 0) - (Number(state.locations[b.location].clues) || 0));
+    const target = pool.length ? pool[0].location : '03070';
+    E.helpers.spawnEnemy(state, 'lkDianne', target);
+    const ec = state.encounter || {};
+    if (ec.discard && ec.discard.length) {
+      ec.deck = (ec.deck || []).concat(ec.discard);
+      ec.discard = [];
+      logAdd(state, '遭遇弃牌堆洗回遭遇牌库。');
+    }
+    logAdd(state, '黛安娜·迪瓦恩出现在' + state.locations[target].name + '。');
+  };
+
+  /* 议程 2 到阈值：不推进，改为翻开随机一张“令人作呕的现实”。 */
+  lk.agendaDoomGuard = (state) => {
+    if (state.agenda.stage !== 2) { E.helpers.advanceAgenda(state); return; }
+    const remaining = (state.lkGuests || []).filter((g) => {
+      const l = state.locations[g.location];
+      return l && l.bystander && l.bystander.key === g.key;
+    });
+    if (!remaining.length) { E.helpers.advanceAgenda(state); return; }
+    const pick = remaining[Math.floor(Math.random() * remaining.length)];
+    const loc = state.locations[pick.location];
+    flipGuest(state, loc);
+    state.agenda.doom = 0;
+    logAdd(state, '可怕的真相在阈值前发作：移除所有毁灭，翻开一张令人作呕的现实。');
+    const still = (state.lkGuests || []).filter((g) => {
+      const l = state.locations[g.location];
+      return l && l.bystander && l.bystander.key === g.key;
+    });
+    if (!still.length) {
+      logAdd(state, '五名旁人全部翻面：宅邸的现实彻底崩塌。');
+      E.helpers.advanceAgenda(state);
+    }
+  };
+
+  lk.resignGuard = (state, inv) => inv.location === '03070';
+  lk.resignGuardText = '只能在门厅撤退。';
+
+  /* ---------------- 03120 往事回声 Echoes of the Past ---------------- */
+
+  E.defineScenario({
+    key: 'oa_03120', scenarioId: '03120',
+    chapter: 'The Path to Carcosa · 第三章',
+    campaign: 'The Path to Carcosa',
+    name: '往事回声', subtitle: 'Echoes of the Past',
+    order: 30003, next: 'oa_03159', xp: 3,
+    start: '03127', startLabel: '进入历史协会',
+    canResign: true, resignAt: ['03127'], resignResolution: 'R3',
+    intro: '历史协会的大门在你们身后关上。楼上传来脚步声，但这座建筑里不该还有别人。',
+    how: '官方流程：入口大厅连接全部一楼；宁静的走廊连接同层；带[[通道]]的地点互通。第一、二幕各 2 线索，推进时给已揭示的历史协会地点补线索；第二幕推进放出皮博迪先生和隐藏的图书馆；第三幕只能在隐藏的图书馆共同花 3 线索。议程每段跳过神话阶段毁灭，第二段推进生成附身宣誓者，第三段走完进入 R4。',
+    map: '03127>03128,03129,03130;03128>03133,03136,03137,03139;03131>03132,03133,03134;03135>03136,03137,03138;03139>03128,03133,03136,03137;03129>03131;03130>03131;03132>03131;03134>03131;03138>03135;03136>03135;03137>03135',
+    skipMythosDoom: true,
+    locations: {
+      '03127': { ability: { label: '撤退：离开历史协会', op: 'resign', ops: [{ log: '你离开了历史协会，把谜团留给那些异教徒。' }] } },
+      '03128': { ability: { label: '横置一个盟友：发现 1 线索（每轮一次）', oncePerRound: 'eoAllyClue', ops: [{ clue: 1 }] } },
+      '03129': {},
+      '03130': { noInvestigateBoost: true },
+      '03131': { ability: { label: '行动：全场无线索时在此放 1+人数线索', ops: [{ if: { allRevealedNoClues: true }, then: [{ locationClueAdd: { perInvestigator: 1 } }] }] } },
+      '03132': { noInvestigateBoost: true },
+      '03133': { ability: { label: '反应：成功调查后受 2 恐惧，额外发现 1 线索', ops: [{ horror: 2 }, { clue: 1 }] } },
+      '03134': { ability: { label: '调查（成功改为从有毁灭的敌人拿 1 毁灭当线索）', ops: [{ test: { stat: 'int', difficulty: 5, onSuccess: [{ stealDoomAsClue: true }] } }] } },
+      '03135': { ability: { label: '行动：全场无线索时在此放 1+人数线索', ops: [{ if: { allRevealedNoClues: true }, then: [{ locationClueAdd: { perInvestigator: 1 } }] }] } },
+      '03136': { ability: { label: '反应：成功调查后受 2 恐惧，额外发现 1 线索', ops: [{ horror: 2 }, { clue: 1 }] } },
+      '03137': { ability: { label: '皮博迪在此：遮蔽 -2', ops: [{ log: '皮博迪先生让这座宅邸变得熟悉。' }] } },
+      '03138': {},
+      '03139': { onEnter: [{ log: '隐藏的图书馆：书架上全是你们没见过的书。' }] }
+    },
+    setup: [
+      { op: 'inPlay', cards: ['03139'], value: false }
+    ],
+    encounters: [
+      { id: '03145', cardId: '03145', name: '引入歧途', ops: [{ doom: 1 }, { log: '引入歧途：在当前密谋上放置 1 个毁灭标记。' }] },
+      { id: '03146', cardId: '03146', name: '邪教的搜查', ops: [{ doom: 1 }, { log: '邪教的搜查：异教徒敌人上的毁灭标记移到现在密谋。' }] }
+    ],
+    enemies: {
+      eoOathspeaker: {
+        card: '03140', name: '附身宣誓者', fight: 4, evade: 3, health: 5,
+        damage: 2, horror: 2, hunter: true, retaliate: true, elite: true,
+        traits: '怪物. 仆从. 精英',
+        immuneDamageActBelow: 3, doomOnSelfAtMythosEnd: true
+      },
+      eoSeeker: {
+        card: '03144', name: '卡尔克萨探求者', fight: 2, evade: 2, health: 3,
+        damage: 0, horror: 1, aloof: true, traits: '类人. 异教徒',
+        spawnAnyTrait: '历史协会'
+      }
+    },
+    agenda: [
+      {
+        id: '03121', doom: 2,
+        onAdvance: [{ shuffleEncounterDiscard: true }, { log: '埋藏的真相：遭遇弃牌堆洗回牌库。' }]
+      },
+      {
+        id: '03122', doom: 2,
+        onAdvance: [
+          { spawn: { enemy: 'eoOathspeaker', at: '03127' } },
+          { log: '洗劫宅邸：附身宣誓者在入口大厅现身。' }
+        ]
+      },
+      {
+        id: '03123', doom: 3, resolution: 'R4'
+      }
+    ],
+    act: [
+      {
+        id: '03124', clues: 2,
+        onAdvance: [{ log: '第一幕完成：每个已揭示的历史协会地点补线索。' }]
+      },
+      {
+        id: '03125', clues: 2,
+        onAdvance: [
+          { join: { key: 'peabody', name: '皮博迪先生', cardId: '03143', at: 'here' } },
+          { place: '03139' },
+          { log: '第二幕完成：皮博迪先生加入，隐藏的图书馆入场。' }
+        ]
+      },
+      {
+        id: '03126', clues: 3, groupClues: 3, groupAt: '03139',
+        resolutionChoices: ['R1', 'R2'], resolutionTitle: '奥尼克斯扣环'
+      }
+    ],
+    resolutions: {
+      R1: { label: 'R1 · 拿走扣环', text: '你们拿走了奥尼克斯扣环。它冰凉得不像金属。', result: 'win', flags: { eoTookClasp: true } },
+      R2: { label: 'R2 · 留下扣环', text: '你们把扣环留在原处。历史协会的东西不该被带走。', result: 'win', flags: { eoLeftClasp: true } },
+      R3: { label: 'R3 · 逃离历史协会', text: '你们从入口大厅逃走，把未解的谜团留在身后。', result: 'win', flags: { eoEscaped: true } },
+      R4: { label: 'R4 · 秘密被揭开', text: '附身宣誓者完成了仪式，历史协会的秘密吞没了你们。', result: 'lose' }
+    },
+    winText: '你们带着扣环（或把它留下）离开历史协会。',
+    loseText: '历史协会的门再也没有打开。'
+  });
+
+  const eo = E.SCENARIOS.oa_03120;
+
+  /* 第一、二幕推进：给每个已揭示的[[历史协会]]地点补 1+人数线索，不超过其原线索值。 */
+  const eoAct1 = (state, payload) => {
+    if (!payload || (payload.stage !== 2 && payload.stage !== 3)) return;
+    const per = Math.max(1, living(state).length);
+    Object.values(state.locations).forEach((l) => {
+      if (!l.revealed || !String(l.name || '').includes('历史协会')) return;
+      const cap = Number(l.clueCap != null ? l.clueCap : l.clues);
+      l.clues = Math.min(cap, (Number(l.clues) || 0) + per);
+    });
+    if (payload.stage === 3) {
+      const lib = state.locations['03139'];
+      if (lib) { lib.inPlay = true; lib.revealed = true; }
+    }
+    logAdd(state, '往事回声：已揭示的历史协会地点补上线索。');
+  };
+  // DSL 的 actAdvanced 只在 onActAdvance 声明时安装；这里直接挂自定义钩子。
+  const eoBaseAct = eo.hooks.actAdvanced;
+  eo.hooks.actAdvanced = (state, payload) => {
+    if (eoBaseAct) eoBaseAct(state, payload);
+    eoAct1(state, payload);
+  };
+
+  /* 第二幕推进：皮博迪与隐藏图书馆。DSL 的 join/place 已处理；这里补 03139 的连接。 */
+  const eoBaseSetup = eo.hooks.setup;
+  eo.hooks.setup = (state, payload) => {
+    eoBaseSetup(state, payload);
+    Object.values(state.locations).forEach((l) => { if (l.clueCap == null) l.clueCap = Number(l.clues) || 0; });
+    const historical = Object.values(state.locations).filter((l) => l.inPlay !== false && String(l.name || '').includes('历史协会'));
+    if (historical.length) {
+      const pick = historical[Math.floor(Math.random() * historical.length)];
+      E.helpers.spawnEnemy(state, 'eoSeeker', pick.id);
+      logAdd(state, '卡尔克萨探求者出现在' + pick.name + '。');
+    }
+  };
+
+  /* ----------------------------------------------------------------
+   * 03274 黑星升起 Black Star Rises
+   * ---------------------------------------------------------------- */
+
+  const BS_LOCS = ['03283', '03284', '03285', '03286', '03287', '03288', '03289', '03290', '03291', '03292', '03293', '03294', '03295', '03296', '03297', '03298', '03299'];
+  const BS_ASIDE = ['03292', '03294', '03295', '03296', '03298'];
+
+  E.defineScenario({
+    key: 'oa_03274', scenarioId: '03274',
+    chapter: 'The Path to Carcosa · 第七章',
+    campaign: 'The Path to Carcosa',
+    name: '黑星升起', subtitle: 'Black Star Rises',
+    order: 30007, next: 'oa_03316', xp: 4,
+    skipMythosDoom: true,
+    start: '03283', startLabel: '抵达修道院',
+    intro: '山上的修道院像一块被黑星压住的石头。钟声每响一次，海就更近一分。',
+    how: '官方流程：a/c 两条密谋牌库各自从 5 点毁灭推进到 8 点；哪一条先走完都会触发结局 3。调查员可在晋升之门用行动在两条密谋间移动毁灭，或在修道院教堂揭示时带出 5 个内院地点。找到向导/塔楼钥匙后分别前往圣奥伯特礼拜堂或修道院塔楼收尾。',
+    map: '03283>03284,03291;03284>03283,03285,03289;03291>03283,03285,03292,03294;03285>03284,03286,03287,03291;03289>03284,03290;03287>03285,03288,03289;03286>03285;03288>03287;03290>03289;03292>03291,03294,03295;03294>03291,03292,03295;03295>03292,03294,03296;03296>03295,03298;03298>03296,03299;03297>03296;03299>03298',
+    locations: {
+      '03283': { clues: 1, shroud: 3, ability: { label: '[行动][行动]：在 a/c 密谋间移动 1 毁灭，然后在此放 2 线索', cost: 2, ops: [{ log: '晋升之门。' }] } },
+      '03284': { clues: 1, shroud: 1, onInvestigate: [{ flag: 'bsRingRoad' }, { log: '环山大道：检定至多超过难度 1 时，在毁灭最多的密谋上放置 1 毁灭。' }] },
+      '03285': { clues: 2, shroud: 2, onDoom: [{ damage: 1 }, { log: '外城墙：a 密谋获得毁灭时，此处每位调查员受 1 伤害。' }] },
+      '03286': { clues: 1, shroud: 4, onInvestigate: [{ log: '外城墙：c 密谋毁灭多于 a 时，投入卡牌技能图标翻倍。' }] },
+      '03287': { clues: 2, shroud: 2, onDoom: [{ horror: 1 }, { log: '北部塔楼：c 密谋获得毁灭时，此处每位调查员受 1 恐惧。' }] },
+      '03288': { clues: 1, shroud: 4, onInvestigate: [{ log: '北部塔楼：a 密谋毁灭多于 c 时，检定难度 -1。' }] },
+      '03289': { clues: 0, shroud: 4, onEnter: [{ log: '垮塌的台阶：失去 1 行动，或抽征兆诡计。' }] },
+      '03290': { clues: 0, shroud: 3, onEnter: [{ log: '垮塌的台阶：弃 1 支援，或抽异教徒敌人。' }] },
+      '03291': { clues: 1, shroud: 3, onReveal: [{ log: '修道院教堂：把哥特式唱诗台、回廊、骑士大厅、圣奥伯特礼拜堂、修道院塔楼放入场。' }] },
+      '03292': { clues: 1, shroud: 3, ability: { label: '[行动]：a 密谋 +1 毁灭，治愈 2 伤害（每场一次）', once: 'bsChoirHeal', ops: [{ log: '哥特式唱诗台：a 密谋 +1 毁灭，治愈 2 伤害。' }] } },
+      '03293': { clues: 1, shroud: 3, ability: { label: '[行动]：c 密谋 +1 毁灭，治愈 2 恐惧（每场一次）', once: 'bsChoirFear', ops: [{ log: '哥特式唱诗台：c 密谋 +1 毁灭，治愈 2 恐惧。' }] } },
+      '03294': { clues: 1, shroud: 2, ability: { label: '[行动]：回廊无线索时，意志(3)找向导', ops: [{ test: { stat: 'will', difficulty: 3, onSuccess: [{ flag: 'bsGuide' }, { log: '你找到了一个向导。' }] } }] } },
+      '03295': { clues: 1, shroud: 2, ability: { label: '[行动]：骑士大厅无线索时，敏捷(3)拿塔楼钥匙', ops: [{ test: { stat: 'agi', difficulty: 3, onSuccess: [{ flag: 'bsKey' }, { log: '你找到了塔楼的钥匙。' }] } }] } },
+      '03296': { clues: 2, shroud: 3, onReveal: [{ log: '圣奥伯特礼拜堂。' }] },
+      '03297': { clues: 2, shroud: 3 },
+      '03298': { clues: 2, shroud: 3, onReveal: [{ log: '修道院塔楼。' }] },
+      '03299': { clues: 2, shroud: 3 }
+    },
+    encounters: [
+      { id: '03302', cardId: '03302', name: '洪水肆虐', ops: [{ test: { stat: 'agi', difficulty: 3, onFail: [{ damage: 1 }, { log: '洪水肆虐：失去 1 行动。' }] } }] },
+      { id: '03303', cardId: '03303', name: '世界融合', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [{ horror: 1 }, { discard: 1 }] } }] }
+    ],
+    enemies: {
+      bsTide: { card: '03300', name: '潮汐骇物', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, hunter: true, spawnAt: '03283', traits: '怪物. 远古恶魔' }, /* spawn: { enemy: 'bsTide', at: '03283' } */
+      bsSeeker: { card: '03301', name: '裂缝探求者', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, spawnAny: true, traits: '怪物. 远古恶魔' },
+      bsBeast: { card: '03088', name: '毕宿五的野兽', fight: 3, evade: 5, health: 7, damage: 2, horror: 1, massive: true, elite: true, traits: '怪物. 精英' }
+    },
+    agenda: [
+      { id: '03278', name: '仪式开始', doom: 5 },
+      { id: '03280', name: '天空失陷', doom: 8, resolution: 'R3' },
+      { id: '03275', name: '浪潮汹涌', doom: 5 },
+      { id: '03277', name: '水漫金山', doom: 8, resolution: 'R3' }
+    ],
+    act: [
+      { id: '03281', name: '浪破路现', clues: 0, target: '03296' },
+      { id: '03282', name: '天开路现', clues: 0, target: '03298' }
+    ],
+    resolutions: [
+      { id: 'R1', win: true, text: '圣奥伯特礼拜堂的钟声压住了海浪。黑星缓缓落下。' },
+      { id: 'R2', win: true, text: '塔楼的门在你们身后合上。黑星没有升起来。' },
+      { id: 'R3', win: false, text: '两条密谋都走完了。海水漫过修道院，黑星升起。' }
+    ]
+  });
+
+  const bs = E.SCENARIOS.oa_03274;
+  bs.hooks.setup = (state) => {
+    for (const id of BS_ASIDE) if (state.locations[id]) state.locations[id].inPlay = false;
+    state.flags.bsA = 0;
+    state.flags.bsC = 0;
+    state.flags.bsTrack = 'a';
+    state.agenda.cardId = '03278';
+    state.agenda.max = 5;
+    state.act.cardId = '03281';
+    state.act.stage = 1;
+  };
+
+  bs.hooks.enterLocation = (state, payload) => {
+    const loc = payload && payload.location;
+    if (!loc || loc.id !== '03291') return;
+    for (const id of BS_ASIDE) if (state.locations[id]) state.locations[id].inPlay = true;
+    logAdd(state, '修道院教堂：5 个内院地点入场。');
+  };
+
+  function bsAdvance(state) {
+    const a = Number(state.flags.bsA) || 0;
+    const c = Number(state.flags.bsC) || 0;
+    if (a >= 5 && !state.flags.bsA2) {
+      state.flags.bsA2 = true;
+      logAdd(state, 'a 密谋推进：风暴肆虐（毁灭上限 6）。');
+    }
+    if (c >= 5 && !state.flags.bsC2) {
+      state.flags.bsC2 = true;
+      logAdd(state, 'c 密谋推进：悬空之物（毁灭上限 6）。');
+    }
+    if (a >= 6 && !state.flags.bsA3) {
+      state.flags.bsA3 = true;
+      E.helpers.spawnEnemy(state, 'bsBeast', '03298');
+      logAdd(state, 'a 密谋推进到天空失陷：毕宿五的野兽出现在修道院塔楼。');
+    }
+    if (c >= 6 && !state.flags.bsC3) {
+      state.flags.bsC3 = true;
+      E.helpers.spawnEnemy(state, 'bsBeast', '03296');
+      logAdd(state, 'c 密谋推进到水漫金山：毕宿五的野兽出现在圣奥伯特礼拜堂。');
+    }
+    const top = Math.max(a, c);
+    const aLead = a >= c;
+    if (top >= 6) {
+      state.agenda.cardId = aLead ? '03280' : '03277';
+      state.agenda.max = 8;
+    } else if (top >= 5) {
+      state.agenda.cardId = aLead ? '03276a' : '03279a';
+      state.agenda.max = 6;
+    } else {
+      state.agenda.cardId = '03278';
+      state.agenda.max = 5;
+    }
+    state.agenda.doom = top;
+    state.agenda.stage = top >= 6 ? 3 : (top >= 5 ? 2 : 1);
+    if (a >= 8 || c >= 8) {
+      state.pendingResolution = { id: 'bs-r3', title: '黑星升起', text: '', choices: ['R3'] };
+      return;
+    }
+    const allAt = (id) => living(state).every((p) => p.location === id) && (!state.locations[id] || !state.locations[id].clues);
+    if (allAt('03296')) {
+      state.pendingResolution = { id: 'bs-r1', title: '浪破路现', text: '', choices: ['R1'] };
+    } else if (allAt('03298')) {
+      state.pendingResolution = { id: 'bs-r2', title: '天开路现', text: '', choices: ['R2'] };
+    }
+  }
+
+  bs.hooks.roundEnd = (state) => {
+    if (state.pendingResolution || state.pendingChoice) return;
+    const inv = living(state)[0];
+    if (!inv) return;
+    state.pendingChoice = {
+      id: 'bs-doom',
+      inv: inv.id,
+      invName: inv.name,
+      q: '回合结束：这 1 个毁灭标记放在哪条密谋上？',
+      options: [
+        { key: 'a', label: '放在 a 密谋（风暴肆虐）' },
+        { key: 'c', label: '放在 c 密谋（悬空之物）' }
+      ]
+    };
+  };
+
+  bs.locationAbilities['03283'].use = (state, inv) => {
+    const a = Number(state.flags.bsA) || 0;
+    const c = Number(state.flags.bsC) || 0;
+    const options = [];
+    if (a > 0) options.push({ key: 'a2c', label: '从 a 密谋移 1 毁灭到 c' });
+    if (c > 0) options.push({ key: 'c2a', label: '从 c 密谋移 1 毁灭到 a' });
+    if (!options.length) return { ok: false, msg: '两条密谋上都没有毁灭标记' };
+    state.pendingChoice = { id: 'bs-shift', inv: inv.id, invName: inv.name, q: '把 1 个毁灭从哪条密谋移到哪条？', options };
+    return { text: '晋升之门：选择要移动的毁灭标记' };
+  };
+
+  bs.hooks.choiceResolved = (state, payload) => {
+    if (!payload) return;
+    if (payload.id === 'bs-doom') {
+      if (payload.choice === 'c') state.flags.bsC = (state.flags.bsC || 0) + 1;
+      else state.flags.bsA = (state.flags.bsA || 0) + 1;
+      logAdd(state, '回合结束：1 个毁灭放在 ' + (payload.choice === 'c' ? 'c' : 'a') + ' 密谋。');
+      bsAdvance(state);
+      return;
+    }
+    if (payload.id === 'bs-shift') {
+      if (payload.choice === 'a2c') {
+        state.flags.bsA = Math.max(0, (state.flags.bsA || 0) - 1);
+        state.flags.bsC = (state.flags.bsC || 0) + 1;
+      } else {
+        state.flags.bsC = Math.max(0, (state.flags.bsC || 0) - 1);
+        state.flags.bsA = (state.flags.bsA || 0) + 1;
+      }
+      const here = state.locations['03283'];
+      if (here) here.clues = (Number(here.clues) || 0) + 2;
+      logAdd(state, '晋升之门：移动 1 个毁灭，并放置 2 个线索。');
+      bsAdvance(state);
+    }
+  };
+
+
+  /* ----------------------------------------------------------------
+   * 03316 卡城幽影 Dim Carcosa
+   * ---------------------------------------------------------------- */
+
+  const DC_LOCS = ['03325', '03326a', '03327a', '03328a', '03329a', '03330', '03331'];
+  const DC_FLIP = {
+    '03325': '03325b',
+    '03326a': '03326b', '03326c': '03326d',
+    '03327a': '03327b', '03327c': '03327d', '03327e': '03327f',
+    '03328a': '03328b', '03328c': '03328d', '03328e': '03328f',
+    '03329a': '03329b', '03329c': '03329d',
+    '03330': '03330b', '03331': '03331b'
+  };
+  const DC_STORY = {
+    '03325b': { back: '03325', lock: true, kind: 'hastur1' },
+    '03326b': { replace: '03326c', refill: true, kind: 'heal4' },
+    '03326d': { back: '03326c', lock: true, kind: 'hastur2' },
+    '03327b': { replace: '03327c', refill: true, kind: 'heal3' },
+    '03327d': { replace: '03327c', refill: true, kind: 'choice27d' },
+    '03327f': { back: '03327e', lock: true, kind: 'hastur1' },
+    '03328b': { back: '03328c', lock: true, kind: 'maps' },
+    '03328d': { replace: '03328c', refill: true, kind: 'parade' },
+    '03328f': { replace: '03328e', refill: true, kind: 'archway' },
+    '03329b': { replace: '03329c', refill: true, kind: 'heal5' },
+    '03329d': { back: '03329c', lock: true, kind: 'hastur1exhaust' },
+    '03330b': { back: '03330', lock: true, kind: 'choice30b' },
+    '03331b': { back: '03331', lock: true, kind: 'secret' }
+  };
+
+  function dcHastur(state) {
+    return (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') === 0);
+  }
+
+  function dcDamageHastur(state, amount) {
+    const h = dcHastur(state);
+    const n = Math.max(0, Number(amount) || 0);
+    if (!h || !n) return;
+    h.damageTaken = (Number(h.damageTaken) || 0) + n;
+    h.health = Math.max(1, (Number(h.health) || 1) - n);
+    logAdd(state, '剧情效果对哈斯塔造成 ' + n + ' 点伤害。');
+  }
+
+  function dcExhaustHastur(state) {
+    const h = dcHastur(state);
+    if (!h) return;
+    h.exhausted = true;
+    h.engagedWith = [];
+    living(state).forEach((p) => { p.engagedWith = (p.engagedWith || []).filter((x) => x !== h.id && x !== h.key); });
+    logAdd(state, '哈斯塔被横置并解除与所有调查员的交战。');
+  }
+
+  function dcRefill(state, loc) {
+    if (!loc) return;
+    loc.clues = Number(loc.dcClues) || 0;
+  }
+
+  function dcApplyStory(state, loc, storyId) {
+    const s = DC_STORY[storyId];
+    if (!s) return '没有对应的剧情结算。';
+    if (s.kind === 'hastur1') dcDamageHastur(state, living(state).length);
+    if (s.kind === 'hastur2') dcDamageHastur(state, 2 * living(state).length);
+    if (s.kind === 'hastur1exhaust') { dcDamageHastur(state, living(state).length); dcExhaustHastur(state); }
+    if (s.kind === 'heal3') living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 3); });
+    if (s.kind === 'heal4') {
+      living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 3); });
+      const other = (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') !== 0);
+      if (other) other.health = Math.max(0, (Number(other.health) || 0) - 4);
+    }
+    if (s.kind === 'heal5') living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 5); });
+    if (s.kind === 'maps') {
+      E.helpers.runTestThen(state, 'int', 3, Math.random, {}, (ok) => {
+        if (!ok) living(state).forEach((p) => { p.horror = (p.horror || 0) + Math.max(0, 3 - (Number(state.lastTest.total) || 0)); });
+        dcDamageHastur(state, living(state).length);
+      });
+    }
+    if (s.kind === 'parade') {
+      E.helpers.runTestThen(state, 'combat', 2, Math.random, {}, (ok) => {
+        if (ok) dcExhaustHastur(state);
+      });
+    }
+    if (s.kind === 'archway') {
+      E.helpers.runTestThen(state, 'will', 1, Math.random, {}, (ok) => {
+        if (ok) living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - Math.max(0, (Number(state.lastTest.total) || 0) - 1)); });
+      });
+    }
+    if (s.kind === 'secret') {
+      state.flags.dcSecret = true;
+      logAdd(state, '你记住了“知道了秘密”。');
+    }
+    if (s.kind === 'choice27d' || s.kind === 'choice30b') {
+      state.flags.dcStoryLoc = loc.id;
+      state.pendingChoice = s.kind === 'choice27d'
+        ? { id: 'dc-27d', inv: state.inv.id, invName: state.inv.name, q: '短暂休憩：选择一项', options: [
+          { key: 'exhaust', label: '横置一个敌人并解除交战' },
+          { key: 'heal', label: '治愈 5 点恐惧' }
+        ] }
+        : { id: 'dc-30b', inv: state.inv.id, invName: state.inv.name, q: '坠落：选择一项', options: [
+          { key: 'refuse', label: '下不了狠心，直接翻回' },
+          { key: 'push', label: '推她下去：受 2 恐惧，对哈斯塔造成 2×人数伤害' }
+        ] };
+      return '剧情卡要求选择。';
+    }
+    if (s.replace) {
+      loc.cardId = s.replace;
+      if (s.refill) dcRefill(state, loc);
+    } else if (s.back) {
+      loc.cardId = s.back;
+    }
+    loc.dcFlipLock = !!s.lock;
+    return '剧情卡结算完成。';
+  }
+
+  function dcAfterFlip(state, loc) {
+    if (!loc) return;
+    (state.enemies || []).forEach((e) => {
+      if (e.key === 'dcDemon' && !e.exhausted
+        && (e.location === loc.id || (loc.links || []).indexOf(e.location) >= 0)) {
+        living(state).filter((p) => p.location === loc.id).forEach((p) => {
+          E.helpers.takeDamage(state, p, Number(e.damage) || 1);
+          E.helpers.takeHorror(state, p, Number(e.horror) || 1);
+        });
+        logAdd(state, '迪蒙生物在翻面地点或连接地点，攻击了当地每位调查员。');
+      }
+      if (e.key === 'dcWing' && !e.exhausted && !(e.engagedWith || []).length) {
+        const links = state.locations[e.location] && state.locations[e.location].links || [];
+        if (links.indexOf(loc.id) >= 0) {
+          E.helpers.enterEnemyLocation(state, e, loc.id);
+          logAdd(state, '长翼者朝翻面地点移动一次。');
+        }
+      }
+    });
+  }
+
+  E.defineScenario({
+    key: 'oa_03316', scenarioId: '03316',
+    chapter: 'The Path to Carcosa · 第八章',
+    campaign: 'The Path to Carcosa',
+    name: '卡城幽影', subtitle: 'Dim Carcosa',
+    order: 30008, xp: 5,
+    start: '03325', startLabel: '哈利湖滨',
+    intro: '哈利湖的水面倒映着那座本不该存在的城市。你听见黑星在唱歌。',
+    how: '官方流程：第一幕在卡尔克萨搜集 2 线索；第二幕是三种“搜寻陌生人”版本之一，找到苍白面具下的男子并按其版本条件推进；第三幕褴褛之王要求击败哈斯塔。哈斯塔按剧本版本使用 03332/03333/03334 三种卡面之一。',
+    map: '03325>03326a,03330;03326a>03325,03327a,03328a;03327a>03326a,03328a,03329a;03328a>03326a,03327a,03330;03329a>03327a,03330;03330>03325,03328a,03329a,03331;03331>03330',
+    locations: {
+      '03325': { clues: 2, shroud: 3 },
+      '03326a': { clues: 1, shroud: 4, variants: ['03326a', '03326c'], noAllies: true, text: '位于荒凉平原时不能打出盟友支援。' },
+      '03327a': { clues: 1, shroud: 2, variants: ['03327a', '03327c', '03327e'], onLastClue: [{ damage: 1 }, { log: '卡尔克萨废墟：发现最后线索后受 1 伤害。' }] },
+      '03328a': { clues: 1, shroud: 2, variants: ['03328a', '03328c', '03328e'], onLastClue: [{ action: -1 }, { log: '幽暗街道：发现最后线索后失去 1 行动。' }] },
+      '03329a': { clues: 1, shroud: 4, variants: ['03329a', '03329c'], noEvents: true, text: '位于迪蒙深渊时不能打出快速卡牌。' },
+      '03330': { clues: 2, shroud: 3 },
+      '03331': { clues: 3, shroud: 2, text: '除非哈斯塔至少有 5×调查员数伤害，王之宫殿不能翻面。' }
+    },
+    encounters: [
+      { id: '03337', cardId: '03337', name: '阴郁诅咒', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [{ damage: 2 }] } }] },
+      { id: '03338', cardId: '03338', name: '疯狂领域', ops: [{ discard: 1 }, { horror: 2 }] },
+      { id: '03339', cardId: '03339', name: '最后一幕', surge: true, ops: [{ log: '如果你没有剩余神智值，在当前密谋上放置 2 毁灭。' }] },
+      { id: '03340', cardId: '03340', name: '恶灵附身（背叛）', ops: [{ log: '恶灵附身（背叛）秘密加入手牌。' }] },
+      { id: '03341', cardId: '03341', name: '恶灵附身（折磨）', ops: [{ log: '恶灵附身（折磨）秘密加入手牌。' }] },
+      { id: '03342', cardId: '03342', name: '恶灵附身（谋杀）', ops: [{ log: '恶灵附身（谋杀）秘密加入手牌。' }] }
+    ],
+    enemies: {
+      dcHastur1: { card: '03332', name: '哈斯塔', fight: 4, evade: 2, health: 7, damage: 0, horror: 2, elite: true, attackAllAnywhere: true, cannotDefeat: true, horrorOverflowDamage: true, spawnAt: '03331', traits: '上古支配者. 精英' }, /* spawn: { enemy: 'dcHastur1', at: '03331' } */
+      dcHastur2: { card: '03333', name: '哈斯塔', fight: 3, evade: 3, health: 9, damage: 0, horror: 2, hunter: true, elite: true, cannotDefeat: true, horrorOverflowDamage: true, noSanityAutoFail: true, spawnAt: '03331', traits: '上古支配者. 精英' }, /* spawn: { enemy: 'dcHastur2', at: '03331' } */
+      dcHastur3: { card: '03334', name: '哈斯塔', fight: 3, evade: 2, health: 8, damage: 0, horror: 4, hunter: true, elite: true, cannotDefeat: true, horrorOverflowDamage: true, noSanityAutoFail: true, spawnAt: '03331', traits: '上古支配者. 精英' }, /* spawn: { enemy: 'dcHastur3', at: '03331' } */
+      dcDemon: { card: '03335', name: '迪蒙生物', fight: 5, evade: 2, health: 4, damage: 1, horror: 1, massive: true, spawnAt: '03329a', traits: '怪物. 远古恶魔' }, /* spawn: { enemy: 'dcDemon', at: '03329a' } */
+      dcWing: { card: '03336', name: '长翼者', fight: 3, evade: 4, health: 3, damage: 3, horror: 1, retaliate: true, spawnAt: '03326a', traits: '怪物' }, /* spawn: { enemy: 'dcWing', at: '03326a' } */
+      dcMask: { card: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 4, damage: 2, horror: 2, elite: true, aloof: true, traits: '类人. 化身. 精英', actionAbility: { label: '行动能力：调查', type: 'investigate', shroudBonus: 2 }, actionDefeatFlag: 'dcMaskByAction' }
+    },
+    agenda: [
+      { id: '03317', name: '疯狂漩涡', doom: 7 },
+      { id: '03318', name: '疯狂沉溺', doom: 7 },
+      { id: '03319', name: '疯狂灭亡', doom: 9, resolution: 'R2' }
+    ],
+    act: [
+      { id: '03320', name: '失落的卡尔克萨', label: '第一幕 · 失落的卡尔克萨', clues: 2 },
+      {
+        id: '03321a', name: '搜寻陌生人（版本一）', label: '第二幕 · 搜寻陌生人（版本一）', clues: 0,
+        action: {
+          label: '队长在苍白面具男子所在地点花 3 行动', cost: 3,
+          use(state, inv) {
+            const mask = (state.enemies || []).find((e) => e.key === 'dcMask');
+            if (!mask || mask.location !== inv.location) return { ok: false, msg: '必须与苍白面具下的男子同地点' };
+            state.act.stage = 5;
+            state.act.cardId = '03324';
+            state.flags.dcSecret = true;
+            logAdd(state, '队长花了 3 行动：陌生人摘下面具，褴褛之王现身。');
+            return { text: '搜寻陌生人（版本一）完成' };
+          }
+        }
+      },
+      {
+        id: '03322a', name: '搜寻陌生人（版本二）', label: '第二幕 · 搜寻陌生人（版本二）', clues: 0,
+        action: {
+          label: '用苍白面具男子的行动能力击败他', cost: 1,
+          use(state, inv) {
+            const mask = (state.enemies || []).find((e) => e.key === 'dcMask');
+            if (!mask || mask.location !== inv.location) return { ok: false, msg: '必须与苍白面具下的男子同地点' };
+            state.flags.dcMaskByAction = true;
+            state.enemies = (state.enemies || []).filter((e) => e !== mask);
+            state.act.stage = 5;
+            state.act.cardId = '03324';
+            state.flags.dcSecret = true;
+            logAdd(state, '你启动了陌生人的行动能力：他摘下面具，褴褛之王现身。');
+            return { text: '搜寻陌生人（版本二）完成' };
+          }
+        }
+      },
+      {
+        id: '03323a', name: '搜寻陌生人（版本三）', label: '第二幕 · 搜寻陌生人（版本三）', clues: 0,
+        action: { label: '必须以伤害击败苍白面具下的男子', cost: 1, use() { return { ok: false, msg: '这个版本只能通过伤害击败苍白面具下的男子' }; } }
+      },
+      {
+        id: '03324', name: '褴褛之王', label: '第三幕 · 褴褛之王', clues: 0,
+        action: {
+          label: '快速：翻面你所在地点，并结算另一面', cost: 0,
+          use(state, inv) {
+            const loc = state.locations[inv.location];
+            if (!loc) return { ok: false, msg: '不在地点上' };
+            if (Number(loc.clues) > 0) return { ok: false, msg: '这里还有线索，不能翻面' };
+            if (loc.id === '03331') {
+              const h = (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') === 0);
+              const need = 5 * Math.max(1, living(state).length);
+              if (!h || (Number(h.damageTaken) || 0) < need) return { ok: false, msg: '哈斯塔至少要受到 ' + need + ' 点伤害才能翻面王之宫殿' };
+            }
+            (state.players || []).forEach((p) => { if (!p.defeated) p.clues = 0; });
+            const card = loc.cardId || loc.id;
+            const story = DC_FLIP[card];
+            if (!story || loc.dcFlipLock) return { ok: false, msg: loc.name + '没有可结算的剧情面' };
+            loc.cardId = story;
+            loc.flipSide = story;
+            logAdd(state, '褴褛之王：翻面' + loc.name + '，结算剧情卡 ' + story + '。');
+            const result = dcApplyStory(state, loc, story);
+            dcAfterFlip(state, loc);
+            return { text: '翻面' + loc.name + '：' + result };
+          }
+        }
+      }
+    ],
+    resolutions: [
+      { id: 'R1', win: true, text: '哈斯塔倒下，卡城像梦一样褪色。你们在哈利湖的岸边醒来。' },
+      { id: 'R2', win: false, text: '疯狂淹没了一切。你们成了卡城的一部分。' }
+    ]
+  });
+
+  const dc = E.SCENARIOS.oa_03316;
+  dc.hooks.setup = (state) => {
+    const variant = Number(state.flags.dcVariant) || 1;
+    state.flags.dcVariant = variant;
+    state.flags.dcHasturKey = ['dcHastur1', 'dcHastur2', 'dcHastur3'][variant - 1] || 'dcHastur1';
+    E.helpers.spawnEnemy(state, state.flags.dcHasturKey, '03331');
+    const mask = E.helpers.spawnEnemy(state, 'dcMask', '03327a');
+    if (mask && variant < 3) mask.immuneDamage = true;
+    if (mask && variant !== 2) mask.actionAbilityDisabled = true;
+    state.act.stage = 1;
+    state.act.cardId = '03320';
+    state.agenda.stage = 1;
+    state.agenda.max = 7;
+    Object.keys(state.locations).forEach((id) => {
+      const loc = state.locations[id];
+      if (loc) { loc.dcClues = Number(loc.clues) || 0; loc.cardId = loc.cardId || id; }
+    });
+    logAdd(state, '哈斯塔版本 ' + variant + '；面具下的男子' + (variant < 3 ? '不能因伤害被击败。' : '可以被伤害击败。'));
+  };
+
+  dc.hooks.actAdvanced = (state, payload) => {
+    if (!payload) return;
+    if (payload.stage === 2) {
+      const variant = Number(state.flags.dcVariant) || 1;
+      state.act.stage = 1 + variant;
+      state.act.cardId = ['03321a', '03322a', '03323a'][variant - 1];
+    }
+  };
+
+  dc.hooks.choiceResolved = (state, payload) => {
+    if (!payload) return;
+    const loc = state.locations[state.flags.dcStoryLoc];
+    if (payload.id === 'dc-27d') {
+      if (payload.choice === 'exhaust') {
+        const target = (state.enemies || [])[0];
+        if (target) {
+          target.exhausted = true;
+          target.engagedWith = [];
+          living(state).forEach((p) => { p.engagedWith = (p.engagedWith || []).filter((x) => x !== target.id && x !== target.key); });
+          logAdd(state, '短暂休憩：横置' + target.name + '并解除交战。');
+        }
+      } else {
+        living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 5); });
+        logAdd(state, '短暂休憩：每位调查员治愈 5 点恐惧。');
+      }
+      if (loc) { loc.cardId = '03327c'; dcRefill(state, loc); loc.dcFlipLock = true; }
+    }
+    if (payload.id === 'dc-30b') {
+      if (payload.choice === 'push') {
+        living(state).forEach((p) => { p.horror = (p.horror || 0) + 2; });
+        dcDamageHastur(state, 2 * living(state).length);
+        logAdd(state, '坠落：你推她下去，受到 2 点恐惧，哈斯塔受到 2×人数伤害。');
+      } else {
+        logAdd(state, '坠落：你下不了狠心，剧情卡直接翻回。');
+      }
+      if (loc) { loc.cardId = '03330'; loc.dcFlipLock = true; }
+    }
+  };
+
+  dc.hooks.agendaAdvanced = (state, payload) => {
+    if (!payload) return;
+    if (payload.stage === 2) {
+      state.agenda.cardId = '03318';
+      state.agenda.max = 7;
+    }
+    if (payload.stage === 3) {
+      state.agenda.cardId = '03319';
+      state.agenda.max = 9;
+      const h = state.enemies.find((e) => String(e.key).indexOf('dcHastur') === 0);
+      if (h) { h.immuneDamageUnlessFlag = 'dcSecret'; h.immuneHint = '调查员知道了秘密'; h.cannotDefeat = false; }
+    }
+  };
+
+  dc.hooks.enemyDefeated = (state, payload) => {
+    if (!payload || !payload.enemy) return;
+    if (payload.enemy.key === 'dcMask') {
+      if (Number(state.flags.dcVariant) === 1) return;
+      if (Number(state.flags.dcVariant) === 2 && !state.flags.dcMaskByAction) return;
+      state.act.cardId = '03324';
+      state.act.stage = 5;
+      state.flags.dcSecret = true;
+      logAdd(state, '陌生人摘下面具：褴褛之王就在王座前。');
+      return;
+    }
+    if (String(payload.enemy.key).indexOf('dcHastur') === 0) {
+      if (!state.flags.dcSecret) {
+        payload.enemy.health = 1;
+        logAdd(state, '哈斯塔：除非调查员知道了秘密，否则不能被击败。');
+        return;
+      }
+      state.flags.dcHasturDead = true;
+      state.pendingResolution = { id: 'dc-r1', title: '褴褛之王', text: '', choices: ['R1'] };
+    }
+  };
+
+  dc.hooks.roundEnd = (state) => {
+    const hastur = state.enemies.find((e) => String(e.key).indexOf('dcHastur') === 0);
+    if (!hastur) return;
+    const dmg = Number(hastur.damageTaken) || 0;
+    const per = Math.max(1, living(state).length);
+    const stage = state.agenda.stage || 1;
+    if (stage === 1 && dmg >= 3 * per) {
+      state.agenda.stage = 2;
+      state.agenda.cardId = '03318';
+      state.agenda.doom = 0;
+      state.agenda.max = 7;
+      logAdd(state, '哈斯塔受伤 ' + dmg + ' 点（≥3×人数）：疯狂沉溺。');
+    } else if (stage === 2 && dmg >= 5 * per) {
+      state.agenda.stage = 3;
+      state.agenda.cardId = '03319';
+      state.agenda.doom = 0;
+      state.agenda.max = 9;
+      hastur.immuneDamageUnlessFlag = 'dcSecret';
+      hastur.immuneHint = '调查员知道了秘密';
+      hastur.cannotDefeat = false;
+      logAdd(state, '哈斯塔受伤 ' + dmg + ' 点（≥5×人数）：疯狂灭亡。');
+    }
+  };
+
+  /* ----------------------------------------------------------------
+   * 03240 苍白面具 The Pallid Mask
+   * ---------------------------------------------------------------- */
+
+  const PM_LOCS = ['03247', '03248', '03249', '03250', '03251', '03252', '03253', '03254', '03255', '03256', '03257'];
+
+  E.defineScenario({
+    key: 'oa_03240', scenarioId: '03240',
+    chapter: 'The Path to Carcosa · 第六章',
+    campaign: 'The Path to Carcosa',
+    name: '苍白面具', subtitle: 'The Pallid Mask',
+    order: 30006, next: 'oa_03274', xp: 3,
+    start: '03247', startLabel: '进入地下墓穴',
+    intro: '巴黎地下的石阶一直向下。火把照出的墙壁上，影子比人多。',
+    how: '官方流程：地狱之门揭示时带出 2 张地下墓穴，其他地点揭示时按卡面继续带出；暗影坟墓揭示即推进第二幕。第二幕可击败苍白面具下的男子（确信 +2，走逃出生天）或在暗影坟墓共同花 2 线索（疑惑 +2，走引领道路）。第三幕全员回到地狱之门/堵塞通道。议程 1 让所有地点彼此相邻，议程 2 走完全员被击败并受肉体创伤。',
+    map: '03247',
+    locations: {
+      '03247': { revealDirs: ['up', 'down'] },
+      '03248': { revealDirs: ['right'] },
+      '03249': { investigateStat: 'will', revealDirs: ['up', 'right'] },
+      '03250': { revealDirs: ['down', 'right'], handSlotPenalty: 1, text: '调查埋骨洞窟时少 1 个手部槽位。' },
+      '03251': { revealDirs: ['up', 'down', 'right'], text: '回合结束受 1 直接恐惧，或随机弃 2 张手牌。' },
+      '03252': { revealDirs: ['left', 'right'] },
+      '03253': { revealDirs: ['up', 'down', 'right'] },
+      '03254': { revealDirs: ['up', 'right'], preMoveTest: { stat: 'agi', difficulty: 3, damage: 1, onlyUnrevealed: true } },
+      '03255': { revealDirs: ['down', 'right'], text: '回合结束受 1 直接伤害，或失去 5 资源。' },
+      '03256': { onReveal: [{ damage: 2 }, { log: '堵塞通道：你受到 2 点伤害，本轮不能离开。' }] },
+      '03257': { onReveal: [{ flag: 'pmFoundShadow' }, { log: '暗影坟墓：苍白面具下的男子就在这里。' }] }
+    },
+    encounters: [
+      { id: '03260', cardId: '03260', name: '墙中之眼', ops: [{ test: { stat: 'will', difficulty: 3, label: '墙中之眼', onFail: [{ horror: 1 }, { horror: 1 }, { horror: 1 }] } }] },
+      { id: '03261', cardId: '03261', name: '身后暗影', ops: [{ horror: 1 }, { log: '身后暗影：你总觉得有人跟着，受 1 恐惧。' }] },
+      { id: '03262', cardId: '03262', name: '地下深坑', ops: [{ flag: 'pmPit' }, { log: '地下深坑附属到当前地点，隐藏值 +1。' }] }
+    ],
+    enemies: {
+      pmSpirit: {
+        card: '03241b', name: '死亡鬼灵', fight: 3, evade: 3, health: 5,
+        damage: 2, horror: 2, hunter: true, retaliate: true, elite: true,
+        spawnAt: '03247', traits: '怪物. 灵怪. 精英'
+      },
+      pmTeacher: {
+        card: '03258', name: '地下墓穴讲师', fight: 3, evade: 2, health: 2,
+        damage: 0, horror: 1, spawnAny: true, traits: '类人. 附身'
+      },
+      pmHost: {
+        card: '03259', name: '尸体寄居者', fight: 3, evade: 4, health: 5,
+        damage: 2, horror: 1, hunter: true, retaliate: true, traits: '怪物'
+      },
+      pmMask: {
+        card: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 4,
+        damage: 2, horror: 2, elite: true, aloof: true, traits: '类人. 化身. 精英',
+        actionAbility: { label: '行动能力：调查', type: 'investigate', shroudBonus: 2 }
+      }
+    },
+    agenda: [
+      { id: '03241', doom: 6 },
+      { id: '03242', doom: 12, resolution: 'R4' }
+    ],
+    act: [
+      { id: '03243', clues: 0, autoAdvance: { flag: 'pmFoundShadow' } },
+      {
+        id: '03244', clues: 2, groupClues: 2, groupAt: '03257',
+        resolutionChoices: null,
+        onAdvance: [{ flag: 'pmDoubt' }, { log: '你选择研究墙上的图文：疑惑 +2。' }]
+      },
+      {
+        id: '03245', clues: 0, autoAdvance: { allAt: '03247' }
+      },
+      {
+        id: '03246', clues: 0, autoAdvance: { allAt: '03256' }
+      }
+    ],
+    resolutions: {
+      R1: { label: 'R1 · 从地狱之门逃出', text: '你们从地狱之门冲出地下墓穴。', result: 'win', flags: { pmHellGate: true } },
+      R2: { label: 'R2 · 引领道路', text: '你们跟着墙上的图文走向堵塞通道。', result: 'win', flags: { pmLeadWay: true } },
+      R4: { label: 'R4 · 亡灵帝国', text: '地下墓穴合拢，所有调查员被埋葬。', result: 'lose', defeatNonResigned: true, trauma: { physical: 1 } }
+    },
+    winText: '你们回到巴黎的夜色里，身后的石阶还在向下延伸。',
+    loseText: '火把熄灭，地下墓穴里只剩下骨头摩擦的声音。'
+  });
+
+  const pm = E.SCENARIOS.oa_03240;
+
+  const PM_DIR = { up: [0, -18], down: [0, 18], left: [-22, 0], right: [22, 0] };
+
+  function pmShuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function pmFreeCoord(state, from, dir) {
+    const d = PM_DIR[dir] || PM_DIR.right;
+    let x = (Number(from.x) || 50) + d[0];
+    let y = (Number(from.y) || 50) + d[1];
+    const occupied = () => Object.keys(state.locations).some((k) => {
+      const l = state.locations[k];
+      return l && l.inPlay !== false && Number(l.x) === x && Number(l.y) === y;
+    });
+    let guard = 0;
+    while (occupied() && guard < 8) {
+      x += d[0] / 2;
+      y += d[1] / 2;
+      guard += 1;
+    }
+    return { x: Math.max(8, Math.min(92, x)), y: Math.max(8, Math.min(92, y)) };
+  }
+
+  function pmPlace(state, sourceId, dir) {
+    const deck = state.flags.pmDeck || [];
+    if (!deck.length) return null;
+    const source = state.locations[sourceId];
+    if (!source) return null;
+    const id = deck.shift();
+    state.flags.pmDeck = deck;
+    const loc = state.locations[id];
+    if (!loc) return null;
+    const pos = pmFreeCoord(state, source, dir);
+    loc.inPlay = true;
+    loc.revealed = false;
+    loc.x = pos.x;
+    loc.y = pos.y;
+    loc.links = [sourceId];
+    source.links = (source.links || []).concat([id]);
+    Object.keys(state.locations).forEach((otherId) => {
+      if (otherId === id || otherId === sourceId) return;
+      const o = state.locations[otherId];
+      if (!o || o.inPlay === false) return;
+      const dx = Math.abs((Number(o.x) || 0) - pos.x);
+      const dy = Math.abs((Number(o.y) || 0) - pos.y);
+      const adjacent = (dx <= 24 && dy < 1) || (dy <= 20 && dx < 1);
+      if (adjacent) {
+        loc.links.push(otherId);
+        o.links = (o.links || []).concat([id]);
+      }
+    });
+    logAdd(state, source.name + ' ' + dir + '：' + loc.name + ' 入场（未揭示）。');
+    return id;
+  }
+
+  function pmRevealDraw(state, loc) {
+    const dirs = (E.SCENARIOS.oa_03240._locSpec[loc.id] || {}).revealDirs || [];
+    let n = 0;
+    for (const dir of dirs) {
+      if (!(state.flags.pmDeck || []).length) break;
+      if (pmPlace(state, loc.id, dir)) n += 1;
+    }
+    return n;
+  }
+
+  const pmSetupBase = pm.hooks.setup;
+  pm.hooks.setup = (state, payload) => {
+    if (pmSetupBase) pmSetupBase(state, payload);
+    PM_LOCS.forEach((id) => {
+      const l = state.locations[id];
+      if (!l) return;
+      l.inPlay = false;
+      l.links = [];
+      l.revealed = false;
+    });
+    const start = state.locations['03247'];
+    start.inPlay = true;
+    start.revealed = true;
+    start.x = 50;
+    start.y = 50;
+    state.flags.pmDeck = pmShuffle(PM_LOCS.filter((id) => id !== '03247'));
+    pmPlace(state, '03247', 'up');
+    pmPlace(state, '03247', 'down');
+    const placed = Object.keys(state.locations).filter((id) => state.locations[id].inPlay !== false);
+    E.helpers.spawnEnemy(state, 'pmSpirit', '03247');
+    const teacherLoc = placed.find((id) => id !== '03247') || '03247';
+    E.helpers.spawnEnemy(state, 'pmTeacher', teacherLoc);
+    logAdd(state, '死亡鬼灵在地狱之门，地下墓穴讲师在' + state.locations[teacherLoc].name + '。');
+  };
+
+  /* 揭示时按卡面方向从地下墓穴牌库顶放置地点。 */
+  pm.hooks.enterLocation = (state, payload) => {
+    if (!payload || !payload.location) return;
+    const loc = payload.location;
+    if (payload.wasRevealed === false) {
+      const n = pmRevealDraw(state, loc);
+      if (n) logAdd(state, loc.name + '：从地下墓穴牌库放置 ' + n + ' 个地点。');
+    }
+    if (loc.id === '03256' && payload.inv) {
+      payload.inv.moveLock = { loc: '03256', round: state.round };
+      logAdd(state, '堵塞通道：本轮不能离开。');
+    }
+    if (loc.id === '03257' && state.act.stage === 1) {
+      state.flags.pmFoundShadow = true;
+      const mask = E.helpers.spawnEnemy(state, 'pmMask', '03257');
+      if (mask) { const n = Math.max(1, living(state).length); mask.health += n; mask.maxHealth += n; mask.actionDefeatBlockedAt = '03257'; }
+      logAdd(state, '暗影坟墓揭示：苍白面具下的男子现身，进入第二幕。');
+      E.helpers.advanceAct(state);
+    }
+  };
+
+  pm.hooks.playerTurnEnd = (state, payload) => {
+    if (!payload || !payload.inv || state.pendingChoice) return;
+    const inv = payload.inv;
+    if (inv.location === '03251') {
+      state.pendingChoice = {
+        id: 'pm-well', inv: inv.id, invName: inv.name, q: '百魂之井：受 1 恐惧，或随机弃 2 张手牌',
+        options: [{ key: 'horror', label: '受 1 直接恐惧' }, { key: 'discard', label: '随机弃 2 张手牌' }]
+      };
+    }
+    if (inv.location === '03255') {
+      state.pendingChoice = {
+        id: 'pm-pool', inv: inv.id, invName: inv.name, q: '颤栗水池：受 1 伤害，或失去 5 资源',
+        options: [{ key: 'damage', label: '受 1 直接伤害' }, { key: 'resources', label: '失去 5 资源' }]
+      };
+    }
+  };
+
+  pm.hooks.choiceResolved = (state, payload) => {
+    if (!payload) return;
+    const inv = (state.players || []).find((p) => p.id === payload.inv);
+    if (!inv) return;
+    if (payload.id === 'pm-well') {
+      if (payload.choice === 'horror') E.helpers.takeHorror(state, inv, 1);
+      else {
+        for (let i = 0; i < 2 && inv.hand.length; i++) {
+          const idx = Math.floor(Math.random() * inv.hand.length);
+          inv.discard.push(inv.hand[idx]);
+          inv.hand.splice(idx, 1);
+        }
+      }
+    }
+    if (payload.id === 'pm-pool') {
+      if (payload.choice === 'damage') E.helpers.takeDamage(state, inv, 1);
+      else E.helpers.loseResources(state, inv, 5);
+    }
+    if (payload.id === 'pm-tunnel') {
+      const id = payload.choice;
+      logAdd(state, '烛光隧道：你查看了' + (state.locations[id] ? state.locations[id].name : id) + '的已揭示面。');
+    }
+  };
+
+  pm.locationAbilities = pm.locationAbilities || {};
+  pm.locationAbilities['03252'] = {
+    label: '行动：智力(3)查看任意墓穴已揭示面（每场一次）', cost: 1,
+    use: (state, inv, loc, rng) => {
+      if (state.flags.pmTunnel) return { ok: false, msg: '烛光隧道本场游戏已经用过了' };
+      return E.helpers.runTestThen(state, 'int', 3, rng || Math.random, { inv }, (ok) => {
+      if (!ok) {
+        logAdd(state, '烛光隧道：智力检定失败。');
+        return { text: '烛光隧道：智力检定失败' };
+      }
+      state.flags.pmTunnel = true;
+      const options = Object.keys(state.locations)
+        .filter((id) => state.locations[id].inPlay !== false && state.locations[id].revealed)
+        .map((id) => ({ key: id, label: state.locations[id].name }));
+      if (!options.length) return { ok: false, msg: '没有已揭示的地下墓穴' };
+      state.pendingChoice = { id: 'pm-tunnel', inv: inv.id, invName: inv.name, q: '查看哪个地下墓穴的已揭示面？', options };
+      return { text: '烛光隧道：选择要查看的地点' };
+      });
+    }
+  };
+
+  /* 第二幕：击败男子 -> 确信 +2，走 03245；花线索 -> 疑惑 +2，走 03246。 */
+  const pmActBase = pm.hooks.actAdvanced;
+  pm.hooks.actAdvanced = (state, payload) => {
+    if (pmActBase) pmActBase(state, payload);
+    if (!payload) return;
+    if (payload.stage === 3) {
+      state.act.cardId = state.flags.pmConviction ? '03245' : '03246';
+    }
+    if (payload.stage === 4) {
+      const target = state.act.cardId === '03245' ? '03247' : '03256';
+      if (living(state).every((p) => p.location === target)) {
+        state.pendingResolution = { id: state.scenario + '-act-resolution', title: '结局', text: '', choices: [state.act.cardId === '03245' ? 'R1' : 'R2'] };
+      }
+    }
+  };
+  pm.hooks.enemyDefeated = (state, payload) => {
+    if (!payload || !payload.enemy) return;
+    if (payload.enemy.key === 'pmTeacher') {
+      E.helpers.spawnEnemy(state, 'pmHost', payload.enemy.location);
+      logAdd(state, '地下墓穴讲师倒下后，尸体寄居者从它的躯壳里爬出。');
+      return;
+    }
+    if (payload.enemy.key !== 'pmMask') return;
+    if (state.act.stage === 2) {
+      state.flags.pmConviction = true;
+      state.act.stage = 3;
+      state.act.cardId = '03245';
+      logAdd(state, '你击败了苍白面具下的男子：确信 +2，进入逃出生天。');
+    }
+  };
+
+  /* 第三幕：轮末地狱之门在场时弃掉最远地点；全员到位则推进。 */
+  pm.hooks.roundEnd = (state) => {
+    if (state.act.stage !== 3) return;
+    const target = state.act.cardId === '03245' ? '03247' : '03256';
+    if (state.act.cardId === '03245' && state.locations['03247'] && state.locations['03247'].inPlay !== false) {
+      const far = PM_LOCS.find((id) => !living(state).some((p) => p.location === id));
+      if (far) {
+        Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== far); });
+        delete state.locations[far];
+      }
+    }
+    if (living(state).every((p) => p.location === target)) {
+      state.pendingResolution = {
+        id: state.scenario + '-act-resolution',
+        title: '第三幕结束',
+        text: '',
+        choices: [state.act.cardId === '03245' ? 'R1' : 'R2']
+      };
+      logAdd(state, '全员抵达' + state.locations[target].name + '：第三幕结束。');
+    }
+  };
+
+
+  E.defineScenario({
+    key: 'oa_03200', scenarioId: '03200',
+    chapter: 'The Path to Carcosa · 第五章',
+    campaign: 'The Path to Carcosa',
+    name: '真相幻影', subtitle: 'Phantom of Truth',
+    order: 30005, next: 'oa_03240', xp: 3,
+    start: '03208', startLabel: '在蒙巴纳斯下车',
+    intro: '巴黎的夜雾里，风琴声从每一条街巷传来。你们追着那个穿黑衣的高个子，越走越深。',
+    how: '官方流程：巴黎轨道沿线地点互通，剧院/公墓/运河为支线。第一幕可花 2 线索推进，也可在轮末场上毁灭≥3 时推进；两条路决定第二幕版本。第二幕「闻风追影」要把 3 线索放到风琴手上；「暗影缠身」改为熬过三个夜晚。风琴手不能受到伤害，只能靠线索/躲避推进。',
+    map: '03208>03209,03210,03211;03209>03208,03211,03212;03210>03209,03211,03212;03211>03209,03210,03212;03212>03214,03217,03218;03213>03214;03214>03212,03213,03215,03216;03215>03214;03216>03214,03217;03217>03218,03219;03218>03217,03219;03219>03218,03220;03220>03219',
+    locations: {
+      '03208': { ability: { label: '快速：弃 1 张手牌换资源', ops: [{ discardHand: 1 }, { resource: 2 }] } },
+      '03209': { ability: { label: '行动：揭示每人牌库顶，可打出支援（每轮一次）', oncePerRound: 'poTopCard', ops: [{ draw: 1 }, { log: '你打出揭示的支援牌。' }] } },
+      '03210': { ability: { label: '行动：花 1 资源放补给/子弹', ops: [{ resource: -1 }, { log: '你在控制的一张卡上放置 1 个补给或子弹。' }] } },
+      '03211': { onReveal: [{ horror: 2 }, { log: '大木偶剧场：你受到 2 点恐惧。' }] },
+      '03212': { doubleCommitIcons: true },
+      '03213': { doubleBase: true },
+      '03214': { ability: { label: '行动：花 1 资源移动到任意轨道沿线地点', ops: [{ resource: -1 }, { log: '奥赛火车站。' }] } },
+      '03215': {},
+      '03216': {},
+      '03217': {},
+      '03218': {},
+      '03219': { enemyDamageBonus: -1, enemyEvadeBonus: 1, ability: { label: '行动：意志(6)放置或移除 1 毁灭（每场一次）', once: 'poNotreDame', ops: [{ test: { stat: 'will', difficulty: 6 } }] } },
+      '03220': { ability: { label: '拜亚基移动时视为与卢森堡公园连接', ops: [{ log: '卢森堡公园：拜亚基的移动被观测。' }] } }
+    },
+    enemies: {
+      poOrganist: {
+        card: '03221', name: '风琴手（神秘莫测）', fight: 5, evade: 3, health: 99,
+        damage: 0, horror: 3, hunter: true, elite: true, immuneDamage: true,
+        traits: '类人. 化身. 精英'
+      },
+      poOrganist2: {
+        card: '03221b', name: '风琴手（藐视绝望）', fight: 3, evade: 5, health: 99,
+        damage: 0, horror: 1, aloof: true, elite: true, immuneDamage: true,
+        traits: '类人. 化身. 精英'
+      },
+      poByakhee: {
+        card: '03222', name: '潜行的拜亚基', fight: 5, evade: 3, health: 2,
+        damage: 2, horror: 1, hunter: true, traits: '怪物. 拜亚基'
+      }
+    },
+    agenda: [
+      {
+        id: '03201', doom: 6,
+        onAdvance: [
+          { disengageAll: true },
+          { moveEnemyAway: { enemy: 'poOrganist' } },
+          { log: '第一夜结束：所有人解除交战，风琴手退向没有人的地点。' }
+        ]
+      },
+      {
+        id: '03202', doom: 5,
+        onAdvance: [
+          { disengageAll: true },
+          { moveEnemyAway: { enemy: 'poOrganist' } },
+          { spawn: { enemy: 'poByakhee', at: '03220' } },
+          { log: '第二夜结束：风琴手再次退去，潜行的拜亚基掠过卢森堡公园。' }
+        ]
+      },
+      {
+        id: '03203', doom: 5, resolution: 'R3'
+      }
+    ],
+    act: [
+      {
+        id: '03204', cardIdsByFlag: { poActB: '03205' }, clues: 2,
+        onAdvance: [{ flag: 'poCluePath' }]
+      },
+      {
+        id: '03206', clues: 0, resolutionChoices: ['R1', 'R2'],
+        action: {
+          label: '行动：把 1 个线索放到风琴手上（3 个即可推进）',
+          cost: 1,
+          use(state, inv) {
+            const organist = (state.enemies || []).find((e) => e.key === 'poOrganist' || e.key === 'poOrganist2');
+            if (!organist) return { ok: false, msg: '风琴手不在场上' };
+            if (organist.location !== inv.location) return { ok: false, msg: '必须与风琴手同地点' };
+            if (!(Number(inv.clues) > 0)) return { ok: false, msg: '没有线索可以放到风琴手上' };
+            inv.clues -= 1;
+            organist.clues = (Number(organist.clues) || 0) + 1;
+            if (organist.clues >= 3) E.helpers.advanceAct(state);
+            return { text: '你把 1 个线索放到风琴手上（' + organist.clues + '/3）。' };
+          }
+        }
+      },
+      {
+        id: '03207', clues: 0, autoAdvance: { flag: 'poSurvived' }
+      }
+    ],
+    encounters: [
+      { id: '03223', cardId: '03223', name: '双生太阳', ops: [{ test: { stat: 'int', difficulty: 4, label: '双生太阳', onFail: [{ horror: 1 }] } }] },
+      { id: '03224', cardId: '03224', name: '致命运数', ops: [{ test: { stat: 'will', difficulty: 3, label: '致命运数', onFail: [{ horror: 1 }, { damage: 1 }] } }] },
+      { id: '03225', cardId: '03225', name: '折磨和弦', ops: [{ test: { stat: 'will', difficulty: 5, label: '折磨和弦', onFail: [{ horror: 2 }] } }] },
+      { id: '03226', cardId: '03226', name: '呆若木鸡', ops: [{ action: -1 }, { log: '呆若木鸡：本回合第一次移动/攻击/躲避多花 1 行动。' }] },
+      { id: '03227', cardId: '03227', name: '失魂落魄', ops: [{ test: { stat: 'int', difficulty: 3, label: '失魂落魄', onFail: [{ horror: 1 }] } }] }
+    ],
+    resolutions: {
+      R1: { label: 'R1 · 没有闯入密会', text: '你们击退了风琴手的幻影，但巴黎的夜还没有结束。', result: 'win', flags: { poEnding1: true } },
+      R2: { label: 'R2 · 闯入密会', text: '你们闯进圣巴拿波教堂的密会，看见黄衣之王的信徒。', result: 'win', flags: { poCrashedSecret: true } },
+      R3: { label: 'R3 · 第三夜', text: '第三夜结束时，疑惑压过了确信，幻影吞没了巴黎。', result: 'lose' }
+    },
+    winText: '风琴手消失在晨雾里。',
+    loseText: '巴黎的街道在雾中折叠，你们再也找不到回旅馆的路。'
+  });
+
+  const po = E.SCENARIOS.oa_03200;
+
+  /* 第一幕：花线索推进走 03206，毁灭≥3 推进走 03207。 */
+  po.hooks.setup = (state) => {
+    state.flags.poPath = 'clue';
+    const cards = ['03204', '03205'];
+    state.act.cardId = cards[Math.floor(Math.random() * cards.length)];
+  };
+  const poActBase = po.hooks.actAdvanced;
+  po.hooks.actAdvanced = (state, payload) => {
+    if (poActBase) poActBase(state, payload);
+    if (!payload) return;
+    if (payload.stage === 2) {
+      const doom = state.flags.poDoomPath;
+      state.act.cardId = doom ? '03207' : '03206';
+      if (doom) {
+        const far = Object.keys(state.locations).find((id) => state.locations[id].inPlay !== false);
+        E.helpers.spawnEnemy(state, 'poOrganist2', far || '03220');
+        for (const p of living(state)) E.helpers.takeHorror(state, p, 2);
+        logAdd(state, '毁灭推进：风琴手在离你们最远的地点现身，全员受 2 恐惧。');
+      } else {
+        E.helpers.spawnEnemy(state, 'poOrganist', state.inv.location);
+        logAdd(state, '线索推进：风琴手在队长所在地点现身。');
+      }
+    }
+  };
+
+  /* 轮末：第一幕且毁灭≥3 -> 走毁灭分支。 */
+  po.hooks.roundEnd = (state) => {
+    if (state.act.stage === 1 && (Number(state.agenda.doom) || 0) >= 3) {
+      state.flags.poDoomPath = true;
+      logAdd(state, '轮末毁灭达到 3：风琴手的幻影逼近。');
+      E.helpers.advanceAct(state);
+    }
+  };
+
+  /* 风琴手不能受伤，只能通过线索推进；这里补攻击提示。 */
+
+  /* 第一夜/第二夜结束：解除交战，把风琴手朝远离最近调查员的方向移动 1 格。 */
+  function poMoveOrganistAway(state) {
+    const organist = (state.enemies || []).find((e) => e.key === 'poOrganist' || e.key === 'poOrganist2');
+    if (!organist) return;
+    const from = organist.location;
+    const links = (state.locations[from] && state.locations[from].links) || [];
+    if (!links.length) return;
+    const invLoc = state.inv.location;
+    const pick = links.find((id) => id !== invLoc && !living(state).some((p) => p.location === id));
+    if (pick) organist.location = pick;
+  }
+  const poAgendaBase = po.hooks.agendaAdvanced;
+  po.hooks.agendaAdvanced = (state, payload) => {
+    if (poAgendaBase) poAgendaBase(state, payload);
+    if (!payload) return;
+    poMoveOrganistAway(state);
+  };
+
+  po.hooks.investigate = (state, payload) => {
+    if (!payload || !payload.success || !payload.location) return;
+    if (payload.location.id !== '03215') return;
+    if (Number(payload.location.clues) > 0) return;
+    payload.inv.moveLock = { loc: '03215', round: state.round };
+    logAdd(state, '拉雪兹神父公墓：本轮结束前不能离开。');
+  };
+
+  po.hooks.enterLocation = (state, payload) => {
+    if (!payload || !payload.location) return;
+    if (payload.location.id === '03211' && payload.wasRevealed === false && !state.pendingChoice) {
+      state.pendingChoice = {
+        id: 'po-puppet', inv: payload.inv.id, invName: payload.inv.name,
+        q: '大木偶剧场：受 2 恐惧，或把全部非弱点手牌洗回牌库再抽等量',
+        options: [{ key: 'horror', label: '受 2 恐惧' }, { key: 'shuffle', label: '洗回手牌并重抽' }]
+      };
+    }
+    if (payload.location.id !== '03218') return;
+    if (!payload.inv) return;
+    payload.inv.moveLock = { loc: '03218', round: state.round };
+    logAdd(state, '玛黑区：本轮结束前不能离开。');
+  };
+
+  po.hooks.evade = (state, payload) => {
+    if (!payload || !payload.success || !payload.enemy) return;
+    if (payload.inv.location !== '03216') return;
+    const key = '__round:poCanal';
+    if (state.flags[key] === state.round) return;
+    const e = payload.enemy;
+    const links = (state.locations['03216'] && state.locations['03216'].links) || [];
+    const free = links.filter((id) => state.locations[id] && !living(state).some((p) => p.location === id));
+    if (!free.length) return;
+    e.location = free[0];
+    e.engaged = false;
+    e.engagedWith = [];
+    state.flags[key] = state.round;
+    logAdd(state, '圣马丁运河：' + e.name + ' 被移到' + state.locations[free[0]].name + '。');
+  };
+
+  po.hooks.turnStart = (state, payload) => {
+    if (!payload || !payload.inv || payload.inv.location !== '03217') return;
+    const key = '__round:poMarais';
+    if (state.flags[key] === state.round) return;
+    state.flags[key] = state.round;
+    E.helpers.drawCards(state, payload.inv, 1);
+    logAdd(state, '玛黑区：回合开始抽 1 张牌。');
+  };
+
+  po.locationAbilities['03209'].use = (state, inv) => {
+    const key = '__round:poTopCard';
+    if (state.flags[key] === state.round) return { ok: false, msg: '蒙马特尔本轮已经用过了' };
+    state.flags[key] = state.round;
+    for (const p of (state.players || [])) {
+      if (p.defeated) continue;
+      const top = (p.deck || [])[p.deck.length - 1];
+      if (top) logAdd(state, '蒙马特尔：' + p.name + ' 牌库顶是「' + ((E.CARDS[top] && E.CARDS[top].name) || top) + '」。');
+    }
+    const top = (inv.deck || [])[inv.deck.length - 1];
+    const card = top && E.CARDS[top];
+    if (card && card.type === 'asset' && (Number(inv.resources) || 0) >= (Number(card.cost) || 0)) {
+      state.pendingTop = { invId: inv.id, cardId: top };
+      state.pendingChoice = {
+        id: 'po-top', inv: inv.id, invName: inv.name,
+        q: '可以打出揭示的支援「' + (card.name || top) + '」（费用 ' + (Number(card.cost) || 0) + '）',
+        options: [{ key: 'play', label: '支付费用打出' }, { key: 'skip', label: '不打出' }]
+      };
+      return { text: '蒙马特尔：揭示牌库顶，选择是否打出支援' };
+    }
+    (state.players || []).forEach((p) => {
+      for (let i = (p.deck || []).length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = p.deck[i]; p.deck[i] = p.deck[j]; p.deck[j] = t;
+      }
+    });
+    return { text: '蒙马特尔：揭示牌库顶，没有可打出的支援，牌库已混洗' };
+  };
+
+  po.locationAbilities['03214'].use = (state, inv, loc, rng) => {    if ((Number(inv.resources) || 0) < 1) return { ok: false, msg: '资源不足' };
+    const options = Object.keys(state.locations)
+      .filter((id) => state.locations[id].inPlay !== false && id !== inv.location)
+      .map((id) => ({ key: id, label: state.locations[id].name }));
+    if (!options.length) return { ok: false, msg: '没有可前往的轨道沿线地点' };
+    state.pendingChoice = { id: 'po-rail', inv: inv.id, invName: inv.name, q: '选择要前往的轨道沿线地点', options };
+    return { text: '奥赛火车站：选择目的地' };
+  };
+
+  po.locationAbilities['03219'].use = (state, inv, loc, rng) => {
+    return E.helpers.runTestThen(state, 'will', 6, rng || Math.random, { inv }, (ok) => {
+    if (!ok) {
+      logAdd(state, '巴黎圣母院：意志检定失败。');
+      return { text: '巴黎圣母院：意志检定失败' };
+    }
+    state.pendingChoice = {
+      id: 'po-doom', inv: inv.id, invName: inv.name, q: '在当前密谋上放置还是移除 1 个毁灭？',
+      options: [{ key: 'add', label: '放置 1 毁灭' }, { key: 'remove', label: '移除 1 毁灭' }]
+    };
+    return { text: '巴黎圣母院：意志检定成功，选择毁灭标记处理' };
+    });
+  };
+
+  po.hooks.choiceResolved = (state, payload) => {
+    if (!payload) return;
+    const inv = (state.players || []).find((p) => p.id === payload.inv);
+    if (!inv) return;
+    if (payload.id === 'po-puppet') {
+      if (payload.choice === 'horror') {
+        E.helpers.takeHorror(state, inv, 2);
+      } else {
+        const n = inv.hand.length;
+        inv.deck = (inv.deck || []).concat(inv.hand);
+        inv.hand = [];
+        for (let i = inv.deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = inv.deck[i]; inv.deck[i] = inv.deck[j]; inv.deck[j] = t;
+        }
+        E.helpers.drawCards(state, inv, n);
+        logAdd(state, '大木偶剧场：洗手牌并重抽 ' + n + ' 张。');
+      }
+    }
+    if (payload.id === 'po-top') {
+      const top = state.pendingTop;
+      state.pendingTop = null;
+      if (top && payload.choice === 'play' && top.cardId) {
+        const c = E.CARDS[top.cardId];
+        const cost = Number(c && c.cost) || 0;
+        if ((Number(inv.resources) || 0) >= cost) {
+          const idx = (inv.deck || []).indexOf(top.cardId);
+          if (idx >= 0) inv.deck.splice(idx, 1);
+          inv.resources -= cost;
+          inv.hand.push(top.cardId);
+          logAdd(state, '蒙马特尔：打出揭示的支援「' + ((c && c.name) || top.cardId) + '」。');
+        }
+      }
+      (state.players || []).forEach((p) => {
+        for (let i = (p.deck || []).length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = p.deck[i]; p.deck[i] = p.deck[j]; p.deck[j] = t;
+        }
+      });
+      logAdd(state, '蒙马特尔：所有调查员牌库已混洗。');
+    }
+    if (payload.id === 'po-rail') {
+      if (!state.locations[payload.choice]) return;
+      inv.resources -= 1;
+      inv.location = payload.choice;
+      state.locations[payload.choice].revealed = true;
+      logAdd(state, '奥赛火车站：花 1 资源来到' + state.locations[payload.choice].name + '。');
+    }
+    if (payload.id === 'po-doom') {
+      state.agenda.doom = Math.max(0, (Number(state.agenda.doom) || 0) + (payload.choice === 'add' ? 1 : -1));
+      logAdd(state, '巴黎圣母院：当前密谋' + (payload.choice === 'add' ? '放置' : '移除') + ' 1 个毁灭。');
+    }
+  };
+
+  /* 第二幕「暗影缠身」：第三夜结束前没有推进；这里只保留 R3。 */
+
+
+  E.defineScenario({
+    key: 'oa_03159', scenarioId: '03159',
+    chapter: 'The Path to Carcosa · 第四章',
+    campaign: 'The Path to Carcosa',
+    name: '邪秽誓约', subtitle: 'The Unspeakable Oath',
+    order: 30004, next: 'oa_03200', xp: 4,
+    start: '03168', startLabel: '进入阿卡姆疯人院',
+    canResign: true, resignAt: ['03176'], resignationTitle: '逃出疯人院',
+    intro: '你们以探视的名义进入阿卡姆疯人院。铁门在身后锁上时，走廊尽头传来一声不属于病人的笑。',
+    how: '官方流程：第一幕 3 线索后取得钥匙；4 处病人拘禁室在 03177 揭示后入场，03178 揭示即推进到第二幕；第二幕找到丹尼尔，持扣环时他是盟友，否则是敌人；第三幕要完成 6 项出逃准备中的 4 项；第四幕在花园撤退。议程 1/2 会往遭遇牌库塞附身敌人与怪物，第三议程走完全员被击败。',
+    map: '03168>03169,03170,03171,03172,03173,03174,03175;03169>03168,03170,03171;03170>03168,03169,03171;03171>03168,03169,03170;03172>03173,03174;03173>03172,03174;03174>03172,03173;03175>03168,03176,03177;03176>03175;03177>03175,03178,03179,03180,03181;03178>03177;03179>03177;03180>03177;03181>03177',
+    locations: {
+      '03168': { ability: { label: '反应：击败附身敌人后抽 1 张牌', ops: [{ draw: 1 }] } },
+      '03169': { onEnter: [{ log: '疯人院大厅：墙上的影子比人多。' }] },
+      '03170': { ability: { label: '行动：受 1 恐惧，自动躲避一个附身敌人', ops: [{ horror: 1 }, { evadeHere: true }] } },
+      '03171': { onEndTurn: [{ horror: 1 }, { resource: 2 }, { log: '你在大厅结束回合：受到 1 恐惧，获得 2 资源。' }] },
+      '03172': {},
+      '03173': { onInvestigateSuccess: [{ discardHand: 1 }, { log: '食堂：你发现线索的同时弃掉 1 张手牌。' }] },
+      '03174': { ability: { label: '行动：治愈 1 伤害并受 1 恐惧，或反之（每轮一次）', ops: [{ damage: -1 }, { horror: 1 }] } },
+      '03175': {},
+      '03176': {},
+      '03177': { onReveal: [{ place: ['03178', '03179', '03180', '03181'] }, { log: '地下室走廊揭示：四处病人拘禁室入场。' }] },
+      '03178': { onReveal: [{ flag: 'foundDanielRoom' }, { log: '病人拘禁室：丹尼尔·契斯特菲尔德被关在这里。' }] },
+      '03179': {},
+      '03180': {},
+      '03181': {}
+    },
+    setup: [
+      { op: 'inPlay', cards: ['03178', '03179', '03180', '03181'], value: false }
+    ],
+    encounters: [
+      { id: '03185', cardId: '03185', name: '约束衣', ops: [{ discardHand: 1 }, { horror: 1 }, { log: '约束衣：你被束住，弃 1 张手牌并受 1 恐惧。' }] },
+      { id: '03186', cardId: '03186', name: '疯狂礼物（怜悯）', ops: [{ flag: 'canNotAttackPossessed' }, { log: '疯狂礼物：本回合不能攻击[[附身]]敌人。' }] },
+      { id: '03187', cardId: '03187', name: '疯狂礼物（悲惨）', ops: [{ flag: 'noLocationAction' }, { log: '疯狂礼物：本回合不能触发地点行动。' }] },
+      { id: '03188', cardId: '03188', name: '危墙迫近', ops: [{ test: { stat: 'will', difficulty: 4, label: '危墙迫近', onFail: [{ horror: 1 }, { damage: 1 }] } }] }
+    ],
+    enemies: {
+      uoDaniel: {
+        card: '03182b', name: '丹尼尔·契斯特菲尔德', fight: 3, evade: 3, health: 4,
+        damage: 1, horror: 1, elite: true, preyStat: 'combat',
+        traits: '类人. 附身. 精英',
+        parley: { requiresFlag: 'tookClasp', label: '出示黑玛瑙扣环：谈判', test: 'will', difficulty: 3 }
+      },
+      uoGhoul: {
+        card: '03183', name: '疯人院暴食怪', fight: 4, evade: 4, health: 5,
+        damage: 3, horror: 3, hunter: true, noAoO: true,
+        spawnAt: '03177', traits: '怪物. 异形'
+      },
+      uoPatient: {
+        card: '03184', name: '阴魂不散的病人', fight: 2, evade: 3, health: 2,
+        damage: 1, horror: 0, preyStat: 'sanity', spawnNearestTrait: '阿卡姆疯人院',
+        attackHorror: 1, traits: '类人. 附身'
+      }
+    },
+    agenda: [
+      {
+        id: '03160', doom: 2,
+        onAdvance: [
+          { shuffleEncounterDiscard: true },
+          { log: '锁闭：遭遇弃牌堆洗回牌库，一只怪物被放到牌库底。' }
+        ]
+      },
+      {
+        id: '03161', doom: 7,
+        onAdvance: [
+          { spawn: { enemy: 'uoPatient', at: '03176' } },
+          { spawn: { enemy: 'uoGhoul', at: '03177' } },
+          { log: '精神折磨：附身病人出现在花园，暴食怪从地下室爬出。' }
+        ]
+      },
+      {
+        id: '03162', doom: 8, resolution: 'R4'
+      }
+    ],
+    act: [
+      {
+        id: '03163', clues: 3,
+        onAdvance: [{ flag: 'keysTaken' }, { log: '你拿到了钥匙，可以进入地下层。' }]
+      },
+      {
+        id: '03164', cardIdsByFlag: { noClasp: '03165' }, clues: 0,
+        autoAdvance: { flag: 'foundDanielRoom' }
+      },
+      {
+        id: '03166', clues: 0, autoAdvance: { flag: 'escapeReady' }
+      },
+      {
+        id: '03167', clues: 0
+      }
+    ],
+    resolutions: {
+      R2: { label: 'R2 · 强行夺钥匙后逃走', text: '你逃出疯人院，但被你袭击的护士记住了你的脸。', result: 'win', flags: { uoForcedKeys: true } },
+      R3: { label: 'R3 · 安静地逃走', text: '守卫忙着镇压病人，没人注意你们离开。', result: 'win', flags: { uoQuietEscape: true } },
+      R4: { label: 'R4 · 他的领地', text: '疯人院吞没了所有没能撤退的人。', result: 'lose', defeatNonResigned: true }
+    },
+    winText: '你们从花园翻过铁栅栏，阿卡姆疯人院在身后沉默。',
+    loseText: '地下室的灯灭了，走廊里只剩下暴食怪的呼吸。'
+  });
+
+  const uo = E.SCENARIOS.oa_03159;
+
+  /* 第一幕 03163：花 3 线索后不是直接拿钥匙，而是四选一：
+     武力(4) / 敏捷(4) / 智力(4) 检定，失败必须换一个没选过的选项；
+     或直接“强行夺走钥匙”。 */
+  uo.act[0].requiresFlag = 'uoKeysResolved';
+  uo.act[0].requiresText = '先决定如何从护士手里取得钥匙';
+  uo.act[0].action = {
+    label: '行动：决定如何取得钥匙（需 3 线索）',
+    cost: 0,
+    can(state, inv) {
+      if (state.flags.uoKeysResolved) return '钥匙已经拿到了';
+      if ((Number(inv.clues) || 0) < 3) return '还需要 3 个线索';
+      return null;
+    },
+    use(state, inv) {
+      inv.clues -= 3;
+      uoOpenKeysChoice(state, inv);
+      return { text: '护士挡在地下室门前：说服、偷窃、威胁，还是直接动手？' };
+    }
+  };
+
+  function uoOpenKeysChoice(state, inv) {
+    const tried = state.flags.uoKeysTried || [];
+    const options = [];
+    if (tried.indexOf('combat') < 0) options.push({ key: 'combat', label: '武力(4)：威胁她交出钥匙' });
+    if (tried.indexOf('agi') < 0) options.push({ key: 'agi', label: '敏捷(4)：偷她的钥匙' });
+    if (tried.indexOf('int') < 0) options.push({ key: 'int', label: '智力(4)：说服她交出钥匙' });
+    options.push({ key: 'force', label: '强行夺走钥匙（记住：你强行夺走了钥匙）' });
+    state.pendingChoice = {
+      id: 'uo-keys', inv: inv.id, invName: inv.name,
+      q: '如何取得地下室钥匙？检定失败后不能再选同一个选项。',
+      options
+    };
+  }
+
+  uo.hooks.choiceResolved = (state, payload) => {
+    if (!payload || payload.id !== 'uo-keys') return;
+    const inv = (state.players || []).find((p) => p.id === payload.invId);
+    if (!inv) return;
+    if (payload.choice === 'force') {
+      state.flags.uoKeysResolved = true;
+      state.flags.keysTakenByForce = true;
+      logAdd(state, '你击晕了护士，强行夺走了钥匙。');
+      E.helpers.advanceAct(state);
+      return;
+    }
+    const stat = payload.choice;
+    E.helpers.runTestThen(state, stat, 4, () => 0.2, { inv }, (ok) => {
+    if (ok) {
+      state.flags.uoKeysResolved = true;
+      logAdd(state, '你拿到了钥匙，可以进入地下层。');
+      E.helpers.advanceAct(state);
+    } else {
+      state.flags.uoKeysTried = (state.flags.uoKeysTried || []).concat([stat]);
+      logAdd(state, '这次尝试失败了，必须换一个没选过的办法。');
+      uoOpenKeysChoice(state, inv);
+    }
+    });
+  };
+
+  /* 第二幕卡面：未持有黑玛瑙扣环时切到 03165。 */
+  const uoBaseSetup = uo.hooks.setup;
+  uo.hooks.setup = (state, payload) => {
+    if (uoBaseSetup) uoBaseSetup(state, payload);
+    if (!state.flags.tookClasp) state.act.cardIdsByFlag = { noClasp: '03165' };
+  };
+  const uoActBase = uo.hooks.actAdvanced;
+  uo.hooks.actAdvanced = (state, payload) => {
+    if (uoActBase) uoActBase(state, payload);
+    if (!payload) return;
+    if (payload.stage === 3) {
+      state.act.cardId = state.flags.tookClasp ? '03164' : '03165';
+      if (state.flags.tookClasp) {
+        E.helpers.addStoryAsset ? E.helpers.addStoryAsset(state, { key: 'uoDanielAlly', name: '丹尼尔·契斯特菲尔德', cardId: '03182a', at: '03178' }) : (state.storyAssets = state.storyAssets || [], state.storyAssets.push({ key: 'uoDanielAlly', name: '丹尼尔·契斯特菲尔德', cardId: '03182a', location: '03178' }));
+        logAdd(state, '丹尼尔·契斯特菲尔德加入你们。');
+      } else {
+        E.helpers.spawnEnemy(state, 'uoDaniel', '03178');
+        logAdd(state, '丹尼尔·契斯特菲尔德以敌人身份出现在病人拘禁室。');
+      }
+    }
+    if (payload.stage === 4) logAdd(state, '出逃计划开始：完成 4 项准备后可从花园离开。');
+  };
+
+  /* 第三幕：6 项出逃准备，完成 4 项即可推进。 */
+  function uoTasks(state) {
+    return ['uoTaskFire', 'uoTaskPatients', 'uoTaskDistract', 'uoTaskRelease', 'uoTaskPatrol', 'uoTaskWay']
+      .filter((k) => state.flags[k]).length;
+  }
+  function uoMark(state, key, text) {
+    state.flags[key] = true;
+    const n = uoTasks(state);
+    logAdd(state, text + '（出逃准备 ' + n + '/6）');
+    if (n >= 4 && state.act.stage === 3) {
+      state.flags.escapeReady = true;
+      logAdd(state, '已达成 4 项出逃准备：可以进入第四幕。');
+      E.helpers.advanceAct(state);
+    }
+  }
+
+  function uoAbility(id, label, fn) {
+    uo.locationAbilities[id] = { label: label, cost: 1, use: (state, inv, loc, rng) => fn(state, inv, rng) };
+  }
+  uoAbility('03172', '行动：厨房无线索时检定意志(2)：在厨房放火', (state, inv, rng) => {
+    const l = state.locations['03172'];
+    if (l.clues > 0) return { ok: false, msg: '厨房还有线索，先调查干净' };
+    return E.helpers.runTestThen(state, 'will', 2, rng, { inv }, (ok) => {
+      if (!ok) return { text: '点火失败。' };
+      uoMark(state, 'uoTaskFire', '你在厨房放了火');
+      return { text: '你在厨房放了火。' };
+    });
+  });
+  uoAbility('03175', '行动：后院无线索时受 1 伤害：煽动病人', (state, inv) => {
+    if (state.locations['03175'].clues > 0) return { ok: false, msg: '后院还有线索，先调查干净' };
+    E.helpers.takeDamage(state, inv, 1);
+    uoMark(state, 'uoTaskPatients', '你煽动病人互相攻击');
+    return { text: '你煽动病人互相攻击。' };
+  });
+  uoAbility('03176', '行动：花园无线索时检定敏捷(2)：分散守卫', (state, inv, rng) => {
+    if (state.locations['03176'].clues > 0) return { ok: false, msg: '花园还有线索，先调查干净' };
+    return E.helpers.runTestThen(state, 'agi', 2, rng, { inv }, (ok) => {
+      if (!ok) return { text: '分散守卫失败。' };
+      uoMark(state, 'uoTaskDistract', '你分散了守卫的注意力');
+      return { text: '你分散了守卫的注意力。' };
+    });
+  });
+  uoAbility('03179', '行动：检定战力(2)：释放危险病人', (state, inv, rng) => {
+    return E.helpers.runTestThen(state, 'combat', 2, rng, { inv }, (ok) => {
+      if (!ok) return { text: '铁门纹丝不动。' };
+      uoMark(state, 'uoTaskRelease', '你释放了一个危险的病人');
+      return { text: '你释放了一个危险的病人。' };
+    });
+  });
+  uoAbility('03180', '行动：检定智力(2)：与病人交谈', (state, inv, rng) => {
+    return E.helpers.runTestThen(state, 'int', 2, rng, { inv }, (ok) => {
+      if (!ok) return { text: '你还是听不懂她的话。' };
+      uoMark(state, 'uoTaskPatrol', '你获知了守卫的巡逻路线');
+      return { text: '你获知了守卫的巡逻路线。' };
+    });
+  });
+  uoAbility('03181', '行动：检定意志(当前恐惧)：想起出去的路', (state, inv, rng) => {
+    return E.helpers.runTestThen(state, 'will', Math.max(1, Number(inv.horror) || 1), rng, { inv }, (ok) => {
+      if (!ok) return { text: '记忆依旧模糊。' };
+      uoMark(state, 'uoTaskWay', '你想起了出去的路');
+      return { text: '你想起了出去的路。' };
+    });
+  });
+
+  /* 第四幕：花园无敌人时才能撤退；强行夺钥匙走 R2，否则 R3。 */
+  uo.resignGuard = (state, inv) => {
+    if (state.act.stage < 4) return false;
+    if (inv.location !== '03176') return false;
+    return !(state.enemies || []).some((e) => e.health > 0 && e.location === '03176');
+  };
+  uo.resignGuardText = '第四幕、花园内且没有敌人时才能撤退。';
+  uo.resignResolution = (state) => (state.flags.keysTakenByForce ? 'R2' : 'R3');
+
+  /* 第二幕推进后把丹尼尔放进 03178；03178 揭示即设 foundDanielRoom。 */
+})();

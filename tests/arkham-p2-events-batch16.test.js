@@ -19,11 +19,18 @@ E.registerContent({
     b16gun: { id: 'b16gun', name: '测试手枪', type: 'asset', cost: 3, traits: '道具. 武器. 枪械. 近战', slot: 'Hand', uses: 0 },
     b16book: { id: 'b16book', name: '测试书籍', type: 'asset', cost: 2, traits: '书籍', slot: 'Hand', actionEffect: 'b16BookDraw', actionCost: 1, uses: 1, text: '使用(1秘密)。' },
     b16book2: { id: 'b16book2', name: '手牌书籍', type: 'asset', cost: 2, traits: '书籍', slot: 'Hand', actionEffect: 'b16BookDraw', actionCost: 1, uses: 1, text: '使用(1秘密)。' },
-    b16kitasset: { id: 'b16kitasset', name: '特遣队测试支援', type: 'asset', cost: 1, traits: '工具', slot: 'Hand', actionEffect: 'b16KitDraw', actionCost: 1 }
+    b16kitasset: { id: 'b16kitasset', name: '特遣队测试支援', type: 'asset', cost: 1, traits: '工具', slot: 'Hand', actionEffect: 'b16KitDraw', actionCost: 1 },
+    b16kitpending: { id: 'b16kitpending', name: '特遣队嵌套支援', type: 'asset', cost: 1, traits: '工具', slot: 'Hand', actionEffect: 'b16KitPending', actionCost: 1 },
+    b16outlaw: { id: 'b16outlaw', name: '测试违法支援', type: 'asset', cost: 1, traits: '违法. 道具', slot: 'Hand' }
   }
 });
 E.registerAssetEffect('b16BookDraw', function (state, inv) { E.helpers.drawCards(state, inv, 2); });
 E.registerAssetEffect('b16KitDraw', function (state, inv) { E.helpers.drawCards(state, inv, 1); });
+E.registerAssetEffect('b16KitPending', function (state, inv) {
+  E.openPending(state, inv, 'b16pending', '嵌套选择', '先完成这次选择，再回到特遣队菜单。', [
+    { key: 'b16:nested', label: '完成嵌套选择' }
+  ], { step: 'b16Nested' });
+});
 
 function make(card, opts) {
   opts = opts || {};
@@ -127,6 +134,15 @@ function endTurn(s, a) { return E.act(s, { type: 'endTurn' }, a.id, () => 0.4); 
   ok('05280 否决存在：忽略恐惧并治愈 1', a.horror === 1 && !s.negateEffect, a.horror);
 }
 {
+  const { s, a } = make('05280', { resources: 5 });
+  play(s, a);
+  choose(s, a, 'b16:void:loseResources');
+  const firstLoss = E.helpers.loseResources(s, a, 3);
+  ok('05280 否决存在：场景资源损失被忽略并改为获得 1', a.resources === 6 && firstLoss.negated === true && firstLoss.lost === 0, a.resources + '/' + JSON.stringify(firstLoss));
+  const secondLoss = E.helpers.loseResources(s, a, 1);
+  ok('05280 否决存在：资源拦截只生效一次', a.resources === 5 && secondLoss.lost === 1 && secondLoss.negated === false, a.resources + '/' + JSON.stringify(secondLoss));
+}
+{
   const { s, a } = make('06008');
   s.locations.study.clues = 2;
   play(s, a);
@@ -136,6 +152,24 @@ function endTurn(s, a) { return E.act(s, { type: 'endTurn' }, a.id, () => 0.4); 
   const { s, a } = make('06023');
   const r = play(s, a);
   ok('06023 骇人真相：不能正常打出', r.ok === false, r.msg);
+}
+{
+  const { s, a } = make('04010', { deck: ['06023', '01000', '01000'], resources: 10 });
+  a.discard = ['01044'];
+  play(s, a);
+  const resourcesAfterSearch = a.resources;
+  ok('06023 骇人真相：searchAny 弃牌检索触发真相', a.hand.includes('01044') && s.pendingChoice && s.pendingChoice.data.step === 'b16Truth' && !a.deck.includes('06023') && a.discard.includes('06023'), JSON.stringify({ hand: a.hand, pending: s.pendingChoice && s.pendingChoice.data.step }));
+  choose(s, a, 'b16:truth:res');
+  ok('06023 骇人真相：searchAny 后选择获得 2 资源', a.resources === resourcesAfterSearch + 2, a.resources);
+}
+{
+  const { s, a } = make('02184', { deck: ['06023', '01044', '01000'] });
+  a.assets = ['b16book'];
+  a.assetInstances = [{ id: 'b16book', exhausted: false, uses: 1 }];
+  play(s, a);
+  ok('06023 骇人真相：searchHand 牌库顶检索触发真相', a.hand.includes('01044') && s.pendingChoice && s.pendingChoice.data.step === 'b16Truth' && a.discard.includes('06023'), JSON.stringify({ hand: a.hand, pending: s.pendingChoice && s.pendingChoice.data.step }));
+  choose(s, a, 'b16:truth:secret');
+  ok('06023 骇人真相：searchHand 后放置 1 秘密', a.assetInstances[0].uses === 2, JSON.stringify(a.assetInstances[0]));
 }
 {
   const { s, a } = make('06197', { hand: ['06197'], deck: ['06023', '10028'] });
@@ -194,6 +228,14 @@ function endTurn(s, a) { return E.act(s, { type: 'endTurn' }, a.id, () => 0.4); 
   choose(s, a, 'b16:balance:add');
   choose(s, a, 'b16:balX:add:3');
   ok('07308 均衡仪式：加入 3 诅咒与 3 祝福', s.chaos.filter(x => x === 'curse').length === 3 && s.chaos.filter(x => x === 'bless').length === 3, s.chaos.join(','));
+}
+{
+  const { s, a } = make('07308');
+  play(s, a);
+  choose(s, a, 'b16:balance:add');
+  ok('07308 均衡仪式：自定义 X 提供数字输入元数据', s.pendingChoice && s.pendingChoice.data.step === 'b16BalanceX' && s.pendingChoice.data.input && s.pendingChoice.data.input.max === 999, JSON.stringify(s.pendingChoice && s.pendingChoice.data.input));
+  choose(s, a, 'b16:balX:add:12');
+  ok('07308 均衡仪式：自定义 X=12 加入 12 诅咒与 12 祝福', s.chaos.filter(x => x === 'curse').length === 12 && s.chaos.filter(x => x === 'bless').length === 12, s.chaos.filter(x => x === 'curse').length + '/' + s.chaos.filter(x => x === 'bless').length);
 }
 {
   const { s, a } = make('07308');
@@ -266,6 +308,24 @@ function endTurn(s, a) { return E.act(s, { type: 'endTurn' }, a.id, () => 0.4); 
   if (s.pendingChoice && s.pendingChoice.data.step === 'b16KitMove') choose(s, a, 'b16:kit:move:hallway');
   choose(s, a, 'b16:kit:clue');
   ok('10027 特遣队：移动并发现线索', b.location === 'hallway' && b.clues === 1, b.location + '/' + b.clues);
+}
+{
+  const { s, a } = make('10027', { investigators: ['detective', 'scholar'] });
+  const b = s.players[1];
+  s.locations.hallway.clues = 3;
+  b.assets = ['b16kitpending'];
+  b.assetInstances = [{ id: 'b16kitpending', exhausted: false }];
+  b.hand = [];
+  play(s, a);
+  choose(s, a, 'b16:kit:target:scholar');
+  choose(s, a, 'b16:kit:asset');
+  ok('10027 特遣队：支援行动打开嵌套选择', s.pendingChoice && s.pendingChoice.data.step === 'b16Nested' && !!s.b16KitResume, JSON.stringify({ step: s.pendingChoice && s.pendingChoice.data.step, resume: !!s.b16KitResume }));
+  choose(s, b, 'b16:nested');
+  ok('10027 特遣队：嵌套选择关闭后恢复三项菜单', s.pendingChoice && s.pendingChoice.data.step === 'b16Kit' && !s.b16KitResume, JSON.stringify({ step: s.pendingChoice && s.pendingChoice.data.step, resume: !!s.b16KitResume }));
+  choose(s, a, 'b16:kit:move');
+  if (s.pendingChoice && s.pendingChoice.data.step === 'b16KitMove') choose(s, a, 'b16:kit:move:hallway');
+  choose(s, a, 'b16:kit:clue');
+  ok('10027 特遣队：恢复后仍可移动并发现线索', b.location === 'hallway' && b.clues === 1, b.location + '/' + b.clues);
 }
 {
   const { s, a } = make('10037', { hand: ['10037', 'b16gun'], enemy: { id: 'e1' } });
