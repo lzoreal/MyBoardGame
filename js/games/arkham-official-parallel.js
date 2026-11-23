@@ -1,0 +1,7163 @@
+/* 平行调查员剧本手工化：Relics of the Past (90065) */
+(function () {
+  var E = window.ArkhamEngine;
+  if (!E || !E.SCENARIOS) return;
+  var s = E.SCENARIOS.oa_90065;
+  if (!s) return;
+
+  var L = {
+    hall: 'oa_90065_90072',
+    passage: 'oa_90065_90070',
+    chamber: 'oa_90065_90071'
+  };
+
+  Object.assign(s, {
+    fidelity: 'manual',
+    how: '官方卡面手工化：探索牌堆、三处遗迹地点、四件古代遗物、坑洞原住民与复仇往昔均已接入；补给品检查按简化选项处理。',
+    start: L.hall,
+    startLabel: '进入古代石厅',
+    canResign: true,
+    winOnFinalAct: false,
+    resignAt: [L.hall],
+    resignMark: true,
+    resignResolution: 'R1',
+    winText: '你带着古代遗物逃出了崩塌的遗迹。',
+    resolutions: {
+      R1: { win: true, text: '你带着尽可能多的古代遗物逃出了遗迹。' },
+      R2: { win: false, text: '遗迹吞没了你们，遗物仍留在黑暗里。' }
+    }
+  });
+
+  s.locations = {
+    [L.hall]: {
+      id: L.hall, cardId: '90072', name: '古代石厅', clues: 2, shroud: 3,
+      traits: '古代. 遗迹', x: 50, y: 50, revealed: true, inPlay: true,
+      text: '<b>强制</b> - 当毁灭标记被放置在古代石厅上时：将遭遇牌库顶的牌洗入探索牌库。位于该地点的调查员可以花费3资源来取消该效果。',
+      links: [L.passage]
+    },
+    [L.passage]: {
+      id: L.passage, cardId: '90070', name: '秘密通道', clues: 1, shroud: 5,
+      traits: '古代. 遗迹', x: 22, y: 50, revealed: false, inPlay: false,
+      text: '<b>显现</b> - 如果秘密通道与你的所在地点相连，则将本卡牌和放在一旁的内部密室放置入场。否则将此牌洗回探索牌库。<br><b>强制</b> - 当你进入秘密通道时：如果你带有指南针，发现秘密通道的1个线索。',
+      links: [L.hall, L.chamber]
+    },
+    [L.chamber]: {
+      id: L.chamber, cardId: '90071', name: '内部密室', clues: 2, shroud: 4,
+      traits: '失落. 遗迹', x: 84, y: 50, revealed: false, inPlay: false,
+      text: '[action]花费X个线索：揭示探索牌库顶的X张牌。抽取其中一张非地点卡牌；如果你带有粉笔，可以再抽取一张非地点卡牌。将其余卡牌洗回探索牌库。',
+      links: [L.passage]
+    }
+  };
+
+  s.enemies = {
+    relicDweller: {
+      card: '90066b', name: '坑洞原住民', fight: 3, evade: 3, health: 6, healthBonusPerInvestigator: 1,
+      damage: 2, horror: 1, hunter: true, retaliate: true, elite: true,
+      traits: '生物. 精英',
+      text: '猎手。反击。生成：与蒙特雷·杰克交战。生命 +1/人。胜利区每有1点复仇，攻击 +1（最多+3）。'
+    }
+  };
+  if (E.registerContent) E.registerContent({ enemies: s.enemies });
+
+  s.encounters = [
+    {
+      key: 'oa_t_90065_90077', name: '复仇往昔', cardId: '90077',
+      text: '险境。显现：每个古代支援的控制者选择受到1点伤害或1点恐惧，或将该支援洗回探索牌库。结算后洗回探索牌库。',
+      ops: [{ k: 'relicCurse' }]
+    },
+    { key: 'oa_g_90065_1', name: '低语', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } } }
+  ];
+
+  var RELICS = {
+    '90073': { name: '玉石鳄鱼', trait: '道具. 遗物. 古代', cost: '受到2点伤害或放1毁灭' },
+    '90074': { name: '黑曜石虎', trait: '道具. 遗物. 古代', cost: '最近敌人攻击或放1毁灭' },
+    '90075': { name: '黄水晶蛇', trait: '道具. 遗物. 古代', cost: '中毒则1直接伤害' },
+    '90076': { name: '绿松石鹰', trait: '道具. 遗物. 古代', cost: '受到2点恐惧或放1毁灭' }
+  };
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function groupPay(state, need) {
+    var left = Number(need) || 0;
+    var ps = (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    for (var i = 0; i < ps.length && left > 0; i++) {
+      var take = Math.min(left, Number(ps[i].clues) || 0);
+      ps[i].clues = (Number(ps[i].clues) || 0) - take;
+      left -= take;
+    }
+    return left === 0;
+  }
+
+  function totalClues(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; })
+      .reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+  }
+
+  function placeLocation(state, id) {
+    var loc = state.locations[id];
+    if (!loc) return;
+    loc.inPlay = true;
+    loc.revealed = true;
+    if (id === L.passage) {
+      state.locations[L.chamber].inPlay = true;
+      state.locations[L.chamber].revealed = true;
+    }
+    loc.links = id === L.passage ? [L.hall, L.chamber] : [L.passage];
+  }
+
+  function explore(state, inv) {
+    var deck = state.flags.relicDeck || [];
+    var cardId = deck.shift();
+    state.flags.relicDeck = deck;
+    if (!cardId) {
+      E.helpers.log(state, '探索牌库已经空了。');
+      return { text: '探索牌库已经空了' };
+    }
+    if (cardId === '90070' || cardId === '90071') {
+      placeLocation(state, cardId === '90070' ? L.passage : L.chamber);
+      inv.location = cardId === '90070' ? L.passage : L.chamber;
+      state.locations[inv.location].revealed = true;
+      if (cardId === '90070' && state.flags.relicCompass) inv.clues = (inv.clues || 0) + 1;
+      E.helpers.log(state, '你发现了' + state.locations[inv.location].name + '。');
+      return { text: '发现地点：' + state.locations[inv.location].name };
+    }
+    if (RELICS[cardId]) {
+      var rel = RELICS[cardId];
+      state.storyAssets.push({
+        key: 'relic_' + cardId, cardId: cardId, name: rel.name, controller: inv.id,
+        location: inv.location, traits: rel.trait, victory: true, relic: true
+      });
+      if (cardId === '90073') { E.helpers.takeDamage(state, inv, 2, { direct: true }); }
+      else if (cardId === '90076') { E.helpers.takeHorror(state, inv, 2, { direct: true }); }
+      else if (cardId === '90075' && state.flags.relicPoisoned) { E.helpers.takeDamage(state, inv, 1, { direct: true }); }
+      E.helpers.log(state, inv.name + ' 取得了' + rel.name + '。');
+      return { text: '取得遗物：' + rel.name };
+    }
+    if (cardId === '90066b') {
+      E.helpers.spawnEnemy(state, 'relicDweller', inv.location);
+      E.helpers.log(state, '坑洞原住民从黑暗中爬出。');
+      return { text: '坑洞原住民出现' };
+    }
+    if (cardId === '90077') {
+      (state.storyAssets || []).forEach(function (sa) {
+        if (!sa.relic) return;
+        var owner = (state.players || []).filter(function (p) { return p.id === sa.controller; })[0];
+        if (owner) E.helpers.takeHorror(state, owner, 1, { direct: true });
+      });
+      state.flags.relicDeck.push('90077');
+      E.helpers.log(state, '复仇往昔：每件古代遗物的控制者受到1点恐惧。');
+      return { text: '复仇往昔' };
+    }
+    return { text: '探索没有结果' };
+  }
+
+  s.hooks = s.hooks || {};
+  s.hooks.setup = function (state) {
+    state.flags.relicDeck = shuffle(['90070', '90071', '90073', '90074', '90075', '90076', '90066b', '90077']);
+    state.flags.relicCompass = true;
+    state.flags.relicPoisoned = false;
+    state.locations[L.hall].inPlay = true;
+    state.locations[L.hall].links = [L.passage];
+    state.locations[L.passage].inPlay = false;
+    state.locations[L.chamber].inPlay = false;
+    state.locations[L.passage].links = [L.hall, L.chamber];
+    state.locations[L.chamber].links = [L.passage];
+    state.players.forEach(function (p) { p.location = L.hall; });
+    state.agenda.max = 4 + (state.players || []).length;
+    state.act.clues = 4;
+    state.act.stage = 1;
+  };
+
+  s.hooks.explore = function (state, payload) {
+    return explore(state, payload.inv || state.inv);
+  };
+
+  s.act[0] = Object.assign(s.act[0], {
+    cardId: '90068', name: '崩塌的遗迹', clues: 4, autoAdvance: false,
+    text: '[action]如果所在地点没有线索：探索，抽取探索牌堆顶一张牌。目标：全员位于内部密室后，共同花费4线索推进。',
+    action: {
+      label: '探索遗迹',
+      cost: 1,
+      can: function (state, inv) {
+        var alive = (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+        var atChamber = alive.length && alive.every(function (p) { return p.location === L.chamber; });
+        if (atChamber && totalClues(state) >= 4) return null;
+        var loc = state.locations[inv.location] || {};
+        if (loc.clues) return '本地点的线索尚未发现完';
+        if (!(state.flags.relicDeck || []).length) return '探索牌库已经空了';
+        return null;
+      },
+      use: function (state, inv) {
+        var alive = (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+        var atChamber = alive.length && alive.every(function (p) { return p.location === L.chamber; });
+        if (atChamber && totalClues(state) >= 4) {
+          groupPay(state, 4);
+          state.flags.relicInnerReady = true;
+          E.helpers.log(state, '你们在内部密室合力破解了遗迹的机关。');
+          E.helpers.advanceAct(state);
+          return { text: '推进到逃出生天' };
+        }
+        return explore(state, inv);
+      }
+    }
+  });
+
+  s.act[1] = Object.assign(s.act[1], {
+    cardId: '90069', name: '逃出生天', autoAdvance: false,
+    text: '目标：带上尽可能多的古代遗物，所有存活调查员撤退后推进。'
+  });
+
+  s.agenda[0] = Object.assign(s.agenda[0], {
+    cardId: '90066a', name: '别的什么正在苏醒……', doom: 4,
+    text: '*毁灭阈值 +1/人。强制：本密谋推进时不移除地点上的毁灭。'
+  });
+  s.agenda[1] = Object.assign(s.agenda[1], {
+    cardId: '90067', name: '遗物守卫', doom: 12,
+    text: '*毁灭阈值 +1/人。强制：调查员被击败时，其古代支援洗回探索牌库。'
+  });
+
+  E.helpers.log = E.helpers.log || function () {};
+
+  /* ------------------------------------------------------------------ */
+  /* Core 2026 · 烈火渐起 (12105)                                        */
+  /* ------------------------------------------------------------------ */
+  var sf = E.SCENARIOS.oa_12105;
+  if (!sf) return;
+
+  var FL = {
+    friend: 'oa_12105_12113',
+    dorm: 'oa_12105_12117',
+    square: 'oa_12105_12116',
+    orne: 'oa_12105_12120',
+    science: 'oa_12105_12118',
+    observatory: 'oa_12105_12119'
+  };
+
+  var FLAME_ENEMIES = {
+    flameServant: {
+      card: '12114', name: '烈焰仆从', fight: 4, evade: 4, health: 5,
+      damage: 2, horror: 2, hunter: true, retaliate: true, elite: true, boss: true,
+      preyStat: 'agility', traits: '类人. 精英',
+      text: '猎手。猎物（敏捷最低）。反击。'
+    },
+    flameChanter: {
+      card: '12121', name: '烈焰领唱', fight: 2, evade: 2, health: 2,
+      damage: 1, horror: 0, retaliate: true, traits: '类人. 异教徒',
+      text: '反击。'
+    },
+    hellHound: {
+      card: '12122', name: '地狱猎犬', fight: 2, evade: 4, health: 3,
+      damage: 1, horror: 1, hunter: true, traits: '生物. 怪物',
+      text: '猎手。攻击后弃掉目标控制的一张支援。'
+    },
+    bystander: {
+      card: '12123', name: '旁人', fight: 1, evade: 1, health: 1,
+      damage: 1, horror: 0, traits: '类人. 平民',
+      text: '厄运降临：被击败时在当前议程放置 1 个毁灭标记。'
+    },
+    mutant: {
+      card: '12132', name: '突变实验体', fight: 3, evade: 3, health: 3,
+      damage: 1, horror: 1, traits: '生物. 突变',
+      text: '被击败时，其所在地点的每位调查员受到 1 点恐惧。'
+    }
+  };
+  if (E.registerContent) E.registerContent({ enemies: FLAME_ENEMIES });
+
+  function living(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+
+  function groupClues(state) {
+    return living(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+  }
+
+  function payGroup(state, need) {
+    var left = Math.max(0, Number(need) || 0);
+    living(state).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues = (Number(p.clues) || 0) - take;
+      left -= take;
+    });
+    return left === 0;
+  }
+
+  function fireList(state) {
+    state.attachments = state.attachments || [];
+    return state.attachments.filter(function (a) {
+      return a && a.cardId === '12129' && a.targetType === 'location';
+    });
+  }
+
+  function firesAt(state, locId) {
+    return fireList(state).filter(function (a) { return String(a.targetId) === String(locId); }).length;
+  }
+
+  function nearestNoFire(state, from) {
+    var seen = {};
+    var queue = [from];
+    while (queue.length) {
+      var id = queue.shift();
+      if (!id || seen[id]) continue;
+      seen[id] = true;
+      if (!firesAt(state, id)) return id;
+      var loc = state.locations[id];
+      loc.links.forEach(function (nid) {
+        var nl = state.locations[nid];
+        if (nl && nl.inPlay !== false) queue.push(nid);
+      });
+    }
+    return from;
+  }
+
+  function addFire(state, locId) {
+    var target = nearestNoFire(state, locId || FL.friend);
+    state.attachments = state.attachments || [];
+    state.attachments.push({
+      cardId: '12129', name: '着火了！', targetType: 'location', targetId: target
+    });
+    E.helpers.log(state, '「着火了！」附属到' + (state.locations[target] ? state.locations[target].name : target));
+    return target;
+  }
+
+  function removeFires(state, count) {
+    var fires = fireList(state);
+    var removed = 0;
+    while (removed < count && fires.length) {
+      var a = fires.pop();
+      state.attachments = state.attachments.filter(function (x) { return x !== a; });
+      removed += 1;
+    }
+    return removed;
+  }
+
+  function fireDamage(state) {
+    Object.keys(state.locations || {}).forEach(function (id) {
+      var loc = state.locations[id];
+      if (!loc || loc.inPlay === false || !firesAt(state, id)) return;
+      (state.players || []).forEach(function (p) {
+        if (!p.defeated && !p.resigned && p.location === id) {
+          E.helpers.takeDamage(state, p, 1, { direct: true });
+        }
+      });
+      (state.enemies || []).forEach(function (e) {
+        if (e.health > 0 && e.location === id && !e.elite) E.helpers.damageEnemy(state, e, 1);
+      });
+    });
+  }
+
+  function place(state, id) {
+    var loc = state.locations[id];
+    if (!loc) return;
+    loc.inPlay = true;
+    loc.revealed = true;
+  }
+
+  sf.fidelity = 'manual';
+  sf.how = '官方卡面手工化：朋友的房间开局，三幕逐个放出校园地点；烈焰仆从按幕生成/移出/再生成，着火了！以地点附属结算调查阶段末伤害，旁人/突变实验体/地狱猎犬/烈焰领唱与议程背面均已接入。场景卡难度按简化检定处理。';
+  sf.start = FL.friend;
+  sf.startLabel = '进入朋友的房间';
+  sf.boss = {
+    key: 'flameServant', loc: FL.dorm, spawnStage: 2,
+    spawnText: '烈焰仆从在宿舍现身'
+  };
+  sf.bossResolveOnDefeat = true;
+  sf.winOnFinalAct = false;
+  sf.canResign = false;
+  sf.resignMark = false;
+  sf.winText = '烈焰仆从倒下，校园的火势终于被压住。';
+  sf.loseText = '火焰吞没了校园，你们没能救出阿米蒂奇博士。';
+
+  sf.locations[FL.friend].clues = 2;
+  sf.locations[FL.friend].inPlay = true;
+  sf.locations[FL.friend].revealed = true;
+  sf.locations[FL.friend].links = [FL.dorm];
+  sf.locations[FL.dorm].links = [FL.friend, FL.square];
+  sf.locations[FL.square].links = [FL.dorm, FL.orne];
+  sf.locations[FL.orne].links = [FL.square, FL.science];
+  sf.locations[FL.science].links = [FL.orne, FL.observatory];
+  sf.locations[FL.observatory].links = [FL.science];
+  [FL.dorm, FL.square, FL.orne, FL.science, FL.observatory].forEach(function (id) {
+    sf.locations[id].inPlay = false;
+    sf.locations[id].revealed = false;
+  });
+
+  sf.encounters = [
+    { key: 'flameFire', cardId: '12129', name: '着火了！', type: 'treachery', effect: 'flameFire',
+      text: '显现：将着火了！附属到最近且没有着火了！的地点。' },
+    { key: 'flameSmoke', cardId: '12130', name: '有毒烟雾', type: 'treachery',
+      test: { stat: 'will', difficulty: 3, failPerPoint: { damage: 1 } } },
+    { key: 'flameMutation', cardId: '12131', name: '突变！', type: 'treachery', effect: 'flameMutation',
+      text: '显现：意志(2)；本地有敌人则难度 +2。失败受到 2 点伤害，或本地每人 1 点恐惧。' },
+    { key: 'flameChanter', cardId: '12121', name: '烈焰领唱', type: 'enemy' },
+    { key: 'hellHound', cardId: '12122', name: '地狱猎犬', type: 'enemy' },
+    { key: 'bystander', cardId: '12123', name: '旁人', type: 'enemy' },
+    { key: 'mutant', cardId: '12132', name: '突变实验体', type: 'enemy' }
+  ];
+
+  if (E.registerEncounterEffect) {
+    E.registerEncounterEffect('flameFire', function (state, card, rng, inv) {
+      addFire(state, inv.location);
+    });
+    E.registerEncounterEffect('flameMutation', function (state, card, rng, inv) {
+      var diff = 2 + (E.helpers.enemiesAt(state, inv.location).length ? 2 : 0);
+      E.helpers.runTestThen(state, 'will', diff, rng, { inv: inv }, (ok) => {
+      if (ok) return;
+      if ((Number(inv.damage) || 0) + 2 < inv.maxHealth) {
+        E.helpers.takeDamage(state, inv, 2, { direct: true });
+      } else {
+        living(state).filter(function (p) { return p.location === inv.location; })
+          .forEach(function (p) { E.helpers.takeHorror(state, p, 1, { direct: true }); });
+      }
+      });
+    });
+  }
+
+  sf.act[0] = Object.assign(sf.act[0], {
+    cardId: '12109', name: '有烟处……', clues: 2, autoAdvance: false,
+    text: '一轮结束时，调查员可以共同花费 2 线索推进。',
+    action: {
+      label: '共同花费2线索：放出宿舍与广场', cost: 1,
+      can: function (state) { return groupClues(state) < 2 ? '全队线索不足 2' : null; },
+      use: function (state) {
+        payGroup(state, 2);
+        E.helpers.log(state, '你们循着烟味冲出朋友的房间。');
+        E.helpers.advanceAct(state);
+        return { text: '发现宿舍与大学广场' };
+      }
+    }
+  });
+
+  sf.act[1] = Object.assign(sf.act[1], {
+    cardId: '12110', name: '逃出宿舍', clues: 0,
+    autoAdvance: {
+      custom: function (state) {
+        var alive = living(state);
+        return alive.length > 0 && alive.every(function (p) { return p.location === FL.square; });
+      }
+    },
+    text: '目标：每位未被击败的调查员都在大学广场时推进。'
+  });
+
+  sf.act[2] = Object.assign(sf.act[2], {
+    cardId: '12111', name: '寻找阿米蒂奇博士', clues: 3, autoAdvance: false,
+    text: '一轮结束时，位于奥恩图书馆的调查员可以共同花费 3 线索推进。',
+    action: {
+      label: '在奥恩图书馆共同花费3线索', cost: 1,
+      can: function (state, inv) {
+        if (inv.location !== FL.orne) return '必须位于奥恩图书馆';
+        return groupClues(state) < 3 ? '全队线索不足 3' : null;
+      },
+      use: function (state) {
+        payGroup(state, 3);
+        E.helpers.log(state, '你们在奥恩图书馆找到了阿米蒂奇博士留下的笔记。');
+        E.helpers.advanceAct(state);
+        return { text: '找到阿米蒂奇博士的线索' };
+      }
+    }
+  });
+
+  sf.act[3] = Object.assign(sf.act[3], {
+    cardId: '12112', name: '炽热辉煌', clues: 0, autoAdvance: false,
+    text: '快速：共同花费 1/人线索，对你所在地点的一个敌人造成 1/人伤害。目标：击败烈焰仆从。',
+    action: {
+      label: '快速：花线索灼伤所在地点的敌人', cost: 0,
+      can: function (state, inv) {
+        var boss = (state.enemies || []).filter(function (e) {
+          return e.key === 'flameServant' && e.health > 0 && e.location === inv.location;
+        })[0];
+        if (!boss) return '烈焰仆从不在你所在地点';
+        return groupClues(state) < living(state).length ? '全队线索不足 1/人' : null;
+      },
+      use: function (state, inv) {
+        var per = living(state).length;
+        payGroup(state, per);
+        var boss = (state.enemies || []).filter(function (e) {
+          return e.key === 'flameServant' && e.health > 0 && e.location === inv.location;
+        })[0];
+        if (boss) E.helpers.damageEnemy(state, boss, per);
+        return { text: '线索化作火焰，灼伤了烈焰仆从' };
+      }
+    }
+  });
+
+  sf.agenda[0] = Object.assign(sf.agenda[0], {
+    cardId: '12106', name: '宵禁时分', label: '议程 · 宵禁时分', doom: 3, terminal: false, lose: false,
+    text: '[action] 谈判：智力(2)；成功弃掉本地一个旁人。'
+  });
+  sf.agenda[1] = Object.assign(sf.agenda[1], {
+    cardId: '12107', name: '火起', label: '议程 · 火起', doom: 5, terminal: false, lose: false,
+    text: '[action] 谈判：智力(2)；成功弃掉本地一个旁人。'
+  });
+  sf.agenda[2] = Object.assign(sf.agenda[2], {
+    cardId: '12108', name: '野火遍地', label: '议程 · 野火遍地', doom: 10, terminal: true, lose: true,
+    text: '强制：毁灭放置后，队长抽取遭遇牌库顶的着火了！'
+  });
+
+  sf.hooks = sf.hooks || {};
+
+  sf.hooks.setup = function (state) {
+    state.flags.flameBossAside = false;
+    state.flags.flameOrneDraw = false;
+    state.flags.flameDormHeal = false;
+    state.flags.flameObsRound = 0;
+    state.flags.flameSquareRound = 0;
+    state.attachments = (state.attachments || []).filter(function (a) { return a.cardId !== '12129'; });
+    state.players.forEach(function (p) { p.location = FL.friend; });
+    Object.keys(state.locations).forEach(function (id) {
+      state.locations[id].inPlay = id === FL.friend;
+      state.locations[id].revealed = id === FL.friend;
+      if (state.locations[id].links) state.locations[id].links = state.locations[id].links.slice();
+    });
+    state.locations[FL.friend].clues = 2;
+    state.act.stage = 1;
+    state.act.clues = 2;
+    state.act.cardId = '12109';
+    state.act.label = sf.act[0].label;
+    state.agenda.stage = 1;
+    state.agenda.doom = 0;
+    state.agenda.max = 3;
+    state.agenda.label = sf.agenda[0].label;
+    state.agenda.cardId = '12106';
+    sf.canResign = false;
+  };
+
+  sf.hooks.actAdvanced = function (state, payload) {
+    if (!payload || !payload.stage) return;
+    if (payload.stage === 2) {
+      place(state, FL.dorm);
+      place(state, FL.square);
+      addFire(state, FL.friend);
+      E.helpers.log(state, '宿舍与大学广场进入游戏；朋友的房间起火。');
+    } else if (payload.stage === 3) {
+      state.enemies = (state.enemies || []).filter(function (e) { return e.key !== 'flameServant'; });
+      state.flags.flameBossAside = true;
+      state.enemies = [];
+      state.attachments = (state.attachments || []).filter(function (a) {
+        return !(a.cardId === '12129' && String(a.targetId) === FL.friend);
+      });
+      state.locations[FL.friend].inPlay = false;
+      state.locations[FL.friend].revealed = false;
+      place(state, FL.orne);
+      place(state, FL.science);
+      place(state, FL.observatory);
+      E.helpers.log(state, '烈焰仆从退入暗处；剩下的三处校园地点开放。');
+    } else if (payload.stage === 4) {
+      var lead = living(state)[0] || state.players[0];
+      state.storyAssets.push({
+        key: 'flameHenry', cardId: '12115', name: '亨利·阿米蒂奇', controller: lead.id,
+        location: lead.location, ally: true, noSlot: true, story: true,
+        text: '剧情支援。本场冒险期间不占据盟友槽位。'
+      });
+      E.helpers.spawnEnemy(state, 'flameServant', FL.square);
+      state.flags.flameBossAside = false;
+      state.locations[FL.square].clues = 3 * Math.max(1, living(state).length);
+      for (var i = 0; i < Math.max(1, living(state).length); i++) addFire(state, FL.square);
+      sf.canResign = true;
+      E.helpers.log(state, '阿米蒂奇博士加入你们；烈焰仆从在大学广场现身，广场燃起大火。');
+    }
+  };
+
+  sf.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.stage === 2 && payload.from === 1) {
+      const waitCurfew = living(state).slice();
+      const nextCurfew = () => {
+        const p = waitCurfew.shift();
+        if (!p) return;
+        E.helpers.runTestThen(state, 'will', 3, Math.random, { inv: p }, (ok) => {
+          if (!ok) E.helpers.takeHorror(state, p, 1, { direct: true });
+          nextCurfew();
+        });
+      };
+      nextCurfew();
+      E.helpers.log(state, '宵禁时分背面：每位调查员意志(3)，失败受到 1 点恐惧。');
+    } else if (payload.stage === 3 && payload.from === 2) {
+      removeFires(state, 4);
+      const waitFire = living(state).slice();
+      const nextFire = () => {
+        const p = waitFire.shift();
+        if (!p) return;
+        E.helpers.runTestThen(state, 'agility', 3, Math.random, { inv: p }, (ok) => {
+          if (!ok) E.helpers.takeDamage(state, p, 1, { direct: true });
+          nextFire();
+        });
+      };
+      nextFire();
+      E.helpers.log(state, '火起背面：弃掉 4 张着火了！；每位调查员敏捷(3)，失败受到 1 点伤害。');
+    } else if (payload.terminal) {
+      living(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+      });
+      E.helpers.endGame(state, 'lose', sf.loseText);
+    }
+  };
+
+  sf.hooks.enemyPhaseStart = function (state) {
+    if (state.phase === 'ended') return;
+    fireDamage(state);
+    if (state.phase !== 'ended') E.helpers.log(state, '调查阶段结束：着火了！的地点结算火焰伤害。');
+  };
+
+  sf.hooks.enemyDefeated = function (state, payload) {
+    var e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'bystander') {
+      E.helpers.addDoom(state, 1);
+      E.helpers.log(state, '旁人倒下，厄运降临：议程 +1 毁灭。');
+    } else if (e.key === 'mutant') {
+      living(state).filter(function (p) { return p.location === e.location; })
+        .forEach(function (p) { E.helpers.takeHorror(state, p, 1, { direct: true }); });
+    } else if (e.key === 'flameServant' && state.act.stage === 4 && state.phase !== 'ended') {
+      state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+      E.helpers.endGame(state, 'win', sf.winText);
+    }
+  };
+
+  sf.hooks.investigate = function (state, payload) {
+    if (!payload || !payload.success || !payload.location) return;
+    var inv = payload.inv || state.inv;
+    if (!inv) return;
+    if (payload.location.id === FL.science) {
+      var hand = inv.hand || [];
+      if (hand.length) {
+        var ix = Math.floor(Math.random() * hand.length);
+        var card = hand.splice(ix, 1)[0];
+        if (inv.discard) inv.discard.push(card);
+        E.helpers.log(state, inv.name + ' 在科技馆被迫弃掉 1 张手牌。');
+      }
+    } else if (payload.location.id === FL.observatory) {
+      var r = Number(state.round) || 1;
+      if (state.flags.flameObsRound !== r) {
+        state.flags.flameObsRound = r;
+        E.helpers.drawCards(state, inv, 1);
+        E.helpers.log(state, inv.name + ' 在天文台观测星图，抽取 1 张卡。');
+      }
+    }
+  };
+
+  sf.hooks.roundEnd = function (state) {
+    state.flags.flameObsRound = 0;
+  };
+
+  sf.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (firesAt(state, loc.id) > 0) {
+      list.push({
+        label: '行动：扑灭着火了！（敏捷3）', cost: 1,
+        use: function (st, iv, lc) {
+          E.helpers.runTestThen(st, 'agility', 3, Math.random, { inv: iv }, (ok) => {
+if (ok) {
+            var a = fireList(st).filter(function (x) { return String(x.targetId) === String(lc.id); })[0];
+            if (a) st.attachments = st.attachments.filter(function (x) { return x !== a; });
+            return { text: '扑灭了' + lc.name + '的火焰' };
+          }
+          return { text: '没能扑灭火焰' };
+        
+});}
+      });
+    }
+    if (loc.id === FL.dorm && !state.flags.flameDormHeal && ((Number(inv.damage) || 0) > 0 || (Number(inv.horror) || 0) > 0)) {
+      list.push({
+        label: '行动：在宿舍治愈1伤害和1恐惧（每场一次）', cost: 1,
+        use: function (st, iv) {
+          iv.damage = Math.max(0, (Number(iv.damage) || 0) - 1);
+          iv.horror = Math.max(0, (Number(iv.horror) || 0) - 1);
+          st.flags.flameDormHeal = true;
+          return { text: '在宿舍里喘了口气' };
+        }
+      });
+    }
+    if (loc.id === FL.square && living(state).length <= 2 && state.flags.flameSquareRound !== (Number(state.round) || 1)) {
+      list.push({
+        label: '快速：移动至宿舍（团队每轮一次）', cost: 0,
+        use: function (st, iv) {
+          st.flags.flameSquareRound = Number(st.round) || 1;
+          E.helpers.moveInvestigator(st, iv, FL.dorm, {});
+          return { text: '穿过广场回到宿舍' };
+        }
+      });
+    }
+    if (loc.id === FL.orne && !state.flags.flameOrneDraw) {
+      list.push({
+        label: '行动×2：在奥恩图书馆抽取3张卡（每场一次）', cost: 2,
+        use: function (st, iv) {
+          st.flags.flameOrneDraw = true;
+          E.helpers.drawCards(st, iv, 3);
+          return { text: '翻阅奥恩图书馆的旧档案' };
+        }
+      });
+    }
+    if (loc.id === FL.friend && loc.inPlay !== false) {
+      var linked = (loc.links || []).filter(function (id) {
+        return (state.enemies || []).some(function (e) { return e.location === id && e.health > 0; });
+      });
+      if (linked.length) {
+        list.push({
+          label: '行动：把连接地点的敌人拉进朋友的房间并交战', cost: 1,
+          use: function (st, iv, lc) {
+            var enemy = (st.enemies || []).filter(function (e) { return e.location === lc.links[0]; })[0]
+              || (st.enemies || [])[0];
+            if (!enemy) return { text: '没有可拉过来的敌人' };
+            enemy.location = lc.id;
+            enemy.engagedWith = [iv.id];
+            enemy.engaged = true;
+            return { text: enemy.name + '被拖进朋友的房间' };
+          }
+        });
+      }
+    }
+    return list.slice(0, 2);
+  };
+
+  sf.storyAbilityFor = function () { return null; };
+
+  /* ------------------------------------------------------------------ */
+  /* Core 2026 · 灰烬女王 (12168)                                        */
+  /* ------------------------------------------------------------------ */
+  var sa = E.SCENARIOS.oa_12168;
+  if (!sa) return;
+
+  var AL = {
+    res: 'oa_12168_12174',
+    control: 'oa_12168_12175',
+    culvert: 'oa_12168_12182',
+    t1: 'oa_12168_12183',
+    t2: 'oa_12168_12184',
+    t3: 'oa_12168_12185'
+  };
+
+  var ASH_ENEMIES = {
+    ashOrne: {
+      card: '12179', name: '俄洛寇斯', fight: 5, evade: 5, health: 5, healthBonusPerInvestigator: 5,
+      damage: 3, horror: 3, massive: true, retaliate: true, elite: true, boss: true, noAoO: true,
+      traits: '古神. 植物. 精英',
+      text: '庞大。反击。不能移动。生命 +5/人。[fast]花 1/人线索：在俄洛寇斯上放 1 线索；累计 5 个进入结局2。'
+    },
+    ashKnight: {
+      card: '12177', name: '女王的骑士', fight: 2, evade: 2, health: 5,
+      damage: 2, horror: 0, hunter: true, traits: '类人. 异教徒',
+      text: '猎手。受到伤害时对俄洛寇斯造成 1 点伤害。'
+    },
+    ashHerald: {
+      card: '12178', name: '烈焰兆使', fight: 4, evade: 2, health: 5,
+      damage: 0, horror: 2, hunter: true, traits: '怪物',
+      text: '猎手。攻击后治愈其所在地点每个敌人 1 点伤害。'
+    },
+    ashServant: {
+      card: '12180', name: '烈焰仆从', fight: 4, evade: 4, health: 5,
+      damage: 2, horror: 2, hunter: true, retaliate: true, traits: '类人. 异教徒. 精英',
+      text: '猎手。反击。'
+    }
+  };
+  if (E.registerContent) E.registerContent({ enemies: ASH_ENEMIES });
+
+  function ashLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+
+  function ashGroupClues(state) {
+    return ashLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+  }
+
+  function ashPayGroup(state, need) {
+    var left = Math.max(0, Number(need) || 0);
+    ashLiving(state).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues = (Number(p.clues) || 0) - take;
+      left -= take;
+    });
+    return left === 0;
+  }
+
+  function ashFires(state, locId) {
+    return (state.attachments || []).filter(function (a) {
+      return a && a.cardId === '12129' && a.targetType === 'location'
+        && String(a.targetId) === String(locId);
+    });
+  }
+
+  function ashAddFire(state, from) {
+    var pool = Object.keys(state.locations).filter(function (id) {
+      return state.locations[id].inPlay !== false && !ashFires(state, id).length;
+    });
+    var target = pool.indexOf(from) >= 0 ? from : (pool[0] || from);
+    state.attachments = state.attachments || [];
+    state.attachments.push({ cardId: '12129', name: '着火了！', targetType: 'location', targetId: target });
+    E.helpers.log(state, '「着火了！」附属到' + state.locations[target].name);
+    return target;
+  }
+
+  function ashFireDamage(state) {
+    Object.keys(state.locations || {}).forEach(function (id) {
+      var loc = state.locations[id];
+      if (!loc || loc.inPlay === false || !ashFires(state, id).length) return;
+      (state.players || []).forEach(function (p) {
+        if (!p.defeated && !p.resigned && p.location === id) E.helpers.takeDamage(state, p, 1, { direct: true });
+      });
+      (state.enemies || []).forEach(function (e) {
+        if (e.health > 0 && e.location === id && !e.elite) E.helpers.damageEnemy(state, e, 1);
+      });
+    });
+  }
+
+  function ashLoc(id, cardId, name, clues, shroud, text, traits, x, y) {
+    return {
+      id: id, cardId: cardId, name: name, clues: clues, shroud: shroud, text: text, traits: traits,
+      x: x, y: y, revealed: true, inPlay: true, links: []
+    };
+  }
+
+  sa.fidelity = 'manual';
+  sa.how = '官方卡面手工化：地下水库开局，第一幕放出水闸控制台；俄洛寇斯按幕生成，5 条下水道地点与进入/结束回合强制、火焰、水闸结局3、线索封神结局2均已接入。议程二的翻面与特殊密谋按简化处理。';
+  sa.start = AL.res;
+  sa.startLabel = '搜索地下水库';
+  sa.boss = { key: 'ashOrne', loc: AL.res, spawnStage: 2, spawnText: '俄洛寇斯在地下水库现身' };
+  sa.bossResolveOnDefeat = true;
+  sa.winOnFinalAct = false;
+  sa.canResign = true;
+  sa.resignAt = [AL.culvert];
+  sa.resignMark = false;
+  sa.winText = '俄洛寇斯倒下，灰烬同袍会的仪式被彻底打断。';
+  sa.win2Text = '五个线索封住了俄洛寇斯，灰烬女王重新沉入水底。';
+  sa.loseText = '下水道的火焰吞没了你们，仪式完成了。';
+
+  sa.locations = {};
+  sa.locations[AL.res] = ashLoc(AL.res, '12174', '地下水库', 2, 4,
+    '强制：如果地下水库没有线索，补满至线索值。调查阶段结束时弃掉本地点每个重整的非精英异教徒，每弃一个议程 +1 毁灭。',
+    '仪式地', 50, 50);
+  sa.locations[AL.control] = ashLoc(AL.control, '12175', '水闸控制台', 2, 4,
+    '行动：敏捷或战力(5)。成功则击败所有敌人，每位未撤退的调查员阵亡（结局3）。',
+    '下水道', 50, 18);
+  sa.locations[AL.culvert] = ashLoc(AL.culvert, '12182', '下水道涵洞', 0, 1,
+    '与每个下水道隧道相连。行动：撤退，结束本章。', '下水道. 中心', 22, 50);
+  sa.locations[AL.t1] = ashLoc(AL.t1, '12183', '下水道隧道', 1, 1,
+    '强制：进入后从遭遇牌库弃牌直到弃出敌人，并将其抽取。', '下水道', 10, 82);
+  sa.locations[AL.t2] = ashLoc(AL.t2, '12184', '下水道隧道', 1, 2,
+    '强制：进入后失去 1 个行动。', '下水道', 22, 84);
+  sa.locations[AL.t3] = ashLoc(AL.t3, '12185', '下水道隧道', 1, 4,
+    '强制：在本地点结束回合时受到 1 点恐惧。', '下水道', 36, 80);
+
+  sa.locations[AL.res].links = [AL.culvert, AL.control];
+  sa.locations[AL.control].links = [AL.res];
+  sa.locations[AL.culvert].links = [AL.res, AL.t1, AL.t2, AL.t3];
+  [AL.t1, AL.t2, AL.t3].forEach(function (id) { sa.locations[id].links = [AL.culvert]; });
+  sa.locations[AL.control].inPlay = false;
+  sa.locations[AL.control].revealed = false;
+
+  sa.encounters = [
+    { key: 'ashRebirth', cardId: '12176', name: '灰烬重生', type: 'treachery', effect: 'ashRebirth',
+      text: '显现：意志(4)。失败受到 2 点直接伤害或 2 点直接恐惧（取你已有更多的一项）。' },
+    { key: 'ashFire', cardId: '12129', name: '着火了！', type: 'treachery', effect: 'ashFire' },
+    { key: 'ashKnight', cardId: '12177', name: '女王的骑士', type: 'enemy' },
+    { key: 'ashHerald', cardId: '12178', name: '烈焰兆使', type: 'enemy' },
+    { key: 'ashServant', cardId: '12180', name: '烈焰仆从', type: 'enemy' }
+  ];
+
+  if (E.registerEncounterEffect) {
+    E.registerEncounterEffect('ashRebirth', function (state, card, rng, inv) {
+      E.helpers.runTestThen(state, 'will', 4, rng, { inv: inv }, (ok) => {
+if (ok) return;
+      if ((Number(inv.damage) || 0) >= (Number(inv.horror) || 0)) {
+        E.helpers.takeDamage(state, inv, 2, { direct: true });
+      } else {
+        E.helpers.takeHorror(state, inv, 2, { direct: true });
+      }
+    
+});});
+    E.registerEncounterEffect('ashFire', function (state, card, rng, inv) {
+      ashAddFire(state, inv.location);
+    });
+  }
+
+  sa.act[0] = Object.assign(sa.act[0], {
+    cardId: '12172', name: '搜查下水道', clues: 0, autoAdvance: false,
+    text: '目标：搜查地下水库，找到仪式现场。',
+    action: {
+      label: '搜查地下水库：进入仪式现场', cost: 1,
+      can: function (state, inv) { return inv.location !== AL.res ? '必须在地下水库' : null; },
+      use: function (state) {
+        E.helpers.advanceAct(state);
+        return { text: '你们找到了灰烬同袍会的祭坛' };
+      }
+    }
+  });
+
+  sa.act[1] = Object.assign(sa.act[1], {
+    cardId: '12173', name: '阻止仪式', clues: 0, autoAdvance: false,
+    text: '快速：共同花费 1/人线索，在俄洛寇斯上放 1 个线索；5 个线索即结局2。目标：击败俄洛寇斯。',
+    action: {
+      label: '快速：花1/人线索封住俄洛寇斯', cost: 0,
+      can: function (state, inv) {
+        var boss = (state.enemies || []).filter(function (e) { return e.key === 'ashOrne' && e.health > 0; })[0];
+        if (!boss) return '俄洛寇斯不在场上';
+        if (ashGroupClues(state) < ashLiving(state).length) return '全队线索不足 1/人';
+        return (Number(state.flags.ashOrneClues) || 0) >= 5 ? '已经 5 个线索' : null;
+      },
+      use: function (state) {
+        ashPayGroup(state, ashLiving(state).length);
+        state.flags.ashOrneClues = (Number(state.flags.ashOrneClues) || 0) + 1;
+        E.helpers.log(state, '俄洛寇斯身上已有 ' + state.flags.ashOrneClues + ' 个线索。');
+        if (state.flags.ashOrneClues >= 5) {
+          state.enemies = (state.enemies || []).filter(function (e) { return e.key !== 'ashOrne'; });
+          E.helpers.endGame(state, 'win', sa.win2Text);
+        }
+        return { text: '线索锁住了灰烬女王' };
+      }
+    }
+  });
+
+  sa.agenda[0] = Object.assign(sa.agenda[0], {
+    cardId: '12169', name: '聚集于此', label: '议程 · 聚集于此', doom: 6, terminal: false, lose: false
+  });
+  sa.agenda[1] = Object.assign(sa.agenda[1], {
+    cardId: '12170', name: '重生', label: '议程 · 重生', doom: 10, terminal: false, lose: false
+  });
+  sa.agenda[2] = Object.assign(sa.agenda[2] || {}, {
+    cardId: '12171', name: '灰烬同袍会', label: '议程 · 灰烬同袍会', doom: 5, terminal: true, lose: true
+  });
+
+  sa.hooks = sa.hooks || {};
+
+  sa.hooks.setup = function (state) {
+    state.flags.ashOrneClues = 0;
+    state.flags.ashEntered = false;
+    state.attachments = (state.attachments || []).filter(function (a) { return a.cardId !== '12129'; });
+    state.players.forEach(function (p) { p.location = AL.res; });
+    Object.keys(state.locations).forEach(function (id) {
+      state.locations[id].inPlay = id !== AL.control;
+      state.locations[id].revealed = id !== AL.control;
+      if (state.locations[id].links) state.locations[id].links = state.locations[id].links.slice();
+    });
+    state.locations[AL.res].clues = 2;
+    state.act.stage = 1;
+    state.act.clues = 0;
+    state.act.cardId = '12172';
+    state.act.label = sa.act[0].label;
+    state.agenda.stage = 1;
+    state.agenda.doom = 0;
+    state.agenda.max = 6;
+    state.agenda.cardId = '12169';
+    state.agenda.label = sa.agenda[0].label;
+  };
+
+  sa.hooks.actAdvanced = function (state, payload) {
+    if (!payload || !payload.stage) return;
+    if (payload.stage === 2) {
+      state.locations[AL.control].inPlay = true;
+      state.locations[AL.control].revealed = true;
+      ashAddFire(state, AL.res);
+      E.helpers.log(state, '水闸控制台进入游戏；地下水库起火。');
+    }
+  };
+
+  sa.hooks.enemyPhaseStart = function (state) {
+    if (state.phase === 'ended') return;
+    ashFireDamage(state);
+    if (state.locations[AL.res] && state.locations[AL.res].inPlay !== false
+      && (Number(state.locations[AL.res].clues) || 0) <= 0) {
+      state.locations[AL.res].clues = 2;
+      E.helpers.log(state, '地下水库的线索被补满。');
+    }
+    var exhaustedCultists = (state.enemies || []).filter(function (e) {
+      return e.location === AL.res && e.exhausted && !e.elite && /异教徒/.test(String(e.traits || ''));
+    });
+    if (exhaustedCultists.length) {
+      state.enemies = (state.enemies || []).filter(function (e) { return exhaustedCultists.indexOf(e) < 0; });
+      exhaustedCultists.forEach(function () { E.helpers.addDoom(state, 1); });
+      E.helpers.log(state, '弃掉 ' + exhaustedCultists.length + ' 个重整的异教徒，议程获得等量毁灭。');
+    }
+  };
+
+  sa.hooks.enterLocation = function (state, payload) {
+    if (!payload || !payload.inv || payload.inv.defeated) return;
+    var inv = payload.inv;
+    if (payload.to === AL.t1) {
+      E.helpers.searchEncounterEnemy(state, inv, 9, Math.random, { fallbackDraw: false });
+      E.helpers.log(state, inv.name + ' 在下水道隧道惊动了敌人。');
+    } else if (payload.to === AL.t2) {
+      inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+      E.helpers.log(state, inv.name + ' 在狭窄隧道里失去 1 个行动。');
+    }
+  };
+
+  sa.hooks.turnEnd = function (state, payload) {
+    if (!payload || !payload.inv) return;
+    if (payload.inv.location === AL.t3 && !payload.inv.defeated) {
+      E.helpers.takeHorror(state, payload.inv, 1, { direct: true });
+    }
+  };
+
+  sa.hooks.enemyDefeated = function (state, payload) {
+    var e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'ashOrne' && state.act.stage === 2 && state.phase !== 'ended') {
+      state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+      E.helpers.endGame(state, 'win', sa.winText);
+    }
+  };
+
+  sa.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.stage === 2 && payload.from === 1) {
+      if (!(state.enemies || []).some(function (e) { return e.key === 'ashServant'; })) {
+        E.helpers.spawnEnemy(state, 'ashServant', AL.res);
+      }
+      const waitAsh = ashLiving(state).slice();
+      const nextAsh = () => {
+        const p = waitAsh.shift();
+        if (!p) return;
+        E.helpers.runTestThen(state, 'will', 4, Math.random, { inv: p }, (ok) => {
+          if (!ok) E.helpers.takeHorror(state, p, 1, { direct: true });
+          nextAsh();
+        });
+      };
+      nextAsh();
+      E.helpers.log(state, '聚集于此背面：烈焰仆从生成，每位调查员意志(4)失败受 1 点直接恐惧。');
+    } else if (payload.stage === 3 && payload.from === 2) {
+      var boss = (state.enemies || []).filter(function (e) { return e.key === 'ashOrne'; })[0];
+      if (boss) {
+        boss.health = boss.maxHealth || boss.health;
+        boss.phase2 = true;
+      }
+      ['ashKnight', 'ashHerald'].forEach(function (k) {
+        if (!(state.enemies || []).some(function (e) { return e.key === k; })) E.helpers.spawnEnemy(state, k, AL.res);
+      });
+      E.helpers.log(state, '重生背面：俄洛寇斯翻至烈焰主母面，女王骑士与烈焰兆使现身。');
+    } else if (payload.terminal) {
+      ashLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+      });
+      E.helpers.endGame(state, 'lose', sa.loseText);
+    }
+  };
+
+  if (E.registerHook) {
+    E.registerHook('enemyWouldMove', function (state, req) {
+      if (state.scenario !== 'oa_12168' || !req || !req.enemy) return;
+      if (req.enemy.key === 'ashOrne') req.blocked = true;
+    });
+  }
+
+  sa.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (ashFires(state, loc.id).length) {
+      list.push({
+        label: '行动：扑灭着火了！（敏捷3）', cost: 1,
+        use: function (st, iv, lc) {
+          E.helpers.runTestThen(st, 'agility', 3, Math.random, { inv: iv }, (ok) => {
+if (ok) {
+            var a = ashFires(st, lc.id)[0];
+            st.attachments = st.attachments.filter(function (x) { return x !== a; });
+            return { text: '扑灭了火焰' };
+          }
+          return { text: '没能扑灭火焰' };
+        
+});}
+      });
+    }
+    if (loc.id === AL.control && loc.inPlay !== false) {
+      list.push({
+        label: '行动：打开水闸（敏捷5；结局3）', cost: 1,
+        use: function (st, iv) {
+          E.helpers.runTestThen(st, 'agility', 5, Math.random, { inv: iv }, (ok) => {
+if (!ok) return { text: '阀门纹丝不动' };
+          st.enemies = [];
+          ashLiving(st).forEach(function (p) {
+            E.helpers.takeDamage(st, p, 99, { direct: true });
+            if (p.trauma) p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+          });
+          if (st.phase !== 'ended') E.helpers.endGame(st, 'lose', '水闸打开，洪水与火焰一起吞没了下水道。');
+          return { text: '你打开了水闸' };
+        
+});}
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Curse of the Rougarou · 狼人诅咒 (81001)                            */
+  /* ------------------------------------------------------------------ */
+  var sw = E.SCENARIOS.oa_81001;
+  if (!sw) return;
+
+  var WL = {
+    bank: 'oa_81001_81007', garden: 'oa_81001_81008', brodmore: 'oa_81001_81009',
+    beach: 'oa_81001_81010', park: 'oa_81001_81011', marigny: 'oa_81001_81012',
+    wetland: 'oa_81001_81013', lodge: 'oa_81001_81014', thicket: 'oa_81001_81015',
+    swamp: 'oa_81001_81016', ritual: 'oa_81001_81017', stones: 'oa_81001_81018'
+  };
+
+  var WOLF_ENEMIES = {
+    wolf81028: {
+      card: '81028', name: '狼人', fight: 3, evade: 3, health: 5,
+      damage: 2, horror: 2, aloof: true, retaliate: true, elite: true, boss: true,
+      traits: '怪物. 生物. 精英',
+      text: '冷漠。反击。受到 1/人伤害后移动到离所有调查员最远的地点。'
+    },
+    gator81022: {
+      card: '81022', name: '沼泽短吻鳄', fight: 2, evade: 2, health: 2,
+      damage: 1, horror: 1, preyStat: 'agility', traits: '生物. 怪物',
+      text: '猎物（敏捷最低）。位于河口地点时 +2 攻击、+2 躲避。'
+    },
+    leech81023: {
+      card: '81023', name: '沼泽魔蛭', fight: 4, evade: 99, health: 1,
+      damage: 1, horror: 0, traits: '生物. 怪物', spawnAnyTrait: '河口',
+      text: '生成于任意河口地点。不能躲避。进入非河口地点时丢弃。'
+    }
+  };
+  if (E.registerContent) E.registerContent({ enemies: WOLF_ENEMIES });
+
+  function wolfLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+
+  function wolfClues(state) {
+    return wolfLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+  }
+
+  function wolfPay(state, need) {
+    var left = Math.max(0, Number(need) || 0);
+    wolfLiving(state).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues = (Number(p.clues) || 0) - take;
+      left -= take;
+    });
+    return left === 0;
+  }
+
+  function wolfBoss(state) {
+    return (state.enemies || []).filter(function (e) { return e.key === 'wolf81028' && e.health > 0; })[0];
+  }
+
+  function moveWolfToFewestClues(state) {
+    var b = wolfBoss(state);
+    if (!b) return;
+    var pool = Object.keys(state.locations).filter(function (id) {
+      var l = state.locations[id];
+      return l && l.inPlay !== false && String(l.traits || '').indexOf('河口') < 0;
+    });
+    pool.sort(function (a, b2) {
+      return (Number(state.locations[a].clues) || 0) - (Number(state.locations[b2].clues) || 0);
+    });
+    if (!pool.length) return;
+    b.location = pool[0];
+    b.engaged = false;
+    b.engagedWith = [];
+    E.helpers.log(state, '狼人循着血气移动到' + state.locations[b.location].name);
+  }
+
+  sw.fidelity = 'manual';
+  sw.how = '官方卡面手工化：12 个河口/荒野地点全部入场；第一幕在河口共同花 1 线索找到埃斯普利特；第二幕可击败狼人（结局2），或集齐 4/人线索、1 张陷阱、1/人伤害并交战后解除诅咒（结局3）。议程翻面移动狼人，第三议程在狼人未交战时累积毁灭。';
+  sw.enemyFightBonus = function (state, e) {
+    if (!e || e.key !== 'gator81022') return 0;
+    var loc = state.locations[e.location] || {};
+    return String(loc.traits || '').indexOf('河口') >= 0 ? 2 : 0;
+  };
+  sw.enemyEvadeBonus = function (state, e) {
+    if (!e || e.key !== 'gator81022') return 0;
+    var loc = state.locations[e.location] || {};
+    return String(loc.traits || '').indexOf('河口') >= 0 ? 2 : 0;
+  };
+  sw.start = WL.bank;
+  sw.startLabel = '进入诅咒河岸';
+  sw.boss = { key: 'wolf81028', loc: WL.stones, spawnStage: 2, spawnText: '狼人在杂草丛生的石堆现身' };
+  sw.bossResolveOnDefeat = true;
+  sw.winOnFinalAct = false;
+  sw.canResign = true;
+  sw.resignAt = [WL.brodmore, WL.marigny];
+  sw.resignMark = true;
+  sw.winText = '狼人倒下，河口的诅咒暂时平息。';
+  sw.win2Text = '狼人倒下，河口的诅咒暂时平息。';
+  sw.win3Text = '你们用陷阱与约束之石压住了狼人，诅咒被解除。';
+  sw.loseText = '狼人撕碎了你们，河口的诅咒继续蔓延。';
+
+  Object.keys(sw.locations).forEach(function (id) {
+    sw.locations[id].inPlay = true;
+    sw.locations[id].revealed = true;
+  });
+  sw.locations[WL.bank].links = [WL.garden];
+  sw.locations[WL.garden].links = [WL.bank, WL.brodmore];
+  sw.locations[WL.brodmore].links = [WL.garden, WL.beach];
+  sw.locations[WL.beach].links = [WL.brodmore, WL.park];
+  sw.locations[WL.park].links = [WL.beach, WL.marigny];
+  sw.locations[WL.marigny].links = [WL.park, WL.wetland];
+  sw.locations[WL.wetland].links = [WL.marigny, WL.lodge];
+  sw.locations[WL.lodge].links = [WL.wetland, WL.thicket];
+  sw.locations[WL.thicket].links = [WL.lodge, WL.swamp];
+  sw.locations[WL.swamp].links = [WL.thicket, WL.ritual];
+  sw.locations[WL.ritual].links = [WL.swamp, WL.stones];
+  sw.locations[WL.stones].links = [WL.ritual];
+
+  sw.encounters = [
+    { key: 'wolfMarsh', cardId: '81024', name: '诅咒沼泽', type: 'treachery',
+      test: { stat: 'will', difficulty: 3, failPerPoint: { damage: 1 } } },
+    { key: 'wolfRipple', cardId: '81027', name: '水面涟漪', type: 'treachery',
+      test: { stat: 'will', difficulty: 3, failPerPoint: { horror: 1 } } },
+    { key: 'wolfDrag', cardId: '81026', name: '拖入水底', type: 'treachery',
+      test: { stat: 'agi', difficulty: 3, fail: { damage: 1, horror: 1 } } },
+    { key: 'gator81022', cardId: '81022', name: '沼泽短吻鳄', type: 'enemy' },
+    { key: 'leech81023', cardId: '81023', name: '沼泽魔蛭', type: 'enemy' }
+  ];
+
+  sw.act[0] = Object.assign(sw.act[0], {
+    cardId: '81005', name: '寻找埃斯普利特', clues: 1, autoAdvance: false,
+    text: '目标：只有位于河口地点的调查员可以共同花费 1 个线索推进。',
+    action: {
+      label: '在河口共同花费1线索：找到埃斯普利特', cost: 1,
+      can: function (state, inv) {
+        if (String((state.locations[inv.location] || {}).traits || '').indexOf('河口') < 0) return '必须位于河口地点';
+        return wolfClues(state) < 1 ? '全队线索不足 1' : null;
+      },
+      use: function (state) {
+        wolfPay(state, 1);
+        E.helpers.advanceAct(state);
+        return { text: '你们在雾气里找到了埃斯普利特的小屋' };
+      }
+    }
+  });
+
+  sw.act[1] = Object.assign(sw.act[1], {
+    cardId: '81006', name: '狩猎狼人', clues: 0, autoAdvance: false,
+    text: '击败狼人：结局2。集齐 4/人线索、1 张陷阱、1/人伤害并与狼人交战：可解除诅咒（结局3）。',
+    action: {
+      label: '尝试解除诅咒（结局3）', cost: 1,
+      can: function (state, inv) {
+        var b = wolfBoss(state);
+        if (!b) return '狼人不在场上';
+        if (!b.engaged && !(b.engagedWith || []).length) return '必须先与狼人交战';
+        if (!(state.storyAssets || []).some(function (a) { return a.wolfTrap; })) return '需要一张陷阱';
+        if ((Number(b.maxHealth) - Number(b.health)) < wolfLiving(state).length) return '狼人受到的伤害不足 1/人';
+        return wolfClues(state) < 4 * wolfLiving(state).length ? '全队线索不足 4/人' : null;
+      },
+      use: function (state) {
+        E.helpers.endGame(state, 'win', sw.win3Text);
+        return { text: '陷阱与约束之石压住了狼人' };
+      }
+    }
+  });
+
+  sw.agenda[0] = Object.assign(sw.agenda[0], {
+    cardId: '81002', name: '河口生物', label: '议程 · 河口生物', doom: 5, terminal: false, lose: false
+  });
+  sw.agenda[1] = Object.assign(sw.agenda[1], {
+    cardId: '81003', name: '狼人饿了', label: '议程 · 狼人饿了', doom: 6, terminal: false, lose: false
+  });
+  sw.agenda[2] = Object.assign(sw.agenda[2], {
+    cardId: '81004', name: '诅咒蔓延', label: '议程 · 诅咒蔓延', doom: 8, terminal: true, lose: true
+  });
+
+  sw.hooks = sw.hooks || {};
+
+  sw.hooks.setup = function (state) {
+    state.flags.wolfTrap = false;
+    state.players.forEach(function (p) { p.location = WL.bank; });
+    Object.keys(state.locations).forEach(function (id) {
+      state.locations[id].inPlay = true;
+      state.locations[id].revealed = true;
+    });
+    state.act.stage = 1;
+    state.act.clues = 1;
+    state.act.cardId = '81005';
+    state.act.label = sw.act[0].label;
+    state.agenda.stage = 1;
+    state.agenda.doom = 0;
+    state.agenda.max = 5;
+    state.agenda.cardId = '81002';
+    state.agenda.label = sw.agenda[0].label;
+  };
+
+  sw.hooks.actAdvanced = function (state, payload) {
+    if (!payload || !payload.stage) return;
+    if (payload.stage === 2) {
+      var lead = wolfLiving(state)[0] || state.players[0];
+      if (!(state.storyAssets || []).some(function (a) { return a.key === 'wolfEsplrit'; })) {
+        state.storyAssets.push({
+          key: 'wolfEsplrit', cardId: '81030', name: '埃斯普利特女士', controller: lead.id,
+          location: lead.location, story: true, ally: false,
+          text: '她声称狼人是被莎布-尼古拉斯诅咒的人，并愿意帮你们解除诅咒。'
+        });
+      }
+      E.helpers.log(state, '埃斯普利特女士加入你们，狼人在石堆现身。');
+    }
+  };
+
+  sw.hooks.enemyPhaseStart = function (state) {
+    if (state.phase === 'ended') return;
+    if (state.act.stage === 2 && state.agenda.stage >= 3) {
+      var b = wolfBoss(state);
+      if (b && !b.engaged && !(b.engagedWith || []).length) {
+        E.helpers.addDoom(state, 1);
+        E.helpers.log(state, '诅咒蔓延：狼人未与调查员交战，议程 +1 毁灭。');
+      }
+    }
+  };
+
+  sw.hooks.enemyDefeated = function (state, payload) {
+    var e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'wolf81028' && state.phase !== 'ended') {
+      state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+      E.helpers.endGame(state, 'win', sw.win2Text);
+    }
+  };
+
+  sw.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if ((payload.stage === 2 && payload.from === 1) || (payload.stage === 3 && payload.from === 2)) {
+      moveWolfToFewestClues(state);
+      E.helpers.log(state, '议程翻面：遭遇弃牌堆洗回，狼人移动。');
+    } else if (payload.terminal) {
+      wolfLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+      });
+      E.helpers.endGame(state, 'lose', sw.loseText);
+    }
+  };
+
+  sw.hooks.turnEnd = function (state, payload) {
+    if (!payload || !payload.inv || payload.inv.defeated) return;
+    if (payload.inv.location === WL.ritual) {
+      E.helpers.drawCards(state, payload.inv, 1);
+      E.helpers.takeHorror(state, payload.inv, 1, { direct: true });
+    }
+  };
+
+  sw.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (loc.id === WL.lodge && !(state.storyAssets || []).some(function (a) { return a.wolfTrap; })) {
+      list.push({
+        label: '行动+5资源：向老猎人买捕熊陷阱（智力3）', cost: 1,
+        can: function (st, iv) { return (Number(iv.resources) || 0) < 5 ? '资源不足 5' : null; },
+        use: function (st, iv) {
+          E.helpers.runTestThen(st, 'intellect', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) return { text: '老猎人拒绝了' };
+          iv.resources = (Number(iv.resources) || 0) - 5;
+          st.storyAssets.push({
+            key: 'wolfTrap', cardId: '81031', name: '捕熊陷阱', controller: iv.id,
+            location: iv.location, wolfTrap: true, story: true,
+            text: '可附属到狼人身上，用于解除诅咒。'
+          });
+          st.flags.wolfTrap = true;
+          var b = wolfBoss(st);
+          if (b) {
+            st.storyAssets[st.storyAssets.length - 1].attachedTo = b.id;
+            E.helpers.log(st, '捕熊陷阱已布置在狼人身上。');
+          }
+          return { text: '你买下了捕熊陷阱' };
+        
+});}
+      });
+    }
+    if (loc.id === WL.stones && !state.flags.wolfStoneHeal) {
+      list.push({
+        label: '行动+2资源：在石堆治愈2恐惧（每场一次）', cost: 1,
+        use: function (st, iv) {
+          if ((Number(iv.resources) || 0) < 2) return { text: '资源不足' };
+          iv.resources = (Number(iv.resources) || 0) - 2;
+          iv.horror = Math.max(0, (Number(iv.horror) || 0) - 2);
+          st.flags.wolfStoneHeal = true;
+          return { text: '石堆旁的仪式让你冷静下来' };
+        }
+      });
+    }
+    if (loc.id === WL.thicket && state.agenda.stage >= 2 && !state.flags.wolfThicketResource) {
+      list.push({
+        label: '行动：在扭曲灌木获得2资源并受到1恐惧（每场一次）', cost: 1,
+        use: function (st, iv) {
+          st.flags.wolfThicketResource = true;
+          iv.resources = (Number(iv.resources) || 0) + 2;
+          E.helpers.takeHorror(st, iv, 1, { direct: true });
+          return { text: '灌木丛里挂着死人的钱袋' };
+        }
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* The Drowned City · 绝望深坑 (07041)                                 */
+  /* ------------------------------------------------------------------ */
+  var pit = E.SCENARIOS.oa_07041;
+  if (!pit) return;
+
+  var PL = {
+    start: 'oa_07041_07047', bone: 'oa_07041_07048', fish: 'oa_07041_07049',
+    altar: 'oa_07041_07050', idol: 'oa_07041_07051', exit: 'oa_07041_07052'
+  };
+  var KEY_NAMES = { red: '红色钥匙', yellow: '黄色钥匙', blue: '蓝色钥匙', purple: '紫色钥匙', green: '绿色钥匙' };
+
+  function pitLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+
+  function pitKeys(inv) {
+    if (!Array.isArray(inv.keys)) inv.keys = [];
+    return inv.keys;
+  }
+
+  function pitGiveKey(state, inv, color, fromLoc) {
+    if (!KEY_NAMES[color]) return false;
+    if (pitKeys(inv).indexOf(color) >= 0) return false;
+    inv.keys.push(color);
+    if (fromLoc) delete fromLoc.keyOn;
+    state.flags.pitKeysFound = (Number(state.flags.pitKeysFound) || 0) + 1;
+    E.helpers.log(state, inv.name + '取得' + KEY_NAMES[color]);
+    return true;
+  }
+
+  function pitFlood(loc) {
+    if (!loc) return 0;
+    return Number(loc.flood) || 0;
+  }
+
+  function pitRaiseAll(state, amount) {
+    Object.keys(state.locations).forEach(function (id) {
+      var l = state.locations[id];
+      l.flood = Math.min(2, pitFlood(l) + amount);
+    });
+  }
+
+  function pitBoss(state) {
+    return (state.enemies || []).filter(function (e) { return e.key === 'oa_e_07041_07053' && e.health > 0; })[0];
+  }
+
+  pit.fidelity = 'manual';
+  pit.how = '官方卡面手工化：五色钥匙散落在洞室，达贡祭坛用蓝钥匙或三把钥匙换绿钥匙；三线索唤醒混生畸物；水位议程逐级淹没洞室；带绿钥匙从封印出口撤退。';
+  pit.start = PL.start;
+  pit.startLabel = '在陌生洞室醒来';
+  pit.canResign = true;
+  pit.resignAt = [PL.exit];
+  pit.resignMark = true;
+  pit.winOnFinalAct = false;
+  pit.resignGuardText = '需要绿色钥匙才能打开封印出口。';
+  pit.resignGuard = function (state, inv) {
+    return pitKeys(inv).indexOf('green') >= 0;
+  };
+  pit.resignResolution = 'R1';
+  pit.resolutions = { R1: { text: '你打开顶盖游出隧道，重获自由。深坑的记忆仍纠缠着你。', result: 'resign' } };
+  pit.loseText = '潮水灌满洞室，你们被深海的黑暗吞没。';
+
+  Object.keys(pit.locations).forEach(function (id) {
+    var l = pit.locations[id];
+    l.flood = 0;
+    l.revealed = true;
+    l.inPlay = true;
+  });
+  pit.locations[PL.start].keyOn = 'purple';
+  pit.locations[PL.bone].keyOn = 'yellow';
+  pit.locations[PL.fish].keyOn = 'red';
+  pit.locations[PL.idol].keyOn = 'blue';
+  pit.locations[PL.exit].flood = 2;
+
+  pit.act[0].autoAdvance = false;
+  pit.act[0].text = '目标：在洞室中集齐 3 个线索，唤醒深坑底下的东西。';
+  pit.act[1].autoAdvance = false;
+  pit.act[1].allResigned = true;
+
+  pit.hooks = pit.hooks || {};
+  pit.hooks.setup = function (state) {
+    state.flags.pitKeysFound = 0;
+    Object.keys(state.locations).forEach(function (id) { state.locations[id].flood = 0; });
+    state.locations[PL.exit].flood = 2;
+  };
+
+  pit.hooks.roundEnd = function (state) {
+    if (state.phase === 'ended' || !state.act) return;
+    if (state.act.stage === 1) {
+      var total = pitLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+      if (total >= 3) {
+        E.helpers.log(state, '三个线索拼出记忆碎片，深坑里的东西醒了。');
+        E.helpers.advanceAct(state);
+      }
+    }
+  };
+
+  pit.hooks.actAdvanced = function (state, payload) {
+    if (!payload || payload.stage !== 2) return;
+    var lead = pitLiving(state)[0] || state.players[0];
+    var b = pitBoss(state);
+    if (!b && lead) {
+      b = E.helpers.spawnEnemy(state, 'oa_e_07041_07053', lead.location);
+      if (b) {
+        b.engaged = true;
+        b.engagedWith = [lead.id];
+      }
+    }
+    E.helpers.log(state, '混生畸物从淤泥里爬出，堵住了退路。');
+  };
+
+  pit.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.terminal) {
+      pitLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+      });
+      if (state.phase !== 'ended') E.helpers.endGame(state, 'lose', pit.loseText);
+      return;
+    }
+    if (payload.stage === 2) {
+      pitRaiseAll(state, 1);
+      E.helpers.log(state, '水位上涨，所有洞室被淹到膝盖。');
+    } else if (payload.stage === 3) {
+      pitRaiseAll(state, 2);
+      E.helpers.log(state, '潮水彻底灌满洞室，空气开始不够。');
+    }
+  };
+
+  pit.hooks.turnStart = function (state, payload) {
+    if (payload && payload.inv) payload.inv.flags = payload.inv.flags || {};
+    if (payload && payload.inv) payload.inv.flags.pitAir = false;
+  };
+
+  pit.hooks.enterLocation = function (state, payload) {
+    if (!payload || !payload.inv || !payload.location) return;
+    if (pitFlood(payload.location) < 2) {
+      payload.inv.flags = payload.inv.flags || {};
+      payload.inv.flags.pitAir = true;
+    }
+  };
+
+  pit.hooks.turnEnd = function (state, payload) {
+    if (!payload || !payload.inv || payload.inv.defeated || payload.inv.resigned) return;
+    var here = state.locations[payload.inv.location];
+    if (here && pitFlood(here) >= 2 && !(payload.inv.flags && payload.inv.flags.pitAir)) {
+      E.helpers.takeDamage(state, payload.inv, 5, { direct: true });
+      E.helpers.log(state, payload.inv.name + '在完全淹没的洞室里呛水。');
+    }
+  };
+
+  pit.hooks.enemyEvaded = function (state, payload) {
+    var e = payload && payload.enemy;
+    var inv = payload && payload.inv;
+    var margin = Number(payload && payload.margin) || 0;
+    if (!e || !inv || e.key !== 'oa_e_07041_07053') return;
+    if (margin >= 2) {
+      var colors = ['yellow', 'red', 'blue', 'purple'];
+      var color = colors.filter(function (c) { return pitKeys(inv).indexOf(c) < 0; })[0];
+      if (color) {
+        pitGiveKey(state, inv, color);
+        E.helpers.log(state, '混生畸物在挣扎中掉出一把钥匙。');
+      }
+    }
+    if (pitKeys(inv).length && e.health > 0) {
+      // 交战且有钥匙时，它抢走一把或攻击；这里选择抢钥匙，避免额外攻击判定。
+      var lost = inv.keys.pop();
+      e.keys = e.keys || [];
+      e.keys.push(lost);
+      E.helpers.log(state, '混生畸物夺走了' + KEY_NAMES[lost]);
+    }
+  };
+
+  pit.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (loc.keyOn && !(Number(loc.clues) || 0) && !loc.revealedKeyTaken) {
+      list.push({
+        label: '快速：从' + (KEY_NAMES[loc.keyOn] || '钥匙') + '藏身处取出钥匙（无线索时）', cost: 0,
+        can: function (st, iv) {
+          return (Number(st.locations[loc.id].clues) || 0) > 0 ? '先调查完这里的线索' : null;
+        },
+        use: function (st, iv) {
+          var color = loc.keyOn;
+          if (!pitGiveKey(st, iv, color, loc)) return { text: '这里已经没有钥匙了' };
+          loc.revealedKeyTaken = true;
+          return { text: '你从缝隙里摸出了' + KEY_NAMES[color] };
+        }
+      });
+    }
+    if (loc.id === PL.altar && !state.flags.pitGreenTaken) {
+      list.push({
+        label: '行动：在达贡祭坛用蓝钥匙或三把钥匙换绿钥匙', cost: 1,
+        can: function (st, iv) {
+          if (st.flags.pitGreenTaken) return '绿钥匙已被取走';
+          if (pitKeys(iv).indexOf('blue') < 0 && pitKeys(iv).length < 3) return '需要蓝钥匙或至少三把钥匙';
+          if (pitKeys(iv).indexOf('green') >= 0) return '你已经有绿钥匙';
+          return null;
+        },
+        use: function (st, iv) {
+          var payers = pitLiving(st).filter(function (p) { return p.location === loc.id; });
+          var total = payers.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+          if (total < 2 * Math.max(1, payers.length)) return { text: '线索不足，祭坛没有回应' };
+          var need = 2 * Math.max(1, payers.length);
+          payers.forEach(function (p) {
+            var take = Math.min(need, Number(p.clues) || 0);
+            p.clues -= take;
+            need -= take;
+          });
+          pitGiveKey(st, iv, 'green');
+          st.flags.pitGreenTaken = true;
+          E.helpers.log(st, '祭坛下的暗格打开了，绿色钥匙泛着冷光。');
+          return { text: '你拿到了绿色钥匙' };
+        }
+      });
+    }
+    if (loc.id === PL.bone && pitKeys(inv).indexOf('yellow') >= 0 && !state.flags.pitBoneMemory) {
+      list.push({
+        label: '快速：用黄色钥匙比对骨坑缺口', cost: 0,
+        use: function (st, iv) {
+          st.flags.pitBoneMemory = true;
+          E.helpers.gainClues(st, iv, 1);
+          return { text: '记忆闪回：黄色钥匙正好补上遗骨缺失的一块' };
+        }
+      });
+    }
+    if (loc.id === PL.fish && pitKeys(inv).indexOf('red') >= 0 && !state.flags.pitFishMemory) {
+      list.push({
+        label: '快速：用红色钥匙打开鱼坟里的雕像', cost: 0,
+        use: function (st, iv) {
+          st.flags.pitFishMemory = true;
+          iv.resources = (Number(iv.resources) || 0) + 2;
+          return { text: '记忆闪回：雕像与红色钥匙严丝合缝' };
+        }
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* The Drowned City · 溺亡城区 (11536)                                 */
+  /* ------------------------------------------------------------------ */
+  var drowned = E.SCENARIOS.oa_11536;
+  if (!drowned) return;
+
+  var DL = {
+    core: 'oa_11536_11540', coreOn: 'oa_11536_11540b', trench: 'oa_11536_11541',
+    acropolis1: 'oa_11536_11542', acropolis2: 'oa_11536_11543',
+    ruins1: 'oa_11536_11544', ruins2: 'oa_11536_11545',
+    reef1: 'oa_11536_11546', reef2: 'oa_11536_11547', vault: 'oa_11536_11548'
+  };
+  var DROWNED_SEABED = [DL.trench, DL.acropolis1, DL.acropolis2, DL.ruins1, DL.ruins2, DL.reef1, DL.reef2, DL.vault];
+
+  function drownedLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+  function drownedFlood(loc) { return Number(loc && loc.flood) || 0; }
+  function drownedCoreActive(state) {
+    return DROWNED_SEABED.filter(function (id) {
+      var l = state.locations[id];
+      return l && l.revealed && drownedFlood(l) === 0;
+    }).length >= 6;
+  }
+  function drownedPayGroup(state, locId, need) {
+    var payers = drownedLiving(state).filter(function (p) { return p.location === locId; });
+    var total = payers.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    if (total < need) return false;
+    payers.forEach(function (p) {
+      var take = Math.min(need, Number(p.clues) || 0);
+      p.clues -= take;
+      need -= take;
+    });
+    return true;
+  }
+  function drownedSetCore(state) {
+    var active = drownedCoreActive(state);
+    if (!!state.flags.drownedCoreOn === active) return;
+    state.flags.drownedCoreOn = active;
+    var from = state.locations[active ? DL.core : DL.coreOn];
+    var to = state.locations[active ? DL.coreOn : DL.core];
+    if (from) from.inPlay = false;
+    if (to) {
+      to.inPlay = true;
+      to.revealed = true;
+      to.clues = Number(to.clues) || 0;
+    }
+    drownedLiving(state).forEach(function (p) {
+      if (p.location === (active ? DL.core : DL.coreOn)) p.location = active ? DL.coreOn : DL.core;
+    });
+    E.helpers.log(state, active ? '六处海床露出水面，屏障核心重新激活。' : '海水重新漫过海床，屏障核心熄灭。');
+  }
+  function drownedRaise(loc, n) {
+    if (!loc) return;
+    loc.flood = Math.min(2, drownedFlood(loc) + (Number(n) || 1));
+  }
+  function drownedLower(loc, n) {
+    if (!loc) return;
+    loc.flood = Math.max(0, drownedFlood(loc) - (Number(n) || 1));
+  }
+
+  drowned.fidelity = 'manual';
+  drowned.how = '官方卡面手工化：8 处海床用 0/1/2 级淹没表示；共同花线索抽水，六处完全抽干后屏障核心翻面；在激活的核心花 2/人线索取走屏障节点；全员在核心结束一轮即结算结局。';
+  drowned.start = DL.core;
+  drowned.startLabel = '潜入屏障核心';
+  drowned.startStage = 1;
+  drowned.winOnFinalAct = false;
+  drowned.winText = '你拆下屏障节点，海底穹顶开始崩塌。';
+  drowned.win2Text = '核心重新运转，但你们没能带走屏障节点。';
+  drowned.loseText = '穹顶崩塌，海水吞没了所有人。';
+
+  Object.keys(drowned.locations).forEach(function (id) {
+    var l = drowned.locations[id];
+    l.inPlay = true;
+    l.revealed = true;
+    l.flood = 0;
+    l.depth = 0;
+  });
+  drowned.locations[DL.coreOn].inPlay = false;
+  // 深处先被海水灌满，浅处尚可呼吸。
+  [DL.trench, DL.acropolis1, DL.acropolis2].forEach(function (id) { drowned.locations[id].flood = 2; });
+  [DL.ruins1, DL.ruins2].forEach(function (id) { drowned.locations[id].flood = 1; });
+  drowned.locations[DL.core].links = [DL.coreOn];
+  drowned.locations[DL.coreOn].links = [DL.core, DL.trench];
+
+  drowned.act[0].autoAdvance = false;
+  drowned.act[0].text = '目标：抽干海床，让屏障核心重新激活；全员位于已激活的核心时，在轮结束时推进。';
+  drowned.act[0].action = {
+    label: '快速：共同花 1/人线索，降低本地淹没等级', cost: 0,
+    can: function (state, inv) {
+      var here = state.locations[inv.location];
+      if (!here) return '不在地点';
+      if (!state.flags.drownedCoreOn && inv.location === DL.core) return '核心尚未激活';
+      if ((Number(here.flood) || 0) <= 0) return '这里已经抽干';
+      if (!drownedPayGroup(state, inv.location, drownedLiving(state).filter(function (p) { return p.location === inv.location; }).length)) return '线索不足';
+      return null;
+    },
+    use: function (state, inv) {
+      var here = state.locations[inv.location];
+      drownedLower(here, 1);
+      inv.flags = inv.flags || {};
+      inv.flags.drownedAir = true;
+      drownedSetCore(state);
+      E.helpers.log(state, here.name + '的淹没等级降到 ' + drownedFlood(here));
+      return { text: '你们合力抽走了一部分海水' };
+    }
+  };
+
+  drowned.hooks = drowned.hooks || {};
+  drowned.hooks.setup = function (state) {
+    state.flags.drownedCoreOn = false;
+    state.flags.drownedNodeTaken = false;
+    DROWNED_SEABED.forEach(function (id) { state.locations[id].flood = 0; });
+    [DL.trench, DL.acropolis1, DL.acropolis2].forEach(function (id) { state.locations[id].flood = 2; });
+    [DL.ruins1, DL.ruins2].forEach(function (id) { state.locations[id].flood = 1; });
+    state.locations[DL.coreOn].inPlay = false;
+    drownedSetCore(state);
+  };
+
+  drowned.hooks.enterLocation = function (state, payload) {
+    if (!payload || !payload.inv || !payload.location) return;
+    if (drownedFlood(payload.location) < 2) {
+      payload.inv.flags = payload.inv.flags || {};
+      payload.inv.flags.drownedAir = true;
+    }
+  };
+
+  drowned.hooks.turnStart = function (state, payload) {
+    if (payload && payload.inv) {
+      payload.inv.flags = payload.inv.flags || {};
+      payload.inv.flags.drownedAir = false;
+    }
+    drownedSetCore(state);
+  };
+
+  drowned.hooks.turnEnd = function (state, payload) {
+    if (!payload || !payload.inv || payload.inv.defeated || payload.inv.resigned) return;
+    var inv = payload.inv;
+    var here = state.locations[inv.location];
+    if (!here) return;
+    if (here.id === DL.acropolis1) drownedRaise(here, 1);
+    else if (here.id === DL.acropolis2) {
+      var next = state.locations[here.links[0]];
+      drownedRaise(next || here, 1);
+    } else if (here.id === DL.ruins1 || here.id === DL.ruins2) drownedRaise(here, 1);
+    if (drownedFlood(here) >= 2 && !(inv.flags && inv.flags.drownedAir)) {
+      E.helpers.takeDamage(state, inv, 5, { direct: true });
+      E.helpers.log(state, inv.name + '在完全淹没的地点耗尽空气。');
+    }
+  };
+
+  drowned.hooks.enemyPhaseStart = function (state) {
+    (state.enemies || []).forEach(function (e) {
+      if (e.health <= 0) return;
+      var at = state.locations[e.location];
+      if (!at) return;
+      if (e.key === 'oa_e_11536_11537b' || e.key === 'oa_e_11536_11551') {
+        if (!e.exhausted) drownedRaise(at, 1);
+      }
+    });
+    drownedSetCore(state);
+  };
+
+  drowned.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.terminal) {
+      drownedLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+      });
+      if (state.phase !== 'ended') E.helpers.endGame(state, 'lose', drowned.loseText);
+      return;
+    }
+    if (payload.stage === 2) {
+      DROWNED_SEABED.forEach(function (id) { drownedRaise(state.locations[id], 1); });
+      E.helpers.log(state, '水位继续上涨，海床又被淹回去一层。');
+      drownedSetCore(state);
+    }
+  };
+
+  drowned.hooks.roundEnd = function (state) {
+    if (state.phase === 'ended') return;
+    drownedSetCore(state);
+    var living = drownedLiving(state);
+    if (!living.length) return;
+    if (!state.flags.drownedCoreOn) return;
+    var coreId = state.flags.drownedCoreOn ? DL.coreOn : DL.core;
+    if (living.every(function (p) { return p.location === coreId; })) {
+      E.helpers.log(state, '所有幸存者在屏障核心汇合。');
+      E.helpers.endGame(state, 'win', state.flags.drownedNodeTaken ? drowned.winText : drowned.win2Text);
+    }
+  };
+
+  drowned.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (loc.id === DL.coreOn && !state.flags.drownedNodeTaken) {
+      list.push({
+        label: '行动：共同花 2/人线索，取走屏障节点', cost: 1,
+        can: function (st, iv) {
+          if (st.flags.drownedNodeTaken) return '节点已经被取走';
+          var n = drownedLiving(st).filter(function (p) { return p.location === iv.location; }).length;
+          if (!drownedPayGroup(st, iv.location, 2 * Math.max(1, n))) return '线索不足';
+          return null;
+        },
+        use: function (st, iv) {
+          st.flags.drownedNodeTaken = true;
+          st.storyAssets = st.storyAssets || [];
+          st.storyAssets.push({
+            key: 'drownedBarrierNode', cardId: '11539b', name: '屏障节点', controller: iv.id,
+            location: iv.location, story: true,
+            text: '支撑穹顶的唯一能源。带它离开就能关闭这片海底城区。'
+          });
+          E.helpers.log(st, '你拆下屏障节点，穹顶开始剧烈震动。');
+          return { text: '屏障节点到手' };
+        }
+      });
+    }
+    if (loc.id === DL.core && state.flags.drownedCoreOn) {
+      list.push({
+        label: '行动：降低核心淹没并让相邻地点 +3/人线索（每轮一次）', cost: 1,
+        can: function (st, iv) {
+          if (st.flags.drownedCoreDrainRound === st.round) return '本轮已经用过';
+          return null;
+        },
+        use: function (st, iv) {
+          st.flags.drownedCoreDrainRound = st.round;
+          drownedLower(loc, 1);
+          var adj = st.locations[loc.links[0]];
+          if (adj) adj.clues = (Number(adj.clues) || 0) + 3 * Math.max(1, drownedLiving(st).length);
+          return { text: '核心把水排出，相邻海床露出新的线索' };
+        }
+      });
+    }
+    if (loc.id === DL.acropolis1 || loc.id === DL.acropolis2) {
+      list.push({
+        label: '行动：提升本地点淹没，降低任意地点淹没（每场两次）', cost: 1,
+        can: function (st, iv) {
+          if ((Number(st.flags.drownedAcropolisUses) || 0) >= 2) return '每场最多两次';
+          return null;
+        },
+        use: function (st, iv) {
+          st.flags.drownedAcropolisUses = (Number(st.flags.drownedAcropolisUses) || 0) + 1;
+          drownedRaise(loc, 1);
+          var best = Object.keys(st.locations).map(function (id) { return st.locations[id]; })
+            .filter(function (l) { return drownedFlood(l) > 0; })
+            .sort(function (a, b) { return drownedFlood(b) - drownedFlood(a); })[0];
+          if (best) drownedLower(best, 1);
+          drownedSetCore(st);
+          return { text: '你把水引向卫城，另一处地点露了出来' };
+        }
+      });
+    }
+    if (loc.id === DL.ruins1 && !state.flags.drownedRuinRes) {
+      list.push({
+        label: '行动：共同花 5 资源，降低本地或相邻淹没（每轮一次）', cost: 1,
+        can: function (st, iv) {
+          if (st.flags.drownedRuinRound === st.round) return '本轮已经用过';
+          var payers = drownedLiving(st).filter(function (p) { return p.location === loc.id; });
+          var total = payers.reduce(function (n, p) { return n + (Number(p.resources) || 0); }, 0);
+          return total < 5 ? '资源不足 5' : null;
+        },
+        use: function (st, iv) {
+          st.flags.drownedRuinRound = st.round;
+          st.flags.drownedRuinRes = true;
+          var payers = drownedLiving(st).filter(function (p) { return p.location === loc.id; });
+          var need = 5;
+          payers.forEach(function (p) {
+            var take = Math.min(need, Number(p.resources) || 0);
+            p.resources -= take;
+            need -= take;
+          });
+          drownedLower(loc, 1);
+          drownedSetCore(st);
+          return { text: '你们用撬棍和绳索排掉了遗迹里的水' };
+        }
+      });
+    }
+    if (loc.id === DL.reef1 && !state.flags.drownedReefReward) {
+      list.push({
+        label: '行动×2：抽 2 张牌、得 2 资源，并生成海底寄生虫（每场一次）', cost: 2,
+        use: function (st, iv) {
+          st.flags.drownedReefReward = true;
+          E.helpers.drawCards(st, iv, 2);
+          iv.resources = (Number(iv.resources) || 0) + 2;
+          E.helpers.spawnEnemy(st, 'oa_e_11536_11549', loc.id);
+          return { text: '珊瑚礁里既有补给，也有寄生虫' };
+        }
+      });
+    }
+    if (loc.id === DL.vault && !state.flags.drownedRelicTaken) {
+      list.push({
+        label: '行动：弃 2 张手牌，取得黑曜石遗物（每场一次）', cost: 1,
+        can: function (st, iv) { return (iv.hand || []).length < 2 ? '手牌不足 2 张' : null; },
+        use: function (st, iv) {
+          st.flags.drownedRelicTaken = true;
+          iv.hand.splice(0, 2);
+          st.storyAssets = st.storyAssets || [];
+          st.storyAssets.push({
+            key: 'drownedObsidian', cardId: '11552', name: '黑曜石遗物', controller: iv.id,
+            location: iv.location, story: true, relic: true,
+            text: '古代珍馆里的黑曜石遗物，能在深水中保持干燥。'
+          });
+          return { text: '你取走了黑曜石遗物' };
+        }
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* The Drowned City · 西墙 (11517)                                     */
+  /* ------------------------------------------------------------------ */
+  var west = E.SCENARIOS.oa_11517;
+  if (!west) return;
+
+  var WLL = {
+    road1: 'oa_11517_11521', road2: 'oa_11517_11522', road3: 'oa_11517_11523',
+    road4: 'oa_11517_11524', road5: 'oa_11517_11525', stair: 'oa_11517_11526',
+    hut: 'oa_11517_11527', ruins: 'oa_11517_11528', obsidian: 'oa_11517_11529',
+    wall: 'oa_11517_11530', vault: 'oa_11517_11532'
+  };
+
+  function westLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+  function westFlood(loc) { return Number(loc && loc.flood) || 0; }
+  function westPay(state, locId, need) {
+    var payers = westLiving(state).filter(function (p) { return p.location === locId; });
+    var total = payers.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    if (total < need) return false;
+    payers.forEach(function (p) {
+      var take = Math.min(need, Number(p.clues) || 0);
+      p.clues -= take;
+      need -= take;
+    });
+    return true;
+  }
+  function westLower(loc, n) { if (loc) loc.flood = Math.max(0, westFlood(loc) - (Number(n) || 1)); }
+  function westRaise(loc, n) { if (loc) loc.flood = Math.min(2, westFlood(loc) + (Number(n) || 1)); }
+
+  west.fidelity = 'manual';
+  west.how = '官方卡面手工化：11 层西墙按深度设置淹没等级，可从任意地点花线索抽水；第一幕全员抵达黑曜石基层，第二幕全员返回西墙；完全淹没且未换气会受 5 点直接伤害。';
+  west.start = WLL.road1;
+  west.startLabel = '沿危险道路下潜';
+  west.startStage = 1;
+  west.winOnFinalAct = false;
+  west.winText = '你们从西墙浮出水面，带回了海底秘库的坐标。';
+  west.loseText = '海水与时间一起耗尽了你们。';
+
+  var WEST_FLOOD = {
+    11521: 0, 11522: 1, 11523: 1, 11524: 2, 11525: 2, 11526: 2,
+    11527: 2, 11528: 2, 11529: 2, 11530: 2, 11532: 2
+  };
+  Object.keys(west.locations).forEach(function (id) {
+    var card = id.split('_').pop();
+    var l = west.locations[id];
+    l.flood = Number(WEST_FLOOD[card]) || 0;
+    l.depth = Number(card) >= 11530 ? 9 : (Number(card) >= 11529 ? 8 : Math.max(1, Number(card) - 11520));
+    l.inPlay = true;
+    l.revealed = true;
+  });
+
+  west.act[0].autoAdvance = false;
+  west.act[0].text = '目标：全员抵达黑曜石基层，在轮结束时推进。';
+  west.act[1].autoAdvance = false;
+  west.act[1].text = '目标：全员返回西墙，在轮结束时推进。';
+  west.act[1].name = '浮出城墙';
+  west.act[1].label = '第2幕 · 浮出城墙';
+
+  west.act[0].action = {
+    label: '快速：共同花 1/人线索，降低本地淹没等级', cost: 0,
+    can: function (state, inv) {
+      var here = state.locations[inv.location];
+      if (!here) return '不在地点';
+      if (westFlood(here) <= 0) return '这里已经抽干';
+      var n = westLiving(state).filter(function (p) { return p.location === inv.location; }).length;
+      if (!westPay(state, inv.location, n)) return '线索不足';
+      return null;
+    },
+    use: function (state, inv) {
+      var here = state.locations[inv.location];
+      westLower(here, 1);
+      inv.flags = inv.flags || {};
+      inv.flags.westAir = true;
+      return { text: here.name + '的水位降到 ' + westFlood(here) };
+    }
+  };
+
+  west.hooks = west.hooks || {};
+  west.hooks.setup = function (state) {
+    Object.keys(state.locations).forEach(function (id) {
+      var card = id.split('_').pop();
+      state.locations[id].flood = Number(WEST_FLOOD[card]) || 0;
+    });
+  };
+
+  west.hooks.turnStart = function (state, payload) {
+    if (payload && payload.inv) {
+      payload.inv.flags = payload.inv.flags || {};
+      payload.inv.flags.westAir = false;
+    }
+  };
+
+  west.hooks.enterLocation = function (state, payload) {
+    if (!payload || !payload.inv || !payload.location) return;
+    if (westFlood(payload.location) < 2) {
+      payload.inv.flags = payload.inv.flags || {};
+      payload.inv.flags.westAir = true;
+    }
+    if (payload.location.id === WLL.road1 && payload.location.depth > 1) {
+      E.helpers.takeDamage(state, payload.inv, 1, { direct: true });
+    }
+  };
+
+  west.hooks.turnEnd = function (state, payload) {
+    if (!payload || !payload.inv || payload.inv.defeated) return;
+    var inv = payload.inv;
+    var here = state.locations[inv.location];
+    if (!here) return;
+    if (westFlood(here) >= 2 && !(inv.flags && inv.flags.westAir)) {
+      E.helpers.takeDamage(state, inv, 5, { direct: true });
+      E.helpers.log(state, inv.name + '在完全淹没的西墙里窒息。');
+    }
+  };
+
+  west.hooks.roundEnd = function (state) {
+    if (state.phase === 'ended' || !state.act) return;
+    var living = westLiving(state);
+    if (!living.length) return;
+    if (state.act.stage === 1) {
+      if (living.every(function (p) { return p.location === WLL.obsidian; })) {
+        E.helpers.log(state, '你们抵达黑曜石基层，发现通往海底秘库的通道。');
+        E.helpers.advanceAct(state);
+      }
+    } else if (state.act.stage === 2) {
+      if (living.every(function (p) { return p.location === WLL.wall; })) {
+        E.helpers.endGame(state, 'win', west.winText);
+      }
+    }
+  };
+
+  west.hooks.agendaAdvanced = function (state, payload) {
+    if (payload && payload.terminal && state.phase !== 'ended') {
+      westLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.horror = (Number(p.trauma.horror) || 0) + 1;
+      });
+      E.helpers.endGame(state, 'lose', west.loseText);
+    }
+  };
+
+  west.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (loc.id === WLL.ruins && !state.flags.westRune) {
+      list.push({
+        label: '行动：翻译破碎遗迹上的符文（每场一次）', cost: 1,
+        use: function (st, iv) {
+          st.flags.westRune = true;
+          E.helpers.gainClues(st, iv, 1);
+          return { text: '你在石壁上读出“陌客”这个名字' };
+        }
+      });
+    }
+    if (loc.id === WLL.wall && !state.flags.westDraw) {
+      list.push({
+        label: '行动×2：在西墙抽 3 张牌（每场一次）', cost: 2,
+        use: function (st, iv) {
+          st.flags.westDraw = true;
+          E.helpers.drawCards(st, iv, 3);
+          return { text: '你在西墙的壁龛里找到可用的装备' };
+        }
+      });
+    }
+    if (loc.id === WLL.obsidian && !state.flags.westStairSpawn) {
+      list.push({
+        label: '行动：检定智力 3，取出海床壁缘（每场一次）', cost: 1,
+        can: function () { return null; },
+        use: function (st, iv) {
+          st.flags.westStairSpawn = true;
+          E.helpers.runTestThen(st, 'intellect', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+            E.helpers.takeDamage(st, iv, 1, { direct: true });
+            return { text: '石壁崩落，你被碎屑砸伤' };
+          }
+          iv.resources = (Number(iv.resources) || 0) + 2;
+          return { text: '你取出一块带符文的壁缘' };
+        
+});}
+      });
+    }
+    if (loc.id === WLL.vault && !state.flags.westVaultOpen) {
+      list.push({
+        label: '行动：检定智力（深度 9），打开海底秘库', cost: 1,
+        use: function (st, iv) {
+          E.helpers.runTestThen(st, 'intellect', 9, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+            return { text: '秘库的门纹丝不动' };
+          }
+          st.flags.westVaultOpen = true;
+          st.storyAssets = st.storyAssets || [];
+          st.storyAssets.push({
+            key: 'westVaultMap', cardId: '11532b', name: '海底秘库海图', controller: iv.id,
+            location: iv.location, story: true,
+            text: '记录着西墙深处另一条通往海面的路线。'
+          });
+          return { text: '你打开了海底秘库' };
+        
+});}
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Dark Revelations · 夜之乱臣 (83016)                                 */
+  /* ------------------------------------------------------------------ */
+  var night = E.SCENARIOS.oa_83016;
+  if (!night) return;
+
+  var NL = {
+    dream: 'oa_83016_83022a', abyss: 'oa_83016_83023a', tunnel: 'oa_83016_83024a',
+    stair: 'oa_83016_83025a', cave: 'oa_83016_83026a', entrance: 'oa_83016_83028'
+  };
+  var NIGHT_CHAIN = [NL.abyss, NL.tunnel, NL.stair, NL.cave];
+
+  function nightLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+  function nightClues(state) {
+    return nightLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+  }
+  function nightPay(state, need) {
+    var left = Number(need) || 0;
+    nightLiving(state).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues -= take;
+      left -= take;
+    });
+    return left === 0;
+  }
+  function nightForce(state) { return Number(state.flags.deepForce) || 1; }
+  function nightBoost(state, n) {
+    state.flags.deepForce = Math.max(0, nightForce(state) + (Number(n) || 1));
+    E.helpers.log(state, '深渊之力变为 ' + state.flags.deepForce);
+  }
+  function nightIthagra(state) {
+    return (state.enemies || []).filter(function (e) { return e.key === 'oa_e_83016_83027a' && e.health > 0; })[0];
+  }
+  function nightRevealNext(state) {
+    var next = NIGHT_CHAIN.filter(function (id) { return state.locations[id] && state.locations[id].inPlay === false; })[0];
+    if (!next) return null;
+    state.locations[next].inPlay = true;
+    state.locations[next].revealed = true;
+    return state.locations[next];
+  }
+
+  night.fidelity = 'manual';
+  night.how = '官方卡面手工化：从惊悚入口逐层探索幻梦境；第二幕全员带线索进入梦境之间并面对伊扎法拉；第三幕消耗/谈判伊扎法拉后推进；深渊之力随议程增长并调整谈判难度。';
+  night.start = NL.entrance;
+  night.startLabel = '抵达惊悚入口';
+  night.startStage = 1;
+  night.winOnFinalAct = false;
+  night.winText = '伊扎法拉被拖回深渊，沉梦者终于醒来。';
+  night.loseText = '伊扎法拉吞掉最后的灵魂，梦境彻底沉入深渊。';
+
+  Object.keys(night.locations).forEach(function (id) {
+    night.locations[id].inPlay = id === NL.entrance;
+    night.locations[id].revealed = id === NL.entrance;
+  });
+  night.locations[NL.entrance].links = [NL.cave];
+  night.locations[NL.dream].links = [NL.abyss];
+
+  night.act[0].autoAdvance = false;
+  night.act[0].text = '目标：在惊悚入口集齐 2 个线索，找到通往梦境深处的入口。';
+  night.act[1].autoAdvance = false;
+  night.act[1].text = '目标：全员位于惊悚入口并共同花 1 个线索，进入梦境之间。';
+  night.act[2].autoAdvance = false;
+  night.act[2].text = '目标：伊扎法拉被消耗后，在他所在地点行动推进。';
+
+  night.hooks = night.hooks || {};
+  night.hooks.setup = function (state) {
+    state.flags.deepForce = 1;
+    state.flags.nightEntered = false;
+    state.flags.nightNegotiated = false;
+  };
+
+  night.hooks.roundEnd = function (state) {
+    if (state.phase === 'ended' || !state.act) return;
+    var living = nightLiving(state);
+    if (!living.length) return;
+    if (state.act.stage === 1) {
+      if (nightClues(state) >= 2) {
+        if (nightPay(state, 2)) {
+          E.helpers.log(state, '两个线索指向入口下的裂隙。');
+          E.helpers.advanceAct(state);
+        }
+      }
+    } else if (state.act.stage === 2) {
+      if (living.every(function (p) { return p.location === NL.entrance; }) && nightPay(state, 1)) {
+        nightEnterDream(state);
+        E.helpers.advanceAct(state);
+      }
+    }
+  };
+
+  function nightEnterDream(state) {
+    if (state.flags.nightEntered) return;
+    state.flags.nightEntered = true;
+    Object.keys(state.locations).forEach(function (id) {
+      state.locations[id].inPlay = id === NL.dream;
+      state.locations[id].revealed = id === NL.dream;
+    });
+    state.locations[NL.dream].links = [NL.abyss];
+    nightLiving(state).forEach(function (p) { p.location = NL.dream; });
+    var existing = nightIthagra(state);
+    if (!existing) {
+      existing = E.helpers.spawnEnemy(state, 'oa_e_83016_83027a', NL.dream);
+      if (existing) {
+        existing.health = 5 + 5 * Math.max(1, nightLiving(state).length);
+        existing.maxHealth = existing.health;
+      }
+    }
+    E.helpers.log(state, '你们踏进梦境之间，伊扎法拉正在那里等候。');
+  }
+  night.enterDream = nightEnterDream;
+
+  night.hooks.enterLocation = function (state, payload) {
+    if (!payload || !payload.location) return;
+    if (state.act && state.act.stage === 2 && payload.location.id === NL.entrance) {
+      // 进入入口只是到达，不自动进梦。
+    }
+  };
+
+  night.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.terminal) {
+      nightLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.horror = (Number(p.trauma.horror) || 0) + 1;
+      });
+      if (state.phase !== 'ended') E.helpers.endGame(state, 'lose', night.loseText);
+      return;
+    }
+    if (payload.stage === 2) {
+      nightBoost(state, 1);
+      var lead = nightLiving(state)[0];
+      if (lead) {
+        var e = E.helpers.spawnEnemy(state, 'oa_e_83016_83030', lead.location);
+        if (e) {
+          e.engaged = true;
+          e.engagedWith = [lead.id];
+        }
+      }
+      if (state.act && state.act.stage === 1) E.helpers.advanceAct(state);
+    }
+  };
+
+  night.hooks.doomPlaced = function (state, payload) {
+    if (!payload) return;
+    var total = Number(payload.doom);
+    if (total === 4 && !state.flags.nightDoom4) {
+      state.flags.nightDoom4 = true;
+      nightBoost(state, 1);
+    } else if (total === 8 && !state.flags.nightDoom8) {
+      state.flags.nightDoom8 = true;
+      nightBoost(state, 1);
+    }
+  };
+
+  night.hooks.enemyPhaseStart = function (state) {
+    (state.enemies || []).forEach(function (e) {
+      if (e.health <= 0) return;
+      if (e.key === 'oa_e_83016_83030' && nightForce(state) <= 2) e.hunter = true;
+    });
+  };
+
+  night.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (state.act && state.act.stage === 1 && loc.id === NL.entrance) {
+      list.push({
+        label: '行动：探索惊悚入口，翻开下一层梦境', cost: 1,
+        can: function () {
+          var next = NIGHT_CHAIN.filter(function (id) { return state.locations[id].inPlay === false; })[0];
+          return next ? null : '所有梦境地点都已翻开';
+        },
+        use: function (st, iv) {
+          var next = nightRevealNext(st);
+          if (!next) return { text: '已经没有更深的梦境了' };
+          E.helpers.moveInvestigator(st, iv, next.id);
+          return { text: '你穿过裂隙，来到' + next.name };
+        }
+      });
+    }
+    if (loc.id === NL.dream && nightIthagra(state) && !state.flags.nightNegotiated) {
+      list.push({
+        label: '行动：与伊扎法拉谈判（意志，难度=深渊之力）', cost: 1,
+        can: function () {
+          var b = nightIthagra(state);
+          if (!b) return '伊扎法拉不在场';
+          return null;
+        },
+        use: function (st, iv) {
+          var b = nightIthagra(st);
+          var diff = Math.max(1, nightForce(st));
+          E.helpers.runTestThen(st, 'will', diff, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+            if (b) {
+              b.engaged = true;
+              b.engagedWith = [iv.id];
+              E.helpers.log(st, '谈判失败，伊扎法拉扑了上来。');
+            }
+            return { text: '谈判破裂' };
+          }
+          st.flags.nightNegotiated = true;
+          if (b) {
+            b.exhausted = true;
+            b.flipped = true;
+            E.helpers.log(st, '伊扎法拉被你的话语拖住，退回阴影里。');
+          }
+          return { text: '伊扎法拉暂时退却' };
+        
+});}
+      });
+    }
+    if (loc.id === NL.dream && state.flags.nightNegotiated && state.act && state.act.stage === 3) {
+      list.push({
+        label: '行动：趁伊扎法拉被消耗，推进结局', cost: 1,
+        use: function (st) {
+          E.helpers.endGame(st, 'win', night.winText);
+          return { text: '你们阻止了伊扎法拉' };
+        }
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* The Eternal Slumber · 永恒沉睡 (83001)                              */
+  /* ------------------------------------------------------------------ */
+  var slumber = E.SCENARIOS.oa_83001;
+  if (!slumber) return;
+
+  var SL = {
+    street: 'oa_83001_83008', bazaar: 'oa_83001_83009', museum: 'oa_83001_83010',
+    suburb: 'oa_83001_83011', temple: 'oa_83001_83012', desert: 'oa_83001_83028'
+  };
+  var CAIRO = [SL.street, SL.bazaar, SL.museum, SL.suburb, SL.temple];
+
+  function slumberLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+  function slumberClues(state) {
+    return slumberLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+  }
+  function slumberPay(state, need) {
+    var left = Number(need) || 0;
+    slumberLiving(state).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues -= take;
+      left -= take;
+    });
+    return left === 0;
+  }
+  function slumberForce(state) { return Number(state.flags.abyssForce) || 0; }
+  function slumberBoost(state, n) {
+    state.flags.abyssForce = Math.max(0, slumberForce(state) + (Number(n) || 1));
+    E.helpers.log(state, '深渊之力变为 ' + state.flags.abyssForce);
+  }
+  function slumberBoss(state) {
+    return (state.enemies || []).filter(function (e) { return e.key === 'oa_e_83001_83013' && e.health > 0; })[0];
+  }
+
+  slumber.fidelity = 'manual';
+  slumber.how = '官方卡面手工化：第一幕把开罗 6 条线索当作 6 张证据；第二幕在惊悚入口探索并花 3 线索；第三幕把沉梦者逐个移给奈斯当伤害，清空其生命即胜利。深渊之力提高叫醒难度。';
+  slumber.start = SL.street;
+  slumber.startLabel = '在开罗街头开始调查';
+  slumber.startStage = 1;
+  slumber.winOnFinalAct = false;
+  slumber.winText = '奈斯的躯体消散，开罗的沉梦者一个接一个醒来。';
+  slumber.loseText = '影之园吞没了开罗，所有沉睡者都堕入深渊。';
+
+  if (!slumber.locations[SL.desert]) {
+    slumber.locations[SL.desert] = {
+      id: SL.desert, cardId: '83028', name: '惊悚入口', clues: 3, shroud: 4,
+      traits: '探险. 沙漠. 遗迹', revealed: false, inPlay: false,
+      text: '沙漠深处的石制入口。这里可以探索兄弟会的遗迹。',
+      links: [SL.temple], x: 50, y: 92
+    };
+  }
+  Object.keys(slumber.locations).forEach(function (id) {
+    slumber.locations[id].revealed = id !== SL.desert;
+    slumber.locations[id].inPlay = id !== SL.desert;
+  });
+  slumber.locations[SL.temple].links = [SL.suburb, SL.desert];
+  slumber.locations[SL.desert].links = [SL.temple];
+
+  slumber.act[0].autoAdvance = false;
+  slumber.act[0].text = '目标：在开罗找到 6 张证据（以线索计数），在轮结束时推进。';
+  slumber.act[1].autoAdvance = false;
+  slumber.act[1].text = '目标：在惊悚入口共同花 3 个线索，进入沙漠遗迹。';
+  slumber.act[2].autoAdvance = false;
+  slumber.act[2].text = '目标：叫醒沉梦者，把每个沉梦者作为 1 点伤害放到奈斯身上；奈斯生命归零即胜利。';
+
+  slumber.hooks = slumber.hooks || {};
+  slumber.hooks.setup = function (state) {
+    state.flags.abyssForce = 0;
+    state.flags.slumberDreamers = 0;
+    state.flags.slumberAct2 = false;
+  };
+
+  slumber.hooks.roundEnd = function (state) {
+    if (state.phase === 'ended' || !state.act) return;
+    var living = slumberLiving(state);
+    if (!living.length) return;
+    if (state.act.stage === 1) {
+      if (slumberClues(state) >= 6 && slumberPay(state, 6)) {
+        E.helpers.log(state, '六张证据拼成完整的诅咒记录。');
+        E.helpers.advanceAct(state);
+      }
+    } else if (state.act.stage === 2) {
+      if (living.every(function (p) { return p.location === SL.desert; }) && slumberPay(state, 3)) {
+        E.helpers.log(state, '你们在入口下找到通往遗迹的通道。');
+        E.helpers.advanceAct(state);
+      }
+    } else if (state.act.stage === 3) {
+      var b = slumberBoss(state);
+      if (!b || b.health <= 0) E.helpers.endGame(state, 'win', slumber.winText);
+    }
+  };
+
+  slumber.hooks.actAdvanced = function (state, payload) {
+    if (!payload) return;
+    var living = slumberLiving(state);
+    if (payload.stage === 2) {
+      CAIRO.forEach(function (id) {
+        state.locations[id].inPlay = false;
+        state.locations[id].clues = 0;
+      });
+      state.locations[SL.desert].inPlay = true;
+      state.locations[SL.desert].revealed = true;
+      state.locations[SL.desert].clues = 3;
+      living.forEach(function (p) { p.location = SL.desert; });
+      state.flags.slumberAct2 = true;
+      E.helpers.log(state, '你们离开开罗，进入西边的沙漠。');
+    } else if (payload.stage === 3) {
+      state.locations[SL.desert].inPlay = false;
+      CAIRO.forEach(function (id) {
+        var l = state.locations[id];
+        l.inPlay = true;
+        l.revealed = true;
+        l.dreamers = Math.max(1, living.length);
+      });
+      living.forEach(function (p) { p.location = SL.street; });
+      var b = slumberBoss(state);
+      if (!b) b = E.helpers.spawnEnemy(state, 'oa_e_83001_83013', SL.street);
+      if (b) {
+        b.location = SL.street;
+        b.health = 5;
+        b.maxHealth = 5;
+        b.engaged = true;
+        b.engagedWith = living.map(function (p) { return p.id; });
+      }
+      state.flags.slumberDreamers = 5 * Math.max(1, living.length);
+      E.helpers.log(state, '奈斯在开罗街头现身，整座城的沉梦者都成了她的护盾。');
+    }
+  };
+
+  slumber.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.terminal) {
+      slumberLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.horror = (Number(p.trauma.horror) || 0) + 1;
+      });
+      if (state.phase !== 'ended') E.helpers.endGame(state, 'lose', slumber.loseText);
+      return;
+    }
+    if (payload.stage === 2) {
+      slumberBoost(state, 1);
+      var lead = slumberLiving(state)[0];
+      if (lead) {
+        var e = E.helpers.spawnEnemy(state, 'oa_e_83001_83014', lead.location);
+        if (e) {
+          e.engaged = true;
+          e.engagedWith = [lead.id];
+        }
+      }
+      if (state.act && state.act.stage === 1) E.helpers.advanceAct(state);
+    }
+  };
+
+  slumber.hooks.doomPlaced = function (state, payload) {
+    if (payload && Number(payload.doom) === 4 && !state.flags.slumberDoom4) {
+      state.flags.slumberDoom4 = true;
+      slumberBoost(state, 1);
+    }
+  };
+
+  slumber.hooks.turnEnd = function (state, payload) {
+    if (!payload || !payload.inv || payload.inv.defeated) return;
+    var here = state.locations[payload.inv.location];
+    if (!here || !here.dreamers) return;
+    // 沉梦者不会主动伤害，但奈斯在场时此地危险；保留给叫醒行动。
+  };
+
+  slumber.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (state.act && state.act.stage === 3 && (Number(loc.dreamers) || 0) > 0) {
+      list.push({
+        label: '行动：叫醒一名沉梦者，移到奈斯身上作为 1 点伤害', cost: 1,
+        can: function (st) {
+          var b = slumberBoss(st);
+          if (!b) return '奈斯不在场';
+          if (!(Number(loc.dreamers) || 0)) return '这里没有沉梦者';
+          return null;
+        },
+        use: function (st, iv) {
+          var b = slumberBoss(st);
+          var diff = Math.max(1, slumberForce(st));
+          E.helpers.runTestThen(st, 'will', diff, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+            E.helpers.takeHorror(st, iv, 1, { direct: true });
+            return { text: '你没能叫醒他，反而被梦魇反噬' };
+          }
+          loc.dreamers = Math.max(0, (Number(loc.dreamers) || 0) - 1);
+          st.flags.slumberDreamers = Math.max(0, (Number(st.flags.slumberDreamers) || 0) - 1);
+          if (b) {
+            b.health -= 1;
+            E.helpers.log(st, '一名沉梦者醒来，奈斯失去 1 点生命。');
+            if (b.health <= 0) {
+              st.enemies = (st.enemies || []).filter(function (x) { return x !== b; });
+              E.helpers.endGame(st, 'win', slumber.winText);
+            }
+          }
+          return { text: '沉梦者睁开了眼睛' };
+        
+});}
+      });
+    }
+    if (state.act && state.act.stage === 2 && loc.id === SL.desert && !state.flags.slumberExploreUsed) {
+      list.push({
+        label: '行动：探索沙漠遗迹，获得 1 个线索（每场一次）', cost: 1,
+        use: function (st, iv) {
+          st.flags.slumberExploreUsed = true;
+          E.helpers.gainClues(st, iv, 1);
+          if (slumberForce(st) <= 2) slumberBoost(st, 1);
+          return { text: '你在沙砾下挖出一块刻满咒文的石板' };
+        }
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Film Fatale · 致命片场 (72001)                                      */
+  /* ------------------------------------------------------------------ */
+  var film = E.SCENARIOS.oa_72001;
+  if (!film) return;
+
+  var FILMLOC = {
+    center: 'oa_72001_72008', space: 'oa_72001_72009', jungle: 'oa_72001_72010',
+    gothic: 'oa_72001_72011', central: 'oa_72001_72008b',
+    fortress: 'oa_72001_72027', passage: 'oa_72001_72028', ritual: 'oa_72001_72029'
+  };
+  var FILM_BASE = [FILMLOC.center, FILMLOC.space, FILMLOC.jungle, FILMLOC.gothic, FILMLOC.central];
+  var FILM_SPACE = [FILMLOC.central, FILMLOC.fortress, FILMLOC.passage, FILMLOC.ritual];
+
+  if (!E.ENEMIES || !E.ENEMIES.filmSaturnKing) {
+    E.registerContent({
+      enemies: {
+        filmSaturnKing: {
+          card: '72032b', name: '土星君主', fight: 3, evade: 2, health: 6,
+          damage: 2, horror: 2, hunter: true, alert: true, massive: true,
+          boss: true, elite: true, traits: '怪物. 土星人. 精英',
+          text: '警戒。猎手。巨型。场上每有另一个敌人，土星君主 +1 攻击值（最多 +3）。'
+        },
+        filmSaturnMinion: {
+          card: '72033', name: '土星人杂兵', fight: 2, evade: 2, health: 2,
+          damage: 1, horror: 1, retaliate: true, traits: '怪物. 土星人',
+          text: '逃逸。反击。'
+        }
+      }
+    });
+  }
+
+  function filmLiving(state) {
+    return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+  }
+  function filmPay(state, need) {
+    var left = Number(need) || 0;
+    filmLiving(state).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues -= take;
+      left -= take;
+    });
+    return left === 0;
+  }
+  function filmTelescope(state) {
+    return (state.storyAssets || []).filter(function (a) { return a.filmTelescope; })[0];
+  }
+  function filmShards(state) {
+    var a = filmTelescope(state);
+    return Number(a && a.shards) || 0;
+  }
+  function filmAddShard(state, n) {
+    var a = filmTelescope(state);
+    if (!a) return false;
+    a.shards = Math.max(0, (Number(a.shards) || 0) + (Number(n) || 1));
+    E.helpers.log(state, '望远镜上的碎片变为 ' + a.shards);
+    return true;
+  }
+  function filmBoss(state) {
+    return (state.enemies || []).filter(function (e) { return e.key === 'filmSaturnKing' && e.health > 0; })[0];
+  }
+
+  film.fidelity = 'manual';
+  film.how = '官方卡面手工化：第一幕在中心片场逐件取出三件被诅咒的拍摄道具；第二幕进入宇宙，靠堡垒/提坦通道与初始碎片重组望远镜；第三幕返回片场，击败土星君主或耗尽碎片。';
+  film.enemyFightBonus = function (state, e) {
+    if (!e || e.key !== 'filmSaturnKing') return 0;
+    var others = (state.enemies || []).filter(function (x) {
+      return x !== e && x.health > 0;
+    }).length;
+    return Math.min(3, others);
+  };
+  film.start = FILMLOC.center;
+  film.startLabel = '进入中心片场';
+  film.startStage = 1;
+  film.winOnFinalAct = false;
+  film.winText = '土星君主倒下，望远镜的光束把土星人送回了老家。';
+  film.win2Text = '你们抢在君主之前启动了望远镜。';
+  film.loseText = '君主夺走望远镜，片场彻底沦陷。';
+
+  if (!film.locations[FILMLOC.fortress]) {
+    film.locations[FILMLOC.fortress] = {
+      id: FILMLOC.fortress, cardId: '72027', name: '高阶领主的堡垒', clues: 1, shroud: 4,
+      traits: '宇宙', revealed: false, inPlay: false,
+      text: '轮结束时若无线索，补满线索。土星君主被击败后，可在此为望远镜加 1 碎片（每场一次）。',
+      links: [FILMLOC.central], x: 22, y: 18
+    };
+  }
+  if (!film.locations[FILMLOC.passage]) {
+    film.locations[FILMLOC.passage] = {
+      id: FILMLOC.passage, cardId: '72028', name: '提坦通道', clues: 1, shroud: 4,
+      traits: '宇宙', revealed: false, inPlay: false,
+      text: '无线索时可为望远镜加 1 碎片（每场一次）。',
+      links: [FILMLOC.central], x: 50, y: 10
+    };
+  }
+  if (!film.locations[FILMLOC.ritual]) {
+    film.locations[FILMLOC.ritual] = {
+      id: FILMLOC.ritual, cardId: '72029', name: '提坦仪式地', clues: 1, shroud: 3,
+      traits: '仪式地', revealed: false, inPlay: false,
+      text: '献上祭品：意志+敏捷 5，成功可把至多两张支援压到提坦通道下。',
+      links: [FILMLOC.central], x: 78, y: 18
+    };
+  }
+
+  FILM_BASE.forEach(function (id, i) {
+    var l = film.locations[id];
+    l.inPlay = i < 4;
+    l.revealed = i < 4;
+  });
+  FILM_SPACE.forEach(function (id) {
+    if (film.locations[id]) {
+      film.locations[id].inPlay = false;
+      film.locations[id].revealed = false;
+    }
+  });
+  film.locations[FILMLOC.center].links = [FILMLOC.space, FILMLOC.jungle, FILMLOC.gothic];
+  film.locations[FILMLOC.space].links = [FILMLOC.center];
+  film.locations[FILMLOC.jungle].links = [FILMLOC.center];
+  film.locations[FILMLOC.gothic].links = [FILMLOC.center];
+  film.locations[FILMLOC.central].links = [FILMLOC.fortress, FILMLOC.passage, FILMLOC.ritual];
+  film.locations[FILMLOC.fortress].links = [FILMLOC.central];
+  film.locations[FILMLOC.passage].links = [FILMLOC.central];
+  film.locations[FILMLOC.ritual].links = [FILMLOC.central];
+
+  film.act[0].autoAdvance = false;
+  film.act[0].text = '目标：在中心片场共同花线索，把至少 2 件拍摄道具放入胜利区。';
+  film.act[1].autoAdvance = false;
+  film.act[1].name = '宇宙之旅';
+  film.act[1].label = '第2幕 · 宇宙之旅';
+  film.act[1].text = '目标：让煦日望远镜拥有 3 个碎片。';
+  film.act[2] = film.act[2] || {};
+  film.act[2].stage = 3;
+  film.act[2].cardId = '72026';
+  film.act[2].name = '哪来的回哪去';
+  film.act[2].label = '第3幕 · 哪来的回哪去';
+  film.act[2].clues = 0;
+  film.act[2].autoAdvance = false;
+  film.act[2].text = '目标：击败土星君主；若望远镜碎片归零则失败。';
+
+  film.hooks = film.hooks || {};
+  film.hooks.setup = function (state) {
+    state.flags.filmProps = 0;
+    state.flags.filmStage = 1;
+    state.flags.filmTelescope = false;
+    state.flags.filmSpaceShard1 = false;
+    state.flags.filmSpaceShard2 = false;
+    state.flags.filmRitualUsed = false;
+    state.flags.filmShardAction = false;
+  };
+
+  film.hooks.roundEnd = function (state) {
+    if (state.phase === 'ended' || !state.act) return;
+    if (state.act.stage === 1) {
+      if ((Number(state.flags.filmProps) || 0) >= 2) {
+        E.helpers.log(state, '两件拍摄道具已经回收。');
+        E.helpers.advanceAct(state);
+      }
+    } else if (state.act.stage === 2) {
+      if (filmShards(state) >= 3) {
+        E.helpers.log(state, '望远镜重新拼合，空间开始扭曲。');
+        E.helpers.advanceAct(state);
+      }
+    } else if (state.act.stage === 3) {
+      if (filmShards(state) <= 0) {
+        E.helpers.endGame(state, 'lose', film.loseText);
+      } else {
+        var b = filmBoss(state);
+        if (!b) E.helpers.endGame(state, 'win', film.winText);
+      }
+    }
+  };
+
+  film.hooks.actAdvanced = function (state, payload) {
+    if (!payload) return;
+    var living = filmLiving(state);
+    if (payload.stage === 2) {
+      FILM_BASE.forEach(function (id) { state.locations[id].inPlay = false; });
+      FILM_SPACE.forEach(function (id) {
+        state.locations[id].inPlay = true;
+        state.locations[id].revealed = true;
+      });
+      living.forEach(function (p) { p.location = FILMLOC.central; });
+      state.flags.filmStage = 2;
+      state.storyAssets = state.storyAssets || [];
+      if (!filmTelescope(state)) {
+        state.storyAssets.push({
+          key: 'filmTelescope', cardId: '72005', name: '煦日望远镜', controller: null,
+          location: FILMLOC.central, story: true, filmTelescope: true, shards: 1,
+          text: '从片场带出的诅咒道具。需要 3 个碎片才能重组。'
+        });
+      }
+      if (!state.storyAssets.some(function (a) { return a.key === 'filmAndre'; })) {
+        state.storyAssets.push({
+          key: 'filmAndre', cardId: '72024', name: '安德烈·帕特尔', controller: living[0] ? living[0].id : null,
+          location: FILMLOC.central, story: true, ally: true,
+          text: '不占用盟友槽位；你可以让他帮你多做一个行动。'
+        });
+      }
+      E.helpers.log(state, '你们被望远镜带进了宇宙，安德烈也跟了上来。');
+    } else if (payload.stage === 3) {
+      FILM_SPACE.forEach(function (id) { state.locations[id].inPlay = false; });
+      FILM_BASE.forEach(function (id) {
+        state.locations[id].inPlay = true;
+        state.locations[id].revealed = true;
+      });
+      living.forEach(function (p) { p.location = FILMLOC.center; });
+      state.flags.filmStage = 3;
+      var b = E.helpers.spawnEnemy(state, 'filmSaturnKing', FILMLOC.center);
+      if (b) {
+        b.engaged = true;
+        b.engagedWith = living.map(function (p) { return p.id; });
+      }
+      for (var i = 0; i < Math.max(1, living.length); i++) {
+        var m = E.helpers.spawnEnemy(state, 'filmSaturnMinion', FILMLOC.center);
+        if (m) {
+          m.engaged = true;
+          m.engagedWith = living.map(function (p) { return p.id; });
+        }
+      }
+      E.helpers.log(state, '你们回到片场，土星君主已经在中心片场等候。');
+    }
+  };
+
+  film.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload) return;
+    if (payload.terminal) {
+      filmLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 99, { direct: true });
+        if (p.trauma) p.trauma.horror = (Number(p.trauma.horror) || 0) + 1;
+      });
+      if (state.phase !== 'ended') E.helpers.endGame(state, 'lose', '每位调查员都被击败并承受 1 点精神创伤。');
+      return;
+    }
+    if (payload.stage === 2) {
+      filmLiving(state).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 1, { direct: true });
+        E.helpers.takeHorror(state, p, 1, { direct: true });
+      });
+      E.helpers.log(state, '现实碰撞：所有人受到 1 伤害和 1 恐惧。');
+    }
+  };
+
+  film.hooks.enemyDefeated = function (state, payload) {
+    var e = payload && payload.enemy;
+    if (e && e.key === 'filmSaturnKing' && state.phase !== 'ended') {
+      state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+      E.helpers.endGame(state, 'win', film.winText);
+    }
+  };
+
+  film.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || !inv) return [];
+    var list = [];
+    if (loc.id === FILMLOC.center && state.act && state.act.stage === 1 && !state.flags.filmCenterEmpty) {
+      list.push({
+        label: '行动：共同花 1/人线索，取出一件拍摄道具', cost: 1,
+        can: function (st, iv) {
+          if ((Number(st.flags.filmProps) || 0) >= 3) return '三件道具都已取出';
+          var n = filmLiving(st).filter(function (p) { return p.location === loc.id; }).length;
+          if (!filmPay(st, loc.id, n)) return '线索不足';
+          return null;
+        },
+        use: function (st, iv) {
+          var props = [
+            { key: 'filmTelescopeProp', name: '煦日望远镜', cardId: '72005' },
+            { key: 'filmSerpentProp', name: '蛇杖', cardId: '72006' },
+            { key: 'filmCloakProp', name: '受诅斗篷', cardId: '72007' }
+          ];
+          var prop = props[Number(st.flags.filmProps) || 0];
+          if (!prop) return { text: '中心片场底下已经没有道具了' };
+          st.flags.filmProps = (Number(st.flags.filmProps) || 0) + 1;
+          st.storyAssets = st.storyAssets || [];
+          st.storyAssets.push({
+            key: prop.key, cardId: prop.cardId, name: prop.name, controller: iv.id,
+            location: loc.id, story: true, victory: true, filmProp: true,
+            text: '被诅咒的拍摄道具，已放入胜利区。'
+          });
+          if (st.flags.filmProps >= 2) st.locations[loc.id].clues = 0;
+          E.helpers.log(st, '你们把' + prop.name + '从布景底下拖了出来。');
+          return { text: '获得拍摄道具：' + prop.name };
+        }
+      });
+    }
+    if (state.act && state.act.stage === 2 && (loc.id === FILMLOC.fortress || loc.id === FILMLOC.passage)) {
+      var usedKey = loc.id === FILMLOC.fortress ? 'filmSpaceShard1' : 'filmSpaceShard2';
+      list.push({
+        label: '快速：望远镜 +1 碎片（本地无线索，限一次）', cost: 0,
+        can: function (st) {
+          if (st.flags[usedKey]) return '这里已经用过';
+          if ((Number(loc.clues) || 0) > 0) return '先调查完这里的线索';
+          return null;
+        },
+        use: function (st) {
+          st.flags[usedKey] = true;
+          filmAddShard(st, 1);
+          return { text: '你从' + loc.name + '收集到一块望远镜碎片' };
+        }
+      });
+    }
+    if (state.act && state.act.stage === 2 && loc.id === FILMLOC.ritual && !state.flags.filmRitualUsed) {
+      list.push({
+        label: '行动：在仪式地献上祭品（意志+敏捷 5，限一次）', cost: 1,
+        use: function (st, iv) {
+          st.flags.filmRitualUsed = true;
+          E.helpers.runTestThen(st, 'will', 5, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+            E.helpers.takeHorror(st, iv, 1, { direct: true });
+            return { text: '祭品被拒绝，你受到 1 点恐惧' };
+          }
+          filmAddShard(st, 1);
+          return { text: '岩浆吞下祭品，望远镜多了一块碎片' };
+        
+});}
+      });
+    }
+    if (state.act && state.act.stage === 3) {
+      list.push({
+        label: '行动：共同花 1/人线索，望远镜 +1 碎片（每场一次）', cost: 1,
+        can: function (st) {
+          if (st.flags.filmShardAction) return '本场已经用过';
+          var n = filmLiving(st).filter(function (p) { return p.location === loc.id; }).length;
+          if (!filmPay(st, loc.id, n)) return '线索不足';
+          return null;
+        },
+        use: function (st) {
+          st.flags.filmShardAction = true;
+          filmAddShard(st, 1);
+          return { text: '你们把一块碎片装回望远镜' };
+        }
+      });
+    }
+    return list.slice(0, 2);
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Devil Reef · 魔鬼礁石 (07163)                                       */
+  /* ------------------------------------------------------------------ */
+  var reef = E.SCENARIOS.oa_07163;
+  if (reef) {
+    var RL = {
+      whirl: 'oa_07163_07168', island: 'oa_07163_07169', cove: 'oa_07163_07170',
+      islet: 'oa_07163_07171', marsh: 'oa_07163_07172', black: 'oa_07163_07173',
+      stash: 'oa_07163_07174a', grotto: 'oa_07163_07175a',
+      ruin: 'oa_07163_07176a', temple: 'oa_07163_07177a'
+    };
+    function reefLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function reefKeys(state) {
+      return state.flags.reefKeys || (state.flags.reefKeys = {});
+    }
+    function reefPay(state, inv, need) {
+      var here = reefLiving(state).filter(function (p) { return p.location === inv.location; });
+      var have = here.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+      if (have < need) return false;
+      var left = need;
+      here.forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return true;
+    }
+    reef.fidelity = 'manual';
+    reef.how = '官方卡面手工化：14 个海洋/洞穴地点入场；在四处岛礁搜寻红/蓝/黄/绿钥匙，再按卡面组合在岩洞/废墟/神庙共同花线索取得紫/白/黑钥匙；集齐三把目标钥匙后从急涡水域撤退。淹没与深海追猎按议程简化结算。';
+    reef.start = RL.whirl;
+    reef.startLabel = '进入急涡水域';
+    reef.startStage = 1;
+    reef.winOnFinalAct = false;
+    reef.canResign = false;
+    reef.winText = '三把钥匙打开伊哈·恩斯雷的门，你们带着真相离开魔鬼礁石。';
+    reef.loseText = '潮水吞没了渔船，深海把你们永远留在了礁石下。';
+    reef.act[0] = Object.assign(reef.act[0], {
+      cardId: '07167', name: '谜之礁石', clues: 0, autoAdvance: false,
+      text: '目标：取得紫色、白色、黑色三把钥匙后，在轮结束时推进。'
+    });
+    reef.act[1] = Object.assign(reef.act[1], {
+      cardId: '07167b', name: '魔鬼礁石 · 收束', clues: 0, autoAdvance: false,
+      text: '目标：所有幸存调查员回到急涡水域的渔船上，带着三把钥匙撤离。'
+    });
+    Object.keys(reef.locations).forEach(function (id) {
+      reef.locations[id].inPlay = true;
+      reef.locations[id].revealed = true;
+    });
+    reef.locations[RL.island].links = [RL.whirl, RL.cove, RL.islet];
+    reef.locations[RL.cove].links = [RL.island, RL.marsh, RL.stash];
+    reef.locations[RL.islet].links = [RL.island, RL.black, RL.grotto];
+    reef.locations[RL.marsh].links = [RL.cove, RL.black, RL.ruin];
+    reef.locations[RL.black].links = [RL.islet, RL.marsh, RL.temple];
+    reef.locations[RL.stash].links = [RL.cove, RL.grotto, RL.ruin];
+    reef.locations[RL.grotto].links = [RL.islet, RL.stash, RL.temple];
+    reef.locations[RL.ruin].links = [RL.marsh, RL.stash, RL.temple];
+    reef.locations[RL.temple].links = [RL.black, RL.grotto, RL.ruin];
+    reef.locations[RL.whirl].links = [RL.island];
+
+    reef.hooks = reef.hooks || {};
+    reef.hooks.setup = function (state) {
+      state.flags.reefKeys = {};
+      state.flags.reefSearch = {};
+      state.flags.reefBossSpawned = false;
+    };
+    reef.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      var keys = reefKeys(state);
+      if (state.act.stage === 1 && keys.purple && keys.white && keys.black) {
+        E.helpers.log(state, '三把伊哈·恩斯雷钥匙在潮声中同时发亮。');
+        E.helpers.advanceAct(state);
+      }
+      if (state.act.stage >= 2) {
+        var living = reefLiving(state);
+        if (living.length && living.every(function (p) { return p.location === RL.whirl; })) {
+          E.helpers.endGame(state, 'win', reef.winText);
+        }
+      }
+    };
+    reef.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.terminal) return;
+      if (!state.flags.reefBossSpawned) {
+        var b = E.helpers.spawnEnemy(state, 'oa_e_07163_07165b', RL.whirl);
+        if (b) {
+          b.health = 6 + 3 * Math.max(1, reefLiving(state).length);
+          b.maxHealth = b.health;
+          state.flags.reefBossSpawned = true;
+          E.helpers.log(state, '魔鬼礁石的骇物从渔船下方浮出。');
+        }
+      }
+    };
+    reef.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      var colorMap = {};
+      colorMap[RL.island] = 'red'; colorMap[RL.cove] = 'blue';
+      colorMap[RL.islet] = 'yellow'; colorMap[RL.marsh] = 'green';
+      if (loc && colorMap[loc.id] && !(state.flags.reefSearch || {})[loc.id]) {
+        list.push({
+          label: '行动：搜寻' + ({ red: '红色', blue: '蓝色', yellow: '黄色', green: '绿色' })[colorMap[loc.id]] + '钥匙', cost: 1,
+          use: function (st, iv) {
+            st.flags.reefSearch = st.flags.reefSearch || {};
+            st.flags.reefSearch[loc.id] = true;
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '礁石下的暗流冲走了你的判断' };
+            }
+            reefKeys(st)[colorMap[loc.id]] = true;
+            E.helpers.log(st, '你们找到了一把' + ({ red: '红色', blue: '蓝色', yellow: '黄色', green: '绿色' })[colorMap[loc.id]] + '钥匙。');
+            return { text: '湿冷的钥匙握在手里' };
+          
+});}
+        });
+      }
+      var keySpecs = {};
+      keySpecs[RL.grotto] = { key: 'purple', name: '紫色钥匙', combo: ['red', 'blue'], need: 2 };
+      keySpecs[RL.ruin] = { key: 'white', name: '白色钥匙', combo: ['red', 'yellow'], need: 2 };
+      keySpecs[RL.temple] = { key: 'black', name: '黑色钥匙', combo: ['red', 'green'], need: 2 };
+      var spec = loc && keySpecs[loc.id];
+      if (spec && !reefKeys(state)[spec.key]) {
+        list.push({
+          label: '行动：共同花 ' + spec.need + '/人线索，取得' + spec.name, cost: 1,
+          can: function (st, iv) {
+            var keys = reefKeys(st);
+            if (!spec.combo.every(function (k) { return keys[k]; })) return '缺少组合钥匙';
+            var n = spec.need * Math.max(1, reefLiving(st).filter(function (p) { return p.location === loc.id; }).length);
+            var have = reefLiving(st).filter(function (p) { return p.location === loc.id; })
+              .reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+            return have < n ? '线索不足' : null;
+          },
+          use: function (st, iv) {
+            var n = spec.need * Math.max(1, reefLiving(st).filter(function (p) { return p.location === loc.id; }).length);
+            if (!reefPay(st, iv, n)) return { text: '线索不足' };
+            reefKeys(st)[spec.key] = true;
+            E.helpers.log(st, '组合钥匙与线索解开了' + spec.name + '的封印。');
+            return { text: spec.name + '到手' };
+          }
+        });
+      }
+      if (state.act.stage >= 2 && loc && loc.id === RL.whirl) {
+        list.push({
+          label: '行动：全队带着三把钥匙撤离', cost: 1,
+          can: function (st) {
+            var living = reefLiving(st);
+            if (!living.every(function (p) { return p.location === RL.whirl; })) return '全队必须都在急涡水域';
+            return null;
+          },
+          use: function (st) {
+            var keys = reefKeys(st);
+            if (!(keys.purple && keys.white && keys.black)) return { text: '三把钥匙还不齐' };
+            E.helpers.endGame(st, 'win', reef.winText);
+            return { text: '渔船冲出了潮涡' };
+          }
+        });
+      }
+      return list.slice(0, 2);
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Carnevale of Horrors · 恐怖狂欢节 (82001)                           */
+  /* ------------------------------------------------------------------ */
+  var carn = E.SCENARIOS.oa_82001;
+  if (carn) {
+    var CL = {
+      gondola: 'oa_82001_82006b', basilica: 'oa_82001_82008', canal: 'oa_82001_82009',
+      street: 'oa_82001_82010', bridge: 'oa_82001_82011', garden: 'oa_82001_82012',
+      sighs: 'oa_82001_82013', flooded: 'oa_82001_82014', academy: 'oa_82001_82015',
+      lions: 'oa_82001_82016'
+    };
+    var CARN_CITY = [CL.basilica, CL.canal, CL.street, CL.bridge, CL.garden, CL.sighs, CL.flooded, CL.academy, CL.lions];
+    function carnLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function carnPay(state, need) {
+      var living = carnLiving(state);
+      var left = need;
+      living.forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left === 0;
+    }
+    function carnMaskCount(state) { return Number(state.flags.carnMaskCount) || 0; }
+    function carnBoss(state) {
+      return (state.enemies || []).filter(function (e) { return e.key === 'oa_e_82001_82027' && e.health > 0; })[0];
+    }
+    carn.fidelity = 'manual';
+    carn.how = '官方卡面手工化：圣马可大教堂开局，9 个威尼斯地点按顺时针连接；第一幕逐张揭面具、救出 3 名无辜者；第二幕全员撤到运河畔，奈达斯奎现身；第三幕登上贡多拉，靠划船资源 4/人撤离。';
+    carn.start = CL.basilica;
+    carn.startLabel = '进入圣马可大教堂';
+    carn.startStage = 1;
+    carn.winOnFinalAct = false;
+    carn.canResign = false;
+    carn.winText = '贡多拉冲出潟湖，奈达斯奎的触手在晨雾中沉回水底。';
+    carn.loseText = '奈达斯奎吞没了整座威尼斯，狂欢节成为它的盛宴。';
+    carn.act[0] = Object.assign(carn.act[0], { clues: 0, autoAdvance: false, text: '目标：翻出 3 张“无辜的狂欢者”，在轮结束时推进。' });
+    carn.act[1] = Object.assign(carn.act[1], { clues: 0, autoAdvance: false, text: '目标：所有幸存调查员位于运河畔，在轮结束时推进。' });
+    carn.act[2] = Object.assign(carn.act[2], { clues: 0, autoAdvance: false, text: '目标：在贡多拉上积累 4/人资源，随后撤离。' });
+    Object.keys(carn.locations).forEach(function (id) {
+      carn.locations[id].inPlay = id !== CL.gondola;
+      carn.locations[id].revealed = id !== CL.gondola;
+    });
+    for (var ci = 0; ci < CARN_CITY.length; ci++) {
+      var cid = CARN_CITY[ci];
+      carn.locations[cid].links = [CARN_CITY[(ci + 1) % CARN_CITY.length]];
+      carn.locations[cid].carnMask = true;
+      carn.locations[cid].carnMaskOpen = false;
+    }
+    carn.locations[CL.gondola].resources = 0;
+    carn.hooks = carn.hooks || {};
+    carn.hooks.setup = function (state) {
+      state.flags.carnMaskCount = 0;
+      state.flags.carnMaskIndex = 0;
+      state.flags.carnBossSpawned = false;
+      state.flags.carnGondola = false;
+      state.flags.carnInnocents = 0;
+    };
+    carn.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      if (state.act.stage === 1 && state.flags.carnInnocents >= 3) {
+        E.helpers.advanceAct(state);
+      } else if (state.act.stage === 2) {
+        var living = carnLiving(state);
+        if (living.length && living.every(function (p) { return p.location === CL.canal; })) {
+          E.helpers.advanceAct(state);
+        }
+      }
+    };
+    carn.hooks.actAdvanced = function (state, payload) {
+      if (!payload || !payload.stage) return;
+      var living = carnLiving(state);
+      if (payload.stage === 2 && !state.flags.carnBossSpawned) {
+        var b = E.helpers.spawnEnemy(state, 'oa_e_82001_82027', CL.canal);
+        if (b) {
+          b.location = CL.canal;
+          state.flags.carnBossSpawned = true;
+          E.helpers.log(state, '奈达斯奎从运河中升起，整座城市都在它的触手阴影下。');
+        }
+      }
+      if (payload.stage === 3) {
+        Object.keys(state.locations).forEach(function (id) { state.locations[id].inPlay = false; });
+        state.locations[CL.gondola].inPlay = true;
+        state.locations[CL.gondola].revealed = true;
+        state.locations[CL.gondola].resources = 0;
+        living.forEach(function (p) { p.location = CL.gondola; });
+        state.flags.carnGondola = true;
+        E.helpers.log(state, '你们跳上贡多拉，向潟湖外拼命划去。');
+      }
+    };
+    carn.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (state.act.stage === 1 && loc && loc.carnMaskOpen === false) {
+        list.push({
+          label: '行动：共同花 1/人线索，揭开面具', cost: 1,
+          can: function (st) {
+            var n = Math.max(1, carnLiving(st).length);
+            var have = carnLiving(st).reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+            return have < n ? '线索不足' : null;
+          },
+          use: function (st) {
+            var n = Math.max(1, carnLiving(st).length);
+            if (!carnPay(st, n)) return { text: '线索不足' };
+            loc.carnMaskOpen = true;
+            st.flags.carnMaskCount = carnMaskCount(st) + 1;
+            var idx = Number(st.flags.carnMaskIndex) || 0;
+            st.flags.carnMaskIndex = idx + 1;
+            if (idx % 2 === 0) {
+              st.flags.carnInnocents = (Number(st.flags.carnInnocents) || 0) + 1;
+              E.helpers.log(st, '面具下是无辜的狂欢者，你们把他护送到大教堂。');
+              return { text: '又救下一位无辜者' };
+            }
+            var villain = idx === 1 ? 'oa_e_82001_82017' : (idx === 3 ? 'oa_e_82001_82020' : 'oa_e_82001_82029');
+            var e = E.helpers.spawnEnemy(st, villain, loc.id);
+            if (e) {
+              e.engaged = true;
+              e.engagedWith = [inv.id];
+            }
+            E.helpers.log(st, '面具下露出獠牙，一名仆从扑向人群。');
+            return { text: '面具下不是人' };
+          }
+        });
+      }
+      if (state.act.stage === 3 && loc && loc.id === CL.gondola) {
+        list.push({
+          label: '行动：划船，向贡多拉放 1 资源', cost: 1,
+          can: function (st) {
+            if (!st.flags.carnGondola) return '还没上船';
+            return null;
+          },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'agi', 2, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 1, { direct: true });
+              return { text: '浪头打偏了船桨' };
+            }
+            var g = st.locations[CL.gondola];
+            g.resources = (Number(g.resources) || 0) + 1;
+            if (g.resources >= 4 * Math.max(1, carnLiving(st).length)) {
+              E.helpers.endGame(st, 'win', carn.winText);
+            }
+            return { text: '贡多拉又前进了一段' };
+          
+});}
+        });
+      }
+      return list.slice(0, 2);
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Blood Money · 血钱 (13068)                                          */
+  /* ------------------------------------------------------------------ */
+  var blood = E.SCENARIOS.oa_13068;
+  if (blood) {
+    var BL = {
+      foyer: 'oa_13068_13076', dining: 'oa_13068_13077', study: 'oa_13068_13078',
+      bedroom: 'oa_13068_13079', kitchen: 'oa_13068_13080', office: 'oa_13068_13081',
+      balcony: 'oa_13068_13082'
+    };
+    function bloodLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function bloodBoss(state) {
+      return (state.enemies || []).filter(function (e) { return e.key === 'oa_e_13068_13084' && e.health > 0; })[0];
+    }
+    blood.fidelity = 'manual';
+    blood.how = '官方卡面手工化：门厅开局，7 个宅邸地点；第一幕在餐厅与普莉希拉谈判或击败她；第二幕进入主卧室引出霍华德·威尔克斯；第三幕击败霍华德或全队从门厅撤退。';
+    blood.start = BL.foyer;
+    blood.startLabel = '进入门厅';
+    blood.startStage = 1;
+    blood.winOnFinalAct = false;
+    blood.canResign = true;
+    blood.resignAt = [BL.foyer];
+    blood.resignMark = true;
+    blood.winText = '霍华德·威尔克斯倒在自己的宴会厅里，血色之夜终于结束。';
+    blood.win2Text = '你们带着幸存宾客逃出宅邸，把血腥派对留在身后。';
+    blood.loseText = '宅邸的大门合上，血色月光下再没有人能离开。';
+    blood.act[0] = Object.assign(blood.act[0], { clues: 0, autoAdvance: false, text: '目标：让普莉希拉·托马斯离开游戏，在轮结束时推进。' });
+    blood.act[1] = Object.assign(blood.act[1], { clues: 0, autoAdvance: false, text: '目标：进入主卧室，找到霍华德·威尔克斯。' });
+    blood.act[2] = Object.assign(blood.act[2], { clues: 0, autoAdvance: false, text: '目标：击败霍华德·威尔克斯，或全员从门厅撤退。' });
+    Object.keys(blood.locations).forEach(function (id) {
+      blood.locations[id].inPlay = true;
+      blood.locations[id].revealed = true;
+    });
+    blood.hooks = blood.hooks || {};
+    blood.hooks.setup = function (state) {
+      state.flags.bloodHostess = true;
+      state.flags.bloodBedroom = false;
+      state.flags.bloodBossSpawned = false;
+      var p = E.helpers.spawnEnemy(state, 'oa_e_13068_13083', BL.dining);
+      if (p) {
+        p.aloof = true;
+        p.engaged = false;
+        p.engagedWith = [];
+      }
+    };
+    blood.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      var pris = (state.enemies || []).filter(function (e) { return e.key === 'oa_e_13068_13083' && e.health > 0; })[0];
+      if (state.act.stage === 1 && !pris) E.helpers.advanceAct(state);
+    };
+    blood.hooks.enterLocation = function (state, payload) {
+      if (!payload || !payload.to || payload.to.id !== BL.bedroom) return;
+      if (state.act.stage >= 2 && !state.flags.bloodBossSpawned) {
+        state.flags.bloodBedroom = true;
+        var b = E.helpers.spawnEnemy(state, 'oa_e_13068_13084', BL.bedroom);
+        if (b) {
+          b.health = 4 + 2 * Math.max(1, bloodLiving(state).length);
+          b.maxHealth = b.health;
+          b.engaged = true;
+          b.engagedWith = [payload.inv.id];
+          state.flags.bloodBossSpawned = true;
+          E.helpers.log(state, '霍华德·威尔克斯从主卧室的阴影里走出来。');
+        }
+        if (state.act.stage === 2) E.helpers.advanceAct(state);
+      }
+    };
+    blood.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'oa_e_13068_13084' && state.phase !== 'ended') {
+        state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+        E.helpers.endGame(state, 'win', blood.winText);
+      }
+    };
+    blood.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (loc && loc.id === BL.dining && state.act.stage === 1) {
+        list.push({
+          label: '行动：与普莉希拉谈判（1/人线索）', cost: 1,
+          can: function (st) {
+            var n = Math.max(1, bloodLiving(st).length);
+            var have = bloodLiving(st).filter(function (p) { return p.location === BL.dining; })
+              .reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+            if (!(st.enemies || []).some(function (e) { return e.key === 'oa_e_13068_13083' && e.health > 0; })) return '普莉希拉已经离开';
+            return have < n ? '线索不足' : null;
+          },
+          use: function (st) {
+            var n = Math.max(1, bloodLiving(st).length);
+            var here = bloodLiving(st).filter(function (p) { return p.location === BL.dining; });
+            var left = n;
+            here.forEach(function (p) {
+              if (left <= 0) return;
+              var take = Math.min(left, Number(p.clues) || 0);
+              p.clues -= take;
+              left -= take;
+            });
+            if (left > 0) return { text: '线索不足' };
+            st.enemies = (st.enemies || []).filter(function (e) { return e.key !== 'oa_e_13068_13083'; });
+            E.helpers.log(st, '普莉希拉接受谈判，离开了宴会。');
+            return { text: '主人终于退场' };
+          }
+        });
+      }
+      if (loc && loc.id === BL.foyer) {
+        list.push({
+          label: '行动：在门厅放置 1 个线索', cost: 1,
+          use: function (st) {
+            var n = 0;
+            Object.keys(st.locations).forEach(function (id) {
+              var l = st.locations[id];
+              if (l.inPlay !== false && !l.winX) n += 1;
+            });
+            Object.keys(st.locations).forEach(function (id) {
+              var l = st.locations[id];
+              if (l.inPlay !== false && !l.winX) l.clues = Math.max(Number(l.clues) || 0, 1);
+            });
+            return { text: '宾客的闲谈拼出了宅邸的线索' };
+          }
+        });
+      }
+      if (loc && loc.id === BL.balcony && state.act.stage >= 3) {
+        list.push({
+          label: '行动：把一名类人敌人打下阳台（每场一次）', cost: 1,
+          can: function (st) { return st.flags.bloodBalconyUsed ? '本场已经用过' : null; },
+          use: function (st, iv) {
+            st.flags.bloodBalconyUsed = true;
+            return E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+              if (!ok) return { text: '你没能抓住他' };
+              return E.helpers.runTestThen(st, 'agi', 4, Math.random, { inv: iv }, (ok2) => {
+                if (!ok2) return { text: '他挣脱了' };
+                return E.helpers.runTestThen(st, 'combat', 5, Math.random, { inv: iv }, (ok3) => {
+                  if (!ok3) return { text: '最后一击落空' };
+                  var e = (st.enemies || []).filter(function (x) { return x.location === BL.balcony && x.health > 0 && /类人/.test(x.traits || ''); })[0];
+                  if (!e) e = (st.enemies || []).filter(function (x) { return x.location === BL.balcony && x.health > 0; })[0];
+                  if (e) E.helpers.damageEnemy(st, e, e.health);
+                  return { text: '黑影翻过栏杆坠下' };
+                });
+              });
+            });
+          }
+        });
+      }
+      return list.slice(0, 2);
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* New Views · 新视野 (13031)                                          */
+  /* ------------------------------------------------------------------ */
+  var nview = E.SCENARIOS.oa_13031;
+  if (nview) {
+    var NVL = {
+      day1: 'oa_13031_13039', day2: 'oa_13031_13040', managerDay: 'oa_13031_13041',
+      dockDay: 'oa_13031_13042', storageDay: 'oa_13031_13043',
+      night1: 'oa_13031_13044', night2: 'oa_13031_13045', managerNight: 'oa_13031_13046',
+      dockNight: 'oa_13031_13047', storageNight: 'oa_13031_13048', cave1: 'oa_13031_13049',
+      cave2: 'oa_13031_13050', lair: 'oa_13031_13051', lab1: 'oa_13031_13052',
+      locked1: 'oa_13031_13053', secret1: 'oa_13031_13054', lab2: 'oa_13031_13055',
+      locked2: 'oa_13031_13056', secret2: 'oa_13031_13057'
+    };
+    function nviewLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function nviewBoss(state) {
+      return (state.enemies || []).filter(function (e) { return e.key === 'oa_e_13031_13060' && e.health > 0; })[0];
+    }
+    nview.fidelity = 'manual';
+    nview.how = '官方卡面手工化：19 个仓库/洞穴地点分日夜两段连接；第一幕在储藏室共同花 2/人线索前往新视野；第二幕在隐藏实验室找出 2 条答案；第三幕兹布拉莫阿特在密室现身，击败它结案。';
+    nview.start = NVL.day1;
+    nview.startLabel = '进入工厂车间';
+    nview.startStage = 1;
+    nview.winOnFinalAct = false;
+    nview.canResign = true;
+    nview.resignAt = [NVL.day1, NVL.night1];
+    nview.resignMark = true;
+    nview.winText = '兹布拉莫阿特倒下，新视野的枯萎工人终于停止呼吸。';
+    nview.win2Text = '你们带着证据撤出新视野，把洞穴留给警察和火焰。';
+    nview.loseText = '仓库与洞穴连成一片，兹布拉莫阿特把你们永远留在了地下。';
+    nview.act[0] = Object.assign(nview.act[0], { clues: 0, autoAdvance: false, text: '目标：在储藏室共同花 2/人线索，或全员撤退。' });
+    nview.act[1] = Object.assign(nview.act[1], { clues: 0, autoAdvance: false, text: '目标：在隐藏实验室找出 2 条答案，在轮结束时推进。' });
+    nview.act[2] = Object.assign(nview.act[2], { clues: 0, autoAdvance: false, text: '目标：击败兹布拉莫阿特。' });
+    Object.keys(nview.locations).forEach(function (id) {
+      nview.locations[id].inPlay = true;
+      nview.locations[id].revealed = true;
+    });
+    nview.hooks = nview.hooks || {};
+    nview.hooks.setup = function (state) {
+      state.flags.nviewAnswers = 0;
+      state.flags.nviewBossSpawned = false;
+    };
+    nview.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      if (state.act.stage === 2 && (Number(state.flags.nviewAnswers) || 0) >= 2) E.helpers.advanceAct(state);
+    };
+    nview.hooks.actAdvanced = function (state, payload) {
+      if (!payload || !payload.stage || payload.stage !== 3) return;
+      if (state.flags.nviewBossSpawned) return;
+      var living = nviewLiving(state);
+      var b = nviewBoss(state) || E.helpers.spawnEnemy(state, 'oa_e_13031_13060', NVL.secret2);
+      if (b) {
+        b.health = 8 + 3 * Math.max(1, living.length);
+        b.maxHealth = b.health;
+        b.engaged = true;
+        b.engagedWith = living.map(function (p) { return p.id; });
+        state.flags.nviewBossSpawned = true;
+        E.helpers.log(state, '兹布拉莫阿特从密室的地面下挤了出来。');
+      }
+      var j = E.helpers.spawnEnemy(state, 'oa_e_13031_13061', NVL.lab2);
+      if (j) {
+        j.engaged = true;
+        j.engagedWith = living.map(function (p) { return p.id; });
+      }
+    };
+    nview.hooks.enemyAttacked = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'oa_e_13031_13060' && e.health > 0) {
+        e.health = Math.min(Number(e.maxHealth) || e.health, Number(e.health) + 4);
+      }
+    };
+    nview.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'oa_e_13031_13060' && state.phase !== 'ended') {
+        state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+        E.helpers.endGame(state, 'win', nview.winText);
+      }
+    };
+    nview.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (loc && loc.id === NVL.storageDay && state.act.stage === 1) {
+        list.push({
+          label: '行动：共同花 2/人线索，打开去新视野的路', cost: 1,
+          can: function (st) {
+            var n = 2 * Math.max(1, nviewLiving(st).length);
+            var have = nviewLiving(st).filter(function (p) { return p.location === NVL.storageDay; })
+              .reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+            return have < n ? '线索不足' : null;
+          },
+          use: function (st) {
+            var n = 2 * Math.max(1, nviewLiving(st).length);
+            var here = nviewLiving(st).filter(function (p) { return p.location === NVL.storageDay; });
+            var left = n;
+            here.forEach(function (p) {
+              if (left <= 0) return;
+              var take = Math.min(left, Number(p.clues) || 0);
+              p.clues -= take;
+              left -= take;
+            });
+            if (left > 0) return { text: '线索不足' };
+            E.helpers.advanceAct(st);
+            return { text: '储藏室的门后露出一条向下的通道' };
+          }
+        });
+      }
+      if (loc && (loc.id === NVL.lab1 || loc.id === NVL.lab2) && state.act.stage === 2) {
+        list.push({
+          label: '行动：在实验室寻找答案', cost: 1,
+          can: function (st) { return (Number(st.flags.nviewAnswers) || 0) >= 2 ? '已经找齐答案' : null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '标本罐里的东西动了' };
+            }
+            st.flags.nviewAnswers = (Number(st.flags.nviewAnswers) || 0) + 1;
+            E.helpers.log(st, '你们拼出了第 ' + st.flags.nviewAnswers + ' 条关于新视野的答案。');
+            return { text: '答案又清晰了一分' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 3 && loc && loc.id === NVL.day1) {
+        list.push({
+          label: '行动：全员从工厂车间撤退', cost: 1,
+          can: function (st) { return nviewLiving(st).every(function (p) { return p.location === NVL.day1; }) ? null : '全员必须在此'; },
+          use: function (st) {
+            E.helpers.endGame(st, 'win', nview.win2Text);
+            return { text: '你们冲出仓库大门' };
+          }
+        });
+      }
+      return list.slice(0, 2);
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Feast of Hemlock Vale · 岩间密语 (10501 / 10502)                */
+  /* ------------------------------------------------------------------ */
+  function configureMine(sc, prefix, startId) {
+    if (!sc) return;
+    var ML = {
+      control: startId, exit: prefix + '_10509',
+      turnL: prefix + '_10510a', turnR: prefix + '_10511a', alkali: prefix + '_10512',
+      twist: prefix + '_10513', sunken: prefix + '_10514', fork: prefix + '_10515', bridge: prefix + '_10516'
+    };
+    function mineLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function mineVisited(state) {
+      return state.flags.mineVisited || (state.flags.mineVisited = {});
+    }
+    sc.fidelity = 'manual';
+    sc.how = '官方卡面手工化：控制站开局，11 个轨道地点连成环线；第一幕探索至少 3 处轨道地点后回到控制站；第二幕推动矿车 4 段抵达轨道出口，途中地下野兽现身；出口抵达即胜利。';
+    sc.start = startId;
+    sc.startLabel = '进入控制站';
+    sc.startStage = 1;
+    sc.winOnFinalAct = false;
+    sc.canResign = false;
+    sc.winText = '矿车冲出轨道出口，你们把北岬矿井的黑暗甩在身后。';
+    sc.loseText = '矿车停在隧道深处，黑暗里的东西围了上来。';
+    sc.act[0] = Object.assign(sc.act[0], { clues: 0, autoAdvance: false, text: '目标：探索至少 3 处轨道地点，并在轮结束时全员回到控制站。' });
+    sc.act[1] = Object.assign(sc.act[1], { clues: 0, autoAdvance: false, text: '目标：在控制站推动矿车 4 段，抵达轨道出口。' });
+    Object.keys(sc.locations).forEach(function (id) {
+      sc.locations[id].inPlay = true;
+      sc.locations[id].revealed = true;
+    });
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state) {
+      state.flags.mineVisited = {};
+      state.flags.mineCartStep = 0;
+      state.flags.mineBossSpawned = false;
+    };
+    sc.hooks.enterLocation = function (state, payload) {
+      if (!payload || !payload.to) return;
+      var l = payload.to;
+      if (String(l.traits || '').indexOf('轨道沿线') >= 0) {
+        mineVisited(state)[l.id] = true;
+      }
+    };
+    sc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      var living = mineLiving(state);
+      var visited = Object.keys(mineVisited(state)).filter(function (id) {
+        return String((state.locations[id] || {}).traits || '').indexOf('轨道沿线') >= 0;
+      }).length;
+      if (state.act.stage === 1 && visited >= 3
+        && living.every(function (p) { return p.location === startId; })) {
+        E.helpers.advanceAct(state);
+      }
+    };
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.flags.mineBossSpawned) return;
+      var b = E.helpers.spawnEnemy(state, prefix.replace('oa_', 'oa_e_') + '_10517', ML.alkali);
+      if (b) {
+        b.health = 4 + 3 * Math.max(1, mineLiving(state).length);
+        b.maxHealth = b.health;
+        state.flags.mineBossSpawned = true;
+        E.helpers.log(state, '地下野兽在碱性轨道上撞碎了矿灯。');
+      }
+    };
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (state.act.stage === 2 && loc && loc.id === startId) {
+        list.push({
+          label: '行动：推动矿车一段', cost: 1,
+          can: function (st) { return (Number(st.flags.mineCartStep) || 0) >= 4 ? '矿车已经到出口' : null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'agi', 2, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 1, { direct: true });
+              return { text: '矿车猛地一顿，你撞在车框上' };
+            }
+            st.flags.mineCartStep = (Number(st.flags.mineCartStep) || 0) + 1;
+            E.helpers.log(st, '矿车沿着轨道前进了第 ' + st.flags.mineCartStep + ' 段。');
+            if (st.flags.mineCartStep >= 4) E.helpers.endGame(st, 'win', sc.winText);
+            return { text: '矿车继续向前' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 1 && loc && loc.id === startId) {
+        list.push({
+          label: '行动：查看控制站仪表（每场一次）', cost: 1,
+          can: function (st) { return st.flags.mineControlUsed ? '已经查看过' : null; },
+          use: function (st) {
+            st.flags.mineControlUsed = true;
+            E.helpers.gainClues(st, inv, 1);
+            return { text: '仪表盘标出了三条安全轨道' };
+          }
+        });
+      }
+      return list.slice(0, 2);
+    };
+  }
+  configureMine(E.SCENARIOS.oa_10501, 'oa_10501', 'oa_10501_10508');
+  configureMine(E.SCENARIOS.oa_10502, 'oa_10502', 'oa_10502_10508');
+  /* ------------------------------------------------------------------ */
+  /* Horror in High Gear · 全速恐惧 (07198)                              */
+  /* ------------------------------------------------------------------ */
+  var chaseSc = E.SCENARIOS.oa_07198;
+  if (chaseSc) {
+    var CH_LOC = {
+      start: 'oa_07198_07203', final: 'oa_07198_07210'
+    };
+    var CH_CHAIN = [
+      'oa_07198_07203', 'oa_07198_07204a', 'oa_07198_07204b', 'oa_07198_07204c',
+      'oa_07198_07205a', 'oa_07198_07205b', 'oa_07198_07206a', 'oa_07198_07206b',
+      'oa_07198_07207a', 'oa_07198_07207b', 'oa_07198_07208a', 'oa_07198_07208b',
+      'oa_07198_07208c', 'oa_07198_07209a', 'oa_07198_07209b', 'oa_07198_07210'
+    ];
+    E.ENEMIES.p1ChaseHunter = {
+      key: 'p1ChaseHunter', cardId: '07198', name: '追击快车',
+      fight: 4, evade: 3, health: 5, damage: 1, horror: 1,
+      hunter: true, traits: '载具. 猎手', text: '猎手。追兵不会放弃。'
+    };
+    function chaseLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function chasePos(state) {
+      return Math.max(0, Number(state.flags.chaseIndex) || 0);
+    }
+    function chaseClamp(state, pos) {
+      state.flags.chaseIndex = Math.max(0, Math.min(CH_CHAIN.length - 1, Number(pos) || 0));
+      return state.flags.chaseIndex;
+    }
+    chaseSc.fidelity = 'manual';
+    chaseSc.how = '官方卡面手工化：从猎鹰岬通路一路开到蜿蜒长路；每次驾驶做敏捷检定，失败撞车受伤并拉高追兵压力；追兵压力到 8 或追兵追上即失败，抵达终点即胜利。';
+    chaseSc.start = CH_LOC.start;
+    chaseSc.startLabel = '发动汽车';
+    chaseSc.startStage = 1;
+    chaseSc.winOnFinalAct = false;
+    chaseSc.boss = null;
+    chaseSc.winText = '汽车冲进猎鹰岬的雾气，追兵的车灯终于落在身后。';
+    chaseSc.loseText = '追兵撞上你的车尾，猎鹰岬的道路在这里结束。';
+    chaseSc.act[0] = Object.assign(chaseSc.act[0], { clues: 0, autoAdvance: false, text: '目标：沿道路一路驾驶到猎鹰岬；追兵压力到 8 前抵达终点。' });
+    chaseSc.act[1] = Object.assign(chaseSc.act[1], { clues: 0, autoAdvance: false, text: '目标：抵达蜿蜒长路，摆脱追兵。' });
+    Object.keys(chaseSc.locations).forEach(function (id) {
+      chaseSc.locations[id].inPlay = true;
+      chaseSc.locations[id].revealed = true;
+    });
+    chaseSc.hooks = chaseSc.hooks || {};
+    chaseSc.hooks.setup = function (state) {
+      state.flags.chaseHeat = 0;
+      state.flags.chaseIndex = 0;
+      state.flags.chaseHunterSpawned = false;
+      chaseClamp(state, 0);
+    };
+    chaseSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 1) return;
+      state.flags.chaseHeat = (Number(state.flags.chaseHeat) || 0) + 1;
+      if (!state.flags.chaseHunterSpawned && state.flags.chaseHeat >= 4) {
+        var back = CH_CHAIN[Math.max(0, chasePos(state) - 2)];
+        var hunter = E.helpers.spawnEnemy(state, 'p1ChaseHunter', back);
+        if (hunter) {
+          hunter.health = 5 + Math.max(1, chaseLiving(state).length);
+          hunter.maxHealth = hunter.health;
+          state.flags.chaseHunterSpawned = true;
+          E.helpers.log(state, '追击快车从后视镜里出现。');
+        }
+      }
+      if (state.flags.chaseHeat >= 8) {
+        E.helpers.endGame(state, 'lose', chaseSc.loseText);
+      }
+    };
+    chaseSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv || state.act.stage !== 1) return list;
+      if (String(loc.traits || '').indexOf('道路') < 0) return list;
+      var idx = CH_CHAIN.indexOf(loc.id);
+      if (idx < 0 || idx >= CH_CHAIN.length - 1) return list;
+      list.push({
+        label: '行动：全速驾驶（敏捷2）', cost: 1,
+        can: function (st) {
+          return st.phase === 'ended' ? '本局已结束' : (st.flags.chaseHeat >= 8 ? '追兵已经追上' : null);
+        },
+        use: function (st, iv) {
+          E.helpers.runTestThen(st, 'agi', 2, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+            E.helpers.takeDamage(st, iv, 1, { direct: true });
+            st.flags.chaseHeat = (Number(st.flags.chaseHeat) || 0) + 1;
+            return { text: '汽车擦上护栏，你被甩得头晕眼花' };
+          }
+          var next = CH_CHAIN[idx + 1];
+          E.helpers.moveInvestigator(st, iv, next, { via: 'effect' });
+          chaseClamp(st, idx + 1);
+          if (next === CH_LOC.final) {
+            E.helpers.endGame(st, 'win', chaseSc.winText);
+            return { text: '猎鹰岬出现在前方' };
+          }
+          return { text: '汽车继续向猎鹰岬前进' };
+        
+});}
+      });
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* A Trade in Secrets · 暗中交易 (09566)                              */
+  /* ------------------------------------------------------------------ */
+  var istSc = E.SCENARIOS.oa_09566;
+  if (istSc) {
+    var IST_LOC = {
+      dock: 'oa_09566_09572', obelisk: 'oa_09566_09574',
+      bazaar: ['oa_09566_09577', 'oa_09566_09579', 'oa_09566_09582'],
+      last: 'oa_09566_09583'
+    };
+    E.ENEMIES.p1IstCultist = {
+      key: 'p1IstCultist', cardId: '09566', name: '邪恶野心家',
+      fight: 3, evade: 2, health: 4, damage: 1, horror: 1,
+      hunter: true, traits: '异教徒. 教派', text: '猎手。教派在抢在你之前寻找护身符。'
+    };
+    E.ENEMIES.p1IstLeader = {
+      key: 'p1IstLeader', cardId: '09566', name: '教派首领',
+      fight: 4, evade: 3, health: 6, damage: 2, horror: 2,
+      boss: true, traits: '异教徒. 精英. 教派', text: '精英。击败他才能夺回扭曲反棱镜。'
+    };
+    function istLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function istClues(state) {
+      return istLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function istPayClues(state, need) {
+      var left = Number(need) || 0;
+      istLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function istLeader(state) {
+      return (state.enemies || []).filter(function (e) { return e.key === 'p1IstLeader' && e.health > 0; })[0];
+    }
+    function istSpawnLeader(state) {
+      if (istLeader(state)) return istLeader(state);
+      var b = E.helpers.spawnEnemy(state, 'p1IstLeader', IST_LOC.obelisk);
+      if (b) {
+        b.health = 6 + 2 * Math.max(1, istLiving(state).length);
+        b.maxHealth = b.health;
+        b.relic = true;
+        state.flags.istBossSpawned = true;
+        E.helpers.log(state, '教派首领把扭曲反棱镜带上了狄奥多西方尖碑。');
+      }
+      return b;
+    }
+    istSc.fidelity = 'manual';
+    istSc.how = '官方卡面手工化：教派与调查员抢线索；先拿到 4 线索者进入第二幕。调查员在方尖碑花 8 线索解读手稿取得护身符，或击败持棱镜的教派首领夺回；带护身符回到加拉塔码头即胜利。';
+    istSc.start = IST_LOC.dock;
+    istSc.startLabel = '进入加拉塔码头';
+    istSc.startStage = 1;
+    istSc.winOnFinalAct = false;
+    istSc.boss = null;
+    istSc.bossResolveOnDefeat = true;
+    istSc.winText = '你带着扭曲反棱镜登上离开伊斯坦布尔的船，教派的呼喊被海峡的风吹散。';
+    istSc.loseText = '教派带着护身符消失在巴扎的人群里。';
+    istSc.act[0] = Object.assign(istSc.act[0], { clues: 4, autoAdvance: false, text: '目标：抢在教派之前找到 4 条线索，进入第二幕。' });
+    istSc.act[1] = Object.assign(istSc.act[1], { clues: 8, autoAdvance: false, text: '目标：在方尖碑花 8 线索解读手稿，或夺回教派首领的棱镜，再回到加拉塔码头。' });
+    Object.keys(istSc.locations).forEach(function (id) {
+      istSc.locations[id].inPlay = true;
+      istSc.locations[id].revealed = true;
+    });
+    istSc.hooks = istSc.hooks || {};
+    istSc.hooks.setup = function (state) {
+      state.flags.istCultClues = 0;
+      state.flags.istRelic = 'none';
+      state.flags.istBossSpawned = false;
+      [IST_LOC.bazaar[1], IST_LOC.bazaar[2]].forEach(function (id) {
+        E.helpers.spawnEnemy(state, 'p1IstCultist', id);
+      });
+    };
+    istSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 1) return;
+      if (istClues(state) >= 4) {
+        state.flags.istRelic = 'investigators';
+        E.helpers.log(state, '你们先找到手稿，教派还堵在巴扎里。');
+        E.helpers.advanceAct(state);
+        return;
+      }
+      state.flags.istCultClues = (Number(state.flags.istCultClues) || 0) + 1;
+      E.helpers.log(state, '教派已经掌握 ' + state.flags.istCultClues + ' 条线索。');
+      if (state.flags.istCultClues === 2 && !(state.enemies || []).some(function (e) { return e.key === 'p1IstCultist' && e.location === IST_LOC.obelisk; })) {
+        E.helpers.spawnEnemy(state, 'p1IstCultist', IST_LOC.obelisk);
+      }
+      if (state.flags.istCultClues >= 4) {
+        state.flags.istRelic = 'cult';
+        E.helpers.log(state, '教派抢先找到手稿。');
+        E.helpers.advanceAct(state);
+        istSpawnLeader(state);
+      }
+    };
+    istSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'p1IstLeader' && state.phase !== 'ended') {
+        state.flags.istRelic = 'carried';
+        E.helpers.log(state, '教派首领倒下，你夺回了扭曲反棱镜。');
+      }
+    };
+    istSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      if (!(state.enemies || []).some(function (e) { return e.key === 'p1IstCultist' && e.location === IST_LOC.bazaar[1]; })) {
+        E.helpers.spawnEnemy(state, 'p1IstCultist', IST_LOC.bazaar[1]);
+        E.helpers.log(state, '追逐开始，教派又在巴扎里集结。');
+      }
+    };
+    istSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 2 && loc.id === IST_LOC.obelisk && state.flags.istRelic === 'investigators') {
+        list.push({
+          label: '行动：解读手稿（共同 8 线索）', cost: 1,
+          can: function (st) { return istClues(st) < 8 ? '线索不足 8' : null; },
+          use: function (st, iv) {
+            istPayClues(st, 8);
+            st.flags.istRelic = 'carried';
+            E.helpers.log(st, '手稿指向扭曲反棱镜的藏处，你把它拿到手。');
+            return { text: '你读懂了手稿' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && loc.id === IST_LOC.dock && state.flags.istRelic === 'carried') {
+        list.push({
+          label: '行动：带着护身符离开伊斯坦布尔', cost: 1,
+          can: function (st) { return st.flags.istRelic === 'carried' ? null : '还没拿到护身符'; },
+          use: function (st) {
+            E.helpers.endGame(st, 'win', istSc.winText);
+            return { text: '船驶离码头' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Icebound · 亡命冰原 (08501)                                        */
+  /* ------------------------------------------------------------------ */
+  var iceSc = E.SCENARIOS.oa_08501;
+  if (iceSc) {
+    var ICE_LOC = {
+      crash: 'oa_08501_08502', campA: 'oa_08501_08512',
+      campB: 'oa_08501_08513', cave: 'oa_08501_08514'
+    };
+    function iceLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function iceExplored(state) {
+      return state.flags.iceExplored || (state.flags.iceExplored = {});
+    }
+    iceSc.fidelity = 'manual';
+    iceSc.how = '官方卡面手工化：坠机点开局，13 个冰原/山脉/冰川地点；第一幕在未勘之地勘探 3 处后进入第二幕；第二幕每轮在野外受严寒伤害，营地和遗址可避寒；在水晶洞穴完成意志检定即获救。';
+    iceSc.start = ICE_LOC.crash;
+    iceSc.startLabel = '从坠机点出发';
+    iceSc.startStage = 1;
+    iceSc.winOnFinalAct = false;
+    iceSc.boss = null;
+    iceSc.winText = '你们钻进水晶洞穴，找到了莱克营地留下的信标，救援队终于收到信号。';
+    iceSc.loseText = '暴风雪抹去你们的脚印，冰原把队伍留在了白色尽头。';
+    iceSc.act[0] = Object.assign(iceSc.act[0], { clues: 0, autoAdvance: false, text: '目标：在 3 处未勘之地完成勘探，进入第二幕。' });
+    iceSc.act[1] = Object.assign(iceSc.act[1], { clues: 0, autoAdvance: false, text: '目标：抵达水晶洞穴并完成意志检定，发出求救信号。' });
+    Object.keys(iceSc.locations).forEach(function (id) {
+      iceSc.locations[id].inPlay = true;
+      iceSc.locations[id].revealed = true;
+    });
+    iceSc.hooks = iceSc.hooks || {};
+    iceSc.hooks.setup = function (state) {
+      state.flags.iceExplored = {};
+      state.flags.iceCold = 0;
+    };
+    iceSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      if (state.act.stage === 1) {
+        var explored = Object.keys(iceExplored(state)).length;
+        if (explored >= 3) {
+          E.helpers.log(state, '三处未勘之地已经连成一条通往水晶洞穴的路。');
+          E.helpers.advanceAct(state);
+        }
+        return;
+      }
+      state.flags.iceCold = (Number(state.flags.iceCold) || 0) + 1;
+      var coldDamage = state.flags.iceCold >= 5 ? 2 : 1;
+      iceLiving(state).forEach(function (p) {
+        var outside = p.location !== ICE_LOC.campA && p.location !== ICE_LOC.campB;
+        if (outside) E.helpers.takeDamage(state, p, coldDamage, { direct: true });
+      });
+      E.helpers.log(state, '严寒等级升到 ' + state.flags.iceCold + '。');
+    };
+    iceSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && String(loc.traits || '').indexOf('未勘之地') >= 0) {
+        list.push({
+          label: '行动：勘探冰原（智力2）', cost: 1,
+          can: function (st) { return iceExplored(st)[loc.id] ? '这里已经勘探过' : null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 2, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '风雪让你辨不清方向' };
+            }
+            iceExplored(st)[loc.id] = true;
+            E.helpers.gainClues(st, iv, 1);
+            E.helpers.log(st, '你们在' + loc.name + '立下勘探标记。');
+            return { text: '勘探完成' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 2 && loc.id === ICE_LOC.cave) {
+        list.push({
+          label: '行动：进入水晶洞穴（意志4）', cost: 1,
+          can: function (st) { return st.act.stage === 2 ? null : '还没到第二幕'; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'will', 4, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 2, { direct: true });
+              return { text: '洞穴里的回声把你逼退' };
+            }
+            E.helpers.endGame(st, 'win', iceSc.winText);
+            return { text: '信标启动了' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Vanishing of Elina Harper · 艾莲娜·哈珀失踪案 (07056)          */
+  /* ------------------------------------------------------------------ */
+  var missSc = E.SCENARIOS.oa_07056;
+  if (missSc) {
+    var MISS_LOC = {
+      start: 'oa_07056_07063', lair1: 'oa_07056_07072', lair2: 'oa_07056_07073',
+      lair3: 'oa_07056_07074', kidnap: 'oa_07056_07075'
+    };
+    E.ENEMIES.p1MissSuspect = {
+      key: 'p1MissSuspect', cardId: '07056', name: '嫌犯',
+      fight: 3, evade: 3, health: 3, damage: 1, horror: 1,
+      traits: '类人. 嫌犯', text: '击败后控制其身上的线索。'
+    };
+    E.ENEMIES.p1MissKidnapper = {
+      key: 'p1MissKidnapper', cardId: '07056', name: '绑架犯',
+      fight: 4, evade: 4, health: 5, damage: 2, horror: 2,
+      boss: true, aloof: true, traits: '类人. 绑架犯. 精英', text: '冷漠。第二幕后失去冷漠并获得 +1/人生命。'
+    };
+    function missLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function missClues(state) {
+      return missLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function missPay(state, need) {
+      var left = Number(need) || 0;
+      missLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function missKidnapper(state) {
+      return (state.enemies || []).filter(function (e) { return e.key === 'p1MissKidnapper' && e.health > 0; })[0];
+    }
+    missSc.fidelity = 'manual';
+    missSc.how = '官方卡面手工化：13 个印斯茅斯地点；第一幕共同花 3 线索发起指控并推进；第二幕绑架犯失去冷漠、获得 +1/人生命；击败绑架犯即营救成功；击败其他嫌犯可夺取其线索。';
+    missSc.start = MISS_LOC.start;
+    missSc.startLabel = '进入马什精炼厂';
+    missSc.startStage = 1;
+    missSc.winOnFinalAct = false;
+    missSc.boss = null;
+    missSc.bossResolveOnDefeat = true;
+    missSc.canResign = false;
+    missSc.winText = '绑架犯倒在码头的阴影里，艾莲娜·哈珀从货仓后面走出来。';
+    missSc.loseText = '线索断在印斯茅斯的雨里，艾莲娜再也没有出现。';
+    missSc.act[0] = Object.assign(missSc.act[0], { clues: 0, autoAdvance: false, text: '目标：共同花 3 线索发起指控，在轮末推进。' });
+    missSc.act[1] = Object.assign(missSc.act[1], { clues: 0, autoAdvance: false, text: '目标：击败绑架犯，救出艾莲娜·哈珀。' });
+    Object.keys(missSc.locations).forEach(function (id) {
+      missSc.locations[id].inPlay = true;
+      missSc.locations[id].revealed = true;
+    });
+    missSc.hooks = missSc.hooks || {};
+    missSc.hooks.setup = function (state) {
+      state.flags.missAccused = false;
+      state.flags.missBossSpawned = true;
+      var b = E.helpers.spawnEnemy(state, 'p1MissKidnapper', MISS_LOC.kidnap);
+      if (b) {
+        b.aloof = true;
+        b.engaged = false;
+        b.engagedWith = [];
+        b.health = 5 + Math.max(1, missLiving(state).length);
+        b.maxHealth = b.health;
+      }
+      [MISS_LOC.lair1, MISS_LOC.lair2, MISS_LOC.lair3].forEach(function (id, i) {
+        var s = E.helpers.spawnEnemy(state, 'p1MissSuspect', id);
+        if (s) s.clues = i === 1 ? 2 : 1;
+      });
+    };
+    missSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2) return;
+      var b = missKidnapper(state);
+      if (b) {
+        b.aloof = false;
+        b.health = 5 + Math.max(1, missLiving(state).length);
+        b.maxHealth = b.health;
+        b.engaged = true;
+        b.engagedWith = missLiving(state).filter(function (p) { return p.location === b.location; }).map(function (p) { return p.id; });
+        E.helpers.log(state, '绑架犯撕掉伪装，艾莲娜就在他身后。');
+      }
+    };
+    missSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 1) return;
+      if (state.flags.missAccused) {
+        E.helpers.log(state, '指控成立，你们开始收网。');
+        E.helpers.advanceAct(state);
+      }
+    };
+    missSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (!e || state.phase === 'ended') return;
+      if (e.key === 'p1MissKidnapper') {
+        E.helpers.endGame(state, 'win', missSc.winText);
+        return;
+      }
+      if (e.key === 'p1MissSuspect' && Number(e.clues) > 0) {
+        var inv = state.inv || missLiving(state)[0];
+        if (inv) E.helpers.gainClues(state, inv, Number(e.clues));
+        E.helpers.log(state, '你从倒下的嫌犯身上搜出 ' + e.clues + ' 条线索。');
+      }
+    };
+    missSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      E.helpers.log(state, '印斯茅斯开始注意你们，新的嫌犯出现在窝点。');
+      if (!(state.enemies || []).some(function (e) { return e.key === 'p1MissSuspect'; })) {
+        var s = E.helpers.spawnEnemy(state, 'p1MissSuspect', MISS_LOC.lair3);
+        if (s) s.clues = 1;
+      }
+    };
+    missSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv || state.act.stage !== 1) return list;
+      list.push({
+        label: '行动：发起指控（共同 3 线索）', cost: 1,
+        can: function (st) {
+          if (st.flags.missAccused) return '已经发起指控';
+          return missClues(st) < 3 ? '线索不足 3' : null;
+        },
+        use: function (st) {
+          if (!missPay(st, 3)) return { text: '线索不足，指控站不住脚' };
+          st.flags.missAccused = true;
+          E.helpers.log(st, '你们把三条线索拍在桌上，道森特工开始申请搜查令。');
+          return { text: '指控已经提交' };
+        }
+      });
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Breeding Grounds · 养育场 (11553)                              */
+  /* ------------------------------------------------------------------ */
+  var pitSc = E.SCENARIOS.oa_11553;
+  if (pitSc) {
+    var PIT_LOC = {
+      start: 'oa_11553_11559', saint1: 'oa_11553_11567', saint2: 'oa_11553_11571',
+      last: 'oa_11553_11579',
+      heretic: ['oa_11553_11565', 'oa_11553_11569', 'oa_11553_11570']
+    };
+    E.ENEMIES.p1PitHeretic = {
+      key: 'p1PitHeretic', cardId: '11553', name: '异教徒',
+      fight: 3, evade: 2, health: 4, damage: 1, horror: 1,
+      traits: '类人. 异教徒', text: '第二幕可谈判移动；击败后计入胜利区。', heresy: true
+    };
+    E.ENEMIES.p1PitParasite = {
+      key: 'p1PitParasite', cardId: '11553', name: '带鳞寄生虫',
+      fight: 2, evade: 2, health: 2, damage: 1, horror: 0,
+      traits: '生物. 寄生虫', text: '第二议程会在无人地点生成。'
+    };
+    function pitLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function pitHere(state) {
+      return (state.enemies || []).filter(function (e) { return e.heresy && e.health > 0; })[0];
+    }
+    pitSc.fidelity = 'manual';
+    pitSc.how = '官方卡面手工化：15 个养育场地点；第一幕全队进入圣堂并共同花 2 线索；第二幕与异教徒谈判移位或击败，胜利区累计 5 个异教徒即胜利；第二议程在无普通敌人时生成带鳞寄生虫。';
+    pitSc.start = PIT_LOC.start;
+    pitSc.startLabel = '进入养育场入口';
+    pitSc.startStage = 1;
+    pitSc.winOnFinalAct = false;
+    pitSc.boss = null;
+    pitSc.winText = '第五个异教徒倒下，养育场的墙壁终于停止蠕动。';
+    pitSc.loseText = '养育场把你们吞进更深的腔室。';
+    pitSc.act[0] = Object.assign(pitSc.act[0], { clues: 2, autoAdvance: false, text: '目标：全队在一个圣堂地点共同花 2 线索。' });
+    pitSc.act[1] = Object.assign(pitSc.act[1], { clues: 0, autoAdvance: false, text: '目标：让 5 个异教徒进入胜利区。' });
+    Object.keys(pitSc.locations).forEach(function (id) {
+      pitSc.locations[id].inPlay = true;
+      pitSc.locations[id].revealed = true;
+    });
+    pitSc.hooks = pitSc.hooks || {};
+    pitSc.hooks.setup = function (state) {
+      state.flags.pitHeresy = 2;
+      state.flags.pitDoom = 0;
+      PIT_LOC.heretic.forEach(function (id) {
+        var h = E.helpers.spawnEnemy(state, 'p1PitHeretic', id);
+        if (h) h.heresy = true;
+      });
+    };
+    pitSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (!e || !e.heresy || state.phase === 'ended') return;
+      state.flags.pitHeresy = (Number(state.flags.pitHeresy) || 0) + 1;
+      E.helpers.log(state, '胜利区里的异教徒增加到 ' + state.flags.pitHeresy + ' 个。');
+      if (state.flags.pitHeresy >= 5) E.helpers.endGame(state, 'win', pitSc.winText);
+    };
+    pitSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      var plain = (state.enemies || []).filter(function (e) { return e.health > 0 && !e.boss; });
+      if (plain.length > 0) return;
+      var empty = Object.keys(state.locations).filter(function (id) {
+        var l = state.locations[id];
+        return l.inPlay !== false && !(state.enemies || []).some(function (e) { return e.location === id && e.health > 0; })
+          && !pitLiving(state).some(function (p) { return p.location === id; });
+      })[0] || PIT_LOC.last;
+      E.helpers.spawnEnemy(state, 'p1PitParasite', empty);
+      E.helpers.log(state, '带鳞寄生虫从' + (state.locations[empty] || {}).name + '的缝里钻出来。');
+    };
+    pitSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && String(loc.traits || '').indexOf('圣堂') >= 0) {
+        list.push({
+          label: '行动：完成朝圣（全队共同 2 线索）', cost: 1,
+          can: function (st) {
+            var living = pitLiving(st);
+            if (!living.length || !living.every(function (p) { return p.location === loc.id; })) return '全队必须都在此圣堂';
+            var have = living.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+            return have < 2 ? '线索不足 2' : null;
+          },
+          use: function (st) {
+            var left = 2;
+            pitLiving(st).forEach(function (p) {
+              if (left <= 0) return;
+              var take = Math.min(left, Number(p.clues) || 0);
+              p.clues -= take;
+              left -= take;
+            });
+            E.helpers.log(st, '朝圣完成，养育场深处的腔室打开了。');
+            E.helpers.advanceAct(st);
+            return { text: '你们完成了朝圣' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && pitHere(state) && pitHere(state).location === loc.id) {
+        list.push({
+          label: '行动：谈判异教徒（智力2）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 2, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '异教徒没有理会你' };
+            }
+            var h = pitHere(st);
+            var next = (loc.links || []).filter(function (id) { return st.locations[id] && st.locations[id].inPlay !== false; })[0] || loc.id;
+            if (h) h.location = next;
+            E.helpers.log(st, '异教徒被谈判引向' + (st.locations[next] || {}).name + '。');
+            return { text: '异教徒暂时退开' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Hemlock Manor · 汉洛克庄园 (10523)                                 */
+  /* ------------------------------------------------------------------ */
+  var manorSc = E.SCENARIOS.oa_10523;
+  if (manorSc) {
+    var MANOR_LOC = {
+      start: 'oa_10523_10532', last: 'oa_10523_10543'
+    };
+    E.ENEMIES.p1ManorWall = {
+      key: 'p1ManorWall', cardId: '10523', name: '墙外奇物',
+      fight: 4, evade: 3, health: 5, damage: 1, horror: 2,
+      hunter: true, traits: '怪物. 庄园', text: '猎手。庄园活过来后从墙里现身。'
+    };
+    function manorLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function manorSeals(state) {
+      return state.flags.manorSeals || (state.flags.manorSeals = {});
+    }
+    function manorCount(state) {
+      return Object.keys(manorSeals(state)).filter(function (id) { return state.locations[id]; }).length;
+    }
+    function manorRemaining(state) {
+      return Object.keys(state.locations).filter(function (id) { return state.locations[id].inPlay !== false; });
+    }
+    manorSc.fidelity = 'manual';
+    manorSc.how = '官方卡面手工化：卧室开局，12 个房间地点；第一幕在每个沉寂房间共同花 1/人线索封印，累计 7 个封印后进入第二幕；第二幕逐间拆除房间，场上没有地点即胜利。';
+    manorSc.start = MANOR_LOC.start;
+    manorSc.startLabel = '进入卧室';
+    manorSc.startStage = 1;
+    manorSc.winOnFinalAct = false;
+    manorSc.boss = null;
+    manorSc.canResign = false;
+    manorSc.winText = '最后一堵墙倒下，汉洛克庄园在晨光里变成一堆普通的木板。';
+    manorSc.loseText = '庄园把你们关进新的房间，门后再也没有出口。';
+    manorSc.act[0] = Object.assign(manorSc.act[0], { clues: 0, autoAdvance: false, text: '目标：封印 7 个房间，在轮末推进。' });
+    manorSc.act[1] = Object.assign(manorSc.act[1], { clues: 0, autoAdvance: false, text: '目标：拆除所有房间；场上没有地点时胜利。' });
+    Object.keys(manorSc.locations).forEach(function (id) {
+      manorSc.locations[id].inPlay = true;
+      manorSc.locations[id].revealed = true;
+    });
+    manorSc.hooks = manorSc.hooks || {};
+    manorSc.hooks.setup = function (state) {
+      state.flags.manorSeals = {};
+      state.flags.manorWallSpawned = false;
+    };
+    manorSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 1) return;
+      if (manorCount(state) >= 7) {
+        E.helpers.log(state, '七个房间被封印，庄园开始移动。');
+        E.helpers.advanceAct(state);
+      }
+    };
+    manorSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.flags.manorWallSpawned) return;
+      var inv = manorLiving(state)[0];
+      if (!inv) return;
+      var w = E.helpers.spawnEnemy(state, 'p1ManorWall', inv.location);
+      if (w) {
+        w.health = 5 + Math.max(1, manorLiving(state).length);
+        w.maxHealth = w.health;
+        state.flags.manorWallSpawned = true;
+        E.helpers.log(state, '墙壁活了，墙外奇物从卧室的墙纸里挤出来。');
+      }
+    };
+    manorSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && loc.inPlay !== false && !manorSeals(state)[loc.id]) {
+        list.push({
+          label: '行动：封印房间（共同 1/人线索）', cost: 1,
+          can: function (st) {
+            var n = Math.max(1, manorLiving(st).length);
+            var have = manorLiving(st).filter(function (p) { return p.location === loc.id; })
+              .reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+            return have < n ? '线索不足 ' + n : null;
+          },
+          use: function (st) {
+            var n = Math.max(1, manorLiving(st).length), left = n;
+            manorLiving(st).filter(function (p) { return p.location === loc.id; }).forEach(function (p) {
+              if (left <= 0) return;
+              var take = Math.min(left, Number(p.clues) || 0);
+              p.clues -= take;
+              left -= take;
+            });
+            manorSeals(st)[loc.id] = true;
+            E.helpers.log(st, loc.name + '被封印（' + manorCount(st) + ' / 7）。');
+            return { text: '房间被钉死了' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && loc.inPlay !== false) {
+        list.push({
+          label: '行动：拆除房间（2 行动）', cost: 2,
+          can: function (st) { return st.act.stage === 2 ? null : '还没到第二幕'; },
+          use: function (st, iv) {
+            var remaining = manorRemaining(st).filter(function (id) { return id !== loc.id; });
+            if (iv.location === loc.id) {
+              if (remaining.length) E.helpers.moveInvestigator(st, iv, remaining[0], { via: 'effect' });
+            }
+            st.locations[loc.id].inPlay = false;
+            E.helpers.log(st, '你们拆掉了' + loc.name + '。');
+            if (remaining.length === 0) {
+              E.helpers.endGame(st, 'win', manorSc.winText);
+              return { text: '庄园倒塌了' };
+            }
+            return { text: '房间被拆掉' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* In Too Deep · 深陷危局 (07123)                                     */
+  /* ------------------------------------------------------------------ */
+  var p4DeepSc = E.SCENARIOS.oa_07123;
+  if (p4DeepSc) {
+    var P4_DEEP = {
+      start: 'oa_07123_07129',
+      station: 'oa_07123_07142',
+      chain: [
+        'oa_07123_07129', 'oa_07123_07130', 'oa_07123_07131', 'oa_07123_07132',
+        'oa_07123_07133', 'oa_07123_07134', 'oa_07123_07135', 'oa_07123_07136',
+        'oa_07123_07137', 'oa_07123_07138', 'oa_07123_07139', 'oa_07123_07140',
+        'oa_07123_07141', 'oa_07123_07142', 'oa_07123_07143'
+      ],
+      barriers: [
+        ['oa_07123_07130', 'oa_07123_07131'],
+        ['oa_07123_07134', 'oa_07123_07135'],
+        ['oa_07123_07138', 'oa_07123_07139'],
+        ['oa_07123_07141', 'oa_07123_07142']
+      ],
+      keySpots: [
+        'oa_07123_07130', 'oa_07123_07131', 'oa_07123_07133', 'oa_07123_07136',
+        'oa_07123_07137', 'oa_07123_07138', 'oa_07123_07143'
+      ]
+    };
+    function p4DeepLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p4DeepTotalClues(state) {
+      return p4DeepLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p4DeepPay(state, need) {
+      var left = Number(need) || 0;
+      p4DeepLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p4DeepEdge(a, b) {
+      return a < b ? a + '|' + b : b + '|' + a;
+    }
+    function p4DeepBars(state) {
+      return state.flags.p4DeepBars || (state.flags.p4DeepBars = []);
+    }
+    function p4DeepBarAt(state, locId) {
+      var bars = p4DeepBars(state);
+      for (var i = 0; i < bars.length; i++) {
+        var parts = String(bars[i]).split('|');
+        if (parts[0] === locId || parts[1] === locId) return bars[i];
+      }
+      return null;
+    }
+    function p4DeepHere(state) {
+      return p4DeepLiving(state).length > 0 && p4DeepLiving(state).every(function (p) {
+        return p.location === P4_DEEP.station;
+      });
+    }
+    function p4DeepKeyTotal(state) {
+      return p4DeepLiving(state).reduce(function (n, p) {
+        return n + (Number(p.p4DeepKeys) || 0);
+      }, 0);
+    }
+    function p4DeepReady(state) {
+      return p4DeepHere(state) && p4DeepKeyTotal(state) >= 7;
+    }
+    function p4DeepFlooded(locId, stage) {
+      if (stage < 3) return false;
+      if (locId === P4_DEEP.start || locId === P4_DEEP.station) return false;
+      var idx = P4_DEEP.chain.indexOf(locId);
+      return idx >= 5;
+    }
+    p4DeepSc.fidelity = 'manual';
+    p4DeepSc.how = '官方卡面手工化：15 个印斯茅斯地点；第一幕共同花 1/人+1 线索移除路障和洪水屏障，七把钥匙散落在城中；第二幕洪水漫城，完全淹没地点轮末造成伤害/恐惧；全员抵达火车站撤离。';
+    p4DeepSc.start = P4_DEEP.start;
+    p4DeepSc.startLabel = '从达贡密教出发';
+    p4DeepSc.startStage = 1;
+    p4DeepSc.winOnFinalAct = false;
+    p4DeepSc.boss = null;
+    p4DeepSc.canResign = false;
+    p4DeepSc.winText = '最后一班列车鸣笛进站，你们穿过积水冲上月台，印斯茅斯在身后沉入黑水。';
+    p4DeepSc.loseText = '洪水封住所有去路，路障后的枪声越来越近。';
+    p4DeepSc.act[0] = Object.assign(p4DeepSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：清除路障、穿过被洪水切断的印斯茅斯，找到七把钥匙，所有幸存者抵达火车站。'
+    });
+    p4DeepSc.act[1] = Object.assign(p4DeepSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：携七把钥匙，所有幸存者都在月台上即可撤离。'
+    });
+    Object.keys(p4DeepSc.locations).forEach(function (id) {
+      p4DeepSc.locations[id].inPlay = true;
+      p4DeepSc.locations[id].revealed = true;
+    });
+    p4DeepSc.hooks = p4DeepSc.hooks || {};
+    p4DeepSc.hooks.setup = function (state) {
+      state.flags.p4DeepBars = P4_DEEP.barriers.map(function (e) { return p4DeepEdge(e[0], e[1]); });
+      state.flags.p4DeepKeys = {};
+      P4_DEEP.keySpots.forEach(function (id) { state.flags.p4DeepKeys[id] = true; });
+      state.flags.p4DeepFound = {};
+    };
+    p4DeepSc.hooks.moveAllowed = function (state, inv, from, to) {
+      var fromId = from && from.id ? from.id : from;
+      var toId = to && to.id ? to.id : to;
+      if (p4DeepBars(state).indexOf(p4DeepEdge(fromId, toId)) >= 0) {
+        E.helpers.log(state, '路障和洪水切断了这条街，必须先清除屏障。');
+        return false;
+      }
+    };
+    p4DeepSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      if (state.act.stage === 1 && p4DeepHere(state)) {
+        if (p4DeepKeyTotal(state) >= 7) E.helpers.advanceAct(state);
+        else E.helpers.log(state, '月台的门锁着：你们只找到 ' + p4DeepKeyTotal(state) + ' 把钥匙，还差 ' + (7 - p4DeepKeyTotal(state)) + ' 把。');
+      }
+      if (state.act.stage === 2 && p4DeepHere(state)) {
+        if (p4DeepKeyTotal(state) < 7) {
+          E.helpers.log(state, '列车长要求七把钥匙才肯开门，你们还差 ' + (7 - p4DeepKeyTotal(state)) + ' 把。');
+        } else {
+          E.helpers.endGame(state, 'win', p4DeepSc.winText);
+          return;
+        }
+      }
+      var stage = Number(state.agenda.stage) || 1;
+      if (stage >= 3) {
+        p4DeepLiving(state).forEach(function (p) {
+          if (p4DeepFlooded(p.location, stage)) {
+            E.helpers.takeDamage(state, p, 1, { direct: true });
+            E.helpers.takeHorror(state, p, 1, { direct: true });
+            if (stage >= 4 && Array.isArray(p.hand) && p.hand.length) {
+              p.hand.splice(0, Math.min(2, p.hand.length));
+            }
+          }
+        });
+      }
+    };
+    p4DeepSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1) {
+        var bar = p4DeepBarAt(state, loc.id);
+        if (bar) {
+          var need = 1 + p4DeepLiving(state).length;
+          list.push({
+            label: '行动：清除一处屏障（共同 ' + need + ' 线索）', cost: 1,
+            can: function (st) {
+              return p4DeepTotalClues(st) < need ? '线索不足 ' + need : null;
+            },
+            use: function (st) {
+              if (!p4DeepPay(st, need)) return { text: '线索不够' };
+              var bars = p4DeepBars(st);
+              bars.splice(bars.indexOf(bar), 1);
+              E.helpers.log(st, '路障被推开，街道重新连上了。');
+              return { text: '屏障已清除' };
+            }
+          });
+        }
+        if (state.flags.p4DeepKeys && state.flags.p4DeepKeys[loc.id]
+          && !(state.flags.p4DeepFound && state.flags.p4DeepFound[loc.id])) {
+          list.push({
+            label: '行动：搜查钥匙（智力3）', cost: 1,
+            can: function () { return null; },
+            use: function (st, iv) {
+              E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+                E.helpers.takeHorror(st, iv, 1, { direct: true });
+                return { text: '钥匙不在显眼的地方' };
+              }
+              state.flags.p4DeepFound[loc.id] = true;
+              iv.p4DeepKeys = (Number(iv.p4DeepKeys) || 0) + 1;
+              E.helpers.gainClues(st, iv, 1);
+              E.helpers.log(st, '找到一把钥匙（' + iv.p4DeepKeys + ' 把）。');
+              return { text: '找到钥匙' };
+            
+});}
+          });
+        }
+      }
+      if (state.act.stage === 2 && loc.id === P4_DEEP.station) {
+        list.push({
+          label: '行动：登上列车（需要 7 把钥匙）', cost: 1,
+          can: function (st) {
+            if (!p4DeepHere(st)) return '还有幸存者没到月台';
+            if (p4DeepKeyTotal(st) < 7) return '还差 ' + (7 - p4DeepKeyTotal(st)) + ' 把钥匙';
+            return null;
+          },
+          use: function (st) {
+            E.helpers.endGame(st, 'win', p4DeepSc.winText);
+            return { text: '列车开动了' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* A Light in the Fog · 雾中之光 (07231)                              */
+  /* ------------------------------------------------------------------ */
+  var p4FogSc = E.SCENARIOS.oa_07231;
+  if (p4FogSc) {
+    var P4_FOG = {
+      start: 'oa_07231_07239', light: 'oa_07231_07241', cliff: 'oa_07231_07242',
+      cave: 'oa_07231_07244', altar: 'oa_07231_07247', cell: 'oa_07231_07252b'
+    };
+    function p4FogLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p4FogTotal(state) {
+      return p4FogLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p4FogPay(state, need) {
+      var left = Number(need) || 0;
+      p4FogLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p4FogKeys(inv) {
+      if (!inv.p4FogKeys) inv.p4FogKeys = {};
+      return inv.p4FogKeys;
+    }
+    function p4FogAllAt(state, locId) {
+      return p4FogLiving(state).length > 0 && p4FogLiving(state).every(function (p) {
+        return p.location === locId;
+      });
+    }
+    function p4FogHeldKeys(state) {
+      var held = { white: false, red: false, black: false };
+      p4FogLiving(state).forEach(function (p) {
+        var k = p.p4FogKeys || {};
+        if (k.white) held.white = true;
+        if (k.red) held.red = true;
+        if (k.black) held.black = true;
+      });
+      return held;
+    }
+    function p4FogKeyCount(state) {
+      var held = p4FogHeldKeys(state);
+      return (held.white ? 1 : 0) + (held.red ? 1 : 0) + (held.black ? 1 : 0);
+    }
+    function p4FogTryEnd(state) {
+      if (state.phase === 'ended') return true;
+      if (p4FogKeyCount(state) < 3) {
+        E.helpers.log(state, '三色钥匙没有集齐，灯塔下的门仍然封着。');
+        return false;
+      }
+      E.helpers.endGame(state, 'win', p4FogSc.winText);
+      return true;
+    }
+    p4FogSc.fidelity = 'manual';
+    p4FogSc.how = '官方卡面手工化：14 个猎鹰岬/沉没岩洞地点；第一幕共同花 3 线索点亮灯塔；第二幕深入地下、在海德拉祭坛进入灯塔地下室；第三幕取得白/黑/红钥匙，击败奥赛罗思·马什或全员从门房撤退。';
+    p4FogSc.start = P4_FOG.start;
+    p4FogSc.startLabel = '从猎鹰岬门房进入';
+    p4FogSc.startStage = 1;
+    p4FogSc.winOnFinalAct = false;
+    p4FogSc.bossResolveOnDefeat = true;
+    p4FogSc.canResign = false;
+    p4FogSc.winText = '灯塔的灯柱重新亮起，雾里那艘船终于失去方向，你们带着钥匙离开猎鹰岬。';
+    p4FogSc.loseText = '潮水灌满岩洞，灯塔的光被深海吞没。';
+    p4FogSc.act[0] = Object.assign(p4FogSc.act[0], {
+      clues: 3, autoAdvance: false,
+      text: '目标：在密谋推进前，在灯光室共同花费 3 个线索点亮灯塔。'
+    });
+    p4FogSc.act[1] = Object.assign(p4FogSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：进入沉没岩洞深处，在海德拉祭坛找到灯塔地下室。'
+    });
+    p4FogSc.act[2] = Object.assign(p4FogSc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：取得黑/红/白钥匙，击败奥赛罗思·马什，或全员从门房撤退。'
+    });
+    Object.keys(p4FogSc.locations).forEach(function (id) {
+      p4FogSc.locations[id].inPlay = true;
+      p4FogSc.locations[id].revealed = true;
+    });
+    p4FogSc.hooks = p4FogSc.hooks || {};
+    p4FogSc.hooks.setup = function (state) {
+      state.flags.p4FogStage = 1;
+      state.flags.p4FogKeysTaken = {};
+    };
+    p4FogSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 3) return;
+      p4FogLiving(state).forEach(function (p) {
+        var idx = Object.keys(p4FogSc.locations).indexOf(p.location);
+        var inCave = String(( p4FogSc.locations[p.location] || {}).traits || '').indexOf('洞穴') >= 0;
+        if (inCave && !p.movedThisTurn) {
+          E.helpers.takeDamage(state, p, 2, { direct: true });
+          E.helpers.takeHorror(state, p, 1, { direct: true });
+          E.helpers.log(state, p.name + '在灌满海水的岩洞里险些窒息。');
+        }
+      });
+    };
+    p4FogSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended') return;
+      state.flags.p4FogStage = payload.stage;
+      if (payload.stage === 2) E.helpers.log(state, '海水开始倒灌，沉没岩洞变得更危险。');
+    };
+    p4FogSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.boss && state.phase !== 'ended') {
+        p4FogTryEnd(state);
+      }
+    };
+    p4FogSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && loc.id === P4_FOG.light) {
+        list.push({
+          label: '行动：点亮灯塔（共同 3 线索）', cost: 1,
+          can: function (st) { return p4FogTotal(st) < 3 ? '线索不足 3' : null; },
+          use: function (st) {
+            if (!p4FogPay(st, 3)) return { text: '线索不够' };
+            E.helpers.log(st, '灯塔重新亮起，雾中的航道显出一条细线。');
+            E.helpers.advanceAct(st);
+            return { text: '灯塔点亮了' };
+          }
+        });
+        list.push({
+          label: '行动：取下白钥匙', cost: 1,
+          can: function (st) {
+            return st.flags.p4FogKeysTaken.white ? '白钥匙已被取走' : null;
+          },
+          use: function (st, iv) {
+            st.flags.p4FogKeysTaken.white = true;
+            p4FogKeys(iv).white = true;
+            E.helpers.log(st, '你从灯座上取下白钥匙。');
+            return { text: '取得白钥匙' };
+          }
+        });
+      }
+      if (loc.id === P4_FOG.cliff) {
+        list.push({
+          label: '行动：搜寻红钥匙（意志3）', cost: 1,
+          can: function (st) { return st.flags.p4FogKeysTaken.red ? '红钥匙已被取走' : null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'will', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '崖边的风声盖过了你的判断' };
+            }
+            st.flags.p4FogKeysTaken.red = true;
+            p4FogKeys(iv).red = true;
+            E.helpers.log(st, '你在崖缝里找到红钥匙。');
+            return { text: '取得红钥匙' };
+          
+});}
+        });
+      }
+      if (loc.id === P4_FOG.cave) {
+        list.push({
+          label: '行动：搜寻黑钥匙（敏捷3）', cost: 1,
+          can: function (st) { return st.flags.p4FogKeysTaken.black ? '黑钥匙已被取走' : null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'agi', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 1, { direct: true });
+              return { text: '暗流把你推回洞口' };
+            }
+            st.flags.p4FogKeysTaken.black = true;
+            p4FogKeys(iv).black = true;
+            E.helpers.log(st, '你在沉没岩洞底找到黑钥匙。');
+            return { text: '取得黑钥匙' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 2 && loc.id === P4_FOG.altar) {
+        list.push({
+          label: '行动：进入灯塔地下室（意志4）', cost: 1,
+          can: function (st) { return st.act.stage === 2 ? null : '还没到第二幕'; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'will', 4, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 2, { direct: true });
+              return { text: '祭坛后的门纹丝不动' };
+            }
+            E.helpers.log(st, '祭坛后的暗门打开，露出灯塔地下室的石阶。');
+            E.helpers.advanceAct(st);
+            return { text: '进入地下室' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 3 && loc.id === P4_FOG.start) {
+        list.push({
+          label: '行动：带着三色钥匙撤退', cost: 1,
+          can: function (st) {
+            if (!p4FogAllAt(st, P4_FOG.start)) return '所有幸存者都要回到门房';
+            if (p4FogKeyCount(st) < 3) return '还缺 ' + (3 - p4FogKeyCount(st)) + ' 把钥匙';
+            return null;
+          },
+          use: function (st) {
+            p4FogTryEnd(st);
+            return { text: p4FogKeyCount(st) >= 3 ? '你们退回了树林' : '钥匙不全' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Thing in the Sink · 深沼之物 (10588)                           */
+  /* ------------------------------------------------------------------ */
+  var p4BogSc = E.SCENARIOS.oa_10588;
+  if (p4BogSc) {
+    var P4_BOG = {
+      start: 'oa_10588_10593a',
+      north: ['oa_10588_10593a', 'oa_10588_10594a', 'oa_10588_10595a'],
+      pairs: {
+        'oa_10588_10593a': 'oa_10588_10593b', 'oa_10588_10594a': 'oa_10588_10594b',
+        'oa_10588_10595a': 'oa_10588_10595b', 'oa_10588_10596a': 'oa_10588_10596b',
+        'oa_10588_10597a': 'oa_10588_10597b', 'oa_10588_10598a': 'oa_10588_10598b',
+        'oa_10588_10599a': 'oa_10588_10599b'
+      },
+      marsh: [
+        'oa_10588_10593a', 'oa_10588_10594a', 'oa_10588_10595a', 'oa_10588_10596a',
+        'oa_10588_10597a', 'oa_10588_10598a', 'oa_10588_10599a'
+      ]
+    };
+    function p4BogLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p4BogTotal(state) {
+      return p4BogLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p4BogPay(state, need) {
+      var left = Number(need) || 0;
+      p4BogLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p4BogSinks(state) {
+      return state.flags.p4BogSinks || (state.flags.p4BogSinks = {});
+    }
+    function p4BogBeast(state) {
+      return (state.enemies || []).filter(function (e) {
+        return e.key === 'oa_e_10588_10601' && e.health > 0;
+      })[0];
+    }
+    function p4BogAdjacent(state, locId) {
+      var beast = p4BogBeast(state);
+      if (!beast || !beast.location) return false;
+      var a = P4_BOG.marsh.indexOf(locId), b = P4_BOG.marsh.indexOf(beast.location);
+      if (a >= 0 && b >= 0 && Math.abs(a - b) === 1) return true;
+      return (state.locations[locId].links || []).indexOf(beast.location) >= 0;
+    }
+    function p4BogSpawnBeast(state) {
+      if (p4BogBeast(state)) return p4BogBeast(state);
+      var beast = E.helpers.spawnEnemy(state, 'oa_e_10588_10601', P4_BOG.start);
+      if (beast) {
+        beast.health = 6 + 2 * Math.max(1, p4BogLiving(state).length);
+        beast.maxHealth = beast.health;
+        beast.boss = true;
+        beast.aloof = true;
+        beast.patrol = true;
+        beast.p4BogBeast = true;
+        E.helpers.log(state, '鳄龟混种从腐臭池塘里抬起头，整片沼地都开始下沉。');
+      }
+      return beast;
+    }
+    p4BogSc.fidelity = 'manual';
+    p4BogSc.how = '官方卡面手工化：14 个沼地/开阔水域地点；沼地每轮堆积渗坑，3 个渗坑后翻面成沉没水域；第一幕在北岸共同花 3 线索完成勘察；第二幕鳄龟混种入场，可在相邻地点用线索诱导其巡逻，也可在起始沼泽将其困住。';
+    p4BogSc.start = P4_BOG.start;
+    p4BogSc.startLabel = '从泥淖沼泽进入';
+    p4BogSc.startStage = 1;
+    p4BogSc.winOnFinalAct = false;
+    p4BogSc.bossResolveOnDefeat = true;
+    p4BogSc.canResign = false;
+    p4BogSc.winText = '鳄龟混种沉回泥里，沼地停止了下陷，你们带着样本离开。';
+    p4BogSc.loseText = '整片沼地合拢，最后一条路也被黑水吞没。';
+    p4BogSc.act[0] = Object.assign(p4BogSc.act[0], {
+      clues: 3, autoAdvance: false,
+      text: '目标：在北岸地点共同花费 3 个线索，完成植物勘察。'
+    });
+    p4BogSc.act[1] = Object.assign(p4BogSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：把鳄龟混种引回起始沼泽并困住，或将其击败。'
+    });
+    Object.keys(p4BogSc.locations).forEach(function (id) {
+      p4BogSc.locations[id].inPlay = true;
+      p4BogSc.locations[id].revealed = true;
+    });
+    p4BogSc.hooks = p4BogSc.hooks || {};
+    p4BogSc.hooks.setup = function (state) {
+      state.flags.p4BogSinks = {};
+      state.flags.p4BogFlipped = {};
+      Object.keys(P4_BOG.pairs).forEach(function (a) {
+        var b = P4_BOG.pairs[a];
+        if (state.locations[b]) {
+          state.locations[b].inPlay = false;
+          state.locations[b].revealed = false;
+        }
+      });
+    };
+    p4BogSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      var add = p4BogLiving(state).length <= 2 ? 2 : 1;
+      p4BogLiving(state).forEach(function (p) {
+        if (p.location === P4_BOG.start) return;
+        if (String((state.locations[p.location] || {}).traits || '').indexOf('沼地') < 0) return;
+        var sinks = p4BogSinks(state);
+        sinks[p.location] = (Number(sinks[p.location]) || 0) + add;
+        E.helpers.log(state, p.location === P4_BOG.start ? '泥淖沼泽' : (state.locations[p.location].name) + '出现渗坑（' + sinks[p.location] + '）。');
+        if (sinks[p.location] >= 3) {
+          var b = P4_BOG.pairs[p.location];
+          if (b && state.locations[b]) {
+            state.locations[p.location].inPlay = false;
+            state.locations[b].inPlay = true;
+            state.locations[b].revealed = true;
+            p4BogLiving(state).forEach(function (q) {
+              if (q.location === p.location) E.helpers.moveInvestigator(state, q, b, { via: 'sinkhole' });
+            });
+            state.flags.p4BogFlipped[p.location] = true;
+            E.helpers.log(state, '渗坑连成一片，' + state.locations[p.location].name + '塌进开阔水域。');
+          }
+        }
+      });
+      var beast = p4BogBeast(state);
+      if (beast && Number(state.act.stage) === 2) {
+        var aliens = (state.enemies || []).filter(function (e) {
+          return e.location === beast.location && e.health > 0 && String(e.traits || '').indexOf('异形') >= 0;
+        });
+        if (aliens.length) {
+          E.helpers.log(state, '鳄龟混种被周围的异形拖住，受到 ' + aliens.length + ' 点伤害。');
+          E.helpers.damageEnemy(state, beast, aliens.length);
+        }
+      }
+    };
+    p4BogSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      var beast = p4BogSpawnBeast(state);
+      var tendril = E.helpers.spawnEnemy(state, 'oa_e_10588_10602', P4_BOG.start);
+      if (tendril) {
+        tendril.health = 2;
+        tendril.maxHealth = 2;
+        tendril.p4BogTendril = true;
+      }
+      if (beast) E.helpers.log(state, '鳄龟混种开始在沼地巡逻。');
+    };
+    p4BogSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.p4BogBeast && state.phase !== 'ended') {
+        E.helpers.endGame(state, 'win', p4BogSc.winText);
+      }
+    };
+    p4BogSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && P4_BOG.north.indexOf(loc.id) >= 0) {
+        list.push({
+          label: '行动：完成北岸植物勘察（共同 3 线索）', cost: 1,
+          can: function (st) { return p4BogTotal(st) < 3 ? '线索不足 3' : null; },
+          use: function (st) {
+            if (!p4BogPay(st, 3)) return { text: '线索不够' };
+            E.helpers.log(st, '北岸的植物样本拼成一张完整的沼泽地图。');
+            E.helpers.advanceAct(st);
+            return { text: '勘察完成' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && p4BogAdjacent(state, loc.id)) {
+        var lure = 1 + p4BogLiving(state).length;
+        list.push({
+          label: '行动：诱导鳄龟混种（共同 ' + lure + ' 线索）', cost: 1,
+          can: function (st) { return p4BogTotal(st) < lure ? '线索不足 ' + lure : null; },
+          use: function (st) {
+            if (!p4BogPay(st, lure)) return { text: '线索不够' };
+            var beast = p4BogBeast(st);
+            if (!beast) return { text: '沼地里已经没有它的踪迹' };
+            beast.location = loc.id;
+            beast.engaged = false;
+            beast.patrol = true;
+            E.helpers.log(st, '你们把气味引到' + loc.name + '，鳄龟混种跟了过来。');
+            return { text: '诱导成功' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && loc.id === P4_BOG.start && p4BogBeast(state)) {
+        list.push({
+          label: '行动：在起始沼泽困住鳄龟混种（共同 3 线索）', cost: 1,
+          can: function (st) {
+            var beast = p4BogBeast(st);
+            if (!beast || beast.location !== P4_BOG.start) return '它不在起始沼泽';
+            return p4BogTotal(st) < 3 ? '线索不足 3' : null;
+          },
+          use: function (st) {
+            if (!p4BogPay(st, 3)) return { text: '线索不够' };
+            E.helpers.endGame(st, 'win', p4BogSc.winText);
+            return { text: '巨兽被困住了' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Lost Peak · 失落之峰 (08596)                                      */
+  /* ------------------------------------------------------------------ */
+  var p4PeakSc = E.SCENARIOS.oa_08596;
+  if (p4PeakSc) {
+    var P4_PEAK = {
+      chain: [
+        'oa_08596_08600', 'oa_08596_08601', 'oa_08596_08602', 'oa_08596_08603',
+        'oa_08596_08604', 'oa_08596_08605', 'oa_08596_08606', 'oa_08596_08607'
+      ]
+    };
+    function p4PeakLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p4PeakHeight(id) {
+      return P4_PEAK.chain.indexOf(id) + 1;
+    }
+    function p4PeakAllAt(state, locId) {
+      return p4PeakLiving(state).length > 0 && p4PeakLiving(state).every(function (p) {
+        return p.location === locId;
+      });
+    }
+    p4PeakSc.fidelity = 'manual';
+    p4PeakSc.how = '官方卡面手工化：8 个山脉高度地点；第一幕每次移动后丢失全部线索，在各处搜寻探险支援；第二幕恐怖降临，向上移动受冻；携带探险支援抵达山顶并完成登顶检定即胜利。';
+    p4PeakSc.start = P4_PEAK.chain[0];
+    p4PeakSc.startLabel = '从深厚积雪出发';
+    p4PeakSc.startStage = 1;
+    p4PeakSc.winOnFinalAct = false;
+    p4PeakSc.boss = null;
+    p4PeakSc.canResign = false;
+    p4PeakSc.winText = '你们把最后一段绳索钉进山顶的黑色岩石，风暴在脚下裂开。';
+    p4PeakSc.loseText = '雪崩把队伍从山腰抹掉，山峰重新归于寂静。';
+    p4PeakSc.act[0] = Object.assign(p4PeakSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：取得探险支援，沿山脉向上移动，抵达山顶并完成登顶。'
+    });
+    p4PeakSc.act[1] = Object.assign(p4PeakSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：所有幸存者抵达山顶，或从山顶撤退。'
+    });
+    Object.keys(p4PeakSc.locations).forEach(function (id) {
+      p4PeakSc.locations[id].inPlay = true;
+      p4PeakSc.locations[id].revealed = true;
+    });
+    p4PeakSc.hooks = p4PeakSc.hooks || {};
+    p4PeakSc.hooks.setup = function (state) {
+      state.flags.p4PeakSupply = 0;
+      state.flags.p4PeakAscent = {};
+    };
+    p4PeakSc.hooks.enterLocation = function (state, payload) {
+      var inv = payload && payload.inv;
+      var to = payload && payload.to;
+      var from = payload && payload.from;
+      if (!inv || !to || state.phase === 'ended') return;
+      if (from && from !== to) {
+        if (Number(inv.clues) > 0) {
+          E.helpers.log(state, inv.name + '在雪坡上丢失了所有线索。');
+          inv.clues = 0;
+        }
+        var h = p4PeakHeight(to);
+        if (from && P4_PEAK.chain.indexOf(to) > P4_PEAK.chain.indexOf(from)) {
+          if (to === 'oa_08596_08601') {
+            E.helpers.runTestThen(state, 'agi', h, Math.random, { inv: inv }, (ok) => {
+              if (!ok) {
+                E.helpers.takeDamage(state, inv, 1, { direct: true });
+                inv.p4PeakExpedition = false;
+                E.helpers.log(state, '断崖上的冰面碎了，探险支援滑进深谷。');
+              }
+            });
+          } else if (to === 'oa_08596_08602') {
+            E.helpers.takeDamage(state, inv, 1, { direct: true });
+          }
+        }
+        if (Number(state.agenda.stage) >= 2) {
+          E.helpers.takeHorror(state, inv, 1, { direct: true });
+        }
+      }
+    };
+    p4PeakSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      var spawn = E.helpers.spawnEnemy(state, 'oa_e_08596_08609', 'oa_08596_08604');
+      if (spawn) {
+        spawn.health = p4PeakHeight(spawn.location);
+        spawn.maxHealth = spawn.health;
+        E.helpers.log(state, '拘束型古老者在岩架上方醒来。');
+      }
+    };
+    p4PeakSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && !inv.p4PeakExpedition) {
+        list.push({
+          label: '行动：搜寻探险支援（敏捷3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'agi', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 1, { direct: true });
+              return { text: '风雪里找不到能用的装备' };
+            }
+            iv.p4PeakExpedition = true;
+            st.flags.p4PeakSupply = (Number(st.flags.p4PeakSupply) || 0) + 1;
+            E.helpers.log(st, '你们整理出一套可用的登山装备。');
+            return { text: '取得探险支援' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 1 && loc.id === P4_PEAK.chain[7]) {
+        list.push({
+          label: '行动：登顶（敏捷4）', cost: 1,
+          can: function (st) {
+            return inv.p4PeakExpedition ? null : '需要探险支援才能从最后一段岩壁上去';
+          },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'agi', 4, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 2, { direct: true });
+              return { text: '峰顶的横风把你吹了回来' };
+            }
+            E.helpers.endGame(st, 'win', p4PeakSc.winText);
+            return { text: '登顶成功' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Grand Palace · 远古宫廷 (11612)                               */
+  /* ------------------------------------------------------------------ */
+  var p4RoySc = E.SCENARIOS.oa_11612;
+  if (p4RoySc) {
+    var P4_ROY = {
+      start: 'oa_11612_11619', foyer2: 'oa_11612_11620', narrow: 'oa_11612_11621',
+      lift: 'oa_11612_11622', glyph1: 'oa_11612_11628', glyph2: 'oa_11612_11629'
+    };
+    E.ENEMIES.p4RoyWingedGuard = {
+      key: 'p4RoyWingedGuard', cardId: '11612', name: '有翼看守',
+      fight: 3, evade: 3, health: 3, damage: 1, horror: 1,
+      alert: true, traits: '异形. 看守', text: '警戒。从没有调查员的高处俯冲。'
+    };
+    function p4RoyLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p4RoyTotal(state) {
+      return p4RoyLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p4RoyPay(state, need) {
+      var left = Number(need) || 0;
+      p4RoyLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p4RoyAllAt(state, locId) {
+      return p4RoyLiving(state).length > 0 && p4RoyLiving(state).every(function (p) {
+        return p.location === locId;
+      });
+    }
+    function p4RoyFlooded(locId) {
+      var idx = P4_ROY.glyph1 ? Object.keys(p4RoySc.locations).indexOf(locId) : -1;
+      return idx >= 5;
+    }
+    p4RoySc.fidelity = 'manual';
+    p4RoySc.how = '官方卡面手工化：12 个拉莱耶宫廷地点；第一幕在前厅共同花 2 线索操作大升降机，开启后进入第二幕；第二幕从扭曲窄道撤退；第二、三幕档案馆被淹，大升降机移动触发敏捷检定。';
+    p4RoySc.start = P4_ROY.start;
+    p4RoySc.startLabel = '从西前厅进入';
+    p4RoySc.startStage = 1;
+    p4RoySc.winOnFinalAct = false;
+    p4RoySc.boss = null;
+    p4RoySc.canResign = false;
+    p4RoySc.winText = '大升降机在身后坠落，你们从扭曲窄道爬出高塔，拉莱耶在脚下重新闭合。';
+    p4RoySc.loseText = '海水漫过档案馆，宫廷的台阶永远沉入黑暗。';
+    p4RoySc.act[0] = Object.assign(p4RoySc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在西/东前厅共同花费 2 个线索操作大升降机，将其开启。'
+    });
+    p4RoySc.act[1] = Object.assign(p4RoySc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：所有幸存者抵达扭曲窄道，从高塔撤退。'
+    });
+    Object.keys(p4RoySc.locations).forEach(function (id) {
+      p4RoySc.locations[id].inPlay = true;
+      p4RoySc.locations[id].revealed = true;
+    });
+    p4RoySc.hooks = p4RoySc.hooks || {};
+    p4RoySc.hooks.setup = function (state) {
+      state.flags.p4RoyElevatorOpen = false;
+      state.flags.p4RoyGlyphs = 0;
+      state.flags.p4RoyFloodStage = 1;
+    };
+    p4RoySc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended') return;
+      state.flags.p4RoyFloodStage = payload.stage;
+      if (payload.stage === 2) {
+        var g = E.helpers.spawnEnemy(state, 'p4RoyWingedGuard', 'oa_11612_11626');
+        if (g) E.helpers.log(state, '有翼看守从崇高步道的阴影里落下。');
+        E.helpers.log(state, '海水开始漫进环形藏书室和荧光档案库。');
+      }
+      if (payload.stage === 3) {
+        E.helpers.log(state, '地基震动，整座宫廷像电梯一样倾斜。');
+      }
+    };
+    p4RoySc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || Number(state.flags.p4RoyFloodStage) < 2) return;
+      p4RoyLiving(state).forEach(function (p) {
+        if (p4RoyFlooded(p.location)) {
+          E.helpers.takeDamage(state, p, 1, { direct: true });
+          E.helpers.takeHorror(state, p, 1, { direct: true });
+          E.helpers.log(state, p.name + '在灌满海水的档案库里挣扎。');
+        }
+      });
+    };
+    p4RoySc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && (loc.id === P4_ROY.start || loc.id === P4_ROY.foyer2)) {
+        list.push({
+          label: '行动：操作大升降机（共同 2 线索）', cost: 1,
+          can: function (st) { return p4RoyTotal(st) < 2 ? '线索不足 2' : null; },
+          use: function (st) {
+            if (!p4RoyPay(st, 2)) return { text: '线索不够' };
+            st.flags.p4RoyElevatorOpen = true;
+            p4RoyLiving(st).forEach(function (p) {
+              if (p.location === P4_ROY.start || p.location === P4_ROY.foyer2) {
+                E.helpers.moveInvestigator(st, p, P4_ROY.lift, { via: 'elevator' });
+              }
+            });
+            E.helpers.log(st, '大升降机发出低沉的转动声，栅门打开了。');
+            E.helpers.advanceAct(st);
+            if (Number(st.agenda.stage) >= 3) {
+              const waitLift = p4RoyLiving(st).filter(function (p) { return p.location === P4_ROY.lift; });
+              const nextLift = function () {
+                const p = waitLift.shift();
+                if (!p) return;
+                E.helpers.runTestThen(st, 'agi', 2, Math.random, { inv: p }, function (ok) {
+                  if (!ok) E.helpers.takeDamage(st, p, 1, { direct: true });
+                  nextLift();
+                });
+              };
+              nextLift();
+            }
+            return { text: '升降机开启' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && loc.id === P4_ROY.narrow) {
+        list.push({
+          label: '行动：从扭曲窄道撤退', cost: 1,
+          can: function (st) { return p4RoyAllAt(st, P4_ROY.narrow) ? null : '所有幸存者都要到扭曲窄道'; },
+          use: function (st) {
+            E.helpers.endGame(st, 'win', p4RoySc.winText);
+            return { text: '你们逃出了高塔' };
+          }
+        });
+      }
+      if (loc.id === P4_ROY.glyph1 || loc.id === P4_ROY.glyph2) {
+        list.push({
+          label: '行动：翻译字符（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '字符在你眼前游动' };
+            }
+            st.flags.p4RoyGlyphs = (Number(st.flags.p4RoyGlyphs) || 0) + 1;
+            E.helpers.gainClues(st, iv, 1);
+            E.helpers.log(st, '你翻译了一个字符（' + st.flags.p4RoyGlyphs + ' 个）。');
+            return { text: '字符被翻译' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Mirage · 致命幻景 (08549)                                         */
+  /* ------------------------------------------------------------------ */
+  var p4MiraSc = E.SCENARIOS.oa_08549;
+  if (p4MiraSc) {
+    var P4_MIRA = {
+      prison: 'oa_08549_08556',
+      memories: [
+        'oa_08549_08557', 'oa_08549_08558', 'oa_08549_08559', 'oa_08549_08560',
+        'oa_08549_08561', 'oa_08549_08562', 'oa_08549_08563', 'oa_08549_08564',
+        'oa_08549_08565', 'oa_08549_08566', 'oa_08549_08567', 'oa_08549_08568',
+        'oa_08549_08569', 'oa_08549_08570', 'oa_08549_08571', 'oa_08549_08572',
+        'oa_08549_08573', 'oa_08549_08574'
+      ],
+      goals: {
+        'oa_08549_08557': { title: '大本营', act: '整理行装', skill: 'will', diff: 2, extra: 0 },
+        'oa_08549_08558': { title: '菲奥多西亚号甲板', act: '顶住海风', skill: 'agi', diff: 3, extra: 0 },
+        'oa_08549_08559': { title: '大学礼堂', act: '找回演讲声', skill: 'will', diff: 3, extra: 0 },
+        'oa_08549_08560': { title: '树篱迷宫', act: '走出迷径', skill: 'agi', diff: 3, extra: 0 },
+        'oa_08549_08561': { title: '荒废车站', act: '等一班车', skill: 'will', diff: 2, extra: 0 },
+        'oa_08549_08562': { title: '沿海水域', act: '潜过暗流', skill: 'agi', diff: 3, extra: 0 },
+        'oa_08549_08563': { title: '古老者厅室', act: '读完碑文', skill: 'int', diff: 4, extra: 1 },
+        'oa_08549_08564': { title: '河景剧院', act: '认出演员', skill: 'will', diff: 3, extra: 0 },
+        'oa_08549_08565': { title: '耸立岩石', act: '攀上岩顶', skill: 'agi', diff: 4, extra: 0 },
+        'oa_08549_08566': { title: '飞机场', act: '修好螺旋桨', skill: 'int', diff: 3, extra: 0 },
+        'oa_08549_08567': { title: '阿拉斯加荒野', act: '找到篝火', skill: 'will', diff: 3, extra: 0 },
+        'oa_08549_08568': { title: '凌乱宿舍', act: '收拾旧物', skill: 'int', diff: 2, extra: 0 },
+        'oa_08549_08569': { title: '戴尔的教室', act: '解开算式', skill: 'int', diff: 3, extra: 0 },
+        'oa_08549_08570': { title: '医务室', act: '缝合记忆', skill: 'will', diff: 3, extra: 1 },
+        'oa_08549_08571': { title: '肯斯勒博士的办公室', act: '翻开档案', skill: 'int', diff: 4, extra: 0 },
+        'oa_08549_08572': { title: '摩艾石像', act: '直面石像', skill: 'will', diff: 4, extra: 0 },
+        'oa_08549_08573': { title: '奥斯曼前线', act: '越过战壕', skill: 'agi', diff: 3, extra: 1 },
+        'oa_08549_08574': { title: '黑色岩石', act: '熄灭余烬', skill: 'will', diff: 3, extra: 0 }
+      }
+    };
+    E.ENEMIES.p4MemoryShade = {
+      key: 'p4MemoryShade', cardId: '08549', name: '记忆阴影',
+      fight: 3, evade: 3, health: 4, damage: 1, horror: 1,
+      hunter: true, traits: '虚灵. 记忆', text: '猎手。被击败时化为一段可面对的记忆。'
+    };
+    function p4MiraLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p4MiraTotal(state) {
+      return p4MiraLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p4MiraPay(state, need) {
+      var left = Number(need) || 0;
+      p4MiraLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p4MiraClear(state) {
+      return state.flags.p4MiraClear || (state.flags.p4MiraClear = {});
+    }
+    function p4MiraResolve(state) {
+      return Number(state.flags.p4MiraResolve) || 0;
+    }
+    function p4MiraNeed(state) {
+      return state.act.stage === 1 ? 3 : (state.act.stage === 2 ? 5 : 7);
+    }
+    p4MiraSc.fidelity = 'manual';
+    p4MiraSc.how = '官方卡面手工化：19 个幻景地点；每处可共同花费 1/人线索并检定意志破除幻景，获得 1 点决心；在记忆囚笼按 3/5/7 点决心逐幕直面内心恶魔；第二、三幕生成记忆阴影。';
+    p4MiraSc.start = P4_MIRA.prison;
+    p4MiraSc.startLabel = '在记忆囚笼醒来';
+    p4MiraSc.startStage = 1;
+    p4MiraSc.winOnFinalAct = false;
+    p4MiraSc.boss = null;
+    p4MiraSc.canResign = false;
+    p4MiraSc.winText = '你终于看清记忆囚笼的栅栏只是旧日的影子，推开门，幻景在身后碎成光。';
+    p4MiraSc.loseText = '幻景一层层叠回来，你再也分不清哪一段记忆是真的。';
+    p4MiraSc.act[0] = Object.assign(p4MiraSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：破除 3 处幻景，在记忆囚笼直面内心恶魔。'
+    });
+    p4MiraSc.act[1] = Object.assign(p4MiraSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：将决心积累到 5 点，再次面对更深的记忆。'
+    });
+    p4MiraSc.act[2] = Object.assign(p4MiraSc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：将决心积累到 7 点，彻底走出记忆囚笼。'
+    });
+    Object.keys(p4MiraSc.locations).forEach(function (id) {
+      p4MiraSc.locations[id].inPlay = true;
+      p4MiraSc.locations[id].revealed = true;
+    });
+    p4MiraSc.hooks = p4MiraSc.hooks || {};
+    p4MiraSc.hooks.setup = function (state) {
+      state.flags.p4MiraClear = {};
+      state.flags.p4MiraResolve = 0;
+      state.flags.p4MiraSpawned = {};
+    };
+    p4MiraSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended') return;
+      var spots = payload.stage === 2 ? ['oa_08549_08558', 'oa_08549_08566'] : ['oa_08549_08574'];
+      spots.forEach(function (id) {
+        if (state.flags.p4MiraSpawned[id]) return;
+        var e = E.helpers.spawnEnemy(state, 'p4MemoryShade', id);
+        if (e) {
+          state.flags.p4MiraSpawned[id] = true;
+          E.helpers.log(state, '一段没有脸的记忆在' + state.locations[id].name + '里站了起来。');
+        }
+      });
+    };
+    p4MiraSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'p4MemoryShade' && state.phase !== 'ended') {
+        state.flags.p4MiraResolve = p4MiraResolve(state) + 1;
+        E.helpers.log(state, '记忆阴影散去，决心增加到 ' + state.flags.p4MiraResolve + '。');
+      }
+    };
+    p4MiraSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var goal = P4_MIRA.goals[loc.id];
+      if (goal && loc.id !== P4_MIRA.prison && !p4MiraClear(state)[loc.id]) {
+        var need = 1 + p4MiraLiving(state).length + (Number(goal.extra) || 0);
+        var skillName = goal.skill === 'int' ? '智力' : (goal.skill === 'agi' ? '敏捷' : '意志');
+        list.push({
+          label: '行动：破除幻景·' + goal.title + '·' + goal.act + '（共同 ' + need + ' 线索，' + skillName + goal.diff + '）', cost: 1,
+          can: function (st) { return p4MiraTotal(st) < need ? '线索不足 ' + need : null; },
+          use: function (st, iv) {
+            if (!p4MiraPay(st, need)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, goal.skill, goal.diff, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: goal.title + '的幻景重新合拢' };
+            }
+            p4MiraClear(st)[loc.id] = true;
+            st.flags.p4MiraResolve = p4MiraResolve(st) + 1;
+            E.helpers.log(st, '你在' + goal.title + '完成了“' + goal.act + '”，决心增加到 ' + st.flags.p4MiraResolve + '。');
+            return { text: '幻景破除' };
+          
+});}
+        });
+      }
+      if (loc.id === P4_MIRA.prison) {
+        var req = p4MiraNeed(state);
+        list.push({
+          label: '行动：直面内心恶魔（意志4，需要 ' + req + ' 决心）', cost: 1,
+          can: function (st) {
+            return p4MiraResolve(st) < p4MiraNeed(st) ? '决心不足 ' + p4MiraNeed(st) : null;
+          },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'will', 4, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 2, { direct: true });
+              return { text: '你还没准备好面对它' };
+            }
+            if (st.act.stage < 3) {
+              E.helpers.log(st, '记忆的栅栏退后一层，前路更深了。');
+              E.helpers.advanceAct(st);
+              return { text: '进入更深的记忆' };
+            }
+            E.helpers.endGame(st, 'win', p4MiraSc.winText);
+            return { text: '走出记忆囚笼' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+
+
+  /* ------------------------------------------------------------------ */
+  /* The Blood-Red River · 血河 (13001)                                 */
+  /* ------------------------------------------------------------------ */
+  var p5BloodSc = E.SCENARIOS.oa_13001;
+  if (p5BloodSc) {
+    var P5_BLOOD = {
+      start: 'oa_13001_13008',
+      pairs: [
+        ['oa_13001_13008', 'oa_13001_13009'],
+        ['oa_13001_13010', 'oa_13001_13011'],
+        ['oa_13001_13012', 'oa_13001_13013'],
+        ['oa_13001_13014', 'oa_13001_13015'],
+        ['oa_13001_13016', 'oa_13001_13017'],
+        ['oa_13001_13018', 'oa_13001_13019'],
+        ['oa_13001_13020', 'oa_13001_13021'],
+        ['oa_13001_13022', 'oa_13001_13023']
+      ],
+      lairs: ['oa_13001_13018', 'oa_13001_13020', 'oa_13001_13022']
+    };
+    E.ENEMIES.p5BloodJulia = {
+      key: 'p5BloodJulia', cardId: '13001', name: '朱莉娅·斯特恩',
+      fight: 3, evade: 3, health: 6, damage: 2, horror: 2,
+      hunter: false, aloof: true, traits: '人类. 女巫', text: '潜行。巡逻（最近的平民）。捕食者。被击败或被困住时离开游戏。'
+    };
+    function p5BloodLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p5BloodTotal(state) {
+      return p5BloodLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p5BloodPay(state, need) {
+      var left = Number(need) || 0;
+      p5BloodLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p5BloodJulia(state) {
+      return (state.enemies || []).filter(function (e) {
+        return e.key === 'p5BloodJulia' && e.health > 0;
+      })[0];
+    }
+    function p5BloodSetSide(state, day) {
+      P5_BLOOD.pairs.forEach(function (pair) {
+        var active = day ? pair[0] : pair[1];
+        var hidden = day ? pair[1] : pair[0];
+        if (state.locations[active]) {
+          state.locations[active].inPlay = true;
+          state.locations[active].revealed = true;
+        }
+        if (state.locations[hidden]) state.locations[hidden].inPlay = false;
+      });
+      p5BloodLiving(state).forEach(function (p) {
+        if (state.locations[p.location] && !state.locations[p.location].inPlay) {
+          var pair = P5_BLOOD.pairs.filter(function (x) { return x[0] === p.location || x[1] === p.location; })[0];
+          if (pair) {
+            var to = day ? pair[0] : pair[1];
+            p.location = to;
+            E.helpers.log(state, '昼夜交替，' + p.name + '沿同一条街走到' + state.locations[to].name + '。');
+          }
+        }
+      });
+      state.flags.p5BloodDay = !!day;
+    }
+    function p5BloodAdvance(state) {
+      if (state.act.stage === 1) E.helpers.advanceAct(state);
+    }
+    function p5BloodSpawn(state, locId) {
+      var e = E.helpers.spawnEnemy(state, 'p5BloodJulia', locId);
+      if (e) {
+        e.health = 6 + 2 * Math.max(1, p5BloodLiving(state).length);
+        e.maxHealth = e.health;
+        e.boss = true;
+        e.hunter = true;
+        e.aloof = true;
+        e.p5BloodJulia = true;
+        state.flags.p5BloodFound = true;
+        E.helpers.log(state, '朱莉娅·斯特恩从' + state.locations[locId].name + '的阴影里走出来。');
+      }
+      return e;
+    }
+    p5BloodSc.fidelity = 'manual';
+    p5BloodSc.how = '官方卡面手工化：16 个黎明/黄昏双面阿卡姆地点，按议程昼夜交替；第一幕在巢穴地点搜寻朱莉娅；第二幕在她的地点布置三处诱饵将其逼出，或直接击败她。';
+    p5BloodSc.start = P5_BLOOD.start;
+    p5BloodSc.startLabel = '从水街的黎明面进入';
+    p5BloodSc.startStage = 1;
+    p5BloodSc.winOnFinalAct = false;
+    p5BloodSc.boss = null;
+    p5BloodSc.canResign = false;
+    p5BloodSc.winText = '朱莉娅被逼到河岸尽头，血河上的雾散了，阿卡姆的街道重新安静下来。';
+    p5BloodSc.loseText = '你们在黎明与黄昏之间跟丢了朱莉娅，血河吞没了最后一条线索。';
+    p5BloodSc.act[0] = Object.assign(p5BloodSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在巢穴地点搜寻朱莉娅·斯特恩，找到她的藏身处。'
+    });
+    p5BloodSc.act[1] = Object.assign(p5BloodSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在朱莉娅所在地点布置三处诱饵，把她逼出来，或直接击败她。'
+    });
+    Object.keys(p5BloodSc.locations).forEach(function (id) {
+      p5BloodSc.locations[id].inPlay = true;
+      p5BloodSc.locations[id].revealed = true;
+    });
+    p5BloodSc.hooks = p5BloodSc.hooks || {};
+    p5BloodSc.hooks.setup = function (state) {
+      state.flags.p5BloodBait = 0;
+      state.flags.p5BloodFound = false;
+      p5BloodSetSide(state, true);
+    };
+    p5BloodSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended') return;
+      var day = (Number(payload.stage) || 1) % 2 === 1;
+      p5BloodSetSide(state, day);
+      var julia = p5BloodJulia(state);
+      if (julia && state.locations[julia.location] && !state.locations[julia.location].inPlay) {
+        var pair = P5_BLOOD.pairs.filter(function (x) { return x[0] === julia.location || x[1] === julia.location; })[0];
+        julia.location = pair ? (day ? pair[0] : pair[1]) : P5_BLOOD.lairs[0];
+      }
+      E.helpers.log(state, day ? '天亮了，阿卡姆换回黎明面。' : '夜幕落下，阿卡姆换回黄昏面。');
+    };
+    p5BloodSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'p5BloodJulia' && state.phase !== 'ended') {
+        E.helpers.endGame(state, 'win', p5BloodSc.winText);
+      }
+    };
+    p5BloodSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && P5_BLOOD.lairs.indexOf(loc.id) >= 0 && !state.flags.p5BloodFound) {
+        list.push({
+          label: '行动：搜寻朱莉娅（共同 2 线索，智力3）', cost: 1,
+          can: function (st) { return p5BloodTotal(st) < 2 ? '线索不足 2' : null; },
+          use: function (st, iv) {
+            if (!p5BloodPay(st, 2)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '这里只有被血浸透的旧家具' };
+            }
+            p5BloodSpawn(st, loc.id);
+            p5BloodAdvance(st);
+            return { text: '找到朱莉娅' };
+          
+});}
+        });
+      }
+      var julia = p5BloodJulia(state);
+      if (state.act.stage === 2 && julia && julia.location === loc.id) {
+        var need = 1 + p5BloodLiving(state).length;
+        list.push({
+          label: '行动：布置诱饵（共同 ' + need + ' 线索）', cost: 1,
+          can: function (st) {
+            if (p5BloodTotal(st) < need) return '线索不足 ' + need;
+            return null;
+          },
+          use: function (st) {
+            if (!p5BloodPay(st, need)) return { text: '线索不够' };
+            st.flags.p5BloodBait = (Number(st.flags.p5BloodBait) || 0) + 1;
+            E.helpers.log(st, '诱饵布下，朱莉娅被逼得更近（' + st.flags.p5BloodBait + '/3）。');
+            if (st.flags.p5BloodBait >= 3) {
+              E.helpers.damageEnemy(st, julia, 99);
+              return { text: '朱莉娅被逼出藏身处' };
+            }
+            return { text: '布下一处诱饵' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* City of the Ancients · 古老者之城 (08621)                           */
+  /* ------------------------------------------------------------------ */
+  var p5OldSc = E.SCENARIOS.oa_08621;
+  if (p5OldSc) {
+    var P5_OLD = {
+      start: 'oa_08621_08630', temple: 'oa_08621_08640',
+      keySpots: {
+        'oa_08621_08631': 'elder', 'oa_08621_08633': 'elder',
+        'oa_08621_08635': 'tablet', 'oa_08621_08637': 'tablet',
+        'oa_08621_08639': 'cultist', 'oa_08621_08640': 'cultist'
+      }
+    };
+    function p5OldLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p5OldTotal(state) {
+      return p5OldLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p5OldPayClues(state, need) {
+      var left = Number(need) || 0;
+      p5OldLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p5OldKeys(state) {
+      return state.flags.p5OldKeys || (state.flags.p5OldKeys = { elder: 0, tablet: 0, cultist: 0 });
+    }
+    function p5OldKeyCount(state, type) {
+      return Number(p5OldKeys(state)[type]) || 0;
+    }
+    function p5OldPayKey(state, type, n) {
+      var keys = p5OldKeys(state);
+      if ((Number(keys[type]) || 0) < n) return false;
+      keys[type] -= n;
+      return true;
+    }
+    function p5OldAllAt(state, locId) {
+      return p5OldLiving(state).length > 0 && p5OldLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p5OldVariant(state) {
+      return String((state.act && state.act.cardId) || '');
+    }
+    function p5OldTryAdvance(state) {
+      if (state.act.stage !== 1) return;
+      var v = p5OldVariant(state);
+      var needHistory = v === '08625' || v === '08624' || !v;
+      var needShugs = v === '08626' || v === '08624' || !v;
+      var needHidden = v === '08625' || v === '08626';
+      if ((!needHistory || state.flags.p5OldHistory)
+        && (!needShugs || state.flags.p5OldShugs)
+        && (!needHidden || state.flags.p5OldHidden)) {
+        E.helpers.advanceAct(state);
+      }
+    }
+    p5OldSc.fidelity = 'manual';
+    p5OldSc.how = '官方卡面手工化：11 个古老者城市地点；在六处地点找到古老者/石板/教徒钥匙，在古老者之庙花费两枚古老者钥匙研究历史、两枚石板钥匙研究修格斯起源；第二幕回到隐秘隧道并清空线索撤离。';
+    p5OldSc.start = P5_OLD.start;
+    p5OldSc.startLabel = '从隐秘隧道进入';
+    p5OldSc.startStage = 1;
+    p5OldSc.winOnFinalAct = false;
+    p5OldSc.bossResolveOnDefeat = true;
+    p5OldSc.canResign = false;
+    p5OldSc.winText = '你们带着古老者的历史与修格斯的秘密穿过隐秘隧道，城市在身后重新沉入地底。';
+    p5OldSc.loseText = '古老者之庙的穹顶闭合，你们被永远留在了这座城。';
+    p5OldSc.act[0] = Object.assign(p5OldSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：收集钥匙，在古老者之庙研究古老者历史与修格斯起源。'
+    });
+    p5OldSc.act[1] = Object.assign(p5OldSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：所有幸存者回到隐秘隧道，并清空该地点的线索。'
+    });
+    Object.keys(p5OldSc.locations).forEach(function (id) {
+      p5OldSc.locations[id].inPlay = true;
+      p5OldSc.locations[id].revealed = true;
+    });
+    p5OldSc.hooks = p5OldSc.hooks || {};
+    p5OldSc.hooks.setup = function (state) {
+      state.flags.p5OldKeys = { elder: 0, tablet: 0, cultist: 0 };
+      state.flags.p5OldFound = {};
+      state.flags.p5OldHistory = false;
+      state.flags.p5OldShugs = false;
+      state.flags.p5OldHidden = false;
+      state.flags.p5OldTakkeliWeaknesses = [];
+    };
+    function p5OldIsElder(e) {
+      var t = ((Array.isArray(e.traits) ? e.traits.join(' ') : (e.traits || '')) + ' ' + (e.name || ''));
+      return /古老者|Elder Thing/i.test(t);
+    }
+    function p5OldIsShoggoth(e) {
+      var t = ((Array.isArray(e.traits) ? e.traits.join(' ') : (e.traits || '')) + ' ' + (e.name || ''));
+      return /修格斯|Shoggoth/i.test(t);
+    }
+    function p5OldCrushElders(state, enemy) {
+      if (state.phase === 'ended' || !enemy || !enemy.location) return;
+      if (p5OldVariant(state) !== '08629' || state.act.stage !== 2) return;
+      if (!(p5OldIsShoggoth(enemy) || enemy.elite || enemy.boss)) return;
+      var locId = enemy.location;
+      (E.helpers.enemiesAt(state, locId) || []).slice().forEach(function (e) {
+        if (p5OldIsElder(e)) {
+          E.helpers.damageEnemy(state, e, Math.max(1, Number(e.health) || 1));
+          E.helpers.log(state, '修格斯或精英敌人进入，' + (e.name || '古老者') + ' 被击败。');
+        }
+      });
+    }
+    p5OldSc.hooks.enemySpawned = function (state, payload) {
+      p5OldCrushElders(state, payload && payload.enemy);
+    };
+    p5OldSc.hooks.enemyMoved = function (state, payload) {
+      p5OldCrushElders(state, payload && payload.enemy);
+    };
+    p5OldSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended' || payload.stage !== 2) return;
+      var e = E.helpers.spawnEnemy(state, 'oa_e_08621_08643', 'oa_08621_08640');
+      if (e) {
+        e.health = 5 + p5OldLiving(state).length;
+        e.maxHealth = e.health;
+        e.hunter = true;
+        E.helpers.log(state, '复苏的古老者在庙中醒来。');
+      }
+    };
+    p5OldSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.boss && state.phase !== 'ended') {
+        E.helpers.log(state, '星之恐怖倒下了，但城市仍在崩塌，必须立刻撤离。');
+      }
+    };
+    p5OldSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 2) return;
+      if (p5OldAllAt(state, P5_OLD.start) && Number(state.locations[P5_OLD.start].clues) <= 0) {
+        E.helpers.endGame(state, 'win', p5OldSc.winText);
+      }
+    };
+    p5OldSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var type = P5_OLD.keySpots[loc.id];
+      if (type && !(state.flags.p5OldFound && state.flags.p5OldFound[loc.id])) {
+        var names = { elder: '古老者', tablet: '石板', cultist: '教徒' };
+        list.push({
+          label: '行动：搜寻' + names[type] + '钥匙（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '钥匙被压在这座城的砖石下' };
+            }
+            st.flags.p5OldFound[loc.id] = true;
+            p5OldKeys(st)[type] = (Number(p5OldKeys(st)[type]) || 0) + 1;
+            E.helpers.log(st, '取得一把' + names[type] + '钥匙。');
+            return { text: '取得钥匙' };
+          
+});}
+        });
+      }
+      if (loc.id === P5_OLD.temple && state.act.stage === 1) {
+        var variant = p5OldVariant(state);
+        if (variant !== '08626') {
+          list.push({
+            label: '行动：研究古老者历史（2 枚古老者钥匙）', cost: 1,
+            can: function (st) {
+              if (p5OldKeyCount(st, 'elder') < 2) return '需要 2 枚古老者钥匙';
+              return null;
+            },
+            use: function (st) {
+              if (!p5OldPayKey(st, 'elder', 2)) return { text: '钥匙不够' };
+              st.flags.p5OldHistory = true;
+              E.helpers.log(st, '你读懂了古老者留下的星图。');
+              p5OldTryAdvance(st);
+              return { text: '历史被解读' };
+            }
+          });
+        }
+        if (variant !== '08625') {
+          list.push({
+            label: '行动：研究修格斯起源（2 枚石板钥匙）', cost: 1,
+            can: function (st) {
+              if (p5OldKeyCount(st, 'tablet') < 2) return '需要 2 枚石板钥匙';
+              return null;
+            },
+            use: function (st) {
+              if (!p5OldPayKey(st, 'tablet', 2)) return { text: '钥匙不够' };
+              st.flags.p5OldShugs = true;
+              E.helpers.log(st, '石板拼出了修格斯被制造出来的那一天。');
+              p5OldTryAdvance(st);
+              return { text: '起源被解读' };
+            }
+          });
+        }
+        if (variant === '08625' || variant === '08626') {
+          list.push({
+            label: '行动：发现隐藏的力量（2 枚教徒钥匙）', cost: 1,
+            can: function (st) {
+              if (p5OldKeyCount(st, 'cultist') < 2) return '需要 2 枚教徒钥匙';
+              return null;
+            },
+            use: function (st) {
+              if (!p5OldPayKey(st, 'cultist', 2)) return { text: '钥匙不够' };
+              st.flags.p5OldHidden = true;
+              E.helpers.log(st, '教徒留下的符号指向了城市深处隐藏的力量。');
+              p5OldTryAdvance(st);
+              return { text: '发现隐藏力量' };
+            }
+          });
+        }
+      }
+      if (loc.id === P5_OLD.start && state.act.stage === 2) {
+        var lateVariant = p5OldVariant(state);
+        if (lateVariant === '08628') {
+          list.push({
+            label: '行动：将忒咳哩-哩弱点混入其牌库（2 枚石板钥匙）', cost: 1,
+            can: function (st) {
+              if (p5OldKeyCount(st, 'tablet') < 2) return '需要 2 枚石板钥匙';
+              return null;
+            },
+            use: function (st) {
+              if (!p5OldPayKey(st, 'tablet', 2)) return { text: '钥匙不够' };
+              (st.players || []).forEach(function (p) {
+                var moved = [];
+                p.deck = (p.deck || []).filter(function (id) {
+                  var c = (E.CARDS && E.CARDS[id]) || {};
+                  if (c.type === 'weakness' || /weakness/.test(String(c.subtype || ''))) {
+                    moved.push(id);
+                    return false;
+                  }
+                  return true;
+                });
+                st.flags.p5OldTakkeliWeaknesses = (st.flags.p5OldTakkeliWeaknesses || []).concat(moved);
+              });
+              E.helpers.log(st, '所有忒咳哩-哩弱点被混入忒咳哩-哩牌库。');
+              return { text: '弱点已移入忒咳哩-哩牌库' };
+            }
+          });
+        }
+        if (lateVariant === '08629') {
+          list.push({
+            label: '行动：从混乱袋移除所有古老者标记（2 枚古老者钥匙）', cost: 1,
+            can: function (st) {
+              if (p5OldKeyCount(st, 'elder') < 2) return '需要 2 枚古老者钥匙';
+              return null;
+            },
+            use: function (st) {
+              if (!p5OldPayKey(st, 'elder', 2)) return { text: '钥匙不够' };
+              st.chaos = (st.chaos || []).filter(function (x) { return x !== 'elder_thing' && x !== 'elder'; });
+              E.helpers.log(st, '混乱袋中的古老者标记被移除。');
+              return { text: '古老者标记已移除' };
+            }
+          });
+        }
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Dagon Lair · 达贡巢穴 (07274)                                  */
+  /* ------------------------------------------------------------------ */
+  var p5LairSc = E.SCENARIOS.oa_07274;
+  if (p5LairSc) {
+    var P5_LAIR = {
+      start: 'oa_07274_07283', entrance: 'oa_07274_07283',
+      abyssDoor: 'oa_07274_07290', nest: 'oa_07274_07291',
+      keySpots: {
+        'oa_07274_07284': 'blue', 'oa_07274_07285': 'red',
+        'oa_07274_07287': 'white', 'oa_07274_07289': 'yellow'
+      },
+      barriers: ['oa_07274_07285|oa_07274_07286', 'oa_07274_07288|oa_07274_07289', 'oa_07274_07289|oa_07274_07290']
+    };
+    function p5LairLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p5LairTotal(state) {
+      return p5LairLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p5LairPayClues(state, need) {
+      var left = Number(need) || 0;
+      p5LairLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p5LairKeys(state) {
+      return state.flags.p5LairKeys || (state.flags.p5LairKeys = { blue: false, red: false, white: false, yellow: false });
+    }
+    function p5LairKeyCount(state) {
+      var k = p5LairKeys(state);
+      return (k.blue ? 1 : 0) + (k.red ? 1 : 0) + (k.white ? 1 : 0) + (k.yellow ? 1 : 0);
+    }
+    function p5LairTakeKey(state, color) {
+      var k = p5LairKeys(state);
+      if (!k[color]) return false;
+      k[color] = false;
+      return true;
+    }
+    function p5LairEdge(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
+    function p5LairBars(state) {
+      return state.flags.p5LairBars || (state.flags.p5LairBars = []);
+    }
+    function p5LairBarAt(state, locId) {
+      var bars = p5LairBars(state);
+      for (var i = 0; i < bars.length; i++) {
+        var parts = String(bars[i]).split('|');
+        if (parts[0] === locId || parts[1] === locId) return bars[i];
+      }
+      return null;
+    }
+    function p5LairAllAt(state, locId) {
+      return p5LairLiving(state).length > 0 && p5LairLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p5LairRitual(state) {
+      return Number(state.flags.p5LairRitual) || 0;
+    }
+    p5LairSc.fidelity = 'manual';
+    p5LairSc.how = '官方卡面手工化：9 个一楼/二楼/三楼/洞穴地点；四色钥匙散落在厅堂中，用钥匙清除屏障；第一幕解锁入口，第二幕解锁深渊门扉，第三幕在达贡巢穴破坏仪式。';
+    p5LairSc.start = P5_LAIR.start;
+    p5LairSc.startLabel = '从宏伟入口进入';
+    p5LairSc.startStage = 1;
+    p5LairSc.winOnFinalAct = false;
+    p5LairSc.canResign = false;
+    p5LairSc.winText = '仪式的最后一道波纹散去，达贡重新沉入深渊，你们从巢穴里退了出来。';
+    p5LairSc.loseText = '达贡的梦压垮了你们，巢穴的门再也没打开。';
+    p5LairSc.act[0] = Object.assign(p5LairSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：取得蓝钥匙，所有幸存者在宏伟入口解锁洞穴入口。'
+    });
+    p5LairSc.act[1] = Object.assign(p5LairSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：取得红钥匙，在深渊门扉解锁通往巢穴的路。'
+    });
+    p5LairSc.act[2] = Object.assign(p5LairSc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在达贡巢穴放置 3/人线索，破坏唤醒达贡的仪式。'
+    });
+    Object.keys(p5LairSc.locations).forEach(function (id) {
+      p5LairSc.locations[id].inPlay = true;
+      p5LairSc.locations[id].revealed = true;
+    });
+    p5LairSc.hooks = p5LairSc.hooks || {};
+    p5LairSc.hooks.setup = function (state) {
+      state.flags.p5LairKeys = { blue: false, red: false, white: false, yellow: false };
+      state.flags.p5LairFound = {};
+      state.flags.p5LairBars = P5_LAIR.barriers.map(function (e) { return p5LairEdge(e.split('|')[0], e.split('|')[1]); });
+      state.flags.p5LairRitual = 0;
+    };
+    p5LairSc.hooks.moveAllowed = function (state, inv, from, to) {
+      var fromId = from && from.id ? from.id : from;
+      var toId = to && to.id ? to.id : to;
+      if (p5LairBars(state).indexOf(p5LairEdge(fromId, toId)) >= 0) {
+        E.helpers.log(state, '一扇由四色钥匙封住的屏障挡住了去路。');
+        return false;
+      }
+    };
+    p5LairSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended' || payload.stage !== 2) return;
+      var e = E.helpers.spawnEnemy(state, 'oa_e_07274_07293', 'oa_07274_07287');
+      if (e) {
+        e.health = 4 + p5LairLiving(state).length;
+        e.maxHealth = e.health;
+        e.hunter = true;
+        E.helpers.log(state, '达贡宣教士在笃忠厅堂开始了新的布道。');
+      }
+    };
+    p5LairSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var color = P5_LAIR.keySpots[loc.id];
+      if (color && !(state.flags.p5LairFound && state.flags.p5LairFound[loc.id])) {
+        var cn = { blue: '蓝', red: '红', white: '白', yellow: '黄' };
+        list.push({
+          label: '行动：取得' + cn[color] + '钥匙（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '钥匙在祭坛的阴影里' };
+            }
+            st.flags.p5LairFound[loc.id] = true;
+            p5LairKeys(st)[color] = true;
+            E.helpers.log(st, '取得' + cn[color] + '钥匙。');
+            return { text: '取得钥匙' };
+          
+});}
+        });
+      }
+      var bar = p5LairBarAt(state, loc.id);
+      if (bar) {
+        list.push({
+          label: '行动：清除屏障（消耗 1 把任意钥匙）', cost: 1,
+          can: function (st) { return p5LairKeyCount(st) < 1 ? '没有钥匙' : null; },
+          use: function (st) {
+            var colors = ['blue', 'red', 'white', 'yellow'];
+            for (var i = 0; i < colors.length; i++) {
+              if (p5LairTakeKey(st, colors[i])) {
+                var bars = p5LairBars(st);
+                bars.splice(bars.indexOf(bar), 1);
+                E.helpers.log(st, '钥匙嵌进屏障，石墙向两侧退开。');
+                return { text: '屏障清除' };
+              }
+            }
+            return { text: '没有钥匙' };
+          }
+        });
+      }
+      if (state.act.stage === 1 && loc.id === P5_LAIR.entrance) {
+        list.push({
+          label: '行动：解锁洞穴入口（3 线索 + 蓝钥匙）', cost: 1,
+          can: function (st) {
+            if (!p5LairAllAt(st, P5_LAIR.entrance)) return '所有幸存者都要在宏伟入口';
+            if (p5LairTotal(st) < 3) return '线索不足 3';
+            if (!p5LairKeys(st).blue) return '需要蓝钥匙';
+            return null;
+          },
+          use: function (st) {
+            if (!p5LairPayClues(st, 3) || !p5LairTakeKey(st, 'blue')) return { text: '条件不足' };
+            E.helpers.log(st, '蓝钥匙转动，宏伟入口后的石阶向下展开。');
+            E.helpers.advanceAct(st);
+            return { text: '入口解锁' };
+          }
+        });
+      }
+      if (state.act.stage === 2 && loc.id === P5_LAIR.abyssDoor) {
+        list.push({
+          label: '行动：解锁深渊门扉（4 线索 + 红钥匙）', cost: 1,
+          can: function (st) {
+            if (!p5LairAllAt(st, P5_LAIR.abyssDoor)) return '所有幸存者都要在深渊门扉';
+            if (p5LairTotal(st) < 4) return '线索不足 4';
+            if (!p5LairKeys(st).red) return '需要红钥匙';
+            return null;
+          },
+          use: function (st) {
+            if (!p5LairPayClues(st, 4) || !p5LairTakeKey(st, 'red')) return { text: '条件不足' };
+            E.helpers.log(st, '红钥匙打开深渊门扉，达贡巢穴的黑水漫了上来。');
+            E.helpers.advanceAct(st);
+            return { text: '深渊门扉打开' };
+          }
+        });
+      }
+      if (state.act.stage === 3 && loc.id === P5_LAIR.nest) {
+        list.push({
+          label: '行动：破坏仪式（1 线索）', cost: 1,
+          can: function (st) { return p5LairTotal(st) < 1 ? '线索不足 1' : null; },
+          use: function (st) {
+            if (!p5LairPayClues(st, 1)) return { text: '线索不够' };
+            st.flags.p5LairRitual = p5LairRitual(st) + 1;
+            var need = 3 * Math.max(1, p5LairLiving(st).length);
+            E.helpers.log(st, '仪式被削弱（' + st.flags.p5LairRitual + '/' + need + '）。');
+            if (st.flags.p5LairRitual >= need) {
+              E.helpers.endGame(st, 'win', p5LairSc.winText);
+              return { text: '仪式被破坏' };
+            }
+            return { text: '仪式被削弱' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Vanished Sister · 消失的姐妹 (10569)                            */
+  /* ------------------------------------------------------------------ */
+  var p5SisterSc = E.SCENARIOS.oa_10569;
+  if (p5SisterSc) {
+    var P5_SISTER = {
+      start: 'oa_10569_10575', beach: 'oa_10569_10578',
+      coast: 'oa_10569_10579', cave: 'oa_10569_10582',
+      boss: 'oa_e_10569_10583b'
+    };
+    function p5SisterLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p5SisterAllAt(state, locId) {
+      return p5SisterLiving(state).length > 0 && p5SisterLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p5SisterBoss(state) {
+      return (state.enemies || []).filter(function (e) {
+        return e.key === P5_SISTER.boss && e.health > 0;
+      })[0];
+    }
+    function p5SisterTryAdvance(state) {
+      if (state.act.stage !== 1) return;
+      if (state.flags.p5SisterChain && state.flags.p5SisterFoot) E.helpers.advanceAct(state);
+    }
+    p5SisterSc.fidelity = 'manual';
+    p5SisterSc.how = '官方卡面手工化：8 个海岸/洞穴地点；第一幕在乱藻海滩找到狗链、在嶙峋海岸发现足迹；第二幕追踪到真菌洞穴；第三幕在洞穴中击败鳖类混种。';
+    p5SisterSc.start = P5_SISTER.start;
+    p5SisterSc.startLabel = '从阿克望海岸进入';
+    p5SisterSc.startStage = 1;
+    p5SisterSc.winOnFinalAct = false;
+    p5SisterSc.bossResolveOnDefeat = true;
+    p5SisterSc.canResign = false;
+    p5SisterSc.winText = '鳖类混种在真菌洞穴里断气，你们找到了失踪姐妹的遗物，潮水开始退去。';
+    p5SisterSc.loseText = '洞穴深处只剩甲壳摩擦岩石的声音，你们再也没找到出口。';
+    p5SisterSc.act[0] = Object.assign(p5SisterSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在乱藻海滩找到狗链，在嶙峋海岸发现足迹。'
+    });
+    p5SisterSc.act[1] = Object.assign(p5SisterSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：跟随踪迹进入真菌洞穴。'
+    });
+    p5SisterSc.act[2] = Object.assign(p5SisterSc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在真菌洞穴击败鳖类混种。'
+    });
+    Object.keys(p5SisterSc.locations).forEach(function (id) {
+      p5SisterSc.locations[id].inPlay = true;
+      p5SisterSc.locations[id].revealed = true;
+    });
+    p5SisterSc.hooks = p5SisterSc.hooks || {};
+    p5SisterSc.hooks.setup = function (state) {
+      state.flags.p5SisterChain = false;
+      state.flags.p5SisterFoot = false;
+    };
+    p5SisterSc.hooks.enterLocation = function (state, payload) {
+      var to = payload && payload.to;
+      if (state.phase === 'ended' || !to) return;
+      if (state.act.stage === 2 && to === P5_SISTER.cave) {
+        E.helpers.log(state, '你们钻进真菌洞穴，空气里全是湿冷的孢子。');
+        E.helpers.advanceAct(state);
+      }
+    };
+    p5SisterSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 3) return;
+      var boss = p5SisterBoss(state);
+      if (boss) {
+        boss.health = 5 + 3 * Math.max(1, p5SisterLiving(state).length);
+        boss.maxHealth = boss.health;
+        boss.boss = true;
+        E.helpers.log(state, '鳖类混种在真菌洞穴里现身。');
+      }
+    };
+    p5SisterSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 2) return;
+      if (p5SisterAllAt(state, P5_SISTER.cave)) E.helpers.advanceAct(state);
+    };
+    p5SisterSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === P5_SISTER.boss && state.phase !== 'ended') {
+        E.helpers.endGame(state, 'win', p5SisterSc.winText);
+      }
+    };
+    p5SisterSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && loc.id === P5_SISTER.beach && !state.flags.p5SisterChain) {
+        list.push({
+          label: '行动：找到磨损的狗链（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '海藻缠住了你的手' };
+            }
+            st.flags.p5SisterChain = true;
+            E.helpers.log(st, '你从乱藻里拽出一截磨得发亮的狗链。');
+            p5SisterTryAdvance(st);
+            return { text: '找到狗链' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 1 && loc.id === P5_SISTER.coast && !state.flags.p5SisterFoot) {
+        list.push({
+          label: '行动：发现一串足迹（敏捷3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'agi', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 1, { direct: true });
+              return { text: '碎石坡让你滑了一跤' };
+            }
+            st.flags.p5SisterFoot = true;
+            E.helpers.log(st, '嶙峋海岸的湿泥里留下一串向洞穴去的足迹。');
+            p5SisterTryAdvance(st);
+            return { text: '发现足迹' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Dead Heat · 死亡酷暑 (09520)                                      */
+  /* ------------------------------------------------------------------ */
+  var p5HotSc = E.SCENARIOS.oa_09520;
+  if (p5HotSc) {
+    var P5_HOT = {
+      start: 'oa_09520_09526', ritual: 'oa_09520_09530',
+      square: 'oa_09520_09527', oldTown: 'oa_09520_09528',
+      amaranth: 'oa_e_09520_09537', rasin: 'oa_e_09520_09538'
+    };
+    function p5HotLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p5HotTotal(state) {
+      return p5HotLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p5HotPay(state, need) {
+      var left = Number(need) || 0;
+      p5HotLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p5HotEnemy(state, key) {
+      return (state.enemies || []).filter(function (e) { return e.key === key && e.health > 0; })[0];
+    }
+    function p5HotSpawnAmaranth(state) {
+      if (p5HotEnemy(state, P5_HOT.amaranth)) return p5HotEnemy(state, P5_HOT.amaranth);
+      var e = E.helpers.spawnEnemy(state, P5_HOT.amaranth, P5_HOT.ritual);
+      if (e) {
+        e.health = 6 + 2 * Math.max(1, p5HotLiving(state).length);
+        e.maxHealth = e.health;
+        e.boss = true;
+        e.hunter = true;
+        e.p5HotAmaranth = true;
+        E.helpers.log(state, '苋从巴希尔宫花园的热浪里现身。');
+      }
+      return e;
+    }
+    function p5HotSpawnRasin(state) {
+      if (p5HotEnemy(state, P5_HOT.rasin)) return p5HotEnemy(state, P5_HOT.rasin);
+      var e = E.helpers.spawnEnemy(state, P5_HOT.rasin, P5_HOT.oldTown);
+      if (e) {
+        e.health = 7 + p5HotLiving(state).length;
+        e.maxHealth = e.health;
+        e.boss = true;
+        e.hunter = true;
+        e.alert = true;
+        e.p5HotRasin = true;
+        E.helpers.log(state, '拉辛·法瑞在萨阿德王陵前挡住了街道。');
+      }
+      return e;
+    }
+    function p5HotTryEnd(state) {
+      if (state.phase === 'ended') return;
+      if (!p5HotEnemy(state, P5_HOT.amaranth) && !p5HotEnemy(state, P5_HOT.rasin)) {
+        E.helpers.endGame(state, 'win', p5HotSc.winText);
+      }
+    }
+    p5HotSc.fidelity = 'manual';
+    p5HotSc.how = '官方卡面手工化：10 个马拉喀什地点（正常/废弃双面）；第一幕在巴希尔宫花园找到苋；第二幕每轮有平民被杀害，四轮后进入第三幕，或击败苋提前推进；第三幕击败苋与拉辛·法瑞。';
+    p5HotSc.start = P5_HOT.start;
+    p5HotSc.startLabel = '从马拉喀什火车站进入';
+    p5HotSc.startStage = 1;
+    p5HotSc.winOnFinalAct = false;
+    p5HotSc.bossResolveOnDefeat = true;
+    p5HotSc.canResign = false;
+    p5HotSc.winText = '苋和拉辛·法瑞都倒在干裂的街道上，热浪退去，马拉喀什的钟声重新响起。';
+    p5HotSc.loseText = '酷暑吞没了整座城，你们也成了仪式的一部分。';
+    p5HotSc.act[0] = Object.assign(p5HotSc.act[0], {
+      clues: 2, autoAdvance: false,
+      text: '目标：在巴希尔宫花园找到苋。'
+    });
+    p5HotSc.act[1] = Object.assign(p5HotSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：撑过四轮平民被害，或击败苋，进入生与死的仪式。'
+    });
+    p5HotSc.act[2] = Object.assign(p5HotSc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：击败苋与拉辛·法瑞。'
+    });
+    Object.keys(p5HotSc.locations).forEach(function (id) {
+      p5HotSc.locations[id].inPlay = true;
+      p5HotSc.locations[id].revealed = true;
+    });
+    p5HotSc.hooks = p5HotSc.hooks || {};
+    p5HotSc.hooks.setup = function (state) {
+      state.flags.p5HotCivilians = 0;
+      state.flags.p5HotAmaranthDead = false;
+      state.flags.p5HotRasinDead = false;
+    };
+    p5HotSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      p5HotSpawnRasin(state);
+    };
+    p5HotSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 2) return;
+      state.flags.p5HotCivilians = (Number(state.flags.p5HotCivilians) || 0) + Math.max(1, p5HotLiving(state).length);
+      var need = 4 * Math.max(1, p5HotLiving(state).length);
+      E.helpers.log(state, '街道上又少了一个平民（' + state.flags.p5HotCivilians + '/' + need + '）。');
+      if (state.flags.p5HotCivilians >= need) {
+        E.helpers.log(state, '四轮过去，仪式已经开始，虚无的女王在热浪中现身。');
+        E.helpers.advanceAct(state);
+      }
+    };
+    p5HotSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (!e || state.phase === 'ended') return;
+      if (e.key === P5_HOT.amaranth) {
+        state.flags.p5HotAmaranthDead = true;
+        if (state.act.stage === 2) E.helpers.advanceAct(state);
+      }
+      if (e.key === P5_HOT.rasin) state.flags.p5HotRasinDead = true;
+      p5HotTryEnd(state);
+    };
+    p5HotSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && loc.id === P5_HOT.ritual && !p5HotEnemy(state, P5_HOT.amaranth)) {
+        list.push({
+          label: '行动：在花园里找到苋（共同 2 线索，意志3）', cost: 1,
+          can: function (st) { return p5HotTotal(st) < 2 ? '线索不足 2' : null; },
+          use: function (st, iv) {
+            if (!p5HotPay(st, 2)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'will', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 2, { direct: true });
+              return { text: '热浪让你看不清花园深处' };
+            }
+            p5HotSpawnAmaranth(st);
+            E.helpers.advanceAct(st);
+            return { text: '找到苋' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Obsidian Canyon · 黑曜石峡谷 (11639)                           */
+  /* ------------------------------------------------------------------ */
+  var p5SkySc = E.SCENARIOS.oa_11639;
+  if (p5SkySc) {
+    var P5_SKY = {
+      start: 'oa_11639_11648', spire: 'oa_11639_11649', dome: 'oa_11639_11652',
+      tops: [
+        'oa_11639_11653', 'oa_11639_11654', 'oa_11639_11655', 'oa_11639_11656',
+        'oa_11639_11657', 'oa_11639_11658', 'oa_11639_11659', 'oa_11639_11660',
+        'oa_11639_11661', 'oa_11639_11662'
+      ]
+    };
+    function p5SkyLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p5SkyTotal(state) {
+      return p5SkyLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p5SkyPay(state, need) {
+      var left = Number(need) || 0;
+      p5SkyLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p5SkyAllAt(state, locId) {
+      return p5SkyLiving(state).length > 0 && p5SkyLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p5SkyHiddenTop(state) {
+      for (var i = 0; i < P5_SKY.tops.length; i++) {
+        if (state.locations[P5_SKY.tops[i]] && !state.locations[P5_SKY.tops[i]].inPlay) return P5_SKY.tops[i];
+      }
+      return null;
+    }
+    p5SkySc.fidelity = 'manual';
+    p5SkySc.how = '官方卡面手工化：15 个拉莱耶/顶端地点；中央尖塔与古代穹顶构成主链，顶端地点需要逐处搜寻天空才入场；第二议程风暴降临；第三幕全员撤回拉莱耶街道。';
+    p5SkySc.start = P5_SKY.start;
+    p5SkySc.startLabel = '从拉莱耶街道进入';
+    p5SkySc.startStage = 1;
+    p5SkySc.winOnFinalAct = false;
+    p5SkySc.canResign = false;
+    p5SkySc.winText = '风暴在身后闭合，你们沿着拉莱耶街道回到海岸，黑曜石峡谷重新沉入云海。';
+    p5SkySc.loseText = '风暴把你们卷进顶端，黑曜石峡谷再没有出口。';
+    p5SkySc.act[0] = Object.assign(p5SkySc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：所有幸存者抵达中心尖塔。'
+    });
+    p5SkySc.act[1] = Object.assign(p5SkySc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：所有幸存者抵达古代穹顶。'
+    });
+    p5SkySc.act[2] = Object.assign(p5SkySc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：所有幸存者撤回拉莱耶街道。'
+    });
+    Object.keys(p5SkySc.locations).forEach(function (id) {
+      p5SkySc.locations[id].inPlay = true;
+      p5SkySc.locations[id].revealed = true;
+    });
+    P5_SKY.tops.forEach(function (id) {
+      if (p5SkySc.locations[id]) {
+        p5SkySc.locations[id].inPlay = false;
+        p5SkySc.locations[id].revealed = false;
+      }
+    });
+    p5SkySc.hooks = p5SkySc.hooks || {};
+    p5SkySc.hooks.setup = function (state) {
+      state.flags.p5SkyFound = 0;
+      state.flags.p5SkyStorm = false;
+    };
+    p5SkySc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      state.flags.p5SkyStorm = true;
+      var spot = state.locations['oa_11639_11657'].inPlay ? 'oa_11639_11657' : P5_SKY.spire;
+      var e = E.helpers.spawnEnemy(state, 'oa_e_11639_11670', spot);
+      if (e) {
+        e.health = 5 + p5SkyLiving(state).length;
+        e.maxHealth = e.health;
+        e.hunter = false;
+        e.patrol = true;
+        E.helpers.log(state, '异界风暴压过黑曜石峡谷，原始恐怖从顶端滑了下来。');
+      }
+    };
+    p5SkySc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      if (state.act.stage === 1 && p5SkyAllAt(state, P5_SKY.spire)) E.helpers.advanceAct(state);
+      if (state.act.stage === 2 && p5SkyAllAt(state, P5_SKY.dome)) E.helpers.advanceAct(state);
+      if (state.act.stage === 3 && p5SkyAllAt(state, P5_SKY.start)) {
+        E.helpers.endGame(state, 'win', p5SkySc.winText);
+      }
+    };
+    p5SkySc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var hidden = p5SkyHiddenTop(state);
+      if (hidden) {
+        list.push({
+          label: '行动：搜寻天空（共同 1 线索，智力3）', cost: 1,
+          can: function (st) { return p5SkyTotal(st) < 1 ? '线索不足 1' : null; },
+          use: function (st, iv) {
+            if (!p5SkyPay(st, 1)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '云层遮住了顶端' };
+            }
+            var next = p5SkyHiddenTop(st);
+            if (next && st.locations[next]) {
+              st.locations[next].inPlay = true;
+              st.locations[next].revealed = true;
+              st.flags.p5SkyFound = (Number(st.flags.p5SkyFound) || 0) + 1;
+              E.helpers.log(st, '云层裂开，' + st.locations[next].name + '出现在峡谷上方。');
+            }
+            return { text: '发现顶端地点' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+
+  /* ------------------------------------------------------------------ */
+  /* Under the Dark Tide · 暗潮之下 (07311)                             */
+  /* ------------------------------------------------------------------ */
+  var p6TideSc = E.SCENARIOS.oa_07311;
+  if (p6TideSc) {
+    var P6_TIDE = {
+      start: 'oa_07311_07319', gate: 'oa_07311_07320', vault: 'oa_07311_07322',
+      targets: ['oa_07311_07322', 'oa_07311_07328', 'oa_07311_07329'],
+      keySpots: {
+        'oa_07311_07321': 'blue', 'oa_07311_07323': 'red',
+        'oa_07311_07325': 'yellow', 'oa_07311_07327': 'green'
+      }
+    };
+    function p6TideLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6TideTotal(state) {
+      return p6TideLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p6TidePay(state, need) {
+      var left = Number(need) || 0;
+      p6TideLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p6TideKeys(state) {
+      return state.flags.p6TideKeys || (state.flags.p6TideKeys = { blue: false, red: false, yellow: false, green: false });
+    }
+    function p6TideKeyCount(state) {
+      var k = p6TideKeys(state);
+      return (k.blue ? 1 : 0) + (k.red ? 1 : 0) + (k.yellow ? 1 : 0) + (k.green ? 1 : 0);
+    }
+    function p6TideAllAt(state, locId) {
+      return p6TideLiving(state).length > 0 && p6TideLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p6TideForeignGods(state) {
+      return (state.enemies || []).filter(function (e) { return e.p6TideGod && e.health > 0; });
+    }
+    p6TideSc.actAll = (p6TideSc.actAll || p6TideSc.act || []).slice();
+    p6TideSc.fidelity = 'manual';
+    p6TideSc.how = '官方卡面手工化：11 个伊哈·恩斯雷地点；四处取得蓝/红/黄/绿钥匙，全员在门扉集合后进入深海之城；第二幕清空财富宝库、达贡巢穴、海德拉巢穴的线索，同时被淹没地点轮末造成伤害。';
+    p6TideSc.start = P6_TIDE.start;
+    p6TideSc.startLabel = '从黑暗深渊下潜';
+    p6TideSc.startStage = 1;
+    p6TideSc.winOnFinalAct = false;
+    p6TideSc.boss = null;
+    p6TideSc.canResign = false;
+    p6TideSc.winText = '三处巢穴的线索被清空，深潜者的财富重归黑暗，你们顺着上升的潮汐回到海面。';
+    p6TideSc.loseText = '潮水封死了门扉，伊哈·恩斯雷把你们留在深海。';
+    p6TideSc.act = [
+      { stage: 1, name: '回到深海', label: '回到深海', clues: 0, autoAdvance: false, cardId: '07315', text: '目标：取得蓝、红、黄、绿四把钥匙，所有幸存者在伊哈·恩斯雷门扉集合。' },
+      { stage: 2, name: '深海之城(版本一)', label: '深海之城(版本一)', clues: 0, autoAdvance: false, cardId: '07316', text: '目标：清空财富宝库、达贡巢穴与海德拉巢穴的线索。' }
+    ];
+    Object.keys(p6TideSc.locations).forEach(function (id) {
+      p6TideSc.locations[id].inPlay = true;
+      p6TideSc.locations[id].revealed = true;
+    });
+    p6TideSc.hooks = p6TideSc.hooks || {};
+    p6TideSc.hooks.setup = function (state) {
+      state.flags.p6TideKeys = { blue: false, red: false, yellow: false, green: false };
+      state.flags.p6TideFound = {};
+      state.flags.p6TideGodsSpawned = false;
+    };
+    p6TideSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.flags.p6TideGodsSpawned) return;
+      state.flags.p6TideGodsSpawned = true;
+      [['oa_e_07311_07330a', 'oa_07311_07328'], ['oa_e_07311_07331a', 'oa_07311_07329']].forEach(function (pair) {
+        var e = E.helpers.spawnEnemy(state, pair[0], pair[1]);
+        if (e) {
+          e.health = 8 + 2 * Math.max(1, p6TideLiving(state).length);
+          e.maxHealth = e.health;
+          e.aloof = true;
+          e.p6TideGod = true;
+          E.helpers.log(state, e.name + '在' + state.locations[pair[1]].name + '沉睡。');
+        }
+      });
+    };
+    p6TideSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      var stage = Number(state.agenda.stage) || 1;
+      if (stage >= 2) {
+        p6TideLiving(state).forEach(function (p) {
+          var idx = Object.keys(state.locations).sort().indexOf(p.location);
+          if (idx >= 5 && p.location !== P6_TIDE.gate) {
+            E.helpers.takeDamage(state, p, 1, { direct: true });
+            E.helpers.log(state, p.name + '在完全淹没的厅堂里呛了一口海水。');
+          }
+        });
+      }
+      var variant = String((state.act && state.act.cardId) || '');
+      if (state.act.stage === 2 && variant === '07318') {
+        var need = 4 * Math.max(1, p6TideLiving(state).length);
+        var gods = (state.enemies || []).filter(function (e) { return e.p6TideGod; });
+        var dagonOk = gods.some(function (e) {
+          return e.location === 'oa_07311_07328' && (Number(e.damage) || 0) >= need;
+        });
+        var hydraOk = gods.some(function (e) {
+          return e.location === 'oa_07311_07329' && (Number(e.damage) || 0) >= need;
+        });
+        if (dagonOk && hydraOk) {
+          E.helpers.endGame(state, 'win', '你将伊哈·恩斯雷的财富连同两位深潜者古神一起沉回深海。');
+          return;
+        }
+      }
+      if (state.act.stage === 2
+        && P6_TIDE.targets.every(function (id) { return Number(state.locations[id].clues) <= 0; })) {
+        E.helpers.endGame(state, 'win', p6TideSc.winText);
+      }
+    };
+    p6TideSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var color = P6_TIDE.keySpots[loc.id];
+      if (color && !(state.flags.p6TideFound && state.flags.p6TideFound[loc.id])) {
+        var cn = { blue: '蓝', red: '红', yellow: '黄', green: '绿' };
+        list.push({
+          label: '行动：取得' + cn[color] + '钥匙（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '钥匙藏在沉没的雕像后' };
+            }
+            st.flags.p6TideFound[loc.id] = true;
+            p6TideKeys(st)[color] = true;
+            E.helpers.log(st, '取得' + cn[color] + '钥匙。');
+            return { text: '取得钥匙' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 1 && loc.id === P6_TIDE.gate) {
+        list.push({
+          label: '行动：穿过伊哈·恩斯雷门扉（需要四色钥匙）', cost: 1,
+          can: function (st) {
+            if (!p6TideAllAt(st, P6_TIDE.gate)) return '所有幸存者都要在门扉';
+            if (p6TideKeyCount(st) < 4) return '还缺 ' + (4 - p6TideKeyCount(st)) + ' 把钥匙';
+            return null;
+          },
+          use: function (st) {
+            E.helpers.log(st, '四把钥匙同时转动，门扉后升起一条通往深海之城的台阶。');
+            E.helpers.advanceAct(st);
+            return { text: '门扉打开' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Time Trap · 时间骗局 (87001)                                   */
+  /* ------------------------------------------------------------------ */
+  var p6TimeSc = E.SCENARIOS.oa_87001;
+  if (p6TimeSc) {
+    var P6_TIME = {
+      start: 'oa_87001_87007',
+      scientists: [
+        { loc: 'oa_87001_87010', name: '过去的科学家' },
+        { loc: 'oa_87001_87019', name: '现在的科学家' },
+        { loc: 'oa_87001_87028', name: '未来的科学家' },
+        { loc: 'oa_87001_87029', name: '科里根工业的科学家' }
+      ]
+    };
+    function p6TimeLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6TimeAllAt(state, locId) {
+      return p6TimeLiving(state).length > 0 && p6TimeLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p6TimeRescued(state) {
+      return Number(state.flags.p6TimeRescued) || 0;
+    }
+    p6TimeSc.fidelity = 'manual';
+    p6TimeSc.how = '官方卡面手工化：15 个过去/现在/未来阿卡姆地点；四位科学家分别藏在三个时代，逐位营救后带他们回到阿卡姆公报；第二议程廷达洛斯猎犬开始巡逻。';
+    p6TimeSc.start = P6_TIME.start;
+    p6TimeSc.startLabel = '从阿卡姆公报进入时间门';
+    p6TimeSc.startStage = 1;
+    p6TimeSc.winOnFinalAct = false;
+    p6TimeSc.boss = null;
+    p6TimeSc.canResign = false;
+    p6TimeSc.winText = '四位科学家被带回阿卡姆公报，时间门在你们身后合拢，报纸上的日期终于不再跳动。';
+    p6TimeSc.loseText = '时间门把你们甩进虚空，阿卡姆的四个年代同时熄灯。';
+    p6TimeSc.act[0] = Object.assign(p6TimeSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在过去、现在、未来营救四位科学家，并带他们回到阿卡姆公报。'
+    });
+    Object.keys(p6TimeSc.locations).forEach(function (id) {
+      p6TimeSc.locations[id].inPlay = true;
+      p6TimeSc.locations[id].revealed = true;
+    });
+    p6TimeSc.hooks = p6TimeSc.hooks || {};
+    p6TimeSc.hooks.setup = function (state) {
+      state.flags.p6TimeRescued = 0;
+      state.flags.p6TimeFound = {};
+    };
+    p6TimeSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.phase === 'ended') return;
+      var e = E.helpers.spawnEnemy(state, 'oa_e_87001_87045', 'oa_87001_87017');
+      if (e) {
+        e.health = 5 + p6TimeLiving(state).length;
+        e.maxHealth = e.health;
+        e.hunter = true;
+        E.helpers.log(state, '廷达洛斯猎犬从滴答俱乐部的钟声里钻了出来。');
+      }
+    };
+    p6TimeSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended') return;
+      if (p6TimeRescued(state) >= 4 && p6TimeAllAt(state, P6_TIME.start)) {
+        E.helpers.endGame(state, 'win', p6TimeSc.winText);
+      }
+    };
+    p6TimeSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var target = P6_TIME.scientists.filter(function (s) { return s.loc === loc.id; })[0];
+      if (target && !(state.flags.p6TimeFound && state.flags.p6TimeFound[loc.id])) {
+        list.push({
+          label: '行动：营救' + target.name + '（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '时间线在你眼前折叠' };
+            }
+            st.flags.p6TimeFound[loc.id] = true;
+            st.flags.p6TimeRescued = p6TimeRescued(st) + 1;
+            E.helpers.log(st, '营救了' + target.name + '（' + st.flags.p6TimeRescued + '/4）。');
+            return { text: '科学家获救' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Fortune and Folly · 时运与愚行 (88001)                              */
+  /* ------------------------------------------------------------------ */
+  var p6FortuneSc = E.SCENARIOS.oa_88001;
+  if (p6FortuneSc) {
+    var P6_FORTUNE = {
+      start: 'oa_88001_88009', backstage: 'oa_88001_88016',
+      relic: 'oa_88001_88022', exit: 'oa_88001_88009', boss: 'oa_e_88001_88034b'
+    };
+    function p6FortuneLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6FortuneTotal(state) {
+      return p6FortuneLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p6FortunePay(state, need) {
+      var left = Number(need) || 0;
+      p6FortuneLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p6FortuneAllAt(state, locId) {
+      return p6FortuneLiving(state).length > 0 && p6FortuneLiving(state).every(function (p) { return p.location === locId; });
+    }
+    function p6FortuneRelicHolder(state) {
+      return p6FortuneLiving(state).filter(function (p) { return p.p6FortuneRelic; })[0];
+    }
+    p6FortuneSc.fidelity = 'manual';
+    p6FortuneSc.how = '官方卡面手工化：17 个赌场/管制区地点；第一幕从员工通道潜入管制区，第二幕在遗物室取得时运泉源，第三幕带着泉源从赌场大厅撤离。';
+    p6FortuneSc.start = P6_FORTUNE.start;
+    p6FortuneSc.startLabel = '从赌场大厅进入';
+    p6FortuneSc.startStage = 1;
+    p6FortuneSc.winOnFinalAct = false;
+    p6FortuneSc.bossResolveOnDefeat = true;
+    p6FortuneSc.canResign = false;
+    p6FortuneSc.winText = '时运泉源被带出赌场，阿里戈里亚加的牌局终于散场。';
+    p6FortuneSc.loseText = '赌场的灯一盏盏熄灭，你们被留在管制区的走廊里。';
+    p6FortuneSc.act[0] = Object.assign(p6FortuneSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：从员工通道潜入管制区。'
+    });
+    p6FortuneSc.act[1] = Object.assign(p6FortuneSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在遗物室取得时运泉源。'
+    });
+    p6FortuneSc.act[2] = Object.assign(p6FortuneSc.act[2], {
+      clues: 0, autoAdvance: false,
+      text: '目标：带着时运泉源从赌场大厅撤离。'
+    });
+    Object.keys(p6FortuneSc.locations).forEach(function (id) {
+      p6FortuneSc.locations[id].inPlay = true;
+      p6FortuneSc.locations[id].revealed = true;
+    });
+    p6FortuneSc.hooks = p6FortuneSc.hooks || {};
+    p6FortuneSc.hooks.setup = function (state) {
+      state.flags.p6FortuneRelicTaken = false;
+      state.flags.p6FortuneGuardSpawned = false;
+    };
+    p6FortuneSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.flags.p6FortuneGuardSpawned) return;
+      state.flags.p6FortuneGuardSpawned = true;
+      var e = E.helpers.spawnEnemy(state, 'oa_e_88001_88035a', 'oa_88001_88018');
+      if (e) {
+        e.health = 5 + p6FortuneLiving(state).length;
+        e.maxHealth = e.health;
+        e.aloof = true;
+        e.patrol = true;
+        E.helpers.log(state, '赌场警卫在守卫室开始逆时针巡逻。');
+      }
+    };
+    p6FortuneSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === P6_FORTUNE.boss && state.phase !== 'ended') {
+        E.helpers.log(state, '阿里戈里亚加倒下了，但泉源还在赌场里，必须带出去。');
+      }
+    };
+    p6FortuneSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && loc.id === P6_FORTUNE.backstage) {
+        list.push({
+          label: '行动：潜入管制区（共同 2 线索，敏捷3）', cost: 1,
+          can: function (st) {
+            if (!p6FortuneAllAt(st, P6_FORTUNE.backstage)) return '所有幸存者都要在员工通道';
+            if (p6FortuneTotal(st) < 2) return '线索不足 2';
+            return null;
+          },
+          use: function (st, iv) {
+            if (!p6FortunePay(st, 2)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'agi', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeDamage(st, iv, 1, { direct: true });
+              return { text: '警卫的手电扫过走廊' };
+            }
+            E.helpers.log(st, '员工通道的门锁被打开，管制区出现在眼前。');
+            E.helpers.advanceAct(st);
+            return { text: '潜入管制区' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 2 && loc.id === P6_FORTUNE.relic) {
+        list.push({
+          label: '行动：取得时运泉源（共同 3 线索，智力3）', cost: 1,
+          can: function (st) {
+            if (!p6FortuneAllAt(st, P6_FORTUNE.relic)) return '所有幸存者都要在遗物室';
+            if (p6FortuneTotal(st) < 3) return '线索不足 3';
+            return null;
+          },
+          use: function (st, iv) {
+            if (!p6FortunePay(st, 3)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '遗物室的机关没有解开' };
+            }
+            st.flags.p6FortuneRelicTaken = true;
+            iv.p6FortuneRelic = true;
+            E.helpers.log(st, '时运泉源落入' + iv.name + '手中。');
+            E.helpers.advanceAct(st);
+            return { text: '取得时运泉源' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 3 && loc.id === P6_FORTUNE.exit) {
+        list.push({
+          label: '行动：带着时运泉源撤离', cost: 1,
+          can: function (st) {
+            if (!p6FortuneAllAt(st, P6_FORTUNE.exit)) return '所有幸存者都要在赌场大厅';
+            if (!p6FortuneRelicHolder(st)) return '时运泉源不在队伍中';
+            return null;
+          },
+          use: function (st) {
+            E.helpers.endGame(st, 'win', p6FortuneSc.winText);
+            return { text: '撤出赌场' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The Key Council · 钥匙议会 (09694)                                  */
+  /* ------------------------------------------------------------------ */
+  var p6CouncilSc = E.SCENARIOS.oa_09694;
+  if (p6CouncilSc) {
+    var P6_COUNCIL = {
+      start: 'oa_09694_09704', chamber: 'oa_09694_09706',
+      stairs: 'oa_09694_09713', summit: 'oa_09694_09714', boss: 'oa_e_09694_09715'
+    };
+    function p6CouncilLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6CouncilTotal(state) {
+      return p6CouncilLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p6CouncilPay(state, need) {
+      var left = Number(need) || 0;
+      p6CouncilLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p6CouncilAllAt(state, locId) {
+      return p6CouncilLiving(state).length > 0 && p6CouncilLiving(state).every(function (p) { return p.location === locId; });
+    }
+    p6CouncilSc.actAll = (p6CouncilSc.actAll || p6CouncilSc.act || []).slice();
+    p6CouncilSc.fidelity = 'manual';
+    p6CouncilSc.how = '官方卡面手工化：11 个圣堂/巢穴/异界地点；第一幕在议会室共同花费 3 线索召集钥匙议会；第二幕进入悖逆重力之阶，第三幕进入睥睨众生之巅，第四幕击败拟态克星。';
+    p6CouncilSc.start = P6_COUNCIL.start;
+    p6CouncilSc.startLabel = '从猩红走廊进入';
+    p6CouncilSc.startStage = 1;
+    p6CouncilSc.winOnFinalAct = false;
+    p6CouncilSc.boss = null;
+    p6CouncilSc.bossResolveOnDefeat = true;
+    p6CouncilSc.canResign = false;
+    p6CouncilSc.winText = '拟态克星在睥睨众生之巅崩解，钥匙议会把红色因果重新锁回高塔。';
+    p6CouncilSc.loseText = '克星学会了你们的形状，猩红走廊再也找不到出口。';
+    p6CouncilSc.act = [
+      { stage: 1, name: '秘密与谎言(版本一)', label: '秘密与谎言(版本一)', clues: 0, autoAdvance: false, cardId: '09698', text: '目标：所有幸存者在议会室共同花费 3 线索，召集钥匙议会。' },
+      { stage: 2, name: '登塔', label: '登塔', clues: 0, autoAdvance: false, cardId: '09701', text: '目标：进入悖逆重力之阶。' },
+      { stage: 3, name: '登顶', label: '登顶', clues: 0, autoAdvance: false, cardId: '09702', text: '目标：进入睥睨众生之巅。' },
+      { stage: 4, name: '最后的疏忽', label: '最后的疏忽', clues: 0, autoAdvance: false, cardId: '09703', text: '目标：击败拟态克星。' }
+    ];
+    Object.keys(p6CouncilSc.locations).forEach(function (id) {
+      p6CouncilSc.locations[id].inPlay = true;
+      p6CouncilSc.locations[id].revealed = true;
+    });
+    p6CouncilSc.hooks = p6CouncilSc.hooks || {};
+    p6CouncilSc.hooks.setup = function (state) {
+      state.flags.p6CouncilBossSpawned = false;
+    };
+    p6CouncilSc.hooks.enterLocation = function (state, payload) {
+      var to = payload && payload.to;
+      if (!to || state.phase === 'ended') return;
+      if (state.act.stage === 2 && to === P6_COUNCIL.stairs) {
+        E.helpers.log(state, '悖逆重力之阶在脚下倒转，塔顶变得近在咫尺。');
+        E.helpers.advanceAct(state);
+      }
+      if (state.act.stage === 3 && to === P6_COUNCIL.summit) {
+        E.helpers.log(state, '你们踏上睥睨众生之巅。');
+        E.helpers.advanceAct(state);
+      }
+    };
+    p6CouncilSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 4 || state.flags.p6CouncilBossSpawned) return;
+      state.flags.p6CouncilBossSpawned = true;
+      var e = E.helpers.spawnEnemy(state, P6_COUNCIL.boss, P6_COUNCIL.summit);
+      if (e) {
+        e.health = 8 + 3 * Math.max(1, p6CouncilLiving(state).length);
+        e.maxHealth = e.health;
+        e.boss = true;
+        e.hunter = true;
+        E.helpers.log(state, '拟态克星在睥睨众生之巅现身。');
+      }
+    };
+    p6CouncilSc.hooks.enemyDefeated = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === P6_COUNCIL.boss && state.phase !== 'ended') {
+        E.helpers.endGame(state, 'win', p6CouncilSc.winText);
+      }
+    };
+    p6CouncilSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && loc.id === P6_COUNCIL.chamber) {
+        list.push({
+          label: '行动：召集钥匙议会（共同 3 线索）', cost: 1,
+          can: function (st) {
+            if (!p6CouncilAllAt(st, P6_COUNCIL.chamber)) return '所有幸存者都要在议会室';
+            if (p6CouncilTotal(st) < 3) return '线索不足 3';
+            return null;
+          },
+          use: function (st) {
+            if (!p6CouncilPay(st, 3)) return { text: '线索不够' };
+            E.helpers.log(st, '议会室的红门打开，通往高塔的路显现。');
+            E.helpers.advanceAct(st);
+            return { text: '议会已召集' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Murder at the Excelsior Hotel · 艾肖希尔酒店谋杀案 (84001)          */
+  /* ------------------------------------------------------------------ */
+  var p6HotelSc = E.SCENARIOS.oa_84001;
+  if (p6HotelSc) {
+    var P6_HOTEL = {
+      start: 'oa_84001_84010',
+      scenes: ['oa_84001_84010', 'oa_84001_84011', 'oa_84001_84016', 'oa_84001_84017', 'oa_84001_84019']
+    };
+    function p6HotelLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6HotelTotal(state) {
+      return p6HotelLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p6HotelPay(state, need) {
+      var left = Number(need) || 0;
+      p6HotelLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p6HotelEvidence(state) {
+      return Number(state.flags.p6HotelEvidence) || 0;
+    }
+    p6HotelSc.fidelity = 'manual';
+    p6HotelSc.how = '官方卡面手工化：10 个酒店房间/犯罪现场地点；第一幕在五个犯罪现场调查迹象，取得两处迹象后推进；第二幕在两处迹象上各放置 1/人线索，轮末完成推理。';
+    p6HotelSc.start = P6_HOTEL.start;
+    p6HotelSc.startLabel = '从225房间犯罪现场开始';
+    p6HotelSc.startStage = 1;
+    p6HotelSc.winOnFinalAct = false;
+    p6HotelSc.boss = null;
+    p6HotelSc.canResign = false;
+    p6HotelSc.winText = '两处迹象拼成了完整的谋杀现场，你们在警察封锁酒店前指出了真凶。';
+    p6HotelSc.loseText = '酒店的清场铃响了，所有证据都被装进黑色厢车。';
+    p6HotelSc.act[0] = Object.assign(p6HotelSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在犯罪现场调查迹象，取得两处迹象后推进。'
+    });
+    p6HotelSc.act[1] = Object.assign(p6HotelSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在两处迹象上各放置 1/人线索，轮末完成推理。'
+    });
+    Object.keys(p6HotelSc.locations).forEach(function (id) {
+      p6HotelSc.locations[id].inPlay = true;
+      p6HotelSc.locations[id].revealed = true;
+    });
+    p6HotelSc.hooks = p6HotelSc.hooks || {};
+    p6HotelSc.hooks.setup = function (state) {
+      state.flags.p6HotelEvidence = 0;
+      state.flags.p6HotelFound = {};
+      state.flags.p6HotelPlaced = {};
+      state.flags.p6HotelPoliceSpawned = false;
+    };
+    p6HotelSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.flags.p6HotelPoliceSpawned) return;
+      state.flags.p6HotelPoliceSpawned = true;
+      var e = E.helpers.spawnEnemy(state, 'oa_e_84001_84009', 'oa_84001_84018');
+      if (e) {
+        e.health = 4 + p6HotelLiving(state).length;
+        e.maxHealth = e.health;
+        e.aloof = true;
+        e.patrol = true;
+        E.helpers.log(state, '阿卡姆警官来到酒店，开始封锁现场。');
+      }
+    };
+    p6HotelSc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || state.act.stage !== 2) return;
+      var found = Object.keys(state.flags.p6HotelFound || {}).filter(function (id) { return state.flags.p6HotelFound[id]; });
+      var need = 1 * Math.max(1, p6HotelLiving(state).length);
+      if (found.length >= 2 && found.every(function (id) { return (Number(state.flags.p6HotelPlaced[id]) || 0) >= need; })) {
+        E.helpers.endGame(state, 'win', p6HotelSc.winText);
+      }
+    };
+    p6HotelSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && P6_HOTEL.scenes.indexOf(loc.id) >= 0 && !(state.flags.p6HotelFound && state.flags.p6HotelFound[loc.id])) {
+        list.push({
+          label: '行动：调查犯罪现场（共同 1 线索，智力3）', cost: 1,
+          can: function (st) { return p6HotelTotal(st) < 1 ? '线索不足 1' : null; },
+          use: function (st, iv) {
+            if (!p6HotelPay(st, 1)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '现场被酒店员工清理过' };
+            }
+            st.flags.p6HotelFound[loc.id] = true;
+            st.flags.p6HotelEvidence = p6HotelEvidence(st) + 1;
+            E.helpers.log(st, '取得一处迹象（' + st.flags.p6HotelEvidence + '/2）。');
+            if (st.flags.p6HotelEvidence >= 2) E.helpers.advanceAct(st);
+            return { text: '取得迹象' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 2 && P6_HOTEL.scenes.indexOf(loc.id) >= 0
+        && state.flags.p6HotelFound && state.flags.p6HotelFound[loc.id]
+        && (Number(state.flags.p6HotelPlaced[loc.id]) || 0) < 1 * Math.max(1, p6HotelLiving(state).length)) {
+        var need = 1 * Math.max(1, p6HotelLiving(state).length);
+        list.push({
+          label: '行动：在迹象上放线索（共同 ' + need + ' 线索）', cost: 1,
+          can: function (st) { return p6HotelTotal(st) < need ? '线索不足 ' + need : null; },
+          use: function (st) {
+            if (!p6HotelPay(st, need)) return { text: '线索不够' };
+            st.flags.p6HotelPlaced[loc.id] = need;
+            E.helpers.log(st, loc.name + '的迹象被线索补全。');
+            return { text: '迹象补全' };
+          }
+        });
+      }
+      return list;
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Heart of Madness · 疯狂之心 (08648)                                */
+  /* ------------------------------------------------------------------ */
+  var p6HeartSc = E.SCENARIOS.oa_08648;
+  if (p6HeartSc) {
+    var P6_HEART = {
+      start: 'oa_08648_08649', seal: 'oa_08648_08656',
+      samples: ['oa_08648_08649', 'oa_08648_08651', 'oa_08648_08653', 'oa_08648_08655']
+    };
+    E.ENEMIES.p6HeartShade = {
+      key: 'p6HeartShade', cardId: '08648', name: '疯狂之心的投影',
+      fight: 3, evade: 3, health: 4, damage: 1, horror: 1,
+      hunter: true, traits: '异界. 投影', text: '猎手。被击败时不会离开游戏，除非疯狂之心被封印。'
+    };
+    function p6HeartLiving(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6HeartTotal(state) {
+      return p6HeartLiving(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p6HeartPay(state, need) {
+      var left = Number(need) || 0;
+      p6HeartLiving(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function p6HeartSamples(state) {
+      return Number(state.flags.p6HeartSamples) || 0;
+    }
+    p6HeartSc.fidelity = 'manual';
+    p6HeartSc.how = '官方卡面手工化：8 个伊夸遗迹地点；第一幕在四处遗迹采集异常样本，集齐四处后推进；第二幕在拱形走廊共同花费 3/人线索并完成意志检定，封印疯狂之心。';
+    p6HeartSc.start = P6_HEART.start;
+    p6HeartSc.startLabel = '从伊夸之门进入';
+    p6HeartSc.startStage = 1;
+    p6HeartSc.winOnFinalAct = false;
+    p6HeartSc.boss = null;
+    p6HeartSc.canResign = false;
+    p6HeartSc.winText = '疯狂之心在拱形走廊里停止跳动，伊夸的遗迹重新沉入黑暗。';
+    p6HeartSc.loseText = '原生质池漫过通道，你们成了疯狂之心的一部分。';
+    p6HeartSc.act[0] = Object.assign(p6HeartSc.act[0], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在四处遗迹采集异常样本。'
+    });
+    p6HeartSc.act[1] = Object.assign(p6HeartSc.act[1], {
+      clues: 0, autoAdvance: false,
+      text: '目标：在拱形走廊共同花费 3/人线索并完成意志检定，封印疯狂之心。'
+    });
+    Object.keys(p6HeartSc.locations).forEach(function (id) {
+      p6HeartSc.locations[id].inPlay = true;
+      p6HeartSc.locations[id].revealed = true;
+    });
+    p6HeartSc.hooks = p6HeartSc.hooks || {};
+    p6HeartSc.hooks.setup = function (state) {
+      state.flags.p6HeartSamples = 0;
+      state.flags.p6HeartFound = {};
+      state.flags.p6HeartShadeSpawned = false;
+    };
+    p6HeartSc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2 || state.flags.p6HeartShadeSpawned) return;
+      state.flags.p6HeartShadeSpawned = true;
+      var e = E.helpers.spawnEnemy(state, 'p6HeartShade', 'oa_08648_08654');
+      if (e) {
+        e.health = 4 + 2 * Math.max(1, p6HeartLiving(state).length);
+        e.maxHealth = e.health;
+        e.hunter = true;
+        E.helpers.log(state, '疯狂之心的投影从无光之海大厅里站起来。');
+      }
+    };
+    p6HeartSc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1 && P6_HEART.samples.indexOf(loc.id) >= 0 && !(state.flags.p6HeartFound && state.flags.p6HeartFound[loc.id])) {
+        list.push({
+          label: '行动：采集异常样本（智力3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, 'int', 3, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 1, { direct: true });
+              return { text: '样本在你手里活了过来' };
+            }
+            st.flags.p6HeartFound[loc.id] = true;
+            st.flags.p6HeartSamples = p6HeartSamples(st) + 1;
+            E.helpers.log(st, '取得异常样本（' + st.flags.p6HeartSamples + '/4）。');
+            if (st.flags.p6HeartSamples >= 4) E.helpers.advanceAct(st);
+            return { text: '取得样本' };
+          
+});}
+        });
+      }
+      if (state.act.stage === 2 && loc.id === P6_HEART.seal) {
+        var need = 3 * Math.max(1, p6HeartLiving(state).length);
+        list.push({
+          label: '行动：封印疯狂之心（共同 ' + need + ' 线索，意志4）', cost: 1,
+          can: function (st) { return p6HeartTotal(st) < need ? '线索不足 ' + need : null; },
+          use: function (st, iv) {
+            if (!p6HeartPay(st, need)) return { text: '线索不够' };
+            E.helpers.runTestThen(st, 'will', 4, Math.random, { inv: iv }, (ok) => {
+if (!ok) {
+              E.helpers.takeHorror(st, iv, 2, { direct: true });
+              return { text: '疯狂之心还在跳动' };
+            }
+            E.helpers.endGame(st, 'win', p6HeartSc.winText);
+            return { text: '疯狂之心被封印' };
+          
+});}
+        });
+      }
+      return list;
+    };
+  }
+
+})();
+

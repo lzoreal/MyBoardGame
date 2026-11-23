@@ -464,6 +464,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-tde-06333.js?v=20261122a"></script>
 <script src="../js/games/arkham-official-fidelity.js?v=20261122d"></script>
 <script src="../js/games/arkham-official-variants.js?v=20261122d"></script>
+<script src="../js/games/arkham-official-return-to.js?v=20261124a"></script>
+<script src="../js/games/arkham-official-return-to-locations.js?v=20261124b"></script>
+<script src="../js/games/arkham-official-return-to-locations-extra.js?v=20261124c"></script>
 <script>
 (function(){
   const E = window.ArkhamEngine;
@@ -1222,7 +1225,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
       actCardBtn.onclick = showActCard;
     }
     const ag = (state.agenda.stages || [])[state.agenda.stage - 1];
-    $('#agendaLabel').textContent = (ag && ag.label) || '议程';
+    const agendaNone = !!state.agenda.none;
+    $('#agendaLabel').textContent = agendaNone ? '本场景没有议程' : ((ag && ag.label) || '议程');
+    const agendaTrack = $('#agendaTrack');
+    if (agendaTrack) agendaTrack.style.display = agendaNone ? 'none' : '';
     const agendaCardBtn = $('#btnAgendaCard');
     if (agendaCardBtn) {
       const af = agendaCardFact();
@@ -1293,10 +1299,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
       state._actAvailable = actAvailable;
     }
     const noDoom = !!(E.SCENARIOS[state.scenario] || {}).agendaNoDoom;
-    $('#agendaProg').textContent = state.scenario === 'oa_05325'
+    $('#agendaProg').textContent = state.agenda.none ? '—' : state.scenario === 'oa_05325'
       ? '阿撒托斯 ' + (state.flags.bbtDoom || 0) + '/10 · 议程 ' + (state.agenda.doom || 0) + '/' + state.agenda.max
       : (noDoom ? '不计量毁灭' : (state.agenda.doom + ' / ' + state.agenda.max + (state.ritual ? ' · 余 ' + state.ritual.left : '')));
-    $('#agendaBar').style.width = noDoom ? '0%' : pct(state.agenda.doom, state.agenda.max) + '%';
+    $('#agendaBar').style.width = state.agenda.none ? '0%' : (noDoom ? '0%' : pct(state.agenda.doom, state.agenda.max) + '%');
     $('#agendaTrack').classList.toggle('warn', !!(state.ritual && state.ritual.left <= 3));
     const btnAdv = $('#btnAdvance');
     const advSc = E.SCENARIOS[state.scenario] || {};
@@ -1431,7 +1437,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
         return `
         <div class="enemy ${e.boss ? 'boss' : ''}${isNew && !firstMap ? ' spawn' : ''}">
           <span class="en">${esc(e.name)}${e.exhausted ? '（已疲惫）' : ''}</span>
-          <span class="stat">战 ${e.fight + fBonus + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)} / 闪 ${e.evade + eBonus + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)} / ${e.hideHealth ? '血 —' : '血 ' + Math.max(0, e.health)}</span>
+          <span class="stat">战 ${e.fight + fBonus + ((e.doomStatBonus || e.doomFightBonus) ? (Number(e.doom) || 0) : 0)} / 闪 ${e.evade + eBonus + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)} / ${e.hideHealth ? '血 —' : '血 ' + Math.max(0, e.health)}</span>
           ${e.cardId && (window.ArkhamCardImages || []).indexOf(e.cardId + '.png') >= 0 ? `<button data-ecard="${e.id}">卡面</button>` : ''}
           ${here && inv.actions > 0 ? `<button data-fight="${e.id}">战斗</button><button data-evade="${e.id}">闪避</button>${e.parley ? `<button data-parley="${e.id}">谈判</button>` : ''}${e.actionAbility && !e.actionAbilityDisabled ? `<button data-enemy-ability="${e.id}">${esc(e.actionAbility.label || '行动能力')}</button>` : ''}` : ''}
         </div>`;

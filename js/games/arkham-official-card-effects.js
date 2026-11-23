@@ -1339,7 +1339,7 @@
         else inv.resources -= cwrPay;
         var cwrTotal = cwrPay;
         if (inv.damage > 0) { var cwrD = Math.min(cwrTotal, inv.damage); inv.damage -= cwrD; cwrTotal -= cwrD; }
-        if (cwrTotal > 0 && inv.horror > 0) inv.horror = Math.max(0, inv.horror - cwrTotal);
+        if (cwrTotal > 0 && inv.horror > 0) E.healInvestigator(state, inv, 'horror', cwrTotal);
         E.helpers.log(state, card.name + '：花费/获得 ' + cwrPay + ' 资源抵消伤害或恐惧');
       }
       return true;
@@ -2360,8 +2360,8 @@
         H.drawCards(state, inv, op.n);
         E.helpers.log(state, '抽 ' + op.n + ' 张牌');
       } else if (op.k === 'heal') {
-        if (op.what === 'damage') inv.damage = Math.max(0, inv.damage - op.n);
-        else inv.horror = Math.max(0, inv.horror - op.n);
+        if (op.what === 'damage') E.healInvestigator(state, inv, 'damage', op.n);
+        else E.healInvestigator(state, inv, 'horror', op.n);
       } else if (op.k === 'healTarget') {
         var htOpts = [];
         (state.players || []).forEach(function (pl, pi) {

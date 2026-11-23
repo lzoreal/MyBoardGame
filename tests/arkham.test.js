@@ -111,6 +111,10 @@ mf.enemies = [];
 mf.agenda.stage = 2; mf.agenda.max = 9; mf.agenda.doom = 8;
 mf.inv.actions = 0;
 mf = E.act(mf, { type: 'endTurn' }, mf.inv.id, rngHigh).state;
+while (mf.pendingChoice && mf.phase !== 'ended') {
+  const o = mf.pendingChoice.options[mf.pendingChoice.options.length - 1];
+  mf = E.act(mf, { type: 'choose', choice: o.key }, mf.pendingChoice.inv || mf.inv.id, rngHigh).state;
+}
 ok('午夜议程爆掉失败', mf.phase === 'ended' && mf.resolution.result === 'lose', mf.resolution && mf.resolution.text);
 
 let mr = E.createInitial([], rngHigh, { investigator: 'detective', scenario: 'midnight' });
@@ -174,6 +178,10 @@ af.enemies = [];
 af.agenda.stage = 2; af.agenda.max = 10; af.agenda.doom = 9;
 af.inv.actions = 0;
 af = E.act(af, { type: 'endTurn' }, af.inv.id, rngHigh).state;
+while (af.pendingChoice && af.phase !== 'ended') {
+  const o = af.pendingChoice.options[af.pendingChoice.options.length - 1];
+  af = E.act(af, { type: 'choose', choice: o.key }, af.pendingChoice.inv || af.inv.id, rngHigh).state;
+}
 ok('深渊议程爆掉失败', af.phase === 'ended' && af.resolution.result === 'lose', af.resolution && af.resolution.text);
 
 console.log('— 第三章随机整局不崩');

@@ -924,6 +924,9 @@
             if (!loc) return { ok: false, msg: '不在地点上' };
             if (Number(loc.clues) > 0) return { ok: false, msg: '这里还有线索，不能翻面' };
             if (loc.id === '03331') {
+              if (typeof E.locationFlipAllowed === 'function' && !E.locationFlipAllowed(state, loc.id)) {
+                return { ok: false, msg: '哈斯塔的生命值仍高于 2/人，王之宫殿不能翻面' };
+              }
               const h = (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') === 0);
               const need = 5 * Math.max(1, living(state).length);
               if (!h || (Number(h.damageTaken) || 0) < need) return { ok: false, msg: '哈斯塔至少要受到 ' + need + ' 点伤害才能翻面王之宫殿' };

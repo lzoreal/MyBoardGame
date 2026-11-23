@@ -585,7 +585,7 @@ window.ArkhamEngine = (function () {
       ignoreAlarmBelow: Number(base.ignoreAlarmBelow) || 0,
       onlyTraits: base.onlyTraits || null,
       doom: Number(base.doom) || 0, victory: Number(base.victory) || 0,
-      doomStatBonus: !!base.doomStatBonus, doomOnAttack: !!base.doomOnAttack,
+      doomStatBonus: !!base.doomStatBonus, doomFightBonus: !!base.doomFightBonus, doomOnAttack: !!base.doomOnAttack,
       vengeance: Number(base.vengeance) || 0, alert: !!base.alert,
       clueValue: Number(base.clueValue) || 0,
       doomAtMythosEnd: !!base.doomAtMythosEnd,
@@ -1249,7 +1249,7 @@ window.ArkhamEngine = (function () {
         continue;
       }
       if (flow.step === 'token') {
-        if (!flow.legacy && flow.cancelTokens > 0 && !flow.keepToken) {
+        if (!flow.legacy && flow.cancelTokens > 0 && !flow.keepToken && cancelAllowed(state, flow.inv || state.inv)) {
           openTestRerollWindow(state, flow);
           return { paused: true };
         }
@@ -1311,7 +1311,7 @@ window.ArkhamEngine = (function () {
       return advanceTestFlow(state, flow);
     }
     if (phase === 'reroll') {
-      if (choice === 'tst:reroll' && flow.cancelTokens > 0) {
+      if (choice === 'tst:reroll' && flow.cancelTokens > 0 && cancelAllowed(state, flow.inv || state.inv)) {
         flow.cancelTokens -= 1;
         flow.keepToken = false;
         flow.token = pickToken(state, flow.rng);
@@ -1596,11 +1596,29 @@ window.ArkhamEngine = (function () {
       log(state, card.name + '：在议程上放置 ' + card.doom + ' 个毁灭标记');
       return;
     }
-    if (card.key && ENEMIES[card.key] && !ENEMIES[card.key].boss) {
-      const def = ENEMIES[card.key] || {};
+    const enemyKey = card.enemy || card.key;
+    if (enemyKey && ENEMIES[enemyKey] && !ENEMIES[enemyKey].boss) {
+      const def = ENEMIES[enemyKey] || {};
       let loc = inv.location;
       const spawnAt = card.spawnAt || def.spawnAt;
-      if (spawnAt) {
+      if (spawnAt === 'mostCultists') {
+        let best = inv.location, bestN = -1;
+        Object.keys(state.locations).forEach((id) => {
+          if (state.locations[id].inPlay === false) return;
+          const n = enemiesAt(state, id).filter((e) => String(e.traits || '').indexOf('教徒') >= 0).length;
+          if (n > bestN) { bestN = n; best = id; }
+        });
+        loc = best;
+      } else if (spawnAt === 'nearestClues') {
+        const seen = {}; const q = [inv.location]; let pick = null;
+        while (q.length && !pick) {
+          const id = q.shift(); if (seen[id]) continue; seen[id] = true;
+          const l = state.locations[id];
+          if (l && l.inPlay !== false && (Number(l.clues) || 0) > 0) { pick = id; break; }
+          (l && l.links || []).forEach((x) => { if (!seen[x]) q.push(x); });
+        }
+        loc = pick || inv.location;
+      } else if (spawnAt) {
         loc = spawnAt === 'here' ? inv.location : spawnAt;
       } else if (def.spawnNearestTrait) {
         loc = nearestLocationWithTrait(state, inv.location, def.spawnNearestTrait) || loc;
@@ -1614,7 +1632,7 @@ window.ArkhamEngine = (function () {
           && !playerList(state).some((p) => !p.defeated && p.location === id));
         if (empty) loc = empty;
       }
-      const e = makeEnemy(state, card.key, loc);
+      const e = makeEnemy(state, enemyKey, loc);
       log(state, card.name + ' 出现在' + state.locations[loc].name + (loc === inv.location ? '，与' + inv.name + '交战' : ''));
       return;
     }
@@ -1713,7 +1731,8 @@ window.ArkhamEngine = (function () {
       state.encounterCurrent = card;
       state.encounterCurrentFrom = spectral ? 'spectral' : 'standard';
       log(state, inv.name + ' 遭遇：' + card.name);
-      if (opts.reaction) {
+      if (!cancelAllowed(state, inv)) log(state, card.name + ' 获得险境（不能取消或忽略）');
+      if (opts.reaction && cancelAllowed(state, inv)) {
         state.pendingEncounter = { stage: 'post', invId: inv.id, card, pool };
         if (openEncounterWindow(state, inv, 'encounterReaction')) return card;
         state.pendingEncounter = null;
@@ -1779,7 +1798,7 @@ window.ArkhamEngine = (function () {
     if (pend.stage === 'pre') {
       state.pendingEncounter = null;
     } else {
-      const cancelled = !!state.flags.cancelLastEncounter;
+      const cancelled = cancelAllowed(state, owner) && !!state.flags.cancelLastEncounter;
       const returnCard = !!state.flags.returnLastEncounter;
       state.flags.cancelLastEncounter = false;
       state.flags.returnLastEncounter = false;
@@ -1841,6 +1860,11 @@ window.ArkhamEngine = (function () {
   }
 
   function addDoom(state, n) {
+    if (!state.agenda || state.agenda.none) {
+      runScenarioHook(state, 'doomPlaced', { amount: Number(n) || 0, doom: 0, noAgenda: true });
+      log(state, '本场景没有议程，毁灭标记不进入议程轨道。');
+      return;
+    }
     state.agenda.doom += Number(n) || 0;
     runScenarioHook(state, 'doomPlaced', { amount: Number(n) || 0, doom: state.agenda.doom });
     if (state.agenda.doom >= state.agenda.max) {
@@ -1893,6 +1917,10 @@ window.ArkhamEngine = (function () {
   }
 
   function advanceAgenda(state) {
+    if (!state.agenda || state.agenda.none) {
+      log(state, '本场景没有议程，无法推进议程。');
+      return;
+    }
     if (state.flags && state.flags.blockAgendaAdvance) {
       log(state, '迷魂之歌：本阶段密谋不能推进');
       return;
@@ -2322,7 +2350,7 @@ window.ArkhamEngine = (function () {
     state.flags.redirectPendingAttack = null;
     state.flags.pendingAttackBack = false;
     window.ArkhamEngine.runOps(state, owner, def.officialScript.ops || [], { id: def.id, name: def.name, reaction: true });
-    const cancelled = !!state.flags.cancelPendingAttack;
+    const cancelled = cancelAllowed(state, owner) && !!state.flags.cancelPendingAttack;
     const redirectId = state.flags.redirectPendingAttack;
     const back = !!state.flags.pendingAttackBack;
     const backAmt = Number(state.flags.pendingAttackBackAmount)
@@ -2373,7 +2401,35 @@ window.ArkhamEngine = (function () {
       return;
     }
     if (!e.engagedWith.length && e.hunter && living.length) {
-      if (e.key === 'poByakhee' && e.location !== '03220' && living.some((p) => p.location === '03220')) {
+      if (/哈斯塔/.test(e.name || '') && e.location !== undefined) {
+        const stage = Object.keys(state.locations || {}).map((id) => state.locations[id])
+          .find((l) => l && String(l.returnToCardId || '') === '52063' && l.inPlay !== false);
+        if (stage && e.location !== stage.id && living.some((p) => p.location === stage.id)) {
+          enterEnemyLocation(state, e, stage.id);
+          log(state, e.name + '：沃德剧院舞台有调查员，视为与舞台连接，直接移动到舞台');
+          refreshEngagement(state, e);
+        } else if (e.key === 'poByakhee' && e.location !== '03220' && living.some((p) => p.location === '03220')) {
+          enterEnemyLocation(state, e, '03220');
+          log(state, e.name + '：卢森堡公园有调查员，按卡面视为相连，直接移动到卢森堡公园');
+          refreshEngagement(state, e);
+        } else {
+          let best = null;
+          living.filter((p) => !e.ignoreAlarmBelow || (Number(p.alarmLevel) || 0) > e.ignoreAlarmBelow)
+            .forEach((p) => {
+              let route = nextStepToward(state, e.location, p.location);
+              if (route && e.onlyTraits && e.onlyTraits.length) {
+                const stepLoc = state.locations[route.step] || {};
+                if (!e.onlyTraits.some((t) => String(stepLoc.traits || '').indexOf(t) >= 0)) route = null;
+              }
+              if (route && (!best || route.dist < best.dist)) best = { step: route.step, dist: route.dist, target: p };
+            });
+          if (best) {
+            enterEnemyLocation(state, e, best.step);
+            log(state, e.name + ' 追踪着' + best.target.name + '，移动到' + state.locations[best.step].name);
+            refreshEngagement(state, e);
+          }
+        }
+      } else if (e.key === 'poByakhee' && e.location !== '03220' && living.some((p) => p.location === '03220')) {
         enterEnemyLocation(state, e, '03220');
         log(state, e.name + '：卢森堡公园有调查员，按卡面视为相连，直接移动到卢森堡公园');
         refreshEngagement(state, e);
@@ -2403,6 +2459,19 @@ window.ArkhamEngine = (function () {
       });
       return;
     }
+    const locRules = state.locations[e.location] || {};
+    if (locRules.groupAttackTrait && !e.exhausted
+      && (String(e.traits || '').indexOf(locRules.groupAttackTrait) >= 0
+        || String(e.name || '').indexOf(locRules.groupAttackTrait) >= 0)) {
+      const victims = living.filter((p) => p.location === e.location && !p.defeated);
+      victims.forEach((p) => {
+        log(state, e.name + ' 群体攻击' + p.name + '（本次不横置）');
+        applyEnemyAttack(state, e, p,
+          e.damage + enemyLocBonus(state, e, 'enemyDamageBonus'),
+          e.horror + enemyLocBonus(state, e, 'enemyHorrorBonus'));
+      });
+      if (victims.length) return;
+    }
     if (!e.engagedWith.length) return;
     const target0 = playerById(state, e.engagedWith[0]);
     if (!target0 || target0.defeated) return;
@@ -2411,7 +2480,8 @@ window.ArkhamEngine = (function () {
     let hor = e.horror + enemyLocBonus(state, e, 'enemyHorrorBonus');
     const attackCtx = { enemy: e, target: target, damage: dmg, horror: hor, cancel: false, redirectTo: null };
     runHooks('enemyWouldAttack', state, attackCtx);
-    if (attackCtx.cancel) { log(state, e.name + ' 的攻击被取消'); return; }
+    if (attackCtx.cancel && cancelAllowed(state, target)) { log(state, e.name + ' 的攻击被取消'); return; }
+    if (attackCtx.cancel && !cancelAllowed(state, target)) log(state, '此地点不能取消或忽略效果');
     const guard = (state.effects || []).find((ef) => {
       if (!ef || ef.kind !== 'guardOthers') return false;
       const g = playerById(state, ef.invId);
@@ -2523,7 +2593,8 @@ window.ArkhamEngine = (function () {
     for (const e of engaged) {
       const attackCtx = { enemy: e, target: inv, damage: e.damage + enemyLocBonus(state, e, 'enemyDamageBonus'), horror: e.horror + enemyLocBonus(state, e, 'enemyHorrorBonus'), cancel: false, attackOfOpportunity: true };
       runHooks('enemyWouldAttack', state, attackCtx);
-      if (attackCtx.cancel) { log(state, e.name + ' 的趁乱攻击被取消'); continue; }
+      if (attackCtx.cancel && cancelAllowed(state, inv)) { log(state, e.name + ' 的趁乱攻击被取消'); continue; }
+    if (attackCtx.cancel && !cancelAllowed(state, inv)) log(state, '此地点不能取消或忽略效果');
       log(state, e.name + ' 趁机攻击' + inv.name);
       takeDamage(state, inv, Number(attackCtx.damage) || 0);
       if (state.phase === 'ended') return true;
@@ -2873,11 +2944,11 @@ window.ArkhamEngine = (function () {
 
   function registerDefaultCardEffects() {
     registerCardEffect('healDamage', (state, inv) => {
-      inv.damage = Math.max(0, inv.damage - 2);
+      healInvestigator(state, inv, 'damage', 2);
       log(state, '急救：回复 2 点伤害');
     });
     registerCardEffect('healHorror', (state, inv) => {
-      inv.horror = Math.max(0, inv.horror - 2);
+      healInvestigator(state, inv, 'horror', 2);
       log(state, '镇静：回复 2 点恐惧');
     });
     registerCardEffect('money', (state, inv) => {
@@ -2932,7 +3003,7 @@ window.ArkhamEngine = (function () {
     };
     ASSET_EFFECTS.medkit = (state, inv) => {
       if (inv.damage <= 0) { log(state, '医疗包：没有需要处理的伤害'); return; }
-      inv.damage = Math.max(0, inv.damage - 1);
+      healInvestigator(state, inv, 'damage', 1);
       log(state, '医疗包：回复 1 点伤害');
     };
   }
@@ -3108,6 +3179,9 @@ window.ArkhamEngine = (function () {
     });
     const firstAct = sc.act[0] || {};
     const actClues0 = (Number(firstAct.clues) || 0) * (firstAct.cluesPerInvestigator ? playerCount : 1);
+    const agendaSpecs = Array.isArray(sc.agenda) ? sc.agenda : [];
+    const noAgenda = !!sc.noAgenda || !agendaSpecs.length;
+    const firstAgenda = agendaSpecs[0] || {};
     const state = {
       phase: 'investigation', round: 1, active: 0, inv: invs[0], players: invs, trauma: trauma,
       locations: locs, enemies: [], nextEnemyId: 0, storyAssets: [], keys: [],
@@ -3126,7 +3200,9 @@ window.ArkhamEngine = (function () {
         payAtEnter: !!firstAct.payAtEnter,
         spendAtEnter: !!firstAct.spendAtEnter
       },
-      agenda: { stage: 1, doom: 0, max: sc.agenda[0].doom, stages: clone(sc.agenda), label: sc.agenda[0].label, cardId: sc.agenda[0].cardId || null },
+      agenda: noAgenda
+        ? { stage: 0, doom: 0, max: 0, stages: [], label: '无议程', cardId: null, none: true, noDoom: true }
+        : { stage: 1, doom: 0, max: firstAgenda.doom, stages: clone(agendaSpecs), label: firstAgenda.label, cardId: firstAgenda.cardId || null },
       logs: [sc.intro],
       lastTest: null, encounterCurrent: null,
       flags: Object.assign({ wendyLuck: false, scholarUsed: false, guardianUsed: false, lucky: false },
@@ -3552,6 +3628,7 @@ window.ArkhamEngine = (function () {
       const spec = curDef.actTest;
       if (!spec) return { ok: false, msg: '这一章没有这样的密谋行动' };
       if (clueLocked(state, inv)) return { ok: false, msg: '与假面猎手交战时不能花费线索' };
+      if (!canSpendClues(state, inv)) return { ok: false, msg: '此地点不能花费线索' };
       const clueCost = Number(spec.clueCost) || 0;
       if ((Number(inv.clues) || 0) < clueCost) return { ok: false, msg: '线索不够' };
       if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
@@ -3920,7 +3997,7 @@ window.ArkhamEngine = (function () {
         log(state, '审问' + p.name + '：问出了据点位置，获得 2 个线索');
       } else if (choice === 'bribe') {
         inv.resources += 2;
-        inv.horror = Math.max(0, inv.horror - 1);
+        healInvestigator(state, inv, 'horror', 1);
         log(state, '审问' + p.name + '：拿到了钱和一句实话，资源 +2，恐惧 −1');
       } else {
         return { ok: false, msg: '审问方式不对' };
@@ -4183,7 +4260,7 @@ window.ArkhamEngine = (function () {
         inv.location = placed.id;
         inv.exploredThisTurn = true;
         log(state, '探索成功：' + placed.name + ' 进入游戏，你移动到该地点');
-        runScenarioHook(state, 'explore', { inv: inv, location: placed, success: true });
+        runScenarioHook(state, 'explore', { inv: inv, location: placed, success: true, from: cur && cur.id, to: placed.id });
         runHooks('explore', state, { inv: inv, location: placed, success: true });
         const back = (state.explorationSetAside || []).filter((x) => x.kind === 'location');
         state.explorationSetAside = [];
@@ -4195,12 +4272,13 @@ window.ArkhamEngine = (function () {
         const def = (SCENARIOS[state.scenario].encounters || []).find((c) => (c.key || c.id) === treachery.key) || {};
         state.encounterCurrent = { key: treachery.key, name: def.name || treachery.key };
         state.encounter.discard.push(state.encounterCurrent);
-        log(state, '探索抽到诡计：' + (def.name || treachery.key));
+        log(state, (treachery.kind === 'enemy' ? '探索抽到敌人：' : '探索抽到诡计：') + (def.name || treachery.key));
         state.explorationDraw = true;
-        if (def.effect && ENCOUNTER_EFFECTS[def.effect]) ENCOUNTER_EFFECTS[def.effect](state, state.encounterCurrent, rng, inv);
+        if (treachery.kind === 'enemy' && def) spawnEncounter(state, def, rng, inv);
+        else if (def.effect && ENCOUNTER_EFFECTS[def.effect]) ENCOUNTER_EFFECTS[def.effect](state, state.encounterCurrent, rng, inv);
         else if (def.ops) E.runOps(state, inv, def.ops, { location: cur, explore: true });
         state.explorationDraw = false;
-        runScenarioHook(state, 'explore', { inv: inv, location: cur, success: false, treachery: treachery.key });
+        runScenarioHook(state, 'explore', { inv: inv, location: cur, success: false, treachery: treachery.key, from: cur && cur.id });
         runHooks('explore', state, { inv: inv, location: cur, success: false, treachery: treachery.key });
         const back = (state.explorationSetAside || []).filter((x) => x.kind === 'location');
         state.explorationSetAside = [];
@@ -4327,6 +4405,7 @@ window.ArkhamEngine = (function () {
     if (action.type === 'fight') {
       const e = (state.enemies || []).find((x) => x.id === action.enemy && x.health > 0);
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
+      if (!enemyAttackAllowed(state, inv, e)) return { ok: false, msg: '此地点不能攻击' + e.name };
       if (e.immuneExcept === 'arcane' && !(Number(inv.arcaneSpells) || 0)) {
         return { ok: false, msg: '只有深奥的咒文能伤害' + e.name };
       }
@@ -4345,7 +4424,7 @@ window.ArkhamEngine = (function () {
       }
       e.engaged = true;
       if (e.doomOnAttack) e.doom = (Number(e.doom) || 0) + 1;
-      const fightValue = (Number(e.fight) || 0) + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)
+      const fightValue = (Number(e.fight) || 0) + ((e.doomStatBonus || e.doomFightBonus) ? (Number(e.doom) || 0) : 0)
       + enemyScenarioBonus(state, e, 'enemyFightBonus');
       const enemyStats = { enemy: e, fight: fightValue, evade: Number(e.evade) || 0 };
       runHooks('enemyStatModifiers', state, enemyStats);
@@ -4526,6 +4605,122 @@ window.ArkhamEngine = (function () {
     };
   }
 
+  /* ---------- 重返地点通用引擎通道 ---------- */
+  function currentLoc(state, inv) {
+    return state.locations && state.locations[(inv || state.inv || {}).location];
+  }
+  function cardIdOf(loc) {
+    return String((loc && (loc.returnToCardId || loc.cardId)) || '');
+  }
+  function cancelAllowed(state, inv) {
+    var loc = currentLoc(state, inv);
+    if (loc && (loc.noCancel || cardIdOf(loc) === '54022')) return false;
+    return true;
+  }
+  function canSpendClues(state, inv) {
+    var loc = currentLoc(state, inv);
+    if (loc && (loc.noClueSpend || cardIdOf(loc) === '54059')) return false;
+    return true;
+  }
+  function canHeal(state, inv) {
+    var loc = currentLoc(state, inv);
+    if (loc && (loc.noHeal || cardIdOf(loc) === '53044')) return false;
+    return true;
+  }
+  function healInvestigator(state, inv, kind, amount) {
+    if (!inv || (kind !== 'damage' && kind !== 'horror')) return 0;
+    if (!canHeal(state, inv)) {
+      log(state, (inv.name || '调查员') + ' 所在地点禁止治愈' + (kind === 'damage' ? '伤害' : '恐惧'));
+      return 0;
+    }
+    var before = Number(inv[kind]) || 0;
+    inv[kind] = Math.max(0, before - Math.max(0, Number(amount) || 0));
+    var healed = before - inv[kind];
+    if (healed > 0) log(state, (inv.name || '调查员') + ' 治愈 ' + healed + ' 点' + (kind === 'damage' ? '伤害' : '恐惧'));
+    return healed;
+  }
+  function enemyAttackAllowed(state, inv, e) {
+    var loc = currentLoc(state, inv);
+    if (loc && cardIdOf(loc) === '52063' && /哈斯塔/.test((e && e.name) || '')) return false;
+    return true;
+  }
+  function locationFlipAllowed(state, locId) {
+    var loc = state.locations && state.locations[locId];
+    var cardId = cardIdOf(loc);
+    if (cardId !== '52060') return true;
+    var hastur = (state.enemies || []).find(function (e) { return e.health > 0 && /哈斯塔/.test(e.name || ''); });
+    if (!hastur) return true;
+    var limit = 2 * Math.max(1, livingPlayers(state).length);
+    return (Number(hastur.health) || 0) <= limit;
+  }
+  function cosmosRelink(state) {
+    var grid = Object.keys(state.locations || {}).filter(function (id) {
+      var l = state.locations[id];
+      return l && l.gx != null && l.gy != null && l.inPlay !== false;
+    });
+    grid.forEach(function (id) {
+      var l = state.locations[id];
+      l.links = l.links || [];
+      grid.forEach(function (oid) {
+        if (oid === id) return;
+        var o = state.locations[oid];
+        if (Math.abs(Number(l.gx) - Number(o.gx)) <= 1 && Math.abs(Number(l.gy) - Number(o.gy)) <= 1
+          && l.links.indexOf(oid) < 0) l.links.push(oid);
+      });
+    });
+    return grid;
+  }
+  function cosmosPlace(state, locId, anchorId, opts) {
+    opts = opts || {};
+    var loc = state.locations && state.locations[locId];
+    if (!loc) return null;
+    if (loc.gx != null && loc.gy != null && loc.inPlay !== false) return loc;
+    var anchor = state.locations[anchorId] || currentLoc(state, state.inv);
+    if (!anchor || anchor.gx == null) {
+      anchor = Object.keys(state.locations || {}).map(function (id) { return state.locations[id]; })
+        .filter(function (l) { return l && l.gx != null && l.gy != null && l.inPlay !== false; })[0];
+    }
+    if (!anchor) return null;
+    var dirs = opts.anyDirection === false ? [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]
+      : [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+    var target = null;
+    if (opts.toward) {
+      var t = state.locations[opts.toward];
+      if (t && t.gx != null) {
+        var dx = Number(t.gx) - Number(anchor.gx), dy = Number(t.gy) - Number(anchor.gy);
+        target = [Math.sign(dx), Math.sign(dy)];
+      }
+    }
+    var candidates = [];
+    dirs.forEach(function (d) {
+      var gx = Number(anchor.gx) + d[0], gy = Number(anchor.gy) + d[1];
+      var rows = Number(state.flags && state.flags.bbtRows) || 0;
+      var cols = Number(state.flags && state.flags.bbtCols) || 0;
+      if (rows && cols && (gx < 0 || gy < 0 || gx >= cols || gy >= rows)) return;
+      var at = Object.keys(state.locations || {}).map(function (id) { return state.locations[id]; })
+        .filter(function (l) { return l && l.gx === gx && l.gy === gy; })[0] || null;
+      if (opts.voidOnly && (!at || !at.empty)) return;
+      var score = 0;
+      if (target) score = Math.abs(gx - (Number(anchor.gx) + target[0])) + Math.abs(gy - (Number(anchor.gy) + target[1]));
+      candidates.push({ gx: gx, gy: gy, at: at, score: score });
+    });
+    candidates.sort(function (a, b) { return a.score - b.score; });
+    var pick = candidates[0];
+    if (!pick) return null;
+    if (opts.consumeVoid && pick.at && pick.at.empty) {
+      log(state, loc.name + '：移除虚空格子上的卡牌');
+      if (pick.at.voidCard && state.flags) state.flags.removedVoidCards = (state.flags.removedVoidCards || []).concat([pick.at.voidCard]);
+    }
+    loc.gx = pick.gx; loc.gy = pick.gy;
+    loc.inPlay = true; loc.revealed = true;
+    cosmosRelink(state);
+    if (opts.doomInsteadOfMove) {
+      addDoom(state, 1, opts.doomSource || '宇宙地图');
+    }
+    log(state, loc.name + ' 放置到宇宙网格 (' + loc.gx + ',' + loc.gy + ')');
+    return loc;
+  }
+
   return {
     INVESTIGATORS: INVESTIGATORS, CARDS: CARDS, LOCATIONS: LOCATIONS,
     ENEMIES: ENEMIES, ENCOUNTERS: ENCOUNTERS, SCENARIOS: SCENARIOS,
@@ -4536,6 +4731,9 @@ window.ArkhamEngine = (function () {
     hasCardEffect: (name) => !!CARD_EFFECTS[name],
     hasAssetEffect: (name) => !!ASSET_EFFECTS[name],
     hasAction: (type) => !!ACTION_HANDLERS[type],
+    cancelAllowed: cancelAllowed, canSpendClues: canSpendClues, canHeal: canHeal,
+    healInvestigator: healInvestigator, enemyAttackAllowed: enemyAttackAllowed,
+    locationFlipAllowed: locationFlipAllowed, cosmosRelink: cosmosRelink, cosmosPlace: cosmosPlace,
     registerContent: registerContent, registerCardEffect: registerCardEffect,
     registerAction: registerAction, registerHook: registerHook,
     enterAssetInPlay: enterAssetInPlay, playAssetFrom: playAssetFrom,

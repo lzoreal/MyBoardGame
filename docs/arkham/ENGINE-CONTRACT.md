@@ -22,8 +22,27 @@
 | `ArkhamEngine.registerHook(name, fn)` | 注册全局钩子，`fn(state, payload)` |
 | `ArkhamEngine.helpers.tokenMod(state, token)` | 读取当前剧本的混沌标记修正 |
 | `ArkhamEngine.createInitial(players, rng, opts)` | 开局；`opts = {investigator, investigators, scenario, deck, decks, upgrades, upgradesById, trauma, traumas}` |
+| 无议程场景 | 剧本设 `noAgenda: true`（或 `agenda` 为空）时，`state.agenda = {stage:0, none:true, doom:0}`；`addDoom` 与 `advanceAgenda` 均为无操作，界面隐藏议程轨道 |
 | `ArkhamEngine.validateDeck(cardIds, opts)` | 校验牌组；`opts = {minSize, maxCopies}`，返回 `{ok,size,unknown,tooSmall,overCopies}` |
+| `ArkhamEngine.cancelAllowed(state, inv)` | 查询本地是否允许取消/忽略效果（地点 `noCancel`） |
+| `ArkhamEngine.canSpendClues(state, inv)` | 查询本地是否允许花费线索（地点 `noClueSpend`） |
+| `ArkhamEngine.canHeal(state, inv)` | 查询本地是否允许治疗（地点 `noHeal`） |
+| `ArkhamEngine.healInvestigator(state, inv, kind, n)` | 统一治疗入口，`kind='damage'|'horror'`，返回实际治疗量 |
+| `ArkhamEngine.enemyAttackAllowed(state, inv, e)` | 查询本地是否允许攻击指定敌人 |
+| `ArkhamEngine.locationFlipAllowed(state, locId)` | 查询地点翻面条件，当前覆盖 `52060` 哈斯塔生命阈值 |
+| `ArkhamEngine.cosmosPlace(state, locId, anchorId, opts)` | 把地点放到宇宙网格；`opts={voidOnly,consumeVoid,anyDirection,toward,doNotMove}` |
+| `ArkhamEngine.cosmosRelink(state)` | 按 `gx/gy` 八方向重连宇宙网格 |
+| `ArkhamEngine.hasCardEffect(name)` | 查询事件效果是否已注册 |
+| `ArkhamEngine.hasAssetEffect(name)` | 查询资产主动效果是否已注册 |
+| `ArkhamEngine.hasAction(type)` | 查询自定义动作是否已注册 |
 | `ArkhamEngine.act(state, action, pid, rng)` | 执行动作；`pid` 指定行动调查员，默认当前行动者 |
+| `ArkhamEngine.playAssetFrom(state, inv, id, opts)` | 从 `hand/deck/discard/collection` 打出支援；`opts={source,cost,discount,free,spendAction,actionCost}` |
+| `ArkhamEngine.enterAssetInPlay(state, inv, id, opts)` | 不结算费用直接让支援入场；`opts={source,free,exhausted}` |
+| `ArkhamEngine.searchEncounterEnemy(state, inv, count, rng, opts)` | 检索遭遇牌库顶部 N 张并生成敌人；`opts={engage,attachCardId,attachName,fallbackDraw}` |
+| `ArkhamEngine.helpers.revealChaosTokens(state, n, rng, opts)` | 批量揭示混乱标记；`opts.fromSealed` 优先取封印区 |
+| `ArkhamEngine.helpers.sealChaosToken(state, token, holder)` | 把标记移出混乱袋并封印；`holder={cardId,targetId,name,useNext}` |
+| `ArkhamEngine.helpers.releaseSealedToken(state, holder)` | 解除封印并放回混乱袋 |
+| `ArkhamEngine.helpers.tokenSkillMod(state, token)` | 读取标记对技能检定的实际修正 |
 
 `registerContent` 支持的键：
 
@@ -100,6 +119,8 @@ ArkhamEngine.registerAssetEffect('flashlight', (state, inv, card, inst, rng) => 
 
 疲惫与次数在维护阶段由 `readyAssets(inv)` 统一恢复；`inv.assets` 仍保留资产 id 列表，供 UI 与旧逻辑读取。
 
+卡牌文本的 CSV/JSON 模板、字段说明与批量校验工具见 `docs/arkham/CARD-DATA.md`。
+
 ## 调查员
 
 ```js
@@ -169,6 +190,16 @@ createInitial([], rng, {
 ```
 
 `spawnEnemyDef(state, base, locId, extra)` 会把 `extra` 合并到敌人实例；`tags` 可用于剧本进度和钩子。
+
+常用敌人关键词：
+
+- `hunter` / `retaliate` / `aloof` / `massive` / `noAoO`：猎手、反击、冷漠、庞大、不触发趁乱攻击。
+- `holdMove`：与调查员交战时锁住其移动。
+- `prey: 'clues'`、`preyStat`：按线索最多或指定属性最高选择猎物。
+- `healthBonusPerInvestigator`：按调查员数增加生命。
+- `immuneExcept: 'arcane'`：只有带法术的调查员能攻击。
+- `horrorDiscard`：攻击造成恐惧时，目标可弃牌库顶的牌，每张抵消 1 点恐惧；牌库空且仍有恐惧则发狂。
+- `clueLock`、`onAttackHeal`、`parley`：锁线索、攻击回血、谈判。
 
 ## 遭遇
 
@@ -294,6 +325,60 @@ ArkhamEngine.registerAction('probeAction', (state, action, inv) => {
 
 自定义动作在 `restart` / `mulligan` 之后、内建动作之前执行。处理器自行检查阶段、行动点、目标和日志。
 
+## 事件基础层
+
+官方事件脚本通过 `arkham-official-card-effects.js` 使用以下状态与钩子：
+
+| 状态/API | 用途 |
+| --- | --- |
+| `state.effects` | 持续效果列表；`addEffect(state,{kind,value,stat,scope,invId,consume})` |
+| `state.sealedTokens` | 封印标记区；支持 `useNext` 在下次检定中替代普通揭示 |
+| `state.eventAssets` | “事件放置入场”展示区，不占调查员资产槽 |
+| `state.setAsideEnemies` | 暂离场敌人；供“直到一轮结束”类效果使用 |
+| `state.gameRemoved` | 从游戏中移除的卡牌 |
+| `state.tempAssetsRound` | 本轮临时入场的法术/守护支援；`roundEnd` 时离场并混洗回牌库 |
+| `state.tempAlliesTurn` | 本回合临时入场的盟友；`turnEnd` 时若仍在场则返回手牌 |
+| `state.flags.lastSearchEnemyId` | 最近一次 `searchEncounter` 生成的敌人，供后续按该敌人生命结算 |
+| `state.flags.lastEvadedEnemy` | 刚被成功躲避的非精英敌人快照；供“被躲避后”反应事件读取 |
+| `state.flags.lastDefeatedEnemy` | 刚被击败敌人的生命、伤害、恐惧与地点快照；供赏金类事件读取 |
+| `state.flags.endTurnAfter` | 事件结算后立即结束当前调查员回合 |
+| `state.flags.blockAgendaAdvance` | 当前阶段禁止密谋因毁灭阈值推进；下一阶段开始时清除 |
+| `inv.actionsUsedTurn` | 本回合已执行行动数；`spendAction` 累加，回合开始/切换时重置 |
+| `E.addEffect` / `E.removeEffects` / `E.findEffect` | 持续效果增删查 |
+| `E.getEventTargets` | 返回 `enemy / asset / assetHand / location / investigator` 目标选项，供页面弹层选择 |
+
+检定钩子顺序：
+
+1. `testWouldBegin`：可修改 `base / bonus / difficulty / skipToken / tokenOverride / autoSuccess / autoFail`。
+2. `tokenWouldReveal`：可替换本次揭示的标记，封印区 `useNext` 在此生效。
+3. `testWouldResolve`：可修改 `token / mod / total / success`，用于“视作古神标记”“改为成功”等替代。
+4. `testFinished`：清理一次性的下一次检定效果，并结算“使用后弃掉”的封印卡。
+
+其他基础钩子：
+
+- `enemyWouldAttack`：`{enemy,target,damage,horror,cancel,redirectTo}`，用于取消攻击或改为攻击另一名调查员。
+- `phaseStarted`：阶段开始，清理 `scope='phase'` 效果。
+- `turnEnd`：清理 `scope='turn'` 效果；回收 `state.tempAlliesTurn` 中仍在场的盟友并返回手牌。
+- `roundEnd`：清理 `scope='round'` 效果；回收 `state.tempAssetsRound` 中的临时支援并混洗回牌库。
+- `assetExhausted`：支援主动效果横置后触发“重整所附支援”等反应。
+- `assetEnteredPlay`：支援入场后触发“打出时”效果。
+
+通用事件操作新增：`engageAll`、`disengageAll`、`defeatEngaged`、`readyAsset`、`shuffleDiscard`、`recoverDiscard`、`drawEncounter`、`drawPerEngaged`、`drawByClues`、`damageArea`、`doom`、`removeDoom`、`placeClue`、`moveMany`、`moveSafe`、`resourcesPerClass`、`healTotal`、`healEnemyHorror`、`purgeCurseByBless`、`targetInvestigatorDraw`、`targetInvestigatorHeal`。卡面写明“将本卡牌从游戏中移除”时，事件结算后进入 `state.gameRemoved`，不再进入弃牌堆。
+
+第二批通用操作：`healPerSpellSlot`（按法术槽位治愈）、`clearDoom`（清除毁灭标记）、`teamEachDraw` / `teamEachResources`（同地点双人各抽/各拿）、`recoverDiscardAny`（从弃牌堆取回限等级卡）、`clearThreats`（清空敌人威胁）。`uses` 增加 `refill`（补满）与 `double`（标记翻倍）；`playAsset` 支持 `source:'discard'` 按特性自动取卡。
+
+第三批通用操作：`nextTestBonus`（目标下一次检定加值并消耗）、`weakenEnemy`（非精英敌人本阶段伤害/恐惧 -1 或文本空白，阶段开始恢复）、`pullEnemy`（拉近并交战）、`resourcesFromEnemy`（按敌人伤害与恐惧获得资源）、`swapWithEnemy`（与敌人互换位置）、`enemyToEncounter`（敌人放到遭遇牌库顶/底）、`topDraw` / `targetTopDraw`（牌库顶三选一并混洗其余）、`targetGuidance`（目标额外行动与全技能加值）、`targetPlayAlly`（目标免费/减费打出盟友）。`statSet` 支持把基础值设为固定值；`extraAction` 由 `actionAllowance` 在回合切换时计入行动点。
+
+第四批通用操作：`placeOwnClue`（把调查员线索放到所在地点）、`playTempAsset`（从手牌免费放置法术/守护支援，回合结束回牌库）、`trackEnemy`（最多两格向敌人移动，可选沿途发现线索）、`targetSearchAsset`（目标牌库顶 N 张检索指定特性支援）、`playTempAlly`（从手牌免费放置盟友，回合结束回手牌）、`resourcesFromSearchEnemy`（按最近检索敌人的生命获得资源）、`scrapItem`（移除弃牌堆道具并获得其费用）、`harvestDay`（按本回合已执行行动数获得资源并结束回合）、`discardFactionAsset`（弃掉指定阵营支援后抽牌）、`cluesNearby`（从所在地点与连接地点发现线索）、`exhaustedEnemyCycle`（对每个横置非蜂拥敌人循环结算资源/伤害/线索/抽牌）。`actionsUsedTurn` 随 `spendAction` 累加，`endTurnAfter` 由 `act` 在事件结算后调用 `endPlayerTurn`。
+
+第五批通用操作：`refreshHand`（洗回非弱点手牌并补至上限）、`shuffleEvadedEnemy`（把刚被躲避的非精英敌人混洗回遭遇牌库）、`shuffleEncounter`、`doomOnOwnAsset`、`cluesAtRevealed`、`healByClues`（按线索数定向治愈，目标走调查员弹层）、`bountyResources`（按被击败敌人的印刷生命在所在地点调查员间分配）、`negotiateEnemy`（以敌人剩余生命为难度检定智力，成功后混洗回遭遇）、`exhaustSearchedEnemy`、`drawEnemyStats`、`blockAgenda`。`defeatedEnemy` / `evadedEnemy` / `agendaThreshold` 可作为事件 `requires` 门禁。
+
+第六批通用操作：`moveBodyToEnemy`（自身伤害/恐惧转为对交战敌人伤害）、`enemyAreaChoice`（现场与连接地点非精英自动躲避、精英各受 1 伤害）、`moveBodyToAssets`（伤害/恐惧移到所在地点调查员支援，击败支援抽牌）、`extraActionsNextTurn`（下回合额外行动，`scope:'nextTurn'` 在回合结束就绪并计入 `actionAllowance`）、`setAsideNonElite`（非精英敌人进入 `state.setAsideEnemies`，轮末横置放回）。新增 `engagedNonElite` 事件门禁与 `enemyWouldMove` 钩子；`enemyDefeated` 现在携带未被移除前的附属快照 `attachments`。
+
+第七批迁移：`resolveText` 不再作为任何卡牌的结算入口。`compile(text,id)` 先用 `advancedScript(t,id)` 做文本解析，再用 `textToOps(t)` 生成具体 ops；未命中的 95 张由 `specialCardOps(id,t)` 按卡 id 映射。新增 op：`attackSimple`、`investigateSimple`、`investigateShroudOrder`、`meleeFlurry`、`playItemAttack`、`resolveAssetAction`、`cancelWithResources`、`transformInvestigator`、`discardForSkill`、`returnAllCopies`、`topDrawPick`、`damageOtherEnemy`、`extraTokenChoice`、`flipToken`、`playDiscardCopy`、`moveTowardUnrevealed`、`testTokenManip`、`tradeWindow`、`tradeItem`、`blackMarket`、`preventDrawChoice`、`treatSymbolsZero`、`retryTest`、`ignoreEffect`、`setStatBase`、`blessByHorror`、`balanceRitual`、`distributeEncounter`、`transferResourcesTemp`、`playAssetsDiscount`、`statByHorror`、`endTurn` 等；178 张目标卡涉及的 112 种 op 全部有实现分支。快速事件打出时不扣行动点；只有卡面写明额外费用花费行动才扣。
+
+16 张精确化交互：新增 `playDiscard` 动作与 `playCard(..., source='discard')`，`state.flags.playedFromDiscard` 供事件结算读取；弃牌堆打出的事件结算后洗回牌库，`11092` 额外抽 1。`pendingChoice` 选择器 key 统一为 `ally:<i>`、`owner:<invId>`、`asset:<invId>:<i>`、`add`、`loc:<locationId>`、`doom:<i>`、`enc:<i>`、`give:<invId>`、`done`。新增 op：`bountyAllocation`、`chooseOwnAssetDoom`、`chooseAssetUses`、`searchEncounterChoice`、`chooseHandShuffle`、`chooseExhaustedOptions`、`chooseOtherHand`、`chooseSafeLocation`、`chooseDiscardAlly`、`clearDoomFromCard`。`isEliteEnemy` 同时识别 `elite`、`boss` 与特征/子类型/名称含“精英/elite”；`09093`、`02267` 只清除所选卡牌或附属上的毁灭。
+
 ## 当前边界
 
 这不是完整官方规则引擎。多调查员、卡牌投入、牌组校验、手牌上限、资产主动使用/疲惫、猎人移动与多人遭遇已经接入；官方内容接入前仍需补：
@@ -301,6 +386,7 @@ ArkhamEngine.registerAction('probeAction', (state, action, inv) => {
 1. 官方剧本的 `custom` 目标执行器（当前依赖剧本钩子或自定义动作）。
 2. 完整的牌组构筑界面与卡池筛选（引擎已提供 `validateDeck`，UI 尚未开放编辑器）。
 3. 战役存档的卡牌/剧本解锁、分项创伤的战役档持久化（引擎已接受 `traumas` 分项）。
-4. 更完整的资产与事件时机系统（当前只有主动使用与基础承伤）。
+4. 资产入场、随机揭示、封印、持续效果、替代行动与多步 `pendingChoice` 已有基础层；仍缺复杂“在检定中打出并改写结果”的通用交互栈，以及极少数卡牌的专属多分支目标。
 
 本合同的测试样例见 `tests/arkham-engine-contract.test.js`、`tests/arkham-multiplayer.test.js` 与 `tests/arkham-pilot-pack.test.js`。
+

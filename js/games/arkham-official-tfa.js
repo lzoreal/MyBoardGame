@@ -5602,8 +5602,8 @@
         },
         use: () => {
           state.flags.saValusiaUsed = true;
-          inv.damage = Math.max(0, inv.damage - 2);
-          inv.horror = Math.max(0, inv.horror - 2);
+          E.healInvestigator(state, inv, 'damage', 2);
+          E.healInvestigator(state, inv, 'horror', 2);
           loc.baseShroud = loc.shroud;
           loc.shroud = 0;
           return { text: '瓦卢西亚的蛇族治愈了你' };

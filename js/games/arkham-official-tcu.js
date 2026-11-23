@@ -3860,6 +3860,10 @@
     return null;
   }
   function bbtCosmosPlace(st, inv, id) {
+    const returnLoc = st.locations && st.locations[id];
+    if (returnLoc && returnLoc.returnToCosmos && typeof E.cosmosPlaceReturn === 'function') {
+      return E.cosmosPlaceReturn(st, inv, id);
+    }
     const cur = st.locations[inv.location];
     if (!cur || cur.gx == null) return false;
     const pref = BBT_COSMOS_DIR[id] || 'any';

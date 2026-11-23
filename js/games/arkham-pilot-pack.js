@@ -25,7 +25,7 @@
     },
     investigators: [
       {
-        id: 'pilotArchivist', name: '林·维斯', role: '档案员', color: '#5f8f7a',
+        id: 'pilotArchivist', name: '林·维斯', role: '档案员', color: '#5f8f7a', faction: 'seeker',
         stats: { will: 3, int: 4, combat: 2, agi: 3 }, health: 7, sanity: 8, ability: '',
         abilityText: '每局第一次进入新地点时，获得 1 点资源。',
         deck: [
