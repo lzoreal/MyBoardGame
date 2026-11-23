@@ -1930,7 +1930,7 @@
     list.forEach((t) => {
       if (t.penalty === 'horror') E.helpers.takeHorror(state, inv, 1);
       else if (t.penalty === 'damage') E.helpers.takeDamage(state, inv, 1);
-      else if (t.penalty === 'resources') inv.resources = Math.max(0, (inv.resources || 0) - 2);
+      else if (t.penalty === 'resources') E.helpers.loseResources(state, inv, 2);
       else if (t.penalty === 'cards') {
         const n = Math.min(2, (inv.hand || []).length);
         if (n) inv.discard = (inv.discard || []).concat(inv.hand.splice(0, n));
