@@ -383,7 +383,7 @@ window.ArkhamEngine = (function () {
   }
 
   function totalStat(state, inv, key) {
-    let v = inv.stats[key] - (Number(inv[key + 'Penalty']) || 0);
+    let v = inv.stats[key] - (Number(inv[key + 'Penalty']) || 0) - (Number(inv.allSkillPenalty) || 0);
     (inv.assets || []).forEach((a) => { if (CARDS[a] && CARDS[a][key]) v += CARDS[a][key]; });
     (state.storyAssets || []).forEach((sa) => {
       if (sa.location === inv.location && sa.buffs && sa.buffs[key]) v += sa.buffs[key];
@@ -496,13 +496,22 @@ window.ArkhamEngine = (function () {
 
   function gainClues(state, inv, n, loc) {
     if (!inv || !n) return;
-    const amount = Math.max(0, Number(n) || 0);
+    let amount = Math.max(0, Number(n) || 0);
     if (!amount) return;
     const here = loc || state.locations[inv.location] || null;
     if (here && here.noNonInvestigateClues && !here._allowInvestigateClue) {
       log(state, here.name + '的线索只能通过调查发现。');
       return;
     }
+    const clueCtx = {
+      inv: inv, amount: amount, location: here,
+      investigating: !!(here && here._allowInvestigateClue), reduce: 0, handled: false
+    };
+    runHooks('wouldGainClues', state, clueCtx);
+    if (clueCtx.handled) return;
+    amount = Math.max(0, amount - (Number(clueCtx.reduce) || 0));
+    if (!amount) return;
+    if (here && here._allowInvestigateClue) inv.discoveredClueThisRound = true;
     inv.clues = (Number(inv.clues) || 0) + amount;
     if (here && Number(here.clues) <= 0) {
       state.flags = state.flags || {};
@@ -514,7 +523,7 @@ window.ArkhamEngine = (function () {
       enemiesAt(state, here.id).forEach((e) => {
         if (e.onClueGained !== 'readyEngageAttack') return;
         e.exhausted = false;
-        if (!e.massive && !e.aloof) {
+        if (!e.massive) {
           e.engagedWith = [inv.id];
           e.engaged = true;
         }
@@ -540,7 +549,10 @@ window.ArkhamEngine = (function () {
     let engagedWith = playerList(state).filter((p) => !p.defeated && p.location === locId)
       .filter((p) => !base.ignoreAlarmBelow || (Number(p.alarmLevel) || 0) > base.ignoreAlarmBelow)
       .map((p) => p.id);
-    if (base.prey === 'clues') {
+    if (base.preyId) {
+      const prey = playerList(state).find((p) => !p.defeated && p.id === base.preyId);
+      engagedWith = prey ? [prey.id] : [];
+    } else if (base.prey === 'clues') {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(b.clues) || 0) - (Number(a.clues) || 0))[0];
       engagedWith = prey ? [prey.id] : [];
@@ -592,11 +604,16 @@ window.ArkhamEngine = (function () {
       doomOnSelfAtMythosEnd: !!base.doomOnSelfAtMythosEnd,
       healAtRoundEnd: Number(base.healAtRoundEnd) || 0,
       defeatHorror: Number(base.defeatHorror) || 0,
+      defeatHealsTo: Number(base.defeatHealsTo) || 0,
+      defeatHealsFully: !!base.defeatHealsFully,
+      noAutoEvade: !!base.noAutoEvade,
       engageHorror: Number(base.engageHorror) || 0,
+      engageResourceLossPer: Number(base.engageResourceLossPer) || 0,
       attackDiscard: Number(base.attackDiscard) || 0,
       bonusVsLowSanity: Number(base.bonusVsLowSanity) || 0,
       massive: !!base.massive, retaliate: !!base.retaliate, aloof: !!base.aloof,
       noAoO: !!base.noAoO, holdMove: !!base.holdMove,
+      patrolTarget: base.patrolTarget || null, patrolChoice: !!base.patrolChoice,
       cannotDefeat: !!base.cannotDefeat, attackAllAnywhere: !!base.attackAllAnywhere,
       hideHealth: !!base.hideHealth,
       horrorOverflowDamage: !!base.horrorOverflowDamage,
@@ -625,14 +642,7 @@ window.ArkhamEngine = (function () {
     // 庞大：不与调查员交战，敌军阶段攻击所在地点的每位调查员；冷漠：不主动交战。
     if (e.massive || e.aloof || e.bystander) { e.engagedWith = []; e.engaged = false; }
     state.enemies.push(e);
-    if (e.engageHorror > 0 && e.engagedWith.length) {
-      e.engagedWith.forEach((id) => {
-        const p = playerList(state).find((x) => x.id === id);
-        if (!p || p.defeated) return;
-        takeHorror(state, p, e.engageHorror);
-        log(state, p.name + ' 被 ' + e.name + ' 交战时承受 ' + e.engageHorror + ' 点恐惧');
-      });
-    }
+    applyEngagementTriggers(state, e, []);
     runScenarioHook(state, 'enemySpawned', { enemy: e });
     runHooks('enemySpawned', state, { enemy: e });
     return e;
@@ -647,10 +657,15 @@ window.ArkhamEngine = (function () {
     log(state, sa.name + ' 已耗尽，离场');
   }
 
-  function soakWithAssets(state, inv, type, amount) {
+  function soakWithAssets(state, inv, type, amount, opts) {
     let left = amount;
     for (let i = 0; i < inv.soakAssets.length && left > 0;) {
       const sa = inv.soakAssets[i];
+      if (sa.playerOnlySoak && !(opts && opts.playerCard)) { i++; continue; }
+      if (inv.noSoakAllies) {
+        const c = CARDS[sa.id] || {};
+        if (c.ally || c.isAlly || /盟友|Ally/i.test(String(c.traits || c.subtype || ''))) { i++; continue; }
+      }
       const pool = type === 'health' ? sa.health : sa.sanity;
       if (pool <= 0) { i++; continue; }
       const use = Math.min(left, pool);
@@ -730,7 +745,9 @@ window.ArkhamEngine = (function () {
 
   function takeDamage(state, inv, n, opts) {
     if (!n) return;
-    const direct = !!(opts && opts.direct);
+    const scTake = SCENARIOS[state.scenario] || {};
+    const forceDirect = typeof scTake.forceDirect === 'function' && scTake.forceDirect(state);
+    const direct = !!(opts && opts.direct) || !!forceDirect;
     const cancelReq = { inv: inv, amount: n, kind: 'damage', direct: direct, event: opts && opts.event };
     runHooks('damageWouldApply', state, cancelReq);
     n = Math.max(0, Number(cancelReq.amount) || 0);
@@ -742,7 +759,9 @@ window.ArkhamEngine = (function () {
       inv.flags.guardianUsed = true;
       log(state, '退伍保安的本能：本次少受 1 点伤害');
     }
-    if (!direct) left = soakWithAssets(state, inv, 'health', left);
+    const soakOpts = Object.assign({}, opts || {});
+    if ((inv.flags && inv.flags.playerCardEffect) && !soakOpts.direct) soakOpts.playerCard = true;
+    if (!direct) left = soakWithAssets(state, inv, 'health', left, soakOpts);
     if (left > 0) {
       inv.damage += left;
       if (inv.ability === 'survivor') {
@@ -771,12 +790,17 @@ window.ArkhamEngine = (function () {
 
   function takeHorror(state, inv, n, opts) {
     if (!n) return;
-    const cancelReq = { inv: inv, amount: n, kind: 'horror', direct: !!(opts && opts.direct), event: opts && opts.event };
+    const scHorror = SCENARIOS[state.scenario] || {};
+    const forceDirect = typeof scHorror.forceDirect === 'function' && scHorror.forceDirect(state);
+    const direct = !!(opts && opts.direct) || !!forceDirect;
+    const cancelReq = { inv: inv, amount: n, kind: 'horror', direct: direct, event: opts && opts.event };
     runHooks('horrorWouldApply', state, cancelReq);
     n = Math.max(0, Number(cancelReq.amount) || 0);
     if (!n) return;
     let left = n;
-    if (!(opts && opts.direct)) left = soakWithAssets(state, inv, 'sanity', left);
+    const soakOpts = Object.assign({}, opts || {});
+    if ((inv.flags && inv.flags.playerCardEffect) && !soakOpts.direct) soakOpts.playerCard = true;
+    if (!direct) left = soakWithAssets(state, inv, 'sanity', left, soakOpts);
     if (left > 0) inv.horror += left;
     const lethalNow = inv.horror >= inv.maxSanity - (Number(inv.sanityPenalty) || 0);
     const windowOpen = left > 0 && openDamageWindow(state, inv);
@@ -843,10 +867,25 @@ window.ArkhamEngine = (function () {
   }
 
   function killEnemy(state, enemy) {
+    if (enemy.defeatHealsFully) {
+      const preventCtx = { enemy: enemy, prevented: false };
+      runScenarioHook(state, 'enemyWouldBeDefeated', preventCtx);
+      if (preventCtx.prevented) {
+        enemy.health = Math.max(1, Number(enemy.maxHealth) || 1);
+        return;
+      }
+    }
+    if (enemy.defeatHealsTo) {
+      runScenarioHook(state, 'enemyWouldBeDefeated', { enemy: enemy });
+      enemy.health = Math.max(1, Number(enemy.defeatHealsTo) || 1);
+      log(state, enemy.name + ' 将要被击败：改为治愈伤害，直到剩余 ' + enemy.health + ' 点生命。');
+      return;
+    }
     if (enemy.cannotDefeat || enemy.cannotBeDefeated) {
-      enemy.health = Math.max(1, Number(enemy.health) || 1);
-      enemy.engaged = false;
       log(state, enemy.name + ' 不能被击败');
+      runScenarioHook(state, 'enemyWouldBeDefeated', { enemy: enemy });
+      if (Number(enemy.health) <= 0) enemy.health = Math.max(1, Number(enemy.health) || 1);
+      enemy.engaged = false;
       return;
     }
     enemy.health = 0;
@@ -1019,8 +1058,10 @@ window.ArkhamEngine = (function () {
 
   function openTestTokenWindow(state, flow) {
     const inv = playerById(state, flow.invId);
+    const scToken = SCENARIOS[state.scenario] || {};
     const list = testReactionCards(state, inv, 'testTokenReveal', { atLocation: true });
-    if (!list.length) return false;
+    const extra = (typeof scToken.testTokenOptions === 'function') ? (scToken.testTokenOptions(state, flow, inv) || []) : [];
+    if (!list.length && !extra.length) return false;
     const options = [];
     list.forEach((x) => {
       options.push({ key: 'tst:take:' + x.ownerId + ':' + x.ix, label: '打出 ' + x.def.name });
@@ -1035,12 +1076,13 @@ window.ArkhamEngine = (function () {
     flow.committedEntries.forEach((c, ix) => {
       options.push({ key: 'tst:return:' + ix, label: '取回已投入的 ' + c.name });
     });
+    extra.forEach((o) => options.push(o));
     options.push({ key: 'tst:token-skip', label: '不处理，继续结算' });
     state.pendingChoice = {
       id: 'test-token-' + state.testSeq,
       inv: null, invName: '标记揭示反应',
       title: '符号标记揭示后',
-      text: '揭示了 ' + tokenText(flow.token) + '。是否打出《蝴蝶效应》或调整投入卡牌？',
+      text: '揭示了 ' + tokenText(flow.token) + '。是否处理标记反应或调整投入卡牌？',
       options,
       data: { cardId: 'testWindow', phase: 'token' }, kind: 'testWindow'
     };
@@ -1157,7 +1199,7 @@ window.ArkhamEngine = (function () {
     state.flags.lastTestSuccess = !!success;
     state.flags.lastTestMargin = success ? Math.max(0, total - flow.difficulty) : 0;
     state.flags.lastTestRound = Number(state.round) || 1;
-    runScenarioHook(state, 'testResolved', { inv: inv, token: token, token2: token2, success: success, stat: flow.statKey, evade: !!(flow.opts && flow.opts.evade) });
+    runScenarioHook(state, 'testResolved', { inv: inv, token: token, token2: token2, success: success, successBy: total - flow.difficulty, stat: flow.statKey, evade: !!(flow.opts && flow.opts.evade) });
     runHooks('testResolved', state, { inv: inv, token: token, success: success, stat: flow.statKey });
     runHooks('testFinished', state, state.lastTest);
     state.testFlow = null;
@@ -1182,7 +1224,12 @@ window.ArkhamEngine = (function () {
         flow.scNow = scNow;
         const investigating = !!opts.investigate;
         if (investigating && Number(atNow.investigateBonusFlat)) flow.bonus += Number(atNow.investigateBonusFlat);
-        const commit = opts.commit || [];
+        let commit = (opts.commit || []).slice();
+        if (inv.noCommitUnlessClue && investigating && (Number(atNow.clues) || 0) > 0
+          && !inv.discoveredClueThisRound && commit.length) {
+          commit = [];
+          log(state, '寻求真相：本轮尚未发现线索，不能投入卡牌。');
+        }
         let bodyDouble = 0;
         commit.slice().sort((a, b) => b - a).forEach((idx) => {
           const cardId = inv.hand[idx];
@@ -1238,6 +1285,7 @@ window.ArkhamEngine = (function () {
           if (!revealCtx.skip) {
             flow.token = revealCtx.token || pickToken(state, flow.rng);
             flow.mod = skillTokenMod(state, flow.token);
+            if (flow.token === 'elder') flow.mod += Number(inv.elderSignBonus) || 0;
           }
         }
         if (typeof flow.scNow.tokenModifier === 'function') {
@@ -1367,6 +1415,9 @@ window.ArkhamEngine = (function () {
           flow.committedEntries.splice(ix, 1);
           log(state, inv.name + ' 通过《蝴蝶效应》取回 ' + entry.name);
         }
+      } else if (/^scn:/.test(choice)) {
+        const scWin = SCENARIOS[state.scenario] || {};
+        if (typeof scWin.testTokenChoice === 'function') scWin.testTokenChoice(state, flow, inv, choice);
       }
       flow.tokenWindowDone = true;
       flow.step = 'calc';
@@ -1488,7 +1539,12 @@ window.ArkhamEngine = (function () {
     const bonus = Number(state.xpAwardOverride) || 0;
     if (result === 'win') state.xpAward = (Number(sc.xp) || 0) + victory + bonus;
     else if (result === 'resign') state.xpAward = victory + bonus;
-    else state.xpAward = 0;
+    else state.xpAward = sc.xpOnLose ? victory + bonus : 0;
+    const penalty = typeof sc.xpPenaltyFor === 'function'
+      ? Math.max(0, Number(sc.xpPenaltyFor(state)) || 0)
+      : Math.max(0, Number(sc.xpPenalty) || 0);
+    if (penalty) state.xpAward = Math.max(0, state.xpAward - penalty);
+    state.xpPenalty = penalty;
     state.victoryPoints = victory;
     log(state, text);
     runScenarioHook(state, 'end', { result: result, text: text });
@@ -1970,7 +2026,28 @@ window.ArkhamEngine = (function () {
     }
   }
 
+  function applyEngagementTriggers(state, enemy, beforeIds) {
+    const before = new Set((beforeIds || []).map((id) => String(id)));
+    (enemy.engagedWith || []).forEach((id) => {
+      if (before.has(String(id))) return;
+      const p = playerList(state).find((x) => x.id === id);
+      if (!p || p.defeated) return;
+      if (enemy.engageResourceLossPer > 0) {
+        const loss = Math.floor((Number(p.resources) || 0) / enemy.engageResourceLossPer);
+        if (loss > 0) {
+          p.resources -= loss;
+          log(state, p.name + ' 被 ' + enemy.name + ' 交战时失去 ' + loss + ' 资源');
+        }
+      }
+      if (enemy.engageHorror > 0) {
+        takeHorror(state, p, enemy.engageHorror);
+        log(state, p.name + ' 被 ' + enemy.name + ' 交战时承受 ' + enemy.engageHorror + ' 点恐惧');
+      }
+    });
+  }
+
   function refreshEngagement(state, enemy) {
+    const beforeIds = (enemy.engagedWith || []).slice();
     if (enemy.massive || enemy.aloof) {
       enemy.engagedWith = [];
       enemy.engaged = false;
@@ -1987,6 +2064,7 @@ window.ArkhamEngine = (function () {
       })
       .map((p) => p.id);
     enemy.engaged = enemy.engagedWith.length > 0;
+    applyEngagementTriggers(state, enemy, beforeIds);
   }
 
   function nextStepToward(state, from, to) {
@@ -2159,10 +2237,18 @@ window.ArkhamEngine = (function () {
     inv.defeated = true;
     if (kind === 'horror') {
       log(state, inv.name + ' 的精神崩溃了');
-      if (!livingPlayers(state).length) endGame(state, 'lose', '你的精神崩溃了。' + (state.loseText || ''));
+      if (!livingPlayers(state).length) {
+        const sc = SCENARIOS[state.scenario] || {};
+        if (typeof sc.onAllDefeated === 'function') sc.onAllDefeated(state);
+        else endGame(state, 'lose', '你的精神崩溃了。' + (state.loseText || ''));
+      }
     } else {
       log(state, inv.name + ' 倒下了');
-      if (!livingPlayers(state).length) endGame(state, 'lose', '你倒下了。' + (state.loseText || ''));
+      if (!livingPlayers(state).length) {
+        const sc = SCENARIOS[state.scenario] || {};
+        if (typeof sc.onAllDefeated === 'function') sc.onAllDefeated(state);
+        else endGame(state, 'lose', '你倒下了。' + (state.loseText || ''));
+      }
     }
     if (state.phase !== 'ended') autoAdvanceIfDown(state, inv, null);
     runScenarioHook(state, 'investigatorDefeated', { inv: inv });
@@ -2400,6 +2486,53 @@ window.ArkhamEngine = (function () {
       });
       return;
     }
+    if (!e.engagedWith.length && typeof e.patrolTarget === 'function') {
+      const targets = (e.patrolTarget(state, e) || []).filter((id) => state.locations[id]);
+      const livingHere = living.filter((p) => p.location === e.location);
+      if (livingHere.length) {
+        /* 已经处在巡逻目标地点且有调查员：由普通交战流程处理。 */
+      } else {
+        let best = null;
+        let bestRoutes = [];
+        targets.forEach((id) => {
+          if (id === e.location) {
+            if (!best || best.dist > 0) { best = { step: id, dist: 0 }; bestRoutes = [{ step: id, target: id, dist: 0 }]; }
+            return;
+          }
+          const route = nextStepToward(state, e.location, id);
+          if (!route) return;
+          if (!best || route.dist < best.dist) {
+            best = { step: route.step, dist: route.dist };
+            bestRoutes = [{ step: route.step, target: id, dist: route.dist }];
+          } else if (route.dist === best.dist) {
+            bestRoutes.push({ step: route.step, target: id, dist: route.dist });
+          }
+        });
+        const nearestSteps = bestRoutes.map((r) => r.step).filter((x, i, a) => a.indexOf(x) === i);
+        if (nearestSteps.length > 1 && e.patrolChoice) {
+          if (!state.pendingChoice) {
+            state.pendingChoice = {
+              id: 'patrol-' + e.id, kind: 'patrolChoice', inv: (living[0] || {}).id || null,
+              invName: '巡逻方向', title: e.name + ' 巡逻',
+              text: '有多个记忆地点距离相同，选择本次巡逻先前往哪一处。',
+              options: nearestSteps.map((step) => ({
+                key: step, label: (state.locations[step] || {}).name || step
+              })),
+              data: { enemyId: e.id, index: state.enemyCtx ? state.enemyCtx.index : -1 }
+            };
+            log(state, e.name + ' 巡逻遇到多个等距记忆地点，等待调查员选择方向。');
+          }
+          return;
+        }
+        if (best && best.dist > 0) {
+          enterEnemyLocation(state, e, best.step);
+          log(state, e.name + ' 巡逻至 ' + ((state.locations[best.step] || {}).name || best.step));
+          refreshEngagement(state, e);
+          return;
+        }
+        if (best && best.dist === 0) return;
+      }
+    }
     if (!e.engagedWith.length && e.hunter && living.length) {
       if (/哈斯塔/.test(e.name || '') && e.location !== undefined) {
         const stage = Object.keys(state.locations || {}).map((id) => state.locations[id])
@@ -2529,6 +2662,7 @@ window.ArkhamEngine = (function () {
       if (!e || e.health <= 0 || e.bystander) continue;
       processEnemy(state, e);
       if (state.pendingAttack) return;
+      if (state.pendingChoice && state.pendingChoice.kind === 'patrolChoice') return;
     }
     state.enemyCtx = null;
     if (state.phase !== 'ended') runScenarioHook(state, 'enemyPhaseEnd', {});
@@ -2577,7 +2711,8 @@ window.ArkhamEngine = (function () {
   function cannotBeAttackedBy(state, inv, enemy) {
     if (!enemy || enemy.elite || enemy.boss) return false;
     return (state.effects || []).some((ef) => ef && ef.kind === 'noNonEliteAttack'
-      && (!ef.invId || String(ef.invId) === String(inv && inv.id)));
+      && (!ef.invId || String(ef.invId) === String(inv && inv.id))
+      && (ef.round == null || Number(ef.round) === Number(state.round)));
   }
 
   function cannotDamageEnemies(state, inv) {
@@ -2611,6 +2746,12 @@ window.ArkhamEngine = (function () {
     runHooks('phaseStarted', state, { phase: state.phase });
     (state.enemies || []).forEach((e) => {
       if (e.noReadyRound && state.round <= e.noReadyRound) { e.exhausted = true; return; }
+      if (e.noReadyNextUpkeep) {
+        e.noReadyNextUpkeep = false;
+        e.exhausted = true;
+        log(state, e.name + ' 在本次维持阶段不会重整。');
+        return;
+      }
       if (e.exhausted) {
         const readyReq = { enemy: e, blocked: false };
         runHooks('enemyWouldReady', state, readyReq);
@@ -2623,8 +2764,10 @@ window.ArkhamEngine = (function () {
       const hereUpkeep = state.locations[inv.location] || {};
       if (!hereUpkeep.noDrawOnUpkeep) drawCards(state, inv, 1);
       const scUp = SCENARIOS[state.scenario] || {};
-      if (!(typeof scUp.resourceGainBlocked === 'function' && scUp.resourceGainBlocked(state, inv, hereUpkeep))) {
+      const scUpBlock = scUp.resourceGainBlocked || (scUp.hooks && scUp.hooks.resourceGainBlocked);
+      if (!hereUpkeep.noResourceOnUpkeep && !(typeof scUpBlock === 'function' && scUpBlock(state, inv, hereUpkeep))) {
         inv.resources += 1;
+        runScenarioHook(state, 'resourceGained', { inv: inv, amount: 1 });
       }
       armNextTurnActions(state, inv);
       inv.actions = actionAllowance(state, inv);
@@ -2661,6 +2804,15 @@ window.ArkhamEngine = (function () {
     state.tempResourcesRound = [];
     runScenarioHook(state, 'roundEnd', { round: state.round });
     runHooks('roundEnd', state, { round: state.round });
+    if (state.pendingChoice && state.pendingChoice.data && state.pendingChoice.data.holdRoundEnd) {
+      state.roundEndHold = true;
+      return;
+    }
+    continueRoundEnd(state, rng);
+  }
+
+  function continueRoundEnd(state, rng) {
+    state.roundEndHold = false;
     state.round += 1;
     state.roundResume = true;
     mythosPhase(state, rng);
@@ -2674,6 +2826,12 @@ window.ArkhamEngine = (function () {
     if (state.resolution) { state.phase = 'ended'; return; }
     const living = livingPlayers(state);
     if (!living.length) { endGame(state, 'lose', '所有调查员都倒下了。'); return; }
+    living.forEach((p) => {
+      p.fightsThisRound = 0;
+      p.movesThisRound = 0;
+      p.playsThisRound = 0;
+      p.discoveredClueThisRound = false;
+    });
     const first = living[0];
     setActive(state, state.players.indexOf(first));
     first.actionsUsedTurn = 0;
@@ -2706,7 +2864,7 @@ window.ArkhamEngine = (function () {
   }
 
   function readyAssets(inv) {
-    (inv.assetInstances || []).forEach((a) => { a.exhausted = false; a.uses = a.usesMax != null ? a.usesMax : a.uses; });
+    (inv.assetInstances || []).forEach((a) => { a.exhausted = false; });
   }
 
   function spendAction(inv, n) {
@@ -2747,7 +2905,8 @@ window.ArkhamEngine = (function () {
       inv.soakAssets.push({
         id: id, name: c.name,
         health: c.healthSoak || 0, healthMax: c.healthSoak || 0,
-        sanity: c.sanitySoak || 0, sanityMax: c.sanitySoak || 0
+        sanity: c.sanitySoak || 0, sanityMax: c.sanitySoak || 0,
+        playerOnlySoak: !!c.playerOnlySoak
       });
     }
     log(state, (opts && opts.free ? '免费打出资产：' : '资产入场：') + c.name);
@@ -2824,6 +2983,9 @@ window.ArkhamEngine = (function () {
       && typeof scPlay.itemAssetsBlocked === 'function' && scPlay.itemAssetsBlocked(state, inv, c)) {
       return { ok: false, msg: '这个时段不能打出道具资产' };
     }
+    if (inv.maxPlaysPerRound && (Number(inv.playsThisRound) || 0) >= Number(inv.maxPlaysPerRound)) {
+      return { ok: false, msg: '繁文缛节：你每轮不能打出超过 ' + inv.maxPlaysPerRound + ' 张卡牌' };
+    }
     if (c.type === 'asset' && handSlotCost(c) > 0) {
       const costSlots = handSlotCost(c);
       const limit = Math.max(0, (Number(inv.handSlots) || 2) - (Number(inv.handSlotPenalty) || 0)
@@ -2831,7 +2993,16 @@ window.ArkhamEngine = (function () {
       if (handSlotsUsed(inv) + costSlots > limit) return { ok: false, msg: '手部槽位不够（' + handSlotsUsed(inv) + '/' + limit + '，需要 ' + costSlots + '）' };
     }
     const baseCost = Number(c.cost) || 0;
-    const isAlly = /盟友|Ally/.test(String(c.traits || c.subtype || ''));
+    const isAlly = !!(c.ally || c.isAlly) || /盟友|Ally/.test(String(c.traits || c.subtype || ''));
+    if (isAlly && inv.allySlots != null) {
+      const alliesInPlay = (inv.assets || []).filter((id) => {
+        const d = CARDS[id] || {};
+        return !!(d.ally || d.isAlly) || /盟友|Ally/i.test(String(d.traits || ''));
+      }).length;
+      if (alliesInPlay >= Number(inv.allySlots)) {
+        return { ok: false, msg: '盟友槽位已满（' + alliesInPlay + '/' + inv.allySlots + '）' };
+      }
+    }
     const sc = SCENARIOS[state.scenario] || {};
     const extraCost = (typeof sc.cardCostModifier === 'function')
       ? Number(sc.cardCostModifier(state, inv, c, at) || 0)
@@ -2854,6 +3025,18 @@ window.ArkhamEngine = (function () {
       }
     }
     if (inv.resources < cost) return { ok: false, msg: '资源不够' };
+    if (inv.ability === 'agnesP' && inv.flags && inv.flags.agnesBloodArmed
+      && c.type === 'event' && /法术|Spell/i.test(String(c.traits || ''))) {
+      if ((Number(inv.damage) || 0) + 1 >= Number(inv.maxHealth)) {
+        return { ok: false, msg: '血之代价会击败艾格尼丝·贝克' };
+      }
+      inv.flags.agnesBloodArmed = false;
+      inv.damage = (Number(inv.damage) || 0) + 1;
+      cost = Math.max(0, cost - 2);
+      state.flags = state.flags || {};
+      state.flags.agnesShuffleId = id;
+      log(state, c.name + '：艾格尼丝受到 1 点伤害，费用 -2，结算后洗回牌库');
+    }
     if (String(c.id) === '10099') {
       state.chaos = state.chaos || [];
       state.chaos.push('curse', 'curse', 'curse');
@@ -2871,10 +3054,12 @@ window.ArkhamEngine = (function () {
       inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
       log(state, '阴差阳错：额外费用，花费 1 个行动');
     }
-    const fastPlay = /快速|Fast/i.test(String(c.text || ''));
+    const fastPlay = /快速|Fast/i.test(String(c.text || ''))
+      || !!(c.fastIf && c.fastIf(state, inv, c));
     const extraActionCost = /额外费用[^。]{0,12}花费一个行动|花费一个行动作为[^。]{0,12}额外费用/.test(String(c.text || ''));
     const actionCost = (fastPlay ? 0 : 1) + (extraActionCost ? 1 : 0);
     if (actionCost > 0 && !spendAction(inv, actionCost)) return { ok: false, msg: '行动点用完了' };
+    inv.playsThisRound = (Number(inv.playsThisRound) || 0) + 1;
     inv.resources -= cost;
     if (fromDiscard) {
       inv.discard.splice(index, 1);
@@ -2889,8 +3074,20 @@ window.ArkhamEngine = (function () {
       return { ok: true };
     }
     const effect = c.effect && CARD_EFFECTS[c.effect];
-    if (effect) effect(state, inv, c, id, rng);
-    else if (c.effect) log(state, '卡牌效果未注册：' + c.effect);
+    const prevPlayerCard = inv.flags && inv.flags.playerCardEffect;
+    inv.flags = inv.flags || {};
+    inv.flags.playerCardEffect = true;
+    try {
+      if (effect) effect(state, inv, c, id, rng);
+      else if (c.effect) log(state, '卡牌效果未注册：' + c.effect);
+    } finally {
+      inv.flags.playerCardEffect = prevPlayerCard;
+    }
+    if (c.type === 'event' && /法术|Spell/i.test(String(c.traits || ''))
+      && (inv.assets || []).some((a) => String(a) === '90018')) {
+      drawCards(state, inv, 1);
+      log(state, '希波利尔传家宝：打出法术卡牌后抽取 1 张卡牌');
+    }
     if (state.attachmentPending && state.attachmentPending.cardId === id) {
       state.attachmentPending = null;
       return { ok: true };
@@ -2938,6 +3135,13 @@ window.ArkhamEngine = (function () {
       log(state, c.name + ' 结算后返回手牌');
       return { ok: true };
     }
+    if (state.flags && String(state.flags.agnesShuffleId) === String(id)) {
+      state.flags.agnesShuffleId = null;
+      inv.deck.push(id);
+      shuffle(inv.deck, rng);
+      log(state, c.name + '：血之代价，结算后洗回牌库');
+      return { ok: true };
+    }
     inv.discard.push(id);
     return { ok: true };
   }
@@ -2979,7 +3183,12 @@ window.ArkhamEngine = (function () {
     registerCardEffect('smash3', (state, inv) => hit(state, inv, 3, '狠击'));
     registerCardEffect('evade', (state, inv) => {
       const e = enemiesAt(state, inv.location)[0];
-      if (e) { e.exhausted = true; e.engaged = false; log(state, '疾行：摆脱了 ' + e.name); }
+      if (!e) return;
+      if (e.noAutoEvade) {
+        log(state, e.name + ' 不能被自动躲避');
+        return;
+      }
+      e.exhausted = true; e.engaged = false; log(state, '疾行：摆脱了 ' + e.name);
     });
   }
 
@@ -3108,10 +3317,12 @@ window.ArkhamEngine = (function () {
       deck: shuffle(finalDeck, rng), hand: [], discard: [], assets: [], assetInstances: [],
       handSlots: 2 + (Number(def.handSlots) || 0), handSlotPenalty: 0,      deckWarnings: unknown.length ? ['未知卡牌：' + unknown.join('、')] : [],
       actions: 3, defeated: false, turnDone: false, movedThisTurn: false,
+      elderSignBonus: Number(def.elderSignBonus) || 0,
+      allySlots: def.allySlots == null ? null : Number(def.allySlots),
       ability: def.ability, abilityText: def.abilityText,
       trauma: { physical: physicalTrauma, mental: mentalTrauma },
       flags: { wendyLuck: false, scholarUsed: false, guardianUsed: false, lucky: false },
-      threats: [], willPenalty: 0, sanityPenalty: 0, poisoned: false,
+      threats: [], willPenalty: 0, sanityPenalty: 0, allSkillPenalty: 0, poisoned: false,
       mulliganAvailable: true
     };
   }
@@ -3184,6 +3395,7 @@ window.ArkhamEngine = (function () {
     const firstAgenda = agendaSpecs[0] || {};
     const state = {
       phase: 'investigation', round: 1, active: 0, inv: invs[0], players: invs, trauma: trauma,
+      rng: rng,
       locations: locs, enemies: [], nextEnemyId: 0, storyAssets: [], keys: [],
       chaos: (sc.chaosBag || CHAOS).slice(), tokenRules: sc.tokenRules || {},
       encounter: { deck: shuffle(sc.encounters.slice(), rng), discard: [] },
@@ -3255,6 +3467,10 @@ window.ArkhamEngine = (function () {
     enemyPhase(state);
     if (state.phase === 'ended') return { ok: true, state: state };
     if (state.pendingAttack) { state.phaseResume = 'upkeep'; return { ok: true, state: state }; }
+    if (state.pendingChoice && state.pendingChoice.kind === 'patrolChoice') {
+      state.phaseResume = 'upkeep';
+      return { ok: true, state: state };
+    }
     upkeep(state, rng || Math.random);
     return { ok: true, state: state };
   }
@@ -3541,9 +3757,30 @@ window.ArkhamEngine = (function () {
       if (p.kind === 'testWindow') {
         return resolveTestWindow(state, action.choice, inv.id);
       }
+      if (p.kind === 'patrolChoice') {
+        state.pendingChoice = null;
+        const patrolEnemy = (state.enemies || []).find((e) => String(e.id) === String((p.data || {}).enemyId));
+        const step = action.choice;
+        if (patrolEnemy && state.locations[step]) {
+          enterEnemyLocation(state, patrolEnemy, step);
+          log(state, patrolEnemy.name + ' 巡逻至 ' + ((state.locations[step] || {}).name || step));
+          refreshEngagement(state, patrolEnemy);
+        }
+        if (state.enemyCtx) {
+          state.enemyCtx.index = Math.max(Number(state.enemyCtx.index) || 0, Number((p.data || {}).index) || 0) + 1;
+          continueEnemyPhase(state);
+        }
+        return { ok: true, state: state };
+      }
       state.pendingChoice = null;
       runScenarioHook(state, 'choiceResolved', { id: p.id, choice: action.choice, inv: p.inv, invId: p.inv, invName: p.invName, data: p.data || null });
       runHooks('choiceResolved', state, { id: p.id, choice: action.choice, inv: p.inv, invId: p.inv, invName: p.invName, data: p.data || null });
+      if (p.data && p.data.resumeMythos && state.mythosCtx && !state.pendingChoice && !state.testFlow) {
+        continueMythos(state, rng || Math.random);
+      }
+      if (p.data && p.data.holdRoundEnd && state.roundEndHold && !state.pendingChoice && !state.testFlow) {
+        continueRoundEnd(state, rng || Math.random);
+      }
       return { ok: true, state: state };
     }
 
@@ -3940,6 +4177,32 @@ window.ArkhamEngine = (function () {
       return { ok: true, state: state };
     }
 
+    if (action.type === 'investigatorAbility') {
+      if (inv.ability === 'rolandP') {
+        if (inv.flags && inv.flags.rolandFlipUsed) return { ok: false, msg: '本场游戏已经翻过一张指令' };
+        const active = (inv.assetInstances || []).filter((a) => ['90025', '90026', '90027', '90028', '90029'].indexOf(String(a.id)) >= 0 && !a.faceDown);
+        if (!active.length) return { ok: false, msg: '没有可翻面的指令' };
+        state.pendingChoice = {
+          id: 'rolandFlip', kind: 'rolandFlip', inv: inv.id, invName: inv.name,
+          q: '选择一张指令翻至反面（忽略其永久关键词）。每场游戏仅限一次。',
+          options: active.map((a) => ({ key: String(a.id), label: (CARDS[a.id] || {}).subname || a.id }))
+        };
+        return { ok: true, state: state };
+      }
+      if (inv.ability !== 'skidsParallel') return { ok: false, msg: '这名调查员没有可主动使用的能力' };
+      if (inv.flags && inv.flags.skidsBetRound === state.round) return { ok: false, msg: '本回合已经下过注了' };
+      const max = Math.min(3, Number(inv.resources) || 0);
+      if (max < 1) return { ok: false, msg: '至少需要 1 点资源才能下注' };
+      const options = [];
+      for (let n = 1; n <= max; n++) options.push({ key: String(n), label: '下注 ' + n + ' 资源（难度 ' + n + '）' });
+      state.pendingChoice = {
+        id: 'skidsBet', kind: 'skidsBet', inv: inv.id, invName: inv.name,
+        q: '花费多少资源下注？基础技能 3，难度等于花费的资源数；成功则获得双倍花费的资源。',
+        options: options
+      };
+      return { ok: true, state: state };
+    }
+
     if (action.type === 'resign') {
       const sc = SCENARIOS[state.scenario] || {};
       if (state.scenario !== 'midnight' && !sc.canResign) return { ok: false, msg: '这一章不能撤退' };
@@ -4084,6 +4347,10 @@ window.ArkhamEngine = (function () {
         && scMove.hooks.moveAllowed(state, inv, cur, toLoc) === false) {
         return { ok: false, msg: '现在不能进入' + toLoc.name };
       }
+      if (scMove.hooks && typeof scMove.hooks.preMove === 'function') {
+        const pre = scMove.hooks.preMove(state, inv, cur, toLoc);
+        if (pre && pre.block) return pre.handled ? { ok: true, state: state } : { ok: false, msg: pre.msg || '先完成移动检定' };
+      }
       const held = enemiesAt(state, inv.location)
         .filter((e) => e.holdMove && e.engagedWith && e.engagedWith.indexOf(inv.id) >= 0);
       if (held.length) return { ok: false, msg: '与' + held[0].name + '交战时不能移动' };
@@ -4091,7 +4358,11 @@ window.ArkhamEngine = (function () {
       if (inv.moveLock && inv.moveLock.loc === inv.location && inv.moveLock.round === state.round) {
         return { ok: false, msg: '本轮不能离开' + (state.locations[inv.location] ? state.locations[inv.location].name : '这里') };
       }
+      if (inv.maxMovesPerRound && (Number(inv.movesThisRound) || 0) >= Number(inv.maxMovesPerRound)) {
+        return { ok: false, msg: '毫无疑问：你每轮不能移动超过 ' + inv.maxMovesPerRound + ' 次' };
+      }
       if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
+      inv.movesThisRound = (Number(inv.movesThisRound) || 0) + 1;
       const finishMove = () => {
         if (attackOfOpportunity(state)) return { ok: true, state: state };
         const wasRevealed = !!state.locations[action.to].revealed;
@@ -4298,8 +4569,27 @@ window.ArkhamEngine = (function () {
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
       if (!e.actionAbility) return { ok: false, msg: '这个敌人没有行动能力' };
       if (e.actionAbilityDisabled) return { ok: false, msg: e.name + ' 现在不能使用这个行动能力' };
+      if (e.actionAbility.type === 'bribeBouncer' && (Number(inv.resources) || 0) < 3) {
+        return { ok: false, msg: '需要 3 资源才能谈判' };
+      }
       if (!spendAction(inv, Number(e.actionAbility.cost) || 1)) return { ok: false, msg: '行动点不够' };
       const ab = e.actionAbility;
+      if (ab.type === 'bribeBouncer') {
+        inv.resources = (Number(inv.resources) || 0) - 3;
+        log(state, inv.name + ' 花费 3 资源与' + e.name + '谈判。');
+        return testThen(state, ab.stat || 'int', Number(ab.difficulty) || 2, rng, { commit: action.commit }, (success) => {
+          if (success) {
+            e.engaged = false;
+            if (e.engagedWith) e.engagedWith = [];
+            e.exhausted = true;
+            e.noReadyNextUpkeep = true;
+            log(state, '谈判成功：' + e.name + ' 不再与你交战，并将在下一个维持阶段保持横置。');
+          } else {
+            log(state, '谈判失败：' + e.name + ' 没有接受你的钱。');
+          }
+          return { ok: true, state: state };
+        });
+      }
       if (ab.type === 'parleyClue') {
         const need = Number(ab.clues) || 1;
         if ((Number(inv.clues) || 0) < need) return { ok: false, msg: '线索不够，无法谈判' };
@@ -4323,7 +4613,8 @@ window.ArkhamEngine = (function () {
         });
       }
       if (ab.type === 'negotiate') {
-        return testThen(state, ab.stat || 'int', Number(ab.difficulty) || 4, rng, { commit: action.commit }, (ok) => {
+        state.testAction = 'parley';
+        const negotiateResult = testThen(state, ab.stat || 'int', Number(ab.difficulty) || 4, rng, { commit: action.commit }, (ok) => {
         if (ok) {
           e.clues = (Number(e.clues) || 0) + (Number(ab.clue) || 1);
           const need = Number(ab.needPerInvestigator ? livingPlayers(state).length : (ab.need || 1));
@@ -4341,6 +4632,8 @@ window.ArkhamEngine = (function () {
         }
         return { ok: true, state: state };
         });
+        state.testAction = null;
+        return negotiateResult;
       }
       if (ab.type === 'investigate') {
         const loc = locationOf(state, inv);
@@ -4432,7 +4725,11 @@ window.ArkhamEngine = (function () {
       runHooks('attackModifiers', state, attackMods);
       if (!state.preTestSkip && openAttackOrEvadeZeroWindow(state, inv, action,
         enemyStats.fight + enemyLowSanityBonus(state, e))) return { ok: true, state: state };
+      if (inv.maxFightsPerRound && (Number(inv.fightsThisRound) || 0) >= Number(inv.maxFightsPerRound)) {
+        return { ok: false, msg: '尽职查证：你每轮不能攻击超过 ' + inv.maxFightsPerRound + ' 次' };
+      }
       if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
+      inv.fightsThisRound = (Number(inv.fightsThisRound) || 0) + 1;
       let attackDmg = 1;
       (inv.assets || []).forEach((a) => { if (CARDS[a].damage) attackDmg += CARDS[a].damage; });
       attackDmg += Number(attackMods.damage) || 0;
@@ -4544,13 +4841,15 @@ window.ArkhamEngine = (function () {
 
     if (action.type === 'resource') {
       const scRes = SCENARIOS[state.scenario] || {};
-      if (typeof scRes.resourceGainBlocked === 'function'
-        && scRes.resourceGainBlocked(state, inv, state.locations[inv.location])) {
+      const scBlock = scRes.resourceGainBlocked || (scRes.hooks && scRes.hooks.resourceGainBlocked);
+      if (typeof scBlock === 'function'
+        && scBlock(state, inv, state.locations[inv.location])) {
         return { ok: false, msg: '你在这里不能获得资源' };
       }
       if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
       inv.resources += 1;
       log(state, '拿到 1 点资源');
+      runScenarioHook(state, 'resourceGained', { inv: inv, amount: 1 });
       return { ok: true, state: state };
     }
 

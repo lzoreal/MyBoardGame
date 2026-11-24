@@ -15932,7 +15932,8 @@
       "will": 1,
       "combat": 1,
       "healthSoak": 3,
-      "sanitySoak": 3
+      "sanitySoak": 3,
+      "playerOnlySoak": true
     },
     "90019": {
       "id": "90019",
