@@ -110,7 +110,7 @@ function directiveIndex(p, id) { return (p.assetInstances || []).findIndex((a) =
   const p = s.players[0];
   choose(s, '90025,90027,90029');
   const e = spawnTestEnemy(s, p, 3);
-  s.chaosBag = ['+1'];
+  s.chaos = ['+1'];
   const gi = directiveIndex(p, '90030');
   const r = E.act(s, { type: 'useAsset', index: gi }, 'rolandP');
   ok('使用 .38 成功', r.ok === true, r.msg);
@@ -123,8 +123,9 @@ function directiveIndex(p, id) { return (p.assetInstances || []).findIndex((a) =
   const s = start();
   const p = s.players[0];
   choose(s, '90025,90027,90029');
+  s.enemies = [];
   const e = spawnTestEnemy(s, p, 2);
-  s.chaosBag = ['+1'];
+  s.chaos = ['+1'];
   const here = s.locations[p.location];
   here.clues = 0;
   const gi = directiveIndex(p, '90030');

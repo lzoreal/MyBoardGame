@@ -28,22 +28,20 @@
   function living(state) {
     return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
   }
-  function isRoland(inv) { return inv && (inv.id === ROLAND || inv.ability === 'roland'); }
+  function isRoland(inv) {
+    return inv && (inv.id === ROLAND || inv.ability === 'roland' || inv.ability === 'rolandP');
+  }
   function cultistsAt(state, locId) {
     return (state.enemies || []).filter(function (e) {
       return e.cultist && e.health > 0 && e.location === locId && !e.inVictory;
     });
   }
-  function groupSpendClues(state, locId, need) {
+  function groupSpendClues(state, locId, each) {
     var group = living(state).filter(function (p) { return p.location === locId; });
-    var total = group.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
-    if (total < need) return false;
-    var left = need;
-    group.forEach(function (p) {
-      var take = Math.min(left, Number(p.clues) || 0);
-      p.clues -= take; left -= take;
-    });
-    return left === 0;
+    if (!group.length) return false;
+    if (group.some(function (p) { return (Number(p.clues) || 0) < each; })) return false;
+    group.forEach(function (p) { p.clues -= each; });
+    return true;
   }
   function caught(state) {
     state.flags.btbCaught = state.flags.btbCaught || [];
@@ -93,9 +91,8 @@
     return e;
   }
 
-  function centralLocation(state) {
-    return state.locations.btb_downtown1 && state.locations.btb_downtown1.inPlay !== false
-      ? 'btb_downtown1' : 'btb_downtown2';
+  function centralLocation() {
+    return 'btb_rivertown';
   }
 
   /* ---------------- 遭遇效果 ---------------- */
@@ -124,14 +121,17 @@
         return { ok: true, state: state };
       }
       var assets = (inv.assets || []).slice();
+      if (!assets.length) {
+        E.helpers.takeDamage(state, inv, 2);
+        log(state, '地穴寒意：没有支援可弃，受到 2 点伤害。');
+        return { ok: true, state: state };
+      }
       var options = assets.map(function (id, i) {
         return { key: 'asset:' + i, label: '弃掉 ' + ((E.CARDS[id] || {}).name || id) };
       });
-      options.push({ key: 'damage', label: '不弃资产，受到 2 点伤害' });
       state.pendingChoice = {
         id: 'btbCrypt', inv: inv.id, invName: inv.name, title: '地穴寒意',
-        text: '选择并弃掉 1 个你控制的支援；若不能，受到 2 点伤害。',
-        data: { resumeMythos: true }, options: options
+        text: '选择并弃掉 1 个你控制的支援。', data: { resumeMythos: true }, options: options
       };
       return { ok: true, state: state };
     });
@@ -151,12 +151,26 @@
         E.helpers.takeDamage(state, inv, 1);
         if (state.phase !== 'ended') E.helpers.takeHorror(state, inv, 1);
         (state.enemies || []).forEach(function (e) {
-          if (!e.monster && e.engagedWith) e.engagedWith = e.engagedWith.filter(function (id) { return id !== inv.id; });
+          if (e.key !== 'btbNightgaunt' && e.engagedWith) {
+            e.engagedWith = e.engagedWith.filter(function (id) { return id !== inv.id; });
+          }
         });
-        inv.engagedWith = [];
-        var dest = centralLocation(state);
+        inv.engagedWith = (inv.engagedWith || []).filter(function (id) {
+          var e = (state.enemies || []).find(function (x) { return x.id === id; });
+          return e && e.key === 'btbNightgaunt';
+        });
+        var dest = centralLocation();
         if (state.locations[dest]) {
+          var still = (state.enemies || []).filter(function (e) {
+            return e.key === 'btbNightgaunt' && (e.engagedWith || []).indexOf(inv.id) >= 0;
+          });
           E.helpers.moveInvestigator(state, inv, dest);
+          still.forEach(function (e) {
+            e.location = dest;
+            e.engaged = true;
+            e.engagedWith = [inv.id];
+          });
+          inv.engagedWith = still.map(function (e) { return e.id; });
           log(state, '黑暗之翼：受到 1 伤害 1 恐惧，脱离非夜魇敌人并移动到' + state.locations[dest].name + '。');
         }
       } else {
@@ -204,6 +218,33 @@
     }
   });
 
+  function btbKey(key) {
+    var def = s.enemies[key] || {};
+    return { key: key, name: def.name || key };
+  }
+
+  function usedOnce(inv, key) {
+    inv.btbUsed = inv.btbUsed || {};
+    return !!inv.btbUsed[key];
+  }
+  function markUsed(inv, key) {
+    inv.btbUsed = inv.btbUsed || {};
+    inv.btbUsed[key] = true;
+  }
+  function cardDef(id) { return E.CARDS[id] || {}; }
+  function openSearchChoice(state, inv, ids, kind, title) {
+    if (!ids.length) return false;
+    state.pendingChoice = {
+      id: 'btbSearch', inv: inv.id, invName: inv.name, title: title,
+      text: '选择 1 张加入手牌，然后混洗牌库。',
+      data: { cards: ids, kind: kind, resumeMythos: false },
+      options: ids.map(function (id, i) {
+        return { key: String(i), label: cardDef(id).name || id };
+      })
+    };
+    return true;
+  }
+
   /* ---------------- 剧本 ---------------- */
 
   var s = {
@@ -214,11 +255,12 @@
     englishName: 'By the Book',
     order: 900320, xp: 0,
     fidelity: 'manual',
+    requiredInvestigators: ['rolandP'],
     start: P, startLabel: '进入阿卡姆警察局',
     canResign: true,
     resignResolution: 'R1',
     intro: '又一副尸体被发现在黑窟。你循着线索追查，认为幕后主使是国会议员格雷先生。这是你从未遇过的案子——你能扳倒这样一位有权势的政客和他的同谋圈吗？',
-    how: '官方挑战剧本手工化：9 个阿卡姆地点开局，每个地点下扣着 1 名面朝下的阴谋者（5 名独特邪教徒 + 3 名侍僧 + 1 名秘社巫师）。所有调查员从阿卡姆警察局出发，罗兰额外获得 1 个线索。计划 1 的快速能力可组队花费每调查员 1 线索翻开阴谋者；警察局的快速能力可花费等于剩余生命的线索将其谈判并加入胜利区。所有非弱点邪教徒在被击败时改为治愈到剩 1 点生命。议程 6/8 毁灭；罗兰被击败立即进入 R2。',
+    how: '官方挑战剧本手工化：9 个阿卡姆地点开局，每个地点下扣着 1 名面朝下的阴谋者（5 名独特邪教徒 + 3 名侍僧 + 1 名秘社巫师）；格雷先生开局在警察局与罗兰交战，合计 10 名阴谋者。所有调查员从阿卡姆警察局出发，罗兰额外获得 1 个线索。计划 1 的快速能力可组队花费每调查员 1 线索翻开阴谋者；警察局的快速能力可花费等于剩余生命的线索将其谈判并加入胜利区。所有非弱点邪教徒在被击败时改为治愈到剩 1 点生命。议程 6/8 毁灭；罗兰被击败立即进入 R2。',
     locations: {
       btb_northside: { cardId: '01134', name: '北区', shroud: 3, clues: 2, x: 18, y: 18, links: ['btb_miskatonic', 'btb_downtown1', 'btb_downtown2'], text: '[行动]花费 5 资源：获得 2 个线索。（每场游戏仅限一次）' },
       btb_easttown: { cardId: '01132', name: '东城区', shroud: 2, clues: 1, x: 82, y: 18, allyDiscount: 2, links: ['btb_rivertown', 'btb_downtown1', 'btb_downtown2'], text: '你在此地打出盟友支援的费用 -2。' },
@@ -234,9 +276,15 @@
     },
     setup: [],
     enemies: {
+      btbGrey: {
+        card: '90033b', name: '格雷先生', subname: '腐败政客', fight: 3, evade: 2, health: 3,
+        healthBonusPerInvestigator: 2, damage: 1, horror: 1, hunter: true, cultist: true,
+        elite: true, victory: 1, defeatHealsTo: 1, traits: '人形. 邪教徒. 精英',
+        text: '生成 - 与罗兰·班克斯交战。猎手。格雷先生获得 +2[per_investigator] 生命。强制 - 格雷先生攻击一名调查员后：该调查员抽取遭遇牌库顶牌。'
+      },
       btbWolf: {
         card: '01137', name: '“狼人”德鲁', fight: 4, evade: 2, health: 4, damage: 2, horror: 0,
-        cultist: true, victory: 1, defeatHealsTo: 1, traits: '人形. 邪教徒',
+        cultist: true, victory: 1, defeatHealsTo: 1, onAttackHeal: 1, traits: '人形. 邪教徒',
         text: '强制 - “狼人”德鲁攻击后：治愈他 1 点伤害。'
       },
       btbHerman: {
@@ -329,6 +377,10 @@
       elder_sign: 1
     },
     winCultists: 10,
+    actProgress: function (state) {
+      var n = Math.min(10, Number(state.cultistsFound) || 0);
+      return { text: '邪教徒 ' + n + ' / 10', value: n, max: 10 };
+    },
     winResolution: 'R1',
     winResolutionTitle: '案件告破',
     winResolutionText: '十名阴谋者全部落网。'
@@ -336,6 +388,15 @@
 
   s.fidelity = 'manual';
   s.canResign = true;
+  s.hooks = s.hooks || {};
+
+  s.hooks.enemyAttacked = function (state, payload) {
+    var e = payload && payload.enemy;
+    var inv = payload && payload.target;
+    if (!e || e.key !== 'btbGrey' || !inv || inv.defeated) return;
+    log(state, '格雷先生攻击后，' + inv.name + '抽取遭遇牌库顶牌。');
+    E.helpers.drawEncounter(state, Math.random, inv);
+  };
 
   s.revealAnotherToken = function (state, token, inv) {
     if (token !== 'cultist' || !inv) return false;
@@ -379,31 +440,42 @@
     });
     state.flags.btbDowntown = downtown;
     state.flags.btbSouthside = southside;
+    var inPlay = ALL_LOCS.filter(function (id) { return state.locations[id] && state.locations[id].inPlay !== false; });
 
     var keys = [
-      { key: 'btbWolf', name: '“狼人”德鲁' },
-      { key: 'btbHerman', name: '赫尔曼·柯林斯' },
-      { key: 'btbPeter', name: '彼得·沃伦' },
-      { key: 'btbVictoria', name: '维多利亚·德弗罗' },
-      { key: 'btbRuth', name: '露丝·特纳' },
-      { key: 'btbAcolyte', name: '侍僧' },
-      { key: 'btbAcolyte', name: '侍僧' },
-      { key: 'btbAcolyte', name: '侍僧' },
-      { key: 'btbWizard', name: '秘社巫师' }
+      { key: 'btbWolf', loc: downtown },
+      { key: 'btbHerman', loc: 'btb_graveyard' },
+      { key: 'btbPeter', loc: 'btb_miskatonic' },
+      { key: 'btbVictoria', loc: 'btb_northside' },
+      { key: 'btbRuth', loc: 'btb_stmary' }
     ];
-    shuffle(keys, rng);
-    var inPlay = ALL_LOCS.filter(function (id) { return state.locations[id] && state.locations[id].inPlay !== false; });
-    inPlay.forEach(function (id, i) {
-      var L = state.locations[id];
+    var fill = [btbKey('btbAcolyte'), btbKey('btbAcolyte'), btbKey('btbAcolyte'), btbKey('btbWizard')];
+    shuffle(fill, rng);
+    var usedLocs = keys.map(function (x) { return x.loc; });
+    inPlay.forEach(function (id) {
+      if (usedLocs.indexOf(id) >= 0) return;
+      var k = fill.shift();
+      if (k) keys.push({ key: k.key, name: k.name, loc: id });
+    });
+    keys.forEach(function (x) {
+      if (!x.name) x.name = (s.enemies[x.key] || {}).name || x.key;
+    });
+    keys.forEach(function (x) {
+      var L = state.locations[x.loc];
+      if (!L) return;
       L.btbBaseText = L.text || '';
-      L.btbConspirator = keys[i % keys.length];
+      L.btbConspirator = { key: x.key, name: x.name };
       L.text = (L.text ? L.text + '\n' : '') + '一名阴谋者藏在这里（面朝下）。';
     });
     state.flags.btbCaught = [];
+    state.flags.btbNorthsideUsed = false;
     state.cultistsFound = 0;
-    state.flags.btbConspiratorCount = inPlay.length;
+    state.flags.btbConspiratorCount = inPlay.length + 1;
 
-    living(state).forEach(function (p) { p.location = P; });
+    living(state).forEach(function (p) {
+      p.location = P;
+      p.btbUsed = {};
+    });
     var roland = living(state).filter(isRoland)[0];
     if (roland) {
       roland.clues = (Number(roland.clues) || 0) + 1;
@@ -411,7 +483,13 @@
     } else {
       log(state, '警告：本剧本要求罗兰·班克斯参战，当前队伍中没有罗兰。');
     }
-    log(state, '设置：9 名阴谋者面朝下扣在 9 个地点下；随机选用' + state.locations[downtown].name + '与' + state.locations[southside].name + '。');
+    var grey = E.helpers.spawnEnemy(state, 'btbGrey', P);
+    if (grey && roland) {
+      grey.engagedWith = [roland.id];
+      grey.engaged = true;
+      log(state, '格雷先生生成并与罗兰·班克斯交战（' + grey.health + ' 生命）。');
+    }
+    log(state, '设置：9 名阴谋者面朝下扣在 9 个地点下，格雷先生与罗兰交战，合计 10 名阴谋者；随机选用' + state.locations[downtown].name + '与' + state.locations[southside].name + '。');
   };
 
   /* ---------------- 地点能力 ---------------- */
@@ -420,19 +498,19 @@
     if (!loc || !inv) return [];
     var out = [];
     if (loc.btbConspirator) {
-      var need = Math.max(1, living(state).length);
       out.push({
-        label: '快速：组队花 ' + need + ' 线索，翻开阴谋者',
+        label: '快速：组队每名调查员花 1 线索，翻开阴谋者',
         cost: 0,
         can: function (st, who, at) {
-          var total = living(st).filter(function (p) { return p.location === at.id; })
-            .reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
-          if (total < need) return '本地点线索不足 ' + need;
+          var here = living(st).filter(function (p) { return p.location === at.id; });
+          if (!here.length) return '本地点没有调查员';
+          var short = here.find(function (p) { return (Number(p.clues) || 0) < 1; });
+          if (short) return short.name + ' 线索不足，需要每名调查员各 1 线索';
           if (st.pendingChoice) return '先处理当前选择';
           return null;
         },
         use: function (st, who, at) {
-          if (!groupSpendClues(st, at.id, need)) return { ok: false, msg: '本地点线索不足 ' + need };
+          if (!groupSpendClues(st, at.id, 1)) return { ok: false, msg: '每名调查员需要各 1 个线索' };
           var e = spawnConspirator(st, at.id, who);
           return e ? { ok: true, text: '翻开阴谋者并与你交战' } : { ok: false, msg: '没有阴谋者' };
         }
@@ -542,6 +620,146 @@
       });
     }
 
+    if (loc.id === 'btb_northside') {
+      out.push({
+        label: '行动：花 5 资源，从供应堆获得 2 线索（团队每场一次）',
+        cost: 1,
+        can: function (st, who, at) {
+          if (st.flags.btbNorthsideUsed) return '本场游戏已经用过';
+          if ((Number(who.resources) || 0) < 5) return '资源不足 5';
+          return null;
+        },
+        use: function (st, who) {
+          who.resources -= 5;
+          E.helpers.gainClues(st, who, 2);
+          st.flags.btbNorthsideUsed = true;
+          log(st, '北区：花费 5 资源，从供应堆获得 2 个线索。');
+          return { ok: true, text: '获得 2 个线索' };
+        }
+      });
+    }
+
+    if (loc.id === 'btb_stmary') {
+      out.push({
+        label: '行动：治愈 3 点伤害（每场一次）',
+        cost: 1,
+        can: function (st, who) {
+          if (usedOnce(who, 'stmary')) return '本场游戏已经用过';
+          if ((Number(who.damage) || 0) <= 0) return '没有伤害需要治愈';
+          return null;
+        },
+        use: function (st, who) {
+          var healed = Math.min(3, Number(who.damage) || 0);
+          who.damage -= healed;
+          markUsed(who, 'stmary');
+          log(st, '圣玛丽医院：治愈 ' + healed + ' 点伤害。');
+          return { ok: true, text: '治愈 ' + healed + ' 点伤害' };
+        }
+      });
+    }
+
+    if (loc.id === 'btb_miskatonic') {
+      out.push({
+        label: '行动：查看牌库顶 6 张，找 1 张书籍/法术',
+        cost: 1,
+        can: function (st, who) {
+          if (st.pendingChoice) return '先处理当前选择';
+          return (who.deck || []).length ? null : '牌库为空';
+        },
+        use: function (st, who) {
+          var top = (who.deck || []).slice(0, 6);
+          var ids = top.filter(function (id) {
+            var c = cardDef(id);
+            return /书籍|法术/.test(String(c.traits || ''));
+          });
+          if (!ids.length) {
+            shuffle(who.deck);
+            log(st, '米斯卡塔尼克大学：牌库顶 6 张没有书籍或法术，混洗牌库。');
+            return { ok: true, text: '没有可加入手牌的卡' };
+          }
+          openSearchChoice(st, who, ids, 'miskatonic', '米斯卡塔尼克大学：选择 1 张书籍/法术');
+          return { ok: true, text: '选择要加入手牌的卡' };
+        }
+      });
+    }
+
+    if (loc.id === 'btb_downtown1') {
+      out.push({
+        label: '行动：获得 3 资源（每场一次）',
+        cost: 1,
+        can: function (st, who) {
+          return usedOnce(who, 'downtown1') ? '本场游戏已经用过' : null;
+        },
+        use: function (st, who) {
+          who.resources += 3;
+          markUsed(who, 'downtown1');
+          log(st, '商业区：获得 3 资源。');
+          return { ok: true, text: '获得 3 资源' };
+        }
+      });
+    }
+
+    if (loc.id === 'btb_downtown2') {
+      out.push({
+        label: '行动：治愈 3 点恐惧（每场一次）',
+        cost: 1,
+        can: function (st, who) {
+          if (usedOnce(who, 'downtown2')) return '本场游戏已经用过';
+          if ((Number(who.horror) || 0) <= 0) return '没有恐惧需要治愈';
+          return null;
+        },
+        use: function (st, who) {
+          var healed = Math.min(3, Number(who.horror) || 0);
+          who.horror -= healed;
+          markUsed(who, 'downtown2');
+          log(st, '商业区：治愈 ' + healed + ' 点恐惧。');
+          return { ok: true, text: '治愈 ' + healed + ' 点恐惧' };
+        }
+      });
+    }
+
+    if (loc.id === 'btb_southside1') {
+      out.push({
+        label: '行动：抽 3 张牌（每场一次）',
+        cost: 1,
+        can: function (st, who) {
+          return usedOnce(who, 'southside1') ? '本场游戏已经用过' : null;
+        },
+        use: function (st, who) {
+          markUsed(who, 'southside1');
+          E.helpers.drawCards(st, who, 3);
+          log(st, '南区：抽 3 张牌。');
+          return { ok: true, text: '抽 3 张牌' };
+        }
+      });
+    }
+
+    if (loc.id === 'btb_southside2') {
+      out.push({
+        label: '行动：从牌库找 1 张盟友（每场一次）',
+        cost: 1,
+        can: function (st, who) {
+          if (usedOnce(who, 'southside2')) return '本场游戏已经用过';
+          if (st.pendingChoice) return '先处理当前选择';
+          return null;
+        },
+        use: function (st, who) {
+          var allies = (who.deck || []).filter(function (id) {
+            var c = cardDef(id);
+            return c.type === 'asset' && String(c.traits || '').indexOf('盟友') >= 0;
+          });
+          markUsed(who, 'southside2');
+          if (!allies.length) {
+            shuffle(who.deck);
+            log(st, '南区：牌库中没有盟友支援，混洗牌库。');
+            return { ok: true, text: '牌库中没有盟友' };
+          }
+          openSearchChoice(st, who, allies, 'ally', '南区：选择 1 张盟友支援');
+          return { ok: true, text: '选择要加入手牌的盟友' };
+        }
+      });
+    }
+
     if (loc.btbLocked) {
       out.push({
         label: '行动：破门（武力4）或撬锁（敏捷4）',
@@ -596,6 +814,26 @@
       text: '罗兰·班克斯被击败，案件被迫搁置。', choices: ['R2']
     };
     log(state, '罗兰·班克斯被击败：进入 R2。');
+  };
+
+  s.hooks.enterLocation = function (state, payload) {
+    if (!payload || payload.to !== 'btb_graveyard' || !payload.inv || state.phase === 'ended') return;
+    var inv = payload.inv;
+    E.helpers.runTestThen(state, 'will', 3, Math.random, { inv: inv }, function (success) {
+      if (success) {
+        log(state, '墓地：意志检定成功。');
+        return { ok: true, state: state };
+      }
+      state.pendingChoice = {
+        id: 'btbGraveyard', inv: inv.id, invName: inv.name, title: '墓地',
+        text: '强制：选择受到 2 点恐惧，或退回河岸城。', data: { resumeMythos: false },
+        options: [
+          { key: 'horror', label: '受到 2 点恐惧' },
+          { key: 'move', label: '退回河岸城' }
+        ]
+      };
+      return { ok: true, state: state };
+    });
   };
 
   s.hooks.investigate = function (state, payload) {
@@ -670,6 +908,28 @@
       } else {
         E.helpers.takeHorror(state, inv, 2);
         log(state, '力量的献礼：受到 2 点恐惧。');
+      }
+    }
+    if (payload.id === 'btbSearch') {
+      var chosen = payload.data && payload.data.cards ? payload.data.cards[Number(payload.choice)] : null;
+      if (chosen != null) {
+        var deckIndex = (inv.deck || []).indexOf(chosen);
+        if (deckIndex >= 0) {
+          inv.deck.splice(deckIndex, 1);
+          inv.hand.push(chosen);
+          shuffle(inv.deck);
+          log(state, (payload.data.kind === 'ally' ? '南区' : '米斯卡塔尼克大学') +
+            '：将' + ((E.CARDS[chosen] || {}).name || chosen) + '加入手牌，混洗牌库。');
+        }
+      }
+    }
+    if (payload.id === 'btbGraveyard') {
+      if (payload.choice === 'move') {
+        E.helpers.moveInvestigator(state, inv, 'btb_rivertown');
+        log(state, '墓地：退回河岸城。');
+      } else {
+        E.helpers.takeHorror(state, inv, 2);
+        log(state, '墓地：受到 2 点恐惧。');
       }
     }
     if (payload.id === 'btbPoliceMove') {

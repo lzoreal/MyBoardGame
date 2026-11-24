@@ -159,12 +159,14 @@ function encounterSetup(ids, deck, extra) {
   ok('03150：先放置1个线索再取消', (s.locations[a.location].clues || 0) === before + 1 && a.clues === 0, (s.locations[a.location].clues || 0) + '/' + a.clues);
 }
 {
-  const { s, a } = encounterSetup(['02307']);
+  const { s, a } = setup(['02307']);
   const p2 = Object.assign({}, a, { id: 'p2', name: '二号调查员', hand: ['03150'], clues: 1, discard: [], deck: [], horror: 0 });
   s.players.push(p2);
   s.encounter = { deck: [{ key: 'tr2', name: '二号的诡计', type: 'treachery' }, { key: 'tr1', name: '一号的诡计', type: 'treachery' }], discard: [] };
   s.inv = a;
   s.phase = 'investigation';
+  a.location = 'study';
+  a.resources = 5;
   a.turnDone = false;
   p2.turnDone = false;
   E.act(s, { type: 'endTurn' }, a.id, () => 0.4);

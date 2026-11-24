@@ -441,7 +441,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <div class="toast" id="toast"></div>
 
 <script src="../assets/arkham/cards/manifest.js?v=20261121s"></script>
-<script src="../js/games/arkham.js?v=20261124o"></script>
+<script src="../js/games/arkham.js?v=20261125d"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-card-effects.js?v=20261122p12"></script>
@@ -452,7 +452,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-parallel.js?v=20261123p5"></script>
 <script src="../js/games/arkham-official-aon.js?v=20261124i"></script>
 <script src="../js/games/arkham-official-read-or-die.js?v=20261124c"></script>
-<script src="../js/games/arkham-official-by-the-book.js?v=20261124a"></script>
+<script src="../js/games/arkham-official-by-the-book.js?v=20261124f"></script>
+<script src="../js/games/arkham-official-smoke-and-mirrors.js?v=20261125e"></script>
 <script src="../js/games/arkham-official-dunwich.js"></script>
 <script src="../js/games/arkham-official-carcosa.js?v=20261122uo1"></script>
 <script src="../js/games/arkham-official-tfa.js?v=20261121m"></script>
@@ -1613,12 +1614,15 @@ button:disabled{cursor:not-allowed;opacity:.42}
         </div>`;
       }).join('');
       const sigilRow = (isAbyss && L.sigil) ? `<div class="sigilRow"><span>仪式节点</span>${here && inv.actions > 0 && state.act.stage === 1 ? `<button data-sigil="${k}">熄灭</button>` : ''}</div>` : '';
+      const locAttachments = (state.attachments || []).filter((a) => a && a.targetType === 'location' && String(a.targetId) === String(k));
+      const attachRow = locAttachments.length ? `<div class="sigilRow"><span>附属</span>${locAttachments.map((a) => `<span style="color:#c2412f">${esc(a.name || a.cardId)}</span>`).join('')}</div>` : '';
       const locKeys = (state.keys || []).filter((key) => key.location === k);
       const keyRow = locKeys.length ? `<div class="sigilRow"><span>钥匙</span>${locKeys.map((key) => `<span>${esc(key.label)}</span>${here && !key.requiresStory && !(Number(L.clues) || 0) ? `<button data-takekey="${esc(key.key)}">取走（快速）</button>` : ''}`).join('')}</div>` : '';
       el.innerHTML = `
         <div class="name">${esc(L.name)}${L.cardId && (window.ArkhamCardImages || []).indexOf(L.cardId + '.png') >= 0 ? ` <button class="lcard" data-lcard="${k}">卡面</button>` : ''}</div>
         <div class="meta"><span>隐蔽 ${L.shroud}</span><span>线索 <b>${L.clues}</b></span>${L.memory ? `<span style="color:#a77b2e">记忆 <b>${L.memory}</b></span>` : ''}${L.bbTokens && L.bbTokens.length ? `<span style="color:#8a5c9e">标记 ${L.bbTokens.map((t) => esc(t)).join(' ')}</span>` : ''}${L.infested ? '<span style="color:#c2412f">蛛巢 · 伤害 1</span>' : ''}${L.horrorMarker ? '<span style="color:#8a5c9e">恐惧标记</span>' : ''}${L.brazier != null ? `<span style="color:${L.brazier ? '#d9a441' : '#8b7960'}">火盆 ${L.brazier ? '已点燃' : '未点燃'}</span>` : ''}${L.breaches != null ? `<span style="color:#8a5c9e">裂口 <b>${L.breaches || 0}</b>/3</span>` : ''}${L.doom ? `<span style="color:#b04a3a">毁灭 <b>${L.doom}</b></span>` : ''}</div>
         <div class="clues">${clues}</div>
+        ${attachRow}
         ${keyRow}
         ${sigilRow}
         ${enemies}
@@ -1828,28 +1832,35 @@ button:disabled{cursor:not-allowed;opacity:.42}
         showChoice();
       }
     }
-    // 结局选择弹层
-    else if (state.pendingResolution) {
-      modalShown = true;
-      const key = state.pendingResolution.id || 'resolution';
-      if (key !== resKey) {
-        resKey = key;
-        showResolution();
+    else {
+      // 选择已在引擎内自动结算（例如剧本钩子直接收尾）时，清掉残留的选择弹层
+      if (choiceKey && $('#sheet').querySelector('[data-choice]')) {
+        $('#modal').classList.remove('on');
+        choiceKey = '';
       }
-    }
-    // 审问弹层
-    else if (state.pendingInterrogation) {
-      modalShown = true;
-      const key = state.pendingInterrogation.id + '|' + state.pendingInterrogation.name;
-      if (key !== interKey) {
-        if (state.lastTest) seenTest = state.lastTest.seq ? 'seq' + state.lastTest.seq : JSON.stringify(state.lastTest);
-        showInterrogation();
+      // 结局选择弹层
+      if (state.pendingResolution) {
+        modalShown = true;
+        const key = state.pendingResolution.id || 'resolution';
+        if (key !== resKey) {
+          resKey = key;
+          showResolution();
+        }
       }
-    }
-    // 检定弹层
-    else if (state.lastTest && (!state.lastTest.inv || state.lastTest.inv === inv.id)) {
-      const sig = state.lastTest.seq ? 'seq' + state.lastTest.seq : JSON.stringify(state.lastTest);
-      if (sig !== seenTest) { seenTest = sig; showTest(state.lastTest); modalShown = true; }
+      // 审问弹层
+      else if (state.pendingInterrogation) {
+        modalShown = true;
+        const key = state.pendingInterrogation.id + '|' + state.pendingInterrogation.name;
+        if (key !== interKey) {
+          if (state.lastTest) seenTest = state.lastTest.seq ? 'seq' + state.lastTest.seq : JSON.stringify(state.lastTest);
+          showInterrogation();
+        }
+      }
+      // 检定弹层
+      else if (state.lastTest && (!state.lastTest.inv || state.lastTest.inv === inv.id)) {
+        const sig = state.lastTest.seq ? 'seq' + state.lastTest.seq : JSON.stringify(state.lastTest);
+        if (sig !== seenTest) { seenTest = sig; showTest(state.lastTest); modalShown = true; }
+      }
     }
     // 遭遇弹层：让位于选择、结局、审问与检定弹层，避免互相覆盖后卡死
     if (state.encounterCurrent) {
