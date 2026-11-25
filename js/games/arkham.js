@@ -1526,6 +1526,20 @@ window.ArkhamEngine = (function () {
       succeedWindowDone: false, failWindowDone: false, step: 'prepare', legacy: !onDone
     };
     const invObj = inv;
+    const oneShot = Number(invObj.nextTestBonus) || 0;
+    if (oneShot) {
+      if (!invObj.nextTestBonusRound || invObj.nextTestBonusRound === state.round) {
+        flow.bonus += oneShot;
+        log(state, '下一次检定修正：+' + oneShot);
+      }
+      invObj.nextTestBonus = 0;
+      delete invObj.nextTestBonusRound;
+    }
+    if (invObj.flags && invObj.flags.nextSuccessFail) {
+      flow.beginAutoFail = true;
+      invObj.flags.nextSuccessFail = false;
+      log(state, '现实溶蚀：本次检定自动失败（成功的概念被吞噬）。');
+    }
     if ((invObj.flags && invObj.flags.lucky) || state.flags.lucky) {
       flow.bonus += 2;
       if (invObj.flags) invObj.flags.lucky = false;
