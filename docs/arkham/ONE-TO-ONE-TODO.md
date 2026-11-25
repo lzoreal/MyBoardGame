@@ -273,7 +273,7 @@
 
 ### The Drowned City Campaign Expa… · 官方版本（1）
 
-- [ ] `oa_v_11618` 远古宫廷 · 逃离高塔(版本二)
+- [x] `oa_v_11618` 远古宫廷 · 逃离高塔(版本二)（东侧远征：四层升降机/淹没档案库/结局2；专项 39/0；边界见 ROUND-79）
 
 ### The Feast of Hemlock Vale Camp…（10）
 

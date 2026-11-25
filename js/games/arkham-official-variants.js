@@ -393,4 +393,473 @@
       }
     };
   })();
+
+  /* ------------------------------------------------------------------ */
+  /* 远古宫廷 · 逃离高塔（版本二 / 东侧远征） 11618                     */
+  /* 官方指南第 29-31 页：大升降机四层、淹没档案库、东侧起点与结局 2。 */
+  /* ------------------------------------------------------------------ */
+  (function () {
+    var sc = E.SCENARIOS.oa_v_11618;
+    if (!sc || !sc.locations) return;
+    var R = {
+      west: 'oa_11612_11619', east: 'oa_11612_11620', catwalks: 'oa_11612_11621',
+      lift: 'oa_11612_11622', altar: 'oa_11612_11623'
+    };
+    var ARCHIVES = ['oa_11612_11624', 'oa_11612_11625', 'oa_11612_11626',
+      'oa_11612_11627', 'oa_11612_11628', 'oa_11612_11629'];
+    var LEVEL4 = [R.catwalks, null, ARCHIVES[0]];
+    var LEVEL3 = [ARCHIVES[1], null, ARCHIVES[2]];
+    var LEVEL2 = [ARCHIVES[3], null, ARCHIVES[4]];
+    var LEVEL1 = [R.west, null, R.east, R.altar];
+    var LEVELS = { 1: LEVEL1, 2: LEVEL2, 3: LEVEL3, 4: LEVEL4 };
+
+    E.ENEMIES.p4RoyGiant = E.ENEMIES.p4RoyGiant || {
+      key: 'p4RoyGiant', cardId: '11635', name: '巨型霸王',
+      fight: 3, evade: 3, health: 6, damage: 2, horror: 0,
+      massive: true, cannotMove: true, traits: '怪物. 异形. 精英',
+      text: '庞大。巨型霸王得到+3[per_investigator]生命值且不能移动。'
+    };
+
+    function living(state) {
+      return (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function totalClues(state) {
+      return living(state).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function pay(state, need) {
+      var left = Number(need) || 0;
+      living(state).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take;
+        left -= take;
+      });
+      return left <= 0;
+    }
+    function flood(loc) {
+      return Math.max(0, Math.min(2, Number(loc && loc.flood) || 0));
+    }
+    function isGlyph(card) {
+      return !!card && /11632|11633|11634/.test(String(card.key || ''));
+    }
+    function omen(card) {
+      return !!card && /11636/.test(String(card.key || ''));
+    }
+    function glyphSkill(card) {
+      if (/11633/.test(String(card.key || ''))) return 'combat';
+      if (/11634/.test(String(card.key || ''))) return 'int';
+      return 'will';
+    }
+    function glyphName(card) {
+      return (card && card.name) || '字符';
+    }
+    function archive(loc) {
+      if (!loc) return;
+      loc.name = '残破的档案馆';
+      loc.subname = '';
+      loc.traits = '拉莱耶';
+    }
+    function place(state, id, level, col, inPlay) {
+      var loc = state.locations[id];
+      if (!loc) return;
+      loc.inPlay = inPlay !== false;
+      loc.revealed = true;
+      loc.p4RoyLevel = level;
+      loc.p4RoyCol = col;
+      loc.links = [];
+      loc.p4RoyGlyphs = loc.p4RoyGlyphs || [];
+    }
+    function relink(state) {
+      Object.keys(sc.locations).forEach(function (id) {
+        if (state.locations[id]) state.locations[id].links = [];
+      });
+      Object.keys(ARCHIVES).forEach(function (i) { archive(state.locations[ARCHIVES[i]]); });
+      var level = Number(state.flags.p4RoyLiftLevel) || 1;
+      var row = LEVELS[level] || LEVEL1;
+      var left = row[0], right = row[2];
+      if (left && right) {
+        state.locations[R.lift].links = [left, right];
+        state.locations[left].links = [R.lift];
+        state.locations[right].links = [R.lift];
+      }
+      if (level === 1) {
+        state.locations[R.east].links = [R.lift, R.altar];
+        state.locations[R.altar].links = [R.east];
+      }
+    }
+    function liftTest(state) {
+      if (state.phase === 'ended') return;
+      living(state).forEach(function (p) {
+        if (p.location !== R.lift) return;
+        E.helpers.runTestThen(state, 'agi', 2, Math.random, { inv: p }, function (ok) {
+          if (!ok) E.helpers.takeDamage(state, p, 1, { direct: true });
+        });
+      });
+    }
+    function slide(state, dir) {
+      var now = Number(state.flags.p4RoyLiftLevel) || 1;
+      var next = Math.max(1, Math.min(4, now + (dir < 0 ? -1 : 1)));
+      if (next === now) return false;
+      state.flags.p4RoyLiftLevel = next;
+      state.locations[R.lift].p4RoyLevel = next;
+      E.helpers.log(state, '大升降机向' + (dir < 0 ? '下' : '上') + '滑到第 ' + next + ' 层。');
+      relink(state);
+      liftTest(state);
+      return true;
+    }
+    function discardEncounter(state, n) {
+      var enc = state.encounter = state.encounter || { deck: [], discard: [] };
+      enc.deck = enc.deck || [];
+      enc.discard = enc.discard || [];
+      var out = [];
+      for (var i = 0; i < n; i++) {
+        if (!enc.deck.length) {
+          if (!enc.discard.length) break;
+          enc.deck = enc.discard.splice(0);
+        }
+        var card = enc.deck.pop();
+        if (!card) break;
+        enc.discard.push(card);
+        out.push(card);
+      }
+      return out;
+    }
+    function attachGlyph(state, inv, card) {
+      var loc = state.locations[inv.location];
+      if (!loc) return;
+      loc.p4RoyGlyphs = loc.p4RoyGlyphs || [];
+      loc.p4RoyGlyphs.push(card);
+      E.helpers.log(state, inv.name + '把' + glyphName(card) + '固定在' + loc.name + '。');
+    }
+    function drawOmen(state, inv, card) {
+      var diff = 3 + ((Number(state.flags.p4RoyGlyphs) || 0) >= 10 ? 2 : 0);
+      E.helpers.runTestThen(state, 'will', diff, Math.random, { inv: inv }, function (ok) {
+        if (ok) return;
+        var hasGlyph = Object.keys(state.locations).some(function (id) {
+          return (state.locations[id].p4RoyGlyphs || []).length;
+        });
+        if (hasGlyph && !state.pendingChoice) {
+          state.pendingChoice = {
+            id: 'p4RoyOmen', inv: inv.id, invName: inv.name,
+            title: '宇宙征兆', q: '将场上一张字符卡牌混洗回遭遇牌库，或受到1点直接恐惧并随机弃掉1张卡牌？',
+            options: [
+              { key: 'returnGlyph', label: '混洗1张字符回遭遇牌库' },
+              { key: 'horror', label: '受1点直接恐惧并随机弃1张手牌' }
+            ]
+          };
+          return;
+        }
+        E.helpers.takeHorror(state, inv, 1, { direct: true });
+        if ((inv.hand || []).length) {
+          var ix = Math.floor(Math.random() * inv.hand.length);
+          var gone = inv.hand.splice(ix, 1)[0];
+          (inv.discard = inv.discard || []).push(gone);
+        }
+        E.helpers.log(state, omen(card) ? '宇宙征兆压得你喘不过气。' : '征兆在脑海里炸开。');
+      });
+    }
+    function act1Clues(state, inv) {
+      var n = Math.max(1, living(state).length);
+      if (totalClues(state) < n) return { ok: false, msg: '线索不足 ' + n };
+      if (!pay(state, n)) return { ok: false, msg: '线索不足 ' + n };
+      var cards = discardEncounter(state, living(state).length === 1 ? 8 : 5);
+      var glyph = cards.filter(isGlyph)[0];
+      if (glyph) {
+        cards.splice(cards.indexOf(glyph), 1);
+        attachGlyph(state, inv, glyph);
+      }
+      cards.filter(omen).forEach(function (card) { drawOmen(state, inv, card); });
+      E.helpers.log(state, '你从崩落的档案里抽出' + cards.length + '张残页。');
+      return { ok: true, text: '解读了遭遇牌堆中的档案。' };
+    }
+    function retreatEast(state, inv) {
+      inv.resigned = true;
+      E.helpers.log(state, inv.name + '从东前厅的圆形石板撤离高塔。');
+      if (!living(state).length) {
+        E.helpers.endGame(state, 'resign', '你们从高塔东侧的底座逃出，身后的拉莱耶宫廷在风暴里继续崩塌。（→结局2）');
+      }
+      return { ok: true, text: '已撤退' };
+    }
+
+    sc.start = R.catwalks;
+    sc.startLabel = '东侧远征：从扭曲窄道进入';
+    sc.canResign = false;
+    sc.winOnFinalAct = false;
+    sc.winText = '你们从塔顶的破口爬出，拉莱耶的风把整座宫廷的呻吟甩在身后。（→结局1）';
+    sc.loseText = '塔楼在你们头顶合拢，远古宫廷把最后一页档案压回黑暗。';
+    sc.how = '官方指南与卡面手工化（11618 / 东侧远征）：大升降机四层与左右连接、第一幕弃遭遇档案抽字符与征兆、'
+      + '六张残破的档案馆随机移除一张、东侧初始淹没、第二幕东前厅撤退、巨型霸王与敏捷检定、结局2。';
+
+    sc.agenda = [
+      { stage: 1, cardId: '11614', label: '第1阶段 · 淹没的档案馆', doom: 6,
+        text: '<b>强制</b> – 在你回合开始时，如果你位于完全淹没的地点，你奋力挣扎，求取空气：在你回合结束时，如果你在自己回合期间没有进入过未淹没或部分淹没的地点，受到5点直接伤害。',
+        advanceText: '降低每个地点的淹没等级。将遭遇弃牌堆中每张[[征兆]]和[[字符]]卡牌混洗入遭遇牌堆。' },
+      { stage: 2, cardId: '11615', label: '第2阶段 · 动荡的地基', doom: 8,
+        text: '敌军阶段期间，每个地点视为与其上方和下方的地点连接。<b>强制</b> – 大升降机移动后：每位在大升降机的调查员必须检定[agility](2)。每位检定失败的调查员受到1点伤害。',
+        advanceText: '每位尚未撤退的幸存调查员被击败并承受1点精神创伤。' }
+    ];
+    sc.act = [
+      { stage: 1, cardId: '11616', label: '第1幕 · 巨人的阶梯', clues: 0, autoAdvance: false,
+        text: '[action]花费1[per_investigator]个线索：弃掉遭遇牌库顶5张卡牌(如果只有1位调查员，则改为弃掉8张卡牌)。抽取1张以此效果弃掉的[[字符]]卡牌。然后，依次抽取每张以此效果弃掉的[[征兆]]卡牌。\n<b>目标</b> – 大升降机翻至其<i>(开启)</i>面后，立即推进。' },
+      { stage: 2, cardId: '11618', label: '第2幕 · 逃离高塔(版本二)', clues: 0, autoAdvance: false,
+        text: '[action]如果你位于东前厅：<b>撤退</b>。\n    [action]花费1[per_investigator]个线索：弃掉遭遇牌库顶5张卡牌(如果只有1位调查员，则改为弃掉8张卡牌)。抽取1张以此效果弃掉的[[字符]]卡牌。然后，依次抽取每张以此效果弃掉的[[征兆]]卡牌。\n    <b>目标</b> – 如果所有幸存的调查员都撤退，推进。',
+        advanceText: '<b>(→结局2)</b><i>(第31页)</i>。' }
+    ];
+    sc.actAll = sc.act.slice();
+
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.hooks.setup = function (state) {
+      state.flags.p4RoyElevatorOpen = false;
+      state.flags.p4RoyGlyphs = 0;
+      state.flags.p4RoyFloodStage = 1;
+      state.flags.p4RoyLiftLevel = 4;
+      state.flags.p4RoyLiftActive = false;
+      state.flags.p4RoyFloodTokens = true;
+
+      Object.keys(sc.locations).forEach(function (id) {
+        var loc = state.locations[id];
+        if (!loc) return;
+        loc.inPlay = false;
+        loc.revealed = true;
+        loc.links = [];
+        loc.flood = 0;
+        loc.p4RoyGlyphs = [];
+      });
+      ARCHIVES.forEach(function (id) { archive(state.locations[id]); });
+      place(state, R.catwalks, 4, 1, true);
+      place(state, R.lift, 4, 2, true);
+      place(state, R.west, 1, 1, true);
+      place(state, R.east, 1, 3, true);
+      place(state, R.altar, 1, 4, true);
+      state.locations[R.lift].clues = 1;
+      state.locations[R.lift].text = '大升降机不能移动，且与其左边和右边的地点相互连接。<b>强制</b> – 在本地点最后的线索被发现时：将大升降机翻面<i>(保留其所有的标记和附属)</i>。';
+
+      var shuffled = ARCHIVES.slice();
+      for (var i = shuffled.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = t;
+      }
+      var removed = shuffled.pop();
+      state.flags.p4RoyArchiveRemoved = removed;
+      place(state, shuffled[0], 4, 3, true);
+      place(state, shuffled[1], 3, 1, true);
+      place(state, shuffled[2], 3, 3, true);
+      place(state, shuffled[3], 2, 1, true);
+      place(state, shuffled[4], 2, 3, true);
+      state.locations[removed].inPlay = false;
+
+      // 东侧远征：第 1 层完全淹没，第 2 层部分淹没。
+      [R.west, R.east, R.altar].forEach(function (id) { if (state.locations[id]) state.locations[id].flood = 2; });
+      [shuffled[3], shuffled[4]].forEach(function (id) { if (state.locations[id]) state.locations[id].flood = 1; });
+      relink(state);
+      E.helpers.log(state, '东侧远征：海水已经灌满宫廷底层，扭曲窄道是唯一还能落脚的高处。');
+    };
+    sc.hooks.discoverClue = function (state, payload) {
+      var loc = payload && payload.location;
+      if (!loc || loc.id !== R.lift || state.flags.p4RoyLiftActive || state.phase === 'ended') return;
+      if (Number(loc.clues) > 0) return;
+      state.flags.p4RoyLiftActive = true;
+      state.flags.p4RoyElevatorOpen = true;
+      state.locations[R.lift].name = '大升降机（开启）';
+      E.helpers.log(state, '大升降机的栅门轰然翻开，巨物从井底爬出。');
+      if (state.act.stage === 1) E.helpers.advanceAct(state);
+    };
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended' || payload.stage !== 2) return;
+      var giant = E.helpers.spawnEnemy(state, 'p4RoyGiant', R.lift);
+      if (!giant) return;
+      var n = Math.max(1, (state.players || []).length);
+      giant.maxHealth = giant.health = 6 + 3 * n;
+      var atLift = living(state).filter(function (p) { return p.location === R.lift; })[0];
+      if (atLift) {
+        E.helpers.runTestThen(state, 'agi', 3, Math.random, { inv: atLift }, function (ok) {
+          if (ok) {
+            giant.exhausted = true;
+            E.helpers.log(state, atLift.name + '及时跳开，巨型霸王被升降机卡住。');
+          }
+        });
+      } else {
+        E.helpers.log(state, '巨型霸王在无人看守的大升降机上醒来。');
+      }
+    };
+    sc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended') return;
+      if (payload.stage === 2) {
+        Object.keys(state.locations).forEach(function (id) {
+          var loc = state.locations[id];
+          if (loc && Number(loc.flood) > 0) loc.flood = Number(loc.flood) - 1;
+        });
+        var enc = state.encounter = state.encounter || { deck: [], discard: [] };
+        var back = (enc.discard || []).filter(function (c) { return isGlyph(c) || omen(c); });
+        enc.discard = (enc.discard || []).filter(function (c) { return !isGlyph(c) && !omen(c); });
+        enc.deck = (enc.deck || []).concat(back);
+        E.helpers.log(state, '水位退去，散落的字符与征兆重新沉回遭遇牌库。');
+      }
+      if (payload.stage >= 3) {
+        living(state).forEach(function (p) {
+          p.defeated = true;
+          p.trauma = p.trauma || {};
+          p.trauma.horror = (Number(p.trauma.horror) || 0) + 1;
+        });
+        E.helpers.endGame(state, 'lose', '整座拉莱耶升起，宫廷的影像灌进每个人的脑海；你们在石板地上失去了意识。');
+      }
+    };
+    sc.hooks.roundEnd = function (state) {
+      if (state.phase === 'ended' || Number(state.flags.p4RoyFloodStage) !== 1) return;
+      living(state).forEach(function (p) {
+        var loc = state.locations[p.location];
+        if (loc && flood(loc) >= 2) {
+          E.helpers.takeDamage(state, p, 5, { direct: true });
+          E.helpers.log(state, p.name + '在灌满海水的档案库里没能及时换气。');
+        }
+      });
+    };
+    sc.hooks.enemyPhaseStart = function (state) {
+      if (state.phase === 'ended' || Number(state.agenda.stage) !== 2) return;
+      Object.keys(state.locations).forEach(function (id) {
+        var a = state.locations[id];
+        if (!a || !a.inPlay || !a.p4RoyLevel || a.p4RoyLevel <= 1) return;
+        var b = null;
+        Object.keys(state.locations).some(function (other) {
+          var cand = state.locations[other];
+          if (cand && cand.inPlay && cand.p4RoyLevel === a.p4RoyLevel - 1
+            && cand.p4RoyCol === a.p4RoyCol && other !== id) { b = cand; return true; }
+          return false;
+        });
+        if (b) {
+          a.links = (a.links || []).concat([b.id]);
+          b.links = (b.links || []).concat([a.id]);
+        }
+      });
+    };
+    sc.hooks.enemyPhaseEnd = function (state) {
+      if (state.phase === 'ended') return;
+      relink(state);
+      var giant = (state.enemies || []).filter(function (e) {
+        return e.key === 'p4RoyGiant' && e.health > 0;
+      })[0];
+      if (!giant || !state.locations[giant.location]) return;
+      if (living(state).some(function (p) { return p.location === giant.location; })) return;
+      (state.locations[giant.location].links || []).forEach(function (id) {
+        living(state).filter(function (p) { return p.location === id; }).forEach(function (p) {
+          E.helpers.takeHorror(state, p, 1, { direct: true });
+          E.helpers.log(state, giant.name + '在隔壁的墙壁里翻动，' + p.name + '听见了不该有的声音。');
+        });
+      });
+    };
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (!payload) return;
+      if (payload.id === 'p4RoyLiftExtra' && payload.choice === 'slideAgain') {
+        var iv = (state.players || []).filter(function (x) { return String(x.id) === String(payload.inv); })[0];
+        var need = Math.max(1, living(state).length);
+        if (iv && totalClues(state) >= need && pay(state, need)) {
+          var dir = (Number(state.flags.p4RoyLiftLevel) || 4) <= 1 ? 1 : -1;
+          slide(state, dir);
+        }
+        return;
+      }
+      if (payload.id !== 'p4RoyOmen') return;
+      var p = (state.players || []).filter(function (x) { return String(x.id) === String(payload.inv); })[0];
+      if (!p) return;
+      if (payload.choice === 'returnGlyph') {
+        var found = null, locId = null;
+        Object.keys(state.locations).forEach(function (id) {
+          var list = state.locations[id].p4RoyGlyphs || [];
+          if (!found && list.length) { found = list[0]; locId = id; }
+        });
+        if (found) {
+          state.locations[locId].p4RoyGlyphs.shift();
+          state.encounter.deck.push(found);
+          E.helpers.log(state, '一张字符卡牌被混洗回遭遇牌库。');
+          return;
+        }
+      }
+      E.helpers.takeHorror(state, p, 1, { direct: true });
+      if ((p.hand || []).length) {
+        var ix = Math.floor(Math.random() * p.hand.length);
+        var gone = p.hand.splice(ix, 1)[0];
+        (p.discard = p.discard || []).push(gone);
+      }
+    };
+
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      if (state.act.stage === 1) {
+        list.push({
+          label: '行动：解读档案（共同1/人线索）', cost: 1,
+          can: function (st) { return totalClues(st) < Math.max(1, living(st).length) ? '线索不足' : null; },
+          use: function (st, iv) { return act1Clues(st, iv); }
+        });
+      }
+      if (loc.id === R.lift) {
+        if (state.flags.p4RoyLiftActive) {
+          list.push({
+            label: '行动：调查升降机（成功则滑动一层）', cost: 1,
+            can: function () { return null; },
+            use: function (st, iv) {
+              E.helpers.runTestThen(st, 'int', Number(loc.shroud) || 2, Math.random, { inv: iv }, function (ok) {
+                if (!ok) return;
+                var dir = (Number(st.flags.p4RoyLiftLevel) || 4) <= 1 ? 1 : -1;
+                slide(st, dir);
+                if (totalClues(st) >= Math.max(1, living(st).length) && !st.pendingChoice) {
+                  st.pendingChoice = {
+                    id: 'p4RoyLiftExtra', inv: iv.id, invName: iv.name,
+                    title: '大升降机（开启）', q: '是否再花1[per_investigator]个线索，多滑动一层？',
+                    options: [
+                      { key: 'slideAgain', label: '再滑动一层' },
+                      { key: 'stop', label: '停在当前层' }
+                    ]
+                  };
+                }
+              });
+              return { ok: true, text: '你扳动升降机的符号面板。' };
+            }
+          });
+        } else {
+          list.push({
+            label: '行动：检查升降机（智力2）', cost: 1,
+            can: function () { return null; },
+            use: function (st, iv) {
+              E.helpers.runTestThen(st, 'int', 2, Math.random, { inv: iv }, function (ok) {
+                if (ok) E.helpers.gainClues(st, iv, 1);
+              });
+              return { ok: true, text: '你检查升降机的古代面板。' };
+            }
+          });
+        }
+      }
+      var glyphs = (loc.p4RoyGlyphs || []);
+      glyphs.forEach(function (card, ix) {
+        list.push({
+          label: '行动：翻译字符《' + glyphName(card) + '》（' + glyphSkill(card) + '3）', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) {
+            E.helpers.runTestThen(st, glyphSkill(card), 3, Math.random, { inv: iv }, function (ok) {
+              if (!ok) {
+                E.helpers.takeHorror(st, iv, 1, { direct: true });
+                return;
+              }
+              var list2 = loc.p4RoyGlyphs || [];
+              var at = list2.indexOf(card);
+              if (at >= 0) list2.splice(at, 1);
+              st.flags.p4RoyGlyphs = (Number(st.flags.p4RoyGlyphs) || 0) + 1;
+              st.victoryDisplay = st.victoryDisplay || [];
+              st.victoryDisplay.push({ id: card.key, name: card.name || '字符', victory: 1, glyph: true });
+              E.helpers.log(st, '字符被翻译（' + st.flags.p4RoyGlyphs + ' 个）。');
+            });
+            return { ok: true, text: '你描摹发光的字符。' };
+          }
+        });
+      });
+      if (state.act.stage === 2 && loc.id === R.east) {
+        list.push({
+          label: '行动：从东前厅撤退', cost: 1,
+          can: function () { return null; },
+          use: function (st, iv) { return retreatEast(st, iv); }
+        });
+      }
+      return list;
+    };
+  })();
 })();
