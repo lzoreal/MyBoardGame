@@ -1240,6 +1240,7 @@ window.ArkhamEngine = (function () {
       const q = state.testQueue.shift();
       return testFlow(state, q.statKey, q.difficulty, q.rng, q.opts, q.onDone);
     }
+    runScenarioHook(state, 'testFlowFinished', flow);
     runHooks('testFlowFinished', state, flow);
     return doneResult;
   }
@@ -3073,6 +3074,15 @@ window.ArkhamEngine = (function () {
       }
     }
     if (inv.resources < cost) return { ok: false, msg: '资源不够' };
+    if (typeof scPlay.additionalPlayCost === 'function') {
+      const addCost = scPlay.additionalPlayCost(state, inv, c, at);
+      if (addCost && addCost.error) return { ok: false, msg: addCost.error };
+      if (addCost && Number(addCost.horror) > 0) {
+        takeHorror(state, inv, Number(addCost.horror));
+        if (addCost.text) log(state, addCost.text);
+        if (state.phase === 'ended' || inv.defeated) return { ok: false, msg: '支付额外费用后无法继续打出卡牌' };
+      }
+    }
     if (inv.ability === 'agnesP' && inv.flags && inv.flags.agnesBloodArmed
       && c.type === 'event' && /法术|Spell/i.test(String(c.traits || ''))) {
       if ((Number(inv.damage) || 0) + 1 >= Number(inv.maxHealth)) {
@@ -4001,6 +4011,9 @@ window.ArkhamEngine = (function () {
       if (curDef.requiresFlag && !state.flags[curDef.requiresFlag]) {
         return { ok: false, msg: curDef.requiresText || '还缺少推进条件' };
       }
+      if (curDef.manualAdvance === false) {
+        return { ok: false, msg: curDef.manualAdvanceText || '这一章只能通过目标推进' };
+      }
       const finalByResolution = !!curDef.resolution || (curDef.resolutionChoices && curDef.resolutionChoices.length)
         || !!curDef.resolutionByFlag;
       if (state.act.stage >= acts.length && !finalByResolution && !curDef.autoAdvance) {
@@ -4514,7 +4527,10 @@ window.ArkhamEngine = (function () {
       const finalShroud = (typeof scInv.shroudModifier === 'function')
         ? Number(scInv.shroudModifier(state, inv, loc, shroud))
         : shroud;
-      return testThen(state, loc.investigateStat || 'int', finalShroud, rng, { commit: action.commit, investigate: true }, (investigated) => {
+      const investigateBonus = (typeof scInv.investigateBonus === 'function')
+        ? Number(scInv.investigateBonus(state, inv, loc)) || 0
+        : 0;
+      return testThen(state, loc.investigateStat || 'int', finalShroud, rng, { commit: action.commit, bonus: investigateBonus, investigate: true }, (investigated) => {
       inv.handSlotPenalty = 0;
       if (investigated) {
         if (loc.investigateNoClues) {
@@ -4640,6 +4656,9 @@ window.ArkhamEngine = (function () {
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
       if (!e.actionAbility) return { ok: false, msg: '这个敌人没有行动能力' };
       if (e.actionAbilityDisabled) return { ok: false, msg: e.name + ' 现在不能使用这个行动能力' };
+      if (typeof e.actionAbility.canUse === 'function' && !e.actionAbility.canUse(state, inv, e)) {
+        return { ok: false, msg: e.actionAbility.disabledText || '现在不能使用这个行动能力' };
+      }
       if (e.actionAbility.type === 'bribeBouncer' && (Number(inv.resources) || 0) < 3) {
         return { ok: false, msg: '需要 3 资源才能谈判' };
       }
@@ -4660,6 +4679,11 @@ window.ArkhamEngine = (function () {
           }
           return { ok: true, state: state };
         });
+      }
+      if (ab.type === 'parleyFree') {
+        log(state, inv.name + ' 与' + e.name + '谈判（不花费线索）。');
+        runScenarioHook(state, 'parleyClue', { enemy: e, inv: inv });
+        return { ok: true, state: state };
       }
       if (ab.type === 'parleyClue') {
         const need = Number(ab.clues) || 1;
@@ -4840,6 +4864,9 @@ window.ArkhamEngine = (function () {
         if (failCtx.paused) return { ok: true, state: state };
         log(state, '战斗失手：' + e.name + ' 没有受伤');
         enemyRetaliate(state, inv, e);
+      }
+      if (state.phase !== 'ended') {
+        runScenarioHook(state, 'enemyAttackedByInvestigator', { enemy: e, inv: inv, success: !!success });
       }
       return { ok: true, state: state };
       });
