@@ -452,6 +452,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-scenario-dsl.js?v=20261122z13"></script>
 <script src="../js/games/arkham-official-core.js"></script>
 <script src="../js/games/arkham-official-all.js?v=20261122a2"></script>
+<script src="../js/games/arkham-official-fhv-remaining.js?v=20261126j"></script>
 <script src="../js/games/arkham-official-parallel.js?v=20261123p5"></script>
 <script src="../js/games/arkham-official-aon.js?v=20261124i"></script>
 <script src="../js/games/arkham-official-read-or-die.js?v=20261124c"></script>
@@ -1577,7 +1578,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
     } else {
       btnCultist.style.display = 'none';
     }
-    $('#btnResign').style.display = ((isMidnight || resignSc.canResign) && state.phase === 'investigation') ? 'block' : 'none';
+    const resignAllowedNow = (isMidnight || resignSc.canResign)
+      && (typeof resignSc.resignGuard !== 'function' || resignSc.resignGuard(state, inv));
+    $('#btnResign').style.display = (resignAllowedNow && state.phase === 'investigation') ? 'block' : 'none';
 
     // 地图
     const map = $('#map');
