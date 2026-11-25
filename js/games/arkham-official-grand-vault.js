@@ -22,7 +22,12 @@
   function flood(loc) { return Number(loc && loc.flood) || 0; }
   function setFlood(loc, n) { loc.flood = Math.max(0, Math.min(2, Number(n) || 0)); }
   function canFlood(loc) { return loc && !/宏伟台阶|移动平台|秘库核心|碑匾室|封印穴室/.test(String(loc.name || '')) && loc.id !== L.sealed; }
-  function raiseFlood(loc, n) { if (!canFlood(loc)) return false; setFlood(loc, flood(loc) + (n == null ? 1 : n)); return true; }
+  function raiseFlood(state, loc, n) {
+    if (!canFlood(loc)) return false;
+    setFlood(loc, flood(loc) + (n == null ? 1 : n));
+    offerTabletMove(state, loc);
+    return true;
+  }
   function lowerFlood(loc, n) {
     if (!canFlood(loc) || loc.id === L.cisternA || loc.id === L.cisternB) return false;
     setFlood(loc, flood(loc) - (n == null ? 1 : n)); return true;
@@ -79,6 +84,19 @@
     return (state.storyAssets || []).find(function (a) { return a.key === 'vaultTidalTablet'; });
   }
   function hasTablet(state) { return !!tabletAsset(state); }
+  function offerTabletMove(state, loc) {
+    var tab = tabletAsset(state);
+    if (!tab || tab.location !== loc.id || state.pendingChoice) return;
+    var targets = (loc.links || []).map(function (id) { return state.locations[id]; }).filter(function (l) { return l && l.inPlay !== false; });
+    if (!targets.length) return;
+    state.pendingChoice = {
+      id: 'vaultTabletMove', inv: state.inv && state.inv.id, invName: state.inv && state.inv.name,
+      title: '潮汐碑匾', text: '本地淹没等级提升。可将潮汐碑匾移动到一处连接地点，或留在原地。',
+      options: [{ key: 'stay', label: '留在原地' }].concat(targets.map(function (l) { return { key: 'move:' + l.id, label: '移动到 ' + l.name }; })),
+      data: {}
+    };
+    log(state, '潮汐碑匾：本地淹没提升，可选择移动到连接地点。');
+  }
   function giveTablet(state, inv, loc) {
     if (tabletAsset(state)) return;
     state.storyAssets = state.storyAssets || [];
@@ -411,7 +429,7 @@
       use: function (s) {
         activate(s, loc);
         var other = vaultLocations(s).find(function (x) { return x.id !== loc.id && x.inPlay !== false && canFlood(x); });
-        if (other) raiseFlood(other);
+        if (other) raiseFlood(s, other);
         return { ok: true, text: '已激活并提升 ' + (other ? other.name : '') + '。' };
       }
     });
@@ -502,7 +520,7 @@
     if (!info) return;
     if ((info.from === 1 || info.stage === 2) && !state.flags.vaultAct1BackDone) {
       state.flags.vaultAct1BackDone = true;
-      vaultLocations(state).forEach(function (l) { if (canFlood(l)) raiseFlood(l); });
+      vaultLocations(state).forEach(function (l) { if (canFlood(l)) raiseFlood(state, l); });
       vaultLocations(state).forEach(function (l) {
         if (l.revealed && !l.victory) l.clues = Math.max(Number(l.clues) || 0, Number(l.baseClues) || 3);
       });
@@ -520,6 +538,16 @@
         (state.players || []).forEach(function (p) { p.xp = (Number(p.xp) || 0) + 1; });
         state.flags.vaultInnerSanctum = false;
         log(state, '保持原状：每位调查员获得1点经验。');
+      }
+    }
+    if (info.id === 'vaultTabletMove') {
+      var tab = tabletAsset(state);
+      if (tab && String(info.choice || '').indexOf('move:') === 0) {
+        var to = String(info.choice).slice(5);
+        if (locOf(state, to)) {
+          tab.location = to;
+          log(state, '潮汐碑匾移动到 ' + locOf(state, to).name + '。');
+        }
       }
     }
     if (info.id === 'vaultDeadlyChoice') {
@@ -692,7 +720,7 @@
         var other = lowerTarget(state, here);
         if (!here || !other) return { ok: false, msg: '没有合适的水位目标' };
         sa.exhausted = true;
-        raiseFlood(here);
+        raiseFlood(state, here);
         lowerFlood(other);
         return { ok: true, text: '潮汐碑匾：' + here.name + ' 淹没提升，' + other.name + ' 淹没降低。' };
       }

@@ -191,6 +191,10 @@ function translate(s, p, id, rune) {
   const r = ab.use(s, p, tab);
   ok('潮汐碑匾横置并提升本地淹没', tab.exhausted === true && s.locations[L.cisA].flood === 2, r.text);
   ok('潮汐碑匾降低另一处淹没', s.locations[L.cisB].flood === 0 || s.locations[L.mechC].flood === 0);
+  ok('本地淹没提升后弹出潮汐碑匾移动选择', s.pendingChoice && s.pendingChoice.id === 'vaultTabletMove');
+  const moveOpt = s.pendingChoice.options.find((o) => String(o.key).indexOf('move:') === 0);
+  H.runScenarioHook(s, 'choiceResolved', { id: 'vaultTabletMove', choice: moveOpt.key });
+  ok('潮汐碑匾可移动到连接地点', tab.location === moveOpt.key.slice(5), tab.location);
 }
 
 console.log('\n11587: ' + pass + ' pass, ' + fail + ' fail');
