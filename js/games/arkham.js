@@ -1273,7 +1273,12 @@ window.ArkhamEngine = (function () {
             return;
           }
           const scCommit = SCENARIOS[state.scenario] || {};
-          if (typeof scCommit.cardTypeBlocked === 'function' && scCommit.cardTypeBlocked(state, inv, card)) {
+          if (typeof scCommit.commitBlocked === 'function' && scCommit.commitBlocked(state, inv, card)) {
+            log(state, '本轮不能投入这类卡牌');
+            return;
+          }
+          if (typeof scCommit.commitBlocked !== 'function'
+            && typeof scCommit.cardTypeBlocked === 'function' && scCommit.cardTypeBlocked(state, inv, card)) {
             log(state, '本轮不能投入这类卡牌');
             return;
           }
@@ -3039,7 +3044,11 @@ window.ArkhamEngine = (function () {
     if ((c.type === 'asset' || c.type === 'event') && inv.noPlay) {
       return { ok: false, msg: '不谐之声：本回合不能打出资产或事件' };
     }
-    if (typeof scPlay.cardTypeBlocked === 'function' && scPlay.cardTypeBlocked(state, inv, c)) {
+    if (typeof scPlay.playBlocked === 'function' && scPlay.playBlocked(state, inv, c)) {
+      return { ok: false, msg: '本轮不能打出这类卡牌' };
+    }
+    if (typeof scPlay.playBlocked !== 'function'
+      && typeof scPlay.cardTypeBlocked === 'function' && scPlay.cardTypeBlocked(state, inv, c)) {
       return { ok: false, msg: '本轮不能打出这类卡牌' };
     }
     if (c.type === 'asset' && /道具|Item/i.test(String(c.traits || ''))
@@ -3091,6 +3100,12 @@ window.ArkhamEngine = (function () {
     if (typeof scPlay.additionalPlayCost === 'function') {
       const addCost = scPlay.additionalPlayCost(state, inv, c, at);
       if (addCost && addCost.error) return { ok: false, msg: addCost.error };
+      if (addCost && Number(addCost.resource) > 0) {
+        const rc = Math.min(Number(addCost.resource) || 0, Math.max(0, Number(inv.resources) || 0));
+        inv.resources -= rc;
+        if (rc < Number(addCost.resource)) return { ok: false, msg: '额外费用资源不足' };
+        if (addCost.text) log(state, addCost.text);
+      }
       if (addCost && Number(addCost.horror) > 0) {
         takeHorror(state, inv, Number(addCost.horror));
         if (addCost.text) log(state, addCost.text);
@@ -4445,7 +4460,11 @@ window.ArkhamEngine = (function () {
       const moveExtra = (typeof scMove.moveActionCost === 'function')
         ? Math.max(0, Number(scMove.moveActionCost(state, inv, cur, toLoc)) || 0)
         : 0;
-      if (!spendAction(inv, 1 + moveExtra)) return { ok: false, msg: '行动点不够' };
+      const moveCardExtra = typeof scMove.actionCost === 'function'
+        ? Math.max(0, Number(scMove.actionCost(state, inv, 'move')) || 0)
+        : 0;
+      if (!spendAction(inv, 1 + moveExtra + moveCardExtra)) return { ok: false, msg: '行动点不够' };
+      if (typeof scMove.actionCostPaid === 'function') scMove.actionCostPaid(state, inv, 'move');
       inv.movesThisRound = (Number(inv.movesThisRound) || 0) + 1;
       const finishMove = () => {
         if (attackOfOpportunity(state)) return { ok: true, state: state };
@@ -4837,8 +4856,11 @@ window.ArkhamEngine = (function () {
       if (inv.maxFightsPerRound && (Number(inv.fightsThisRound) || 0) >= Number(inv.maxFightsPerRound)) {
         return { ok: false, msg: '尽职查证：你每轮不能攻击超过 ' + inv.maxFightsPerRound + ' 次' };
       }
-      if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
-      inv.fightsThisRound = (Number(inv.fightsThisRound) || 0) + 1;
+      const fightCardExtra = typeof scFight.actionCost === 'function'
+        ? Math.max(0, Number(scFight.actionCost(state, inv, 'fight')) || 0)
+        : 0;
+      if (!spendAction(inv, 1 + fightCardExtra)) return { ok: false, msg: '行动点不够' };
+      if (typeof scFight.actionCostPaid === 'function') scFight.actionCostPaid(state, inv, 'fight');
       let attackDmg = 1;
       (inv.assets || []).forEach((a) => { if (CARDS[a].damage) attackDmg += CARDS[a].damage; });
       attackDmg += Number(attackMods.damage) || 0;
@@ -4896,7 +4918,12 @@ window.ArkhamEngine = (function () {
       runHooks('enemyStatModifiers', state, enemyStats);
       if (!state.preTestSkip && openAttackOrEvadeZeroWindow(state, inv, action,
         enemyStats.evade + enemyLocBonus(state, e, 'enemyEvadeBonus') + enemyLowSanityBonus(state, e))) return { ok: true, state: state };
-      if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
+      const scEvade = SCENARIOS[state.scenario] || {};
+      const evadeCardExtra = typeof scEvade.actionCost === 'function'
+        ? Math.max(0, Number(scEvade.actionCost(state, inv, 'evade')) || 0)
+        : 0;
+      if (!spendAction(inv, 1 + evadeCardExtra)) return { ok: false, msg: '行动点不够' };
+      if (typeof scEvade.actionCostPaid === 'function') scEvade.actionCostPaid(state, inv, 'evade');
       return testThen(state, 'agi', enemyStats.evade + enemyLocBonus(state, e, 'enemyEvadeBonus') + enemyLowSanityBonus(state, e), rng, { commit: action.commit, evade: true, evadeEnemyId: e.id, doubleNegativeToken: !!e.doubleEvadePenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) }, (success) => {
         if (success) {
         e.exhausted = true;

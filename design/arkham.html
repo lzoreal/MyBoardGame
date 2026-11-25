@@ -444,7 +444,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <div class="toast" id="toast"></div>
 
 <script src="../assets/arkham/cards/manifest.js?v=20261121s"></script>
-<script src="../js/games/arkham.js?v=20261125i"></script>
+<script src="../js/games/arkham.js?v=20261126e"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-card-effects.js?v=20261122p12"></script>
@@ -463,6 +463,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-blob.js?v=20261125b"></script>
 <script src="../js/games/arkham-official-last-job.js?v=20261125a"></script>
 <script src="../js/games/arkham-official-grand-vault.js?v=20261125a"></script>
+<script src="../js/games/arkham-official-sepulchre.js?v=20261126e"></script>
+<script src="../js/games/arkham-official-doom-arkham.js?v=20261126e"></script>
+<script src="../js/games/arkham-official-doom-arkham-2.js?v=20261126e"></script>
 <script src="../js/games/arkham-official-dunwich.js"></script>
 <script src="../js/games/arkham-official-carcosa.js?v=20261122uo1"></script>
 <script src="../js/games/arkham-official-tfa.js?v=20261121m"></script>
@@ -776,6 +779,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
   }
   function closeSheet(){
     if (state && (state.pendingInterrogation || state.pendingResolution || state.pendingChoice)) return;
+    if (state && state.phase === 'ended' && state.resolution) {
+      if (!endShown) showEnd();
+      else $('#modal').classList.add('on');
+      return;
+    }
     if (deckBuilderOpen) {
       deckBuilderOpen = false;
       $('#modal').classList.remove('on');
@@ -1755,6 +1763,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
           if (sa.maxSanity) pools.push('恐 ' + sa.sanity + '/' + sa.maxSanity);
           const sc = E.SCENARIOS[state.scenario] || {};
           const ab = (typeof sc.storyAbilityFor === 'function') ? sc.storyAbilityFor(state, sa, inv) : null;
+          if (sa.doom != null) pools.push('毁灭 ' + (Number(sa.doom) || 0));
           const why = (ab && typeof ab.can === 'function') ? (ab.can(state, inv, sa) || null) : null;
           const abCost = ab ? (Number(ab.cost == null ? 1 : ab.cost) || 0) : 0;
           return `<span class="asset ${sa.exhausted ? 'off' : ''}">剧情支援 · ${esc(sa.name)}${pools.length ? ' · ' + pools.join('  ') : ''}
