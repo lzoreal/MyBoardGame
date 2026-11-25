@@ -64,6 +64,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .advBtn:hover{background:rgba(201,164,92,.18)}
 
 .map{position:absolute;inset:96px 0 0 0;z-index:1}
+.map.vaultMap .loc{width:112px;padding:8px 6px 7px}
+.map.vaultMap .loc b{font-size:12px}
+.map.vaultMap .loc .row{font-size:10px;gap:5px}
 .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .map svg line{stroke:rgba(201,164,92,.30);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
 .loc{position:absolute;transform:translate(-50%,-50%);width:150px;padding:10px 10px 9px;
@@ -459,6 +462,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-red-tide-rising.js?v=20261125c"></script>
 <script src="../js/games/arkham-official-blob.js?v=20261125b"></script>
 <script src="../js/games/arkham-official-last-job.js?v=20261125a"></script>
+<script src="../js/games/arkham-official-grand-vault.js?v=20261125a"></script>
 <script src="../js/games/arkham-official-dunwich.js"></script>
 <script src="../js/games/arkham-official-carcosa.js?v=20261122uo1"></script>
 <script src="../js/games/arkham-official-tfa.js?v=20261121m"></script>
@@ -1569,6 +1573,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 
     // 地图
     const map = $('#map');
+    map.classList.toggle('vaultMap', state.scenario === 'oa_11587');
     map.querySelectorAll('.loc').forEach((n) => n.remove());
     const firstMap = mapSig !== state.scenario;
     if (firstMap) { mapSig = state.scenario; seenReveal.clear(); seenEnemy.clear(); lastHere = ''; }
@@ -1590,7 +1595,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const L = state.locations[k];
       if (L.inPlay === false) return;
       const here = inv.location === k;
-      const reachable = state.locations[inv.location].links.indexOf(k) >= 0;
+      const reachable = state.locations[inv.location].links.indexOf(k) >= 0 && !(state.scenario === 'oa_11587' && !L.revealed);
       const el = document.createElement('div');
       el.className = 'loc' + (L.revealed ? '' : ' hidden') + (here ? ' here' : '');
       if (firstMap) { el.classList.add('intro'); el.style.animationDelay = (i * 40) + 'ms'; }
