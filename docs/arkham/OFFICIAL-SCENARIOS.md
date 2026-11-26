@@ -120,7 +120,7 @@
 - `09501` 谜雨 / Riddles and Rain · act 4 · agenda 4 · location 8 · enemy 1 · treachery 0
 - `09520` 死亡酷暑 / Dead Heat · act 3 · agenda 2 · location 10 · enemy 6 · treachery 2
 - `09545` 血色阴影 / Sanguine Shadows · act 2 · agenda 2 · location 8 · enemy 4 · treachery 3
-- `09566` 暗中交易 / Dealings in the Dark · act 2 · agenda 2 · location 12 · enemy 4 · treachery 3
+- `09566` 暗中交易 / Dealings in the Dark · act 2 · agenda 2 · location 12 · enemy 7 · treachery 11
 - `09591` 疯星乱舞 / Dancing Mad · act 5 · agenda 3 · location 7 · enemy 2 · treachery 1
 - `09609` 如履薄冰 / On Thin Ice · act 4 · agenda 3 · location 9 · enemy 7 · treachery 2
 - `09635` 战争疮痍 / Dogs of War · act 3 · agenda 3 · location 11 · enemy 5 · treachery 1

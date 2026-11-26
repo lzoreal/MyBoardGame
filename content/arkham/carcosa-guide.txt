@@ -1,0 +1,886 @@
+Campaign Guide
+THE PATH TO CARCOSA
+Have You Seen the Yellow Sign?
+“He mentioned the establishment of the Dynasty in Carcosa, the 
+lakes which connected Hastur, Aldebaran, and the mystery of 
+the Hyades. He spoke of Cassilda and Camilla, and sounded the 
+cloudy depths of Demhe and the Lake of Hali.”
+– Robert W. Chambers, “/T_he Repairer of Reputations”
+/T_he Path to Carcosa is a campaign for Arkham Horror: /T_he Card Game 
+for 1–4 players. /T_he Path to Carcosa deluxe expansion contains two 
+scenarios: “Curtain Call” and “/T_he Last King.” /T_hese scenarios can 
+be played on their own or combined with the six Mythos Packs in /T_he 
+Path to Carcosa cycle to form a larger eight-part campaign.
+Additional Rules and Clarifications
+New Keyword: Hidden
+Some encounter cards in /T_he Path to Carcosa campaign have the 
+“hidden” keyword. Hidden cards have Revelation abilities that 
+secretly add them to your hand. /T_his should be done without 
+revealing that card or its text to the other investigators. While a 
+hidden card is in your hand, treat it as if it were in your threat area. 
+Its Constant abilities are active, and abilities on it can be triggered, 
+but only by you. A hidden card counts toward your hand size, but 
+it cannot be discarded from your hand by any means except those 
+described on the card. When discarded, hidden cards are placed in 
+the encounter discard pile. /T_hey do not remain a part of your deck 
+like weaknesses do. For the best experience, players are encouraged 
+to stay “in character” and not share information about hidden cards 
+in their hand.
+Lola and “Roles”
+As a renowned actress, Lola Hayes can play many diﬀerent roles. 
+At the beginning of each scenario, a/f_ter investigators draw opening 
+hands, Lola Hayes must choose a role (Neutral, Guardian, Seeker, 
+Rogue, Mystic, or Survivor). Lola can only play cards, commit 
+cards to skill tests, or trigger 󲅹, 
+, or ! abilities on Neutral 
+cards or cards whose class matches her role. /T_his restriction only 
+applies to player cards, not to encounter cards or weaknesses. Note 
+that Constant and Forced abilities remain active on cards whose 
+class does not match Lola’s role.
+Doubt and Conviction
+Some story resolutions and interludes in /T_he Path to Carcosa 
+campaign instruct the players to “Mark one Doubt” or “Mark one 
+Conviction” in their Campaign Log. /T_his is done by /f_illing in one 
+of the boxes next to “Doubt” or “Conviction” at the bo/t_tom of the 
+Campaign Log.
+Later in the campaign, some scenarios may be changed or altered 
+depending on whether the investigators “have more Doubt 
+than Conviction” or “have more Conviction than Doubt.” 
+/T_he investigators have more Doubt than Conviction if the number 
+of boxes /f_illed in next to Doubt is greater than the number of 
+boxes /f_illed in next to Conviction (and vice versa). Doubt and 
+Conviction are shared among all of the investigators, and they are 
+not tied to any speci/f_ic investigator. Doubt and Conviction have 
+no game eﬀect except when explicitly referenced by the Campaign 
+Guide or by a card eﬀect.
+2
+Prologue
+You turn over the folded program in your hand, reading it for what seems 
+like the hundredth time. “Miskatonic Playhouse presents: /T_he King in 
+Yellow,” it reads. “A special one-night engagement at Arkham’s very 
+own Ward /T_heatre. An irresistible drama in two acts. Production staged 
+and directed by Nigel Engram.” /T_he cast is a small ensemble, with one 
+una/t_tributed credit at the end: “/T_he Stranger.”
+To have such a highly anticipated play come to Arkham all the way 
+/f_rom Paris is a noteworthy event, even if it is just for one night. For 
+weeks leading up to the show, it was the talk of the town. It seemed 
+so unassuming…and yet, you have evidence something sinister is at 
+work. It started with the disappearance of one of the stagehands at the 
+theatre—a boy of only seventeen who missed rehearsal one night and 
+was never seen again. /T_hen, less than two weeks before the performance, 
+there was the musician whose corpse was found with a gun in its mouth. 
+Perhaps most chilling was the crazed man the coppers had picked up 
+in Independence Square who had been ranting and raving about the 
+“King’s return.” He was brought to Arkham Asylum, and you were 
+surprised to discover that he was not alone in his delusions.
+Finding these events suspicious, you and your companions have delved 
+deeper into the ma/t_ter. Although no connection can be proven, these 
+weren’t the only strange events surrounding the up-and-coming play. 
+Instances of suicide and madness have followed in its wake, and you are 
+determined to discover why.
+/T_he lights in the auditorium dim, and a spotlight shines on the 
+stage. What unfolds is not quite what you expected. Slow-paced 
+and monotonous, the /f_irst act of /T_he King in Yellow is a tedious 
+bore. /T_he se/t_ting and characters are compelling, but the meandering 
+and nonsensical story does li/t_tle to entertain or inform. You begin 
+to wonder whether the dreadful events surrounding /T_he King in 
+Yellow aren’t connected, a/f_ter all. Perhaps it was just your overactive 
+imagination; how could such a trivial and unassuming show cause such 
+pandemonium? You are surprised when the /f_irst act closes without any 
+rising action or revelation. /T_he lights rise for the intermission, and you 
+consider leaving early, sti/f_ling a yawn. Before you are able to decide, 
+however, you /f_ind yourself dri/f_ting…dri/f_ting…to sleep.
+If Lola Hayes was chosen as an investigator for this campaign:  
+/T_hat investigator reads Lola Prologue (out loud).
+Otherwise: Proceed to Scenario I: Curtain Call.
+Story Cards
+Story cards are a new cardtype 
+in /T_he Path to Carcosa campaign. 
+/T_hese cards serve as an avenue for 
+additional narrative and typically 
+appear as the reverse side of 
+another scenario card. When you 
+are instructed to resolve a story 
+card, simply read its story text and 
+resolve its game text, if any.
+Expansion Icon
+/T_he cards in /T_he Path to Carcosa campaign can be identi/f_ied by this 
+symbol before each card’s collector number:
+STORY
+Constance laughs as the skin begins to slough 
+oﬀ her body. Blood trickles /f_rom her shedding 
+skin, leaving a trail of crimson on the carpet 
+where she walks. One might expect her to 
+cease functioning with her ribs and organs 
+exposed, but she barely seems to notice. 
+Each investigator at Constance Dumaine’s 
+location takes 1 horror.
+Move each clue from Constance Dumaine to 
+her location.
+Flip this card to its enemy side, and switch 
+it with the Bystander asset version of 
+Constance Dumaine, removing that version 
+from the game.
+Sickening Reality
+Campaign Setup
+To set up /T_he Path to Carcosa campaign, perform the following 
+steps in order.
+1. Choose investigator(s).
+2. Each player assembles his or her investigator deck.
+3. Choose diﬃculty level.
+4. Assemble the campaign chaos bag. 
+ = Easy (I want to watch the play):  
++1, +1, 0, 0, 0, –1, –1, –1, –2, –2, , , , , .
+ = Standard (I want to read the signs):  
++1, 0, 0, –1, –1, –1, –2, –2, –3, –4, , , , , .
+ = Hard (I want to speak the oath):  
+0, 0, 0, –1, –1, –2, –2, –3, –3, –4, –5, , , , , .
+ = Expert (I want /T_he King in Yellow):  
+0, –1, –1, –2, –2, –3, –3, –4, –4, –5, –6, –8, , , , , .
+You are now ready to begin at the Prologue.
+3
+You awaken with a start, as though shaken by an unseen force. You 
+must have slept for quite some time, for there are only a few other 
+patrons in the audience, and no performers on stage. /T_he lights are 
+dimmed, and the stage curtains are ta/t_tered and ripped, though you 
+do not remember that being the case during the /f_irst act. You wait a 
+moment before you are sure this isn’t part of the performance. As you 
+wait, a foul but unrecognizable smell permeates the air. How long have 
+you been asleep? Shaking oﬀ your drowsiness, you walk toward one of 
+the seated patrons and ask for the time, but he does not respond. It is 
+then that you realize you are speaking to a corpse.
+Setup
+ Æ Gather all cards from the following encounter sets: Curtain Call, 
+Evil Portents, Delusions, Hauntings, Cult of the Yellow Sign, Striking 
+Fear, Rats. /T_hese sets are indicated by the following icons: 
+ 
+ Æ Set the following cards aside, out of play: /T_he Man in the Pallid 
+Mask, Royal Emissary, each copy of Lobby Doorway, and each 
+copy of Backstage Doorway.
+ Æ Put the /T_heatre, Lobby, Balcony, and Backstage locations into 
+play. Each investigator begins play at the /T_heatre.
+ = If Lola Hayes was chosen as an investigator for this 
+campaign, she begins play at Backstage, instead.
+ Æ Shuﬄe the remainder of the encounter cards to build the 
+encounter deck.
+Suggested Location Placement
+Scenario I: Curtain Call
+Lola Prologue: Act I came and went without a hitch, as it o/f_ten did in 
+rehearsal. You couldn’t help but note the blank, dismissive expressions 
+on many of the audience members’ faces, and you wonder how the 
+audience will react to the play’s disturbing second half. /T_he role of 
+Cassilda is tiresomely boring for the /f_irst half of the play, although 
+you enjoy portraying her regal charm. You /f_ind yourself missing your 
+previous co-star, Miriam Twain, and suddenly the dread and regret you 
+had felt in Paris comes /f_looding back. With a sigh, you retreat to a dark 
+corner backstage to escape the sounds of stagehands preparing for the 
+next scene. You try to quell your emotions and replace your thoughts 
+with those of Cassilda’s —her hopes, her fears, her fate.
+Just then, you catch the Stranger staring at you /f_rom afar, and you /f_ind 
+yourself shaking at the mere sight of him. Even though they continue 
+to replace the actor who plays the Stranger before each show (and 
+indeed many times during rehearsals), you know that this last-minute 
+replacement is the most horrid of them all. Realizing you never caught 
+his name, a shiver of terror courses through your spine. Have you found 
+your way back to the wolves, like a lost lamb? You cannot look away—
+his gaze is inescapable. Everything goes black.
+Proceed to Scenario I: Curtain Call.
+© 2017 FFGIllus. Mark Molnar
+LO C ATION
+A carpeted staircase leads up into the balcony. Somehow, a 
+hot dra/f_t is blowing down through the steep passageway.
+Balcony
+© 2017 FFGIllus. Mark Molnar
+LO C ATION
+/T_hrough the tall glass doors leading into the lobby, you 
+can see that this room isn’t nearly as dilapidated as the 
+auditorium. Signs promoting /T_he King in Yellow taunt you 
+/f_rom inside.
+Lobby
+© 2017 FFGIllus. Mark Molnar
+LO C ATION
+Must have been one hell of an intermission.
+Theatre
+© 2017 FFGIllus. Mark Molnar
+LO C ATION
+/T_he set is diﬀerent /f_rom what you remember of the play’s /f_irst 
+act, decorated with a backdrop of an unse/t_tling sunset.
+Backstage
+
+DO NOT READ  
+until the end of the scenario
+If no resolution was reached (each investigator was 
+defeated): Once again you are startled awake, this time by 
+the cold, clammy /f_ingers of a hand on your shoulder. “Are 
+you alright?” an elderly man asks, helping you to your feet. 
+Your mind is a /f_lurry of memories. Last you remember, the 
+Ward /T_heatre had become a place of nightmares, /f_illed with 
+dangerous fanatics and strange terrors. Worried, you glance 
+at your surroundings, only to /f_ind yourself on the rain-slicked 
+curb outside the theatre. Despite the events /f_rom earlier, the 
+city seems normal to your eyes—or at least, what passes as 
+normal for Arkham. /T_he bright glare of headlights drills into 
+your eyes as cars pass on the street, splashing dirty rainwater 
+onto the sidewalk beside you. /T_he old man wears an expression 
+of concern, noting the terror in your eyes. “Were you mugged? 
+Damn those trouble boys!” he exclaims. “Dry-gulching folk on 
+a night out to the the-a-tre! Not a single street those hooligans 
+haven’t staked a claim on, I tell you.”
+You stand and walk over to the /f_ront window of the Ward 
+/T_heatre to tentatively peer through, but it is too dark to see 
+anything inside. /T_he elderly man eyes you curiously for a 
+moment, then shrugs and continues walking. “Well, I’d best 
+be on my way. I would do the same, if I were you,” he says, 
+rounding the street corner. You quickly follow, hoping to warn 
+him to stay away /f_rom the theatre. But when you turn the 
+corner, it is not the elderly man you see, but the familiar sight 
+of the Stranger in his featureless, pallid mask. His unwavering 
+gaze bears down upon you. “Who are you?” you call out. /T_he 
+Stranger does not respond, but instead turns and disappears 
+into the alleyway behind the theatre. You give chase, hoping for 
+answers, but by the time you reach the alleyway, it is empty—
+save for a notice on the wall near the theatre’s employee 
+entrance. “Don’t be a wet blanket! Come to /T_he King in 
+Yellow cast party. 8pm, at the home of Constance Dumaine, 
+1452 Atlantic Avenue. Formal dress only.” You tear the notice 
+/f_rom the wall and take it with you, /f_rustrated and lost.
+ Æ In your Campaign Log, record that the Stranger is on 
+to you. Add /T_he Man in the Pallid Mask weakness to 
+the lead investigator’s deck (does not count towards 
+deck size). For the remainder of this campaign, any 
+time the bearer of /T_he Man in the Pallid Mask leaves 
+the campaign for any reason, choose a new investigator 
+to become the bearer of /T_he Man in the Pallid Mask 
+weakness, and add it to that investigator’s deck.
+ Æ In your Campaign Log, under “Chasing the Stranger,” 
+place one tally mark for each time /T_he Man in the 
+Pallid Mask was defeated during this scenario. For 
+the remainder of the campaign, keep a running tally 
+of the number of times /T_he Man in the Pallid Mask is 
+defeated during a game. Each tally will bring you one 
+step closer to the truth.
+ Æ Each investigator earns experience equal to the 
+Victory X value of each card in the victory display.
+Resolution 1: Fleeing /f_rom the theatre, you head straight to 
+the police station in Eas/t_town. Bursting through the door, to the 
+stares of onlookers and police oﬃcers alike, you demand to see 
+Sheriﬀ Engle, stressing the importance of your visit. /T_he desk 
+sergeant, who is lazily working through a stack of paperwork, 
+shakes his head and raises a /f_inger in silence, then points to 
+a nearby chair. /T_he wait is excruciating. Every moment is an 
+eternity. /T_he hands of the nearby clock crawl. You drum your 
+/f_ingers on the desk. You tap your feet. You constantly peer over 
+your shoulder to make sure the pallid mask of the Stranger is 
+not watching you through the /f_ront window. Finally, the desk 
+sergeant puts his pen down and sits up, beckoning you. “Alright, 
+what’s so important now?” You are only halfway through your 
+explanation of the night’s events when he sighs and shakes his 
+head. “Look, if this is some kind of joke, it ain’t funny,” he says. 
+“We had oﬃcers downtown all night. Don’t try to feed me some 
+hooey straight to my face.” You insist, but the desk sergeant 
+rises to his feet and opens the door, motioning for you to leave. 
+He raises his voice. “What, you think we’re not busy enough or 
+something? Beat it!” He mumbles about “blind birds” behind 
+your back as he escorts you out of the station.
+You know what you saw earlier that night. Frustrated, you 
+head back to the Ward /T_heatre to /f_ind some kind of proof you 
+4
+can take to the police. You are surprised to /f_ind that the /f_ront 
+door of the theatre is locked. You are about to decide whether 
+or not to break down the door when you see a notice on the 
+wall near the entrance. “Don’t be a wet blanket! Come to /T_he 
+King in Yellow cast party. 8pm, at the home of Constance 
+Dumaine, 1452 Atlantic Avenue. Formal dress only.” You 
+tear the notice /f_rom the wall and fold it into your coat pocket, 
+hoping it will lead you to the answers you seek.
+ Æ Did you really think the police would help you?
+ Æ In your Campaign Log, record that you tried to warn the 
+police. Mark one Conviction in your Campaign Log.
+ Æ If you “stole from the box oﬃce,” record in your 
+Campaign Log that the police are suspicious of you.
+ Æ In your Campaign Log, record that the Stranger is on 
+to you. Add /T_he Man in the Pallid Mask weakness to 
+the lead investigator’s deck (does not count towards 
+deck size). For the remainder of this campaign, any 
+time the bearer of /T_he Man in the Pallid Mask leaves 
+the campaign for any reason, choose a new investigator 
+to become the bearer of /T_he Man in the Pallid Mask 
+weakness, and add it to that investigator’s deck.
+ Æ In your Campaign Log, under “Chasing the Stranger,” 
+place two tally marks. For the remainder of the 
+campaign, keep a running tally of the number of times 
+/T_he Man in the Pallid Mask is defeated during a game. 
+Each tally will bring you one step closer to the truth.
+ Æ Each investigator earns experience equal to the 
+Victory X value of each card in the victory display.
+Resolution 2: You think about going to the police, but 
+considering the horrors in the theatre, they’re more likely to 
+think you’re mad than to believe your story. A small part of you 
+wonders if this is still some kind of prank, but that can’t be the 
+case—it was all too real, too terrifying to forget. Wondering 
+what course of action to take, you /f_ind yourself backtracking 
+over your escape route, returning to the theatre with cautious 
+steps. /T_he bright glare of headlights drills into your eyes as cars 
+pass on the street, splashing dirty rainwater onto the sidewalk 
+beside you. Soon the Ward /T_heatre comes into sight, its bright 
+lights dominating the streets of Downtown. You expected 
+the theatre to be in ruins, but its exterior looks the same as it 
+did when you arrived to see /T_he King in Yellow earlier that 
+night. You walk to the /f_ront window of the Ward /T_heatre and 
+tentatively peer through, but it is too dark to see anything inside.
+Just then, a chill brushes the nape of your neck, and you feel 
+that you are being watched. You turn, and spot a shadow 
+/f_leeing around the corner. A swarm of roaches ski/t_ters across 
+the sidewalk, following in the shadow’s wake. Your muscles 
+tense with uncertainty, and you round the corner in pursuit. 
+Standing unconcerned on the sidewalk is a familiar-looking 
+man in a featureless pallid mask.
+His unwavering gaze bears down upon you. “Who are you?” 
+you call out. /T_he Stranger does not respond, and instead 
+turns and disappears into the alleyway behind the theatre. 
+You give chase, hoping for answers, but by the time you reach 
+the alleyway, it is empty—save for a notice on the wall near 
+the theatre’s employee entrance. “Don’t be a wet blanket! 
+Come to /T_he King in Yellow cast party. 8pm, at the home 
+of Constance Dumaine, 1452 Atlantic Avenue. Formal dress 
+only.” You tear the notice /f_rom the wall and take it with you, 
+hoping it will lead you to the answers you seek.
+ Æ Do you think it was wise not to warn anyone?
+ Æ In your Campaign Log, record that you chose not to go 
+to the police. Mark one Doubt in your Campaign Log.
+ Æ In your Campaign Log, record that the Stranger is on 
+to you. Add /T_he Man in the Pallid Mask weakness to 
+the lead investigator’s deck (does not count towards 
+deck size). For the remainder of this campaign, any 
+time the bearer of /T_he Man in the Pallid Mask leaves 
+the campaign for any reason, choose a new investigator 
+to become the bearer of /T_he Man in the Pallid Mask 
+weakness, and add it to that investigator’s deck.
+ Æ In your Campaign Log, under “Chasing the Stranger,” 
+place two tally marks. For the remainder of the 
+campaign, keep a running tally of the number of times 
+/T_he Man in the Pallid Mask is defeated during a game. 
+Each tally will bring you one step closer to the truth.
+ Æ Each investigator earns experience equal to the 
+Victory X value of each card in the victory display.
+5
+Standalone Mode
+If you are playing in Standalone Mode and do not wish 
+to refer to any other setup/resolutions, you may use the 
+information below when setting up and playing this 
+scenario:
+ Æ Assemble the chaos bag using the following tokens:  
++1, 0, 0, –1, –1, –1, –2, –2, –3, –4, , , , , .
+ Æ Randomly choose one of the following tokens: , , 
+or . Add 2 of the chosen token to the chaos bag.
+Suggested Location Placement
+6
+If anyone has the answers to the questions that burn in your mind, it’s 
+the cast and crew of /T_he King in Yellow. With no other leads to pursue, 
+you put on your best clothes and head to 1452 Atlantic Avenue, where a 
+woman named Constance Dumaine is hosting an event in celebration of 
+the play’s one-night engagement in Arkham.
+Setup
+ Æ Gather all cards from the following encounter sets: /T_he Last 
+King, Hastur’s Gi/f_t, Decay & Filth, /T_he Stranger, Ancient Evils. 
+/T_hese sets are indicated by the following icons: 
+ 
+ Æ Put all 6 locations into play (Foyer, Courtyard, Living Room, 
+Ballroom, Dining Room, and Gallery). See below for suggested 
+placement. Each investigator begins play in the Foyer.
+ Æ Shuﬄe the 5 Bystander assets 
+depicted here (Constance 
+Dumaine, Jordan Perry, 
+Ishimaru Haruko, Sebastien 
+Moreau, and Ashleigh Clarke) 
+and randomly place one in 
+each location except for the 
+Foyer. Place 1 clue on each of these assets, plus 1 additional 
+clue per investigator.
+ = Note: /T_hese cards are double-sided and have story cards on their 
+other side. For the best experience, do not look at the other side 
+unless an eﬀect instructs you to do so.
+ Æ Set the Dianne Devine enemy aside, out of play.
+ Æ Place the 5 “Sickening Reality” 
+story cards underneath the 
+scenario reference card.
+ = Note: /T_hese cards are 
+double-sided and have 
+encounter cards on their other 
+side. For the best experience, 
+do not look at the other side unless an eﬀect instructs you to do so.
+ Æ Shuﬄe the remainder of the encounter cards to build the 
+encounter deck.
+Scenario II: The Last King
+© 2017 FFG
+Illus.Jeﬀ Lee Johnson
+8020/25
+ASSET
+Bystander.
+Her voice is beautiful and full of passion. 
+If only you knew what the lyrics meant…
+Talented Entertainer
+뜑묂Ashleigh Clarke
+	 	: Parley. You listen to Ashleigh perform. Take 
+control of 1 of the clues on Ashleigh Clarke.
+Forced – When the last clue is removed from Ashleigh 
+Clarke: Flip this card over and resolve its text.
+—
+© 2017 FFG
+Illus. Martin de Diego Sádaba
+7919/25
+ASSET
+Bystander.
+He’s a visionary, but you wouldn’t want to be in his visions.
+Impassioned Producer
+뜑뫲: Parley. Test  (3) to get information about the 
+production from Sebastien. If you succeed, take control 
+of 1 of the clues on Sebastien Moreau.
+Forced – When the last clue is removed from Sebastien 
+Moreau: Flip this card over and resolve its text.
+Sebastien Moreau—
+© 2017 FFGIllus. Ma/t_t Bradbury 7818/25
+ASSET
+Bystander.
+“My, what a bold choice of dress.”
+Costume Designer
+뜑뫲 If you have 6 or more cards in your hand: Parley. Test 
+ (2) to question Haruko about the play. If you succeed, 
+take control of 1 of the clues on Ishimaru Haruko.
+Forced – When the last clue is removed from Ishimaru 
+Haruko: Flip this card over and resolve its text.
+Ishimaru Haruko—
+© 2017 FFG
+Illus. Rafał Hrynkiewicz
+7717/25
+ASSET
+Bystander.
+Time is money, and Mr. Perry has all the time in the world.
+Digni/f_ied Financier
+뜑뫲 If you have 10 or more resources: 
+Parley. Test  (2) 
+to fraternize with Jordan. If you succeed, take control of 
+1 of the clues on Jordan Perry.
+Forced – When the last clue is removed from Jordan Perry: Flip this card over and resolve its text.
+Jordan Perry—
+© 2017 FFG
+Illus.Andreia Ugrai
+7616/25
+ASSET
+Bystander.
+“Can I oﬀer you a glass of champagne?”
+Sociable Hostess
+뜑뫲: Parley. Test  (3) to ask Constance about the play. If you succeed, take control of 1 of the clues on Constance Dumaine.
+Forced – When the last clue is removed from Constance Dumaine: Flip this card over and resolve its text.
+Constance Dumaine—
+STORY
+“Encore! Encore!” the crowd shouts as 
+Ashleigh /f_inishes her /f_inal song of the night. 
+Deciding to stay for one last number, she 
+nods to the pianist. /T_he song that follows 
+is excruciating. Her once-beautiful voice is 
+now a wailing screech with unnatural pitch. 
+Her skin has tightened hideously around 
+her bones, and insects begin to eat their way 
+out of her arms and shoulders, crawling 
+over her body. /T_he crowd is loving this 
+/f_inal performance.
+Each investigator at Ashleigh Clarke’s 
+location takes 1 horror.
+Move each clue from Ashleigh Clarke to her 
+location.
+Flip this card to its enemy side, and switch 
+it with the 
+Bystander
+ asset version of 
+Ashleigh Clarke, removing that version from 
+the game.
+Sickening Reality
+STORY
+Sebastien’s passionate debate with another 
+guest turns ugly. His temper transforms not 
+just his demeanor but his body as well. /T_hick 
+fur sprouts /f_rom his skin, along with several 
+bulbous growths that leak pus and blood. His 
+suit tears as his body distorts, bones snapping 
+and muscles bulging. He is as much beast as 
+he is man.
+Each investigator at Sebastien Moreau’s 
+location takes 1 horror.
+Move each clue from Sebastien Moreau to 
+his location.
+Flip this card to its enemy side, and switch 
+it with the Bystander asset version of 
+Sebastien Moreau, removing that version 
+from the game.
+Sickening Reality
+STORY
+A nearby guest asks Haruko if she designed 
+the dress she is wearing, and she nods and 
+poses for him. As if part of her eﬀort to 
+appear taller, her spine grows and extends 
+upward, separating her torso /f_rom the bo/t_tom 
+half of her body. Instead of crying out in pain, 
+she smiles at the a/t_tention she receives. 
+Each investigator at Ishimaru Haruko’s 
+location takes 1 horror.
+Move each clue from Ishimaru Haruko to 
+her location.
+Flip this card to its enemy side, and switch 
+it with the Bystander asset version of 
+Ishimaru Haruko, removing that version 
+from the game.
+Sickening Reality
+STORY
+Mr. Perry takes another puﬀ /f_rom his cigar, 
+and his eyes burn a deep red hue. As he 
+exhales, his skin begins to crack and hardens 
+into stone. Cigar smoke exudes /f_rom the 
+/f_issures in his skin, and the temperature in the 
+room rises dramatically. He clenches his hand 
+around the chair’s armrest, which crumbles to 
+ash in his awful grasp.
+Each investigator at Jordan Perry’s location 
+takes 1 horror.
+Move each clue from Jordan Perry to his 
+location.
+Flip this card to its enemy side, and switch it 
+with the Bystander asset version of Jordan Perry, removing that version from the game.
+Sickening Reality
+STORY
+Constance laughs as the skin begins to slough 
+oﬀ her body. Blood trickles /f_rom her shedding 
+skin, leaving a trail of crimson on the carpet 
+where she walks. One might expect her to 
+cease functioning with her ribs and organs 
+exposed, but she barely seems to notice. 
+Each investigator at Constance Dumaine’s 
+location takes 1 horror.
+Move each clue from Constance Dumaine to 
+her location.
+Flip this card to its enemy side, and switch 
+it with the 
+Bystander
+ asset version of 
+Constance Dumaine, removing that version 
+from the game.
+Sickening Reality
+© 2017 FFGIllus. Mark Molnar
+LO C ATION
+Looking out one of the windows, you spy the courtyard in the 
+center of the manor. You /f_ind yourself longing for /f_resh air.
+Courtyard
+© 2017 FFGIllus. Yoann Boissonnet
+LO C ATION
+/T_he distorted music grows louder as you approach the 
+ballroom. Inside, many of the guests are dancing, eating, and 
+enjoying themselves.
+Ballroom
+© 2017 FFGIllus. Chris Ostrowski
+LO C ATION
+/T_he entrance hall is lavishly decorated, displaying the wealth 
+of the manor’s owners while still creating a welcoming 
+atmosphere. “Shall I take your coat?” the doorman asks as 
+you enter. It takes a moment before you realize the doorman 
+has only bloody stumps where he should have hands.
+Foyer
+© 2017 FFGIllus. Yoann Boissonnet
+LO C ATION
+Cigare/t_te smoke and the sounds of idle cha/t_ter dri/f_t out of the 
+manor’s living room. You feel warmth behind the door.
+Living Room
+© 2017 FFGIllus. Yoann Boissonnet
+LO C ATION
+/T_he sounds of conversation and warped music become muﬄed 
+as you approach a lonely section of the manor. Leading to the 
+door of the gallery is a long hall adorned with many expensive 
+paintings, including one of Mrs. Dumaine herself.
+Gallery
+© 2017 FFGIllus. Yoann Boissonnet
+LO C ATION
+/T_he rancid smell of ro/t_ten food wa/f_ts under the dining room 
+door, and you barely avoid losing your lunch. 
+Dining Room
+
+Resolution 2: “Excuse me, but it’s very late,” you hear a 
+server say as he gently taps you on your shoulder. You realize 
+that you are si/t_ting on a couch in the manor’s living room, and 
+that you have been asleep for some time. /T_he party appears to 
+be winding down. No music /f_ills the halls, the food is all but 
+gone, and only a few guests remain. “Perhaps you would like 
+for me to get your coat?” the server asks with a trained smile. 
+You wobble as you rise to your feet, leaning against the couch’s 
+armrest. Your head pounds with a dizzying intensity, and 
+your vision is spo/t_ted. You insist that you are /f_ine, and begin 
+walking toward the foyer.
+You no longer see any of the guests you were searching for 
+earlier, not even the hostess, Mrs. Dumaine. All traces of 
+the madness and horror you’ve experienced are gone. Even 
+the oddities you witnessed upon entering the manor have 
+vanished—the signs of struggle, the broken windows, the 
+blood trail on the porch… Every piece of evidence has been 
+erased. But you still remember the night’s events, and in your 
+memory you will /f_ind your answers.
+ Æ In your Campaign Log, under “VIPs Interviewed,” 
+record the name of each character you “interviewed.”
+ Æ In your Campaign Log, under “VIPs Slain,” record 
+the name of each unique Lunatic enemy in the victory 
+display.
+ Æ Each investigator earns experience equal to the 
+Victory X value of each card in the victory display.
+ Æ For every 2 clues that were on the act deck when the 
+game ended, choose an investigator to earn 1 additional 
+experience point. Experience from this reward must be 
+divided as evenly among the investigators as possible.
+ Æ Remove all 󲅼, , and  tokens from the chaos bag. 
+/T_hen, add 1 󲅼 token, 1  token, and 1  token to the 
+chaos bag.
+ Æ Skip Interlude I: Lunacy’s Reward, and proceed 
+directly to Scenario III: Echoes of the Past.
+DO NOT READ  
+until the end of the scenario
+If no resolution was reached and at least one 
+investigator resigned: Go to Resolution 1.
+If no resolution was reached because each investigator 
+was defeated: Go to Resolution 2.
+Resolution 1: /T_he brisk autumn air embraces you as you exit 
+the manor. /T_here is no doubt in your mind that the cast and 
+crew of /T_he King in Yellow have become aﬀected by madness. 
+Perhaps it’s ge/t_ting to you, as well. You feel an encroaching 
+darkness, a presence in your mind not unlike the gaze of the 
+Stranger. Startled, you peer about the /f_ront yard for the /f_irst 
+time since escaping the manor. /T_he scene is…diﬀerent. /T_he 
+/f_ront windows are not smashed as they were when you /f_irst 
+approached. /T_he trail of blood you had noticed on the porch 
+has been wiped clean, and instead of the disturbingly warped 
+music you had heard upon entering, the soothing tones of slow 
+jazz dri/f_t out /f_rom the courtyard.
+ Æ In your Campaign Log, under “VIPs Interviewed,” 
+record the name of each character you “interviewed.”
+ Æ In your Campaign Log, under “VIPs Slain,” record 
+the name of each unique Lunatic enemy in the victory 
+display.
+ Æ Each investigator earns experience equal to the 
+Victory X value of each card in the victory display.
+ Æ For every 2 clues that were on the act deck when the 
+game ended, choose an investigator to earn 1 additional 
+experience point. Experience from this reward must be 
+divided as evenly among the investigators as possible.
+ Æ Proceed to Interlude I: Lunacy’s Reward.
+7
+Resolution 3: Several days later, you /f_ind yourself 
+reminiscing about the party you a/t_tended at 1452 Atlantic 
+Avenue. What a roaring good time you had! And yet, your 
+memory is hazy. You can’t help but feel you are forge/t_ting 
+something important. Something about the play you’d 
+watched earlier that night—/T_he King in Yellow. /T_hat 
+nagging sensation pursues you in every waking moment. Try 
+as you might to recall the night’s events in full, there remains 
+a gaping hole in your memory. As you strain to remember, 
+your concern grows, almost to the point of obsession. Deciding 
+that you absolutely must know what occurred that night, 
+you head toward the manor of the Historical Society in 
+Southside. Perhaps there you can learn more about /T_he King 
+in Yellow play…
+ Æ In your Campaign Log, under “VIPs Interviewed,” 
+record the name of each character you “interviewed.” 
+/T_hen, cross oﬀ each of those names, since you forgot 
+everything that happened that night.
+ Æ In your Campaign Log, under “VIPs Slain,” record 
+the name of each unique Lunatic enemy in the victory 
+display.
+ Æ Each investigator earns experience equal to the 
+Victory X value of each card in the victory display.
+ Æ For every 2 clues that were on the act deck when the 
+game ended, choose an investigator to earn 1 additional 
+experience point. Experience from this reward must be 
+divided as evenly among the investigators as possible.
+ Æ Remove all 󲅼, , and  tokens from the chaos bag. 
+/T_hen, add 1 󲅼 token, 1  token, and 1  token to the 
+chaos bag.
+ Æ Skip Interlude I: Lunacy’s Reward, and proceed 
+directly to Scenario III: Echoes of the Past.
+8
+Interlude I: Lunacy’s Reward
+ Æ /T_he investigators must decide (choose one):
+ = /T_hings seem to have calmed down. Perhaps we should go back 
+inside and investigate further. 
+Proceed to Lunacy’s Reward 1.
+ = I don’t trust this place one bit. Let’s block the door and get the 
+hell out of here! 
+Proceed to Lunacy’s Reward 2.
+ = If these people are allowed to live, these horrors will only repeat 
+themselves. We have to put an end to this. We have to kill them. 
+Proceed to Lunacy’s Reward 3.
+Lunacy’s Reward 1: The change in the atmosphere has you curious. 
+What if it was all a trick of your mind? What if the hauntings that 
+follow The King in Yellow are but transitory? The answers to all of 
+your questions might lie inside. Cautiously, you open the front door 
+to the manor once again. Reassuring jazz and the clamor of casual 
+conversation grow louder as you step inside. The enticing smell of roasted 
+pork wafts through the air. As you suspected, the signs of struggle and 
+oddities you noticed before have vanished without explanation. Then, as 
+you turn the corner into the dining room, you find the Stranger speaking 
+with another man—tall, mustached, wearing a fine black suit, and 
+holding a silver-handled cane. The Stranger turns to you, his gaze drills 
+through your mind, and your vision swims with agony. Before you realize 
+it, you are running as fast as you can, toppling through the front doorway 
+in a haze of pain and disorientation. Without time to catch your breath, 
+you race to your vehicle and speed away, hands trembling upon the 
+steering wheel.
+ Æ Why would you go back inside?
+ Æ In your Campaign Log, record that you intruded on a secret 
+meeting. Mark one Doubt in your Campaign Log.
+ Æ Remove all 󲅼, , and  tokens from the chaos bag. /T_hen, add 
+2  tokens to the chaos bag.
+ Æ /T_he story continues in Scenario III: Echoes of the Past.
+9
+Credits
+Arkham Horror: /T_he Card Game Design: Nate French and Ma/t_thew 
+Newman
+Expansion Design: Ma/t_thew Newman
+Editing: Nate French and Kevin Tomczyk
+Proofreading: Christine Crabb
+Arkham Horror: /T_he Card Game Graphic Design: Mercedes Opheim 
+and Evan Simonet with Monica Helland and Christopher Hosch
+Expansion Graphic Design: Andrew Navaro with Christopher Hosch 
+and Mercedes Opheim
+Graphic Design Manager: Brian Schomburg
+Cover Art: Cristi Balanescu
+Art Direction: Taylor Ingvarsson
+Managing Art Director: Melissa Shetler
+Arkham Horror Story Group: Dane Beltrami, Matthew Newman, 
+Katrina Ostrander, and Nikki Valens
+“/T_he Path to Carcosa” Story Text: Ma/t_thew Newman
+Production Manager: Megan Duehn
+LCG Manager: Mercedes Opheim
+Creative Director: Andrew Navaro
+Executive Game Designer: Corey Konieczka
+Executive Producer: Michael Hurley
+Publisher: Christian T. Petersen
+Playtesters: David Boeren, Alex Byers, Tom Capor, Brian L. Casey, Ma/t_t 
+Charboneau, Marcia “Find all da Clues” Colby, Stephen Coleman, Sean 
+Conyne, Alexis Elmore, Justin Engelking, Grant Flesland, Jed Humphries, 
+Chris “Milan” Gerber, Jill McTavish, Chad Reverman, Zap Riecken, Jim 
+Roberts, Jake Ryan, Mai Speak, Becca Starr, Michael Strunk, Ana Watson, 
+James Watson, Ma/t_thew Watson, Zachary “Punch ’em with the Shovel” 
+Varberg, and Jeremy “Went In/f_inite Again” Zwirn
+What’s Next ?
+While each of the scenarios in /T_he Path to Carcosa cycle can be 
+played in Standalone Mode, they can be combined to form a full 
+eight-part campaign. /T_he next scenario in /T_he Path to Carcosa 
+campaign can be found in the Echoes of the Past Mythos Pack, and 
+the story will continue through the six packs of this cycle.
+© 2017 Fantasy Flight Games. Arkham Horror, Fantasy Flight Games, the FFG l ogo, Living Card Game, 
+LCG, and the LCG logo are ® Fantasy Flight Games. Fantasy Flight Games is located at 1995 West County 
+Road B2, Roseville, Minnesota, 55113, USA, 651-639-1905. Actual components may vary from those shown. 
+Made in China. THIS PRODUCT IS NOT A TOY. NOT INTENDED FOR USE BY PERSONS 13 YEARS 
+OF AGE OR YOUNGER.
+FANTASY
+FLIGHT
+GAMES
+PROOF OF 
+PURCHASE
+AHC11  
+The Path 
+to Carcosa
+Lunacy’s Reward 2: You can’t trust your senses. This is all a trick, an 
+attempt to lure you back inside. You’re no safer now than you were before. 
+Swallowing your fear, you set to work barricading the front door of the 
+manor using several of the heavy stone benches lining the cobblestone 
+path in the front yard. You hope it’s enough, but you aren’t willing to 
+stick around to find out. As soon as you’re done, you head back to your 
+vehicle and drive toward Southside, where you hope to find answers.
+ Æ /T_hat door isn’t going to stop them.
+ Æ In your Campaign Log, record that you /f_led the dinner party. 
+ Æ Remove all 󲅼, , and  tokens from the chaos bag. /T_hen, add 
+2  tokens to the chaos bag.
+ Æ /T_he story continues in Scenario III: Echoes of the Past.
+Lunacy’s Reward 3: You dare not risk stepping back inside that 
+madhouse. But you can’t let the monstrosities run amok, either. You 
+root through the open garage for a few supplies, finding an old hose, an 
+empty gasoline canister, and some matches. Knowing what you must do, 
+you first siphon some gas from Mrs. Dumaine’s Oakland 6-54A. You 
+spread the gasoline across the front porch, inside the garage, and around 
+the manor’s outer walls. From there, all it takes is several matches to 
+start the blaze. You watch from the front yard as the manor is eventually 
+consumed by the flames. The sounds of crackling fire and snapping 
+wood and the screeching of dying horrors fills the street. Satisfied, you 
+head back to your vehicle and tear off toward Southside, full of grim 
+determination.
+ Æ You did what had to be done… Right?
+ Æ In your Campaign Log, record that you slayed the monsters at the 
+dinner party. Mark one Conviction in your Campaign Log.
+ Æ In your Campaign Log, under “VIPs Slain,” record the names 
+of all /f_ive “VIPs,” if not already recorded there: Constance 
+Dumaine, Jordan Perry, Ishimaru Haruko, Sebastien Moreau, 
+and Ashleigh Clarke.
+ Æ Remove all 󲅼, , and  tokens from the chaos bag. /T_hen, add 
+2 󲅼 tokens to the chaos bag.
+ Æ /T_he story continues in Scenario III: Echoes of the Past.
+The Path to Carcosa
+Campaign Log: 
+INVESTIGATORS
+ PLAYER NAME
+ PLAYER NAME
+ PLAYER NAME
+ PLAYER NAME
+ INVESTIGATOR
+ INVESTIGATOR
+ INVESTIGATOR
+ INVESTIGATOR
+ UNSPENT EXPERIENCE
+ UNSPENT EXPERIENCE
+ UNSPENT EXPERIENCE
+ UNSPENT EXPERIENCE
+ TRAUMA
+ TRAUMA
+ TRAUMA
+ TRAUMA
+(Physical)
+(Physical)
+(Physical)
+(Physical)
+ (Mental)
+(Mental)
+(Mental)
+(Mental)
+ EARNED STORY ASSETS/WEAKNESSES
+ EARNED STORY ASSETS/WEAKNESSES
+  EARNED STORY ASSETS/WEAKNESSES
+ EARNED STORY ASSETS/WEAKNESSES
+Campaign Notes
+VIPs Interviewed
+Chasing the Stranger
+Doubt
+Conviction
+VIPs Slain
+Permission granted to photocopy for personal use only. © 2017 FFG.  
+Campaign Log also available for download at www.fantasy/f_lightgames.com
+C Prologue
+  [ ] Curtain Call
+  [ ] The Last King
+C Lunacy’s Reward
+  [ ] Echoes of the
+ Past
+  [ ] The Unspeakable Oath
+C Lost Soul
+  [ ] A Phantom of Truth
+  [ ] The Pallid Mask
+  [ ] Black Stars Rise
+  [ ] Dim Carcosa
+C Epilogue
+KILLED AND INSANE INVESTIGATORS
+Permission granted to photocopy for personal use only. © 2017 FFG.  
+ 
+Campaign Log also available for download at www.fantasy/f_lightgames.com
+[  /T_he King in Yellow  
+]
+MYSTERIES
+MADNESS
+&
+BOARD GAME OF
+A FULLY COOPERATIVE
+ © 2016 Fantasy Flight Games. Mansions of Madness, Fantasy Flight Games, and the FFG logo are ® of Fantasy Flight Games.
+®
+®

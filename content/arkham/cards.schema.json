@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Arkham Cards Pack",
+  "description": "诡镇奇谈卡牌文本导入格式。CSV 模板见 cards.template.csv；JSON 用 { \"cards\": [...] } 或直接数组。",
+  "type": "object",
+  "required": ["cards"],
+  "additionalProperties": false,
+  "properties": {
+    "cards": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/card" }
+    }
+  },
+  "definitions": {
+    "card": {
+      "type": "object",
+      "required": ["id", "name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "稳定唯一标识，建议 pack.编号 或 pack.卡名" },
+        "name": { "type": "string", "minLength": 1, "description": "卡面名称" },
+        "type": { "enum": ["asset", "event", "skill", "treachery", "enemy", "investigator", "location", "enemy_location", "story", "act", "agenda", "scenario", "key"], "description": "当前引擎直接支持 asset / event，其他类型仅保存文本" },
+        "faction": { "type": "string", "description": "阵营，如 守护者 / 探寻者 / 神秘者 / 幸存者 / 中立" },
+        "traits": { "type": "string", "description": "特性，多个用英文逗号分隔" },
+        "slot": { "type": "string", "description": "资产槽位，如 手部 / 奥术 / 盟友" },
+        "text": { "type": "string", "description": "卡面规则文本，保留原文标点与换行" },
+        "flavor": { "type": "string", "description": "风味文本" },
+        "backText": { "type": "string", "description": "背面规则文本" },
+        "backFlavor": { "type": "string", "description": "背面风味文本" },
+        "subname": { "type": "string", "description": "副标题，如调查员称号" },
+        "packCode": { "type": "string", "description": "来源包代码" },
+        "position": { "type": "integer", "minimum": 0, "description": "包内序号" },
+        "quantity": { "type": "integer", "minimum": 0, "description": "包内张数" },
+        "deckLimit": { "type": "integer", "minimum": 0, "description": "牌组上限" },
+        "subtype": { "type": "string", "description": "子类型，如 basicweakness" },
+        "doubleSided": { "type": "boolean", "description": "是否双面卡" },
+        "illustrator": { "type": "string", "description": "插画作者" },
+        "costText": { "type": "string", "description": "特殊费用文本，如 X；当前引擎不能直接使用" },
+        "cost": { "type": "integer", "minimum": 0, "description": "打出费用；asset / event 必填" },
+        "level": { "type": "integer", "minimum": 0, "maximum": 5, "description": "升级等级" },
+        "xp": { "type": "integer", "minimum": 0, "description": "升级经验" },
+        "will": { "type": "integer", "description": "资产提供的意志加值" },
+        "intellect": { "type": "integer", "description": "资产提供的智力加值" },
+        "combat": { "type": "integer", "description": "资产提供的战力加值" },
+        "agility": { "type": "integer", "description": "资产提供的敏捷加值" },
+        "damage": { "type": "integer", "minimum": 0, "description": "战斗额外伤害" },
+        "health": { "type": "integer", "minimum": 0, "description": "调查员生命或敌人生命等原始数值" },
+        "sanity": { "type": "integer", "minimum": 0, "description": "调查员理智等原始数值" },
+        "healthSoak": { "type": "integer", "minimum": 0, "description": "可承受伤害" },
+        "sanitySoak": { "type": "integer", "minimum": 0, "description": "可承受恐惧" },
+        "effect": { "type": "string", "description": "事件效果名，对应 registerCardEffect" },
+        "actionEffect": { "type": "string", "description": "资产主动效果名，对应 registerAssetEffect" },
+        "actionCost": { "type": "integer", "minimum": 0, "description": "主动使用消耗行动点，默认 0" },
+        "exhaust": { "type": "boolean", "description": "使用后是否疲惫，默认 true" },
+        "uses": { "type": "integer", "minimum": 1, "description": "可用次数，未填表示不限" },
+        "icons": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "投入检定图标；CSV 用 iconWill / iconIntellect / iconCombat / iconAgility 四列",
+          "properties": {
+            "will": { "type": "integer", "minimum": 0 },
+            "int": { "type": "integer", "minimum": 0 },
+            "combat": { "type": "integer", "minimum": 0 },
+            "agi": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "unique": { "type": "boolean", "description": "是否唯一卡" }
+      }
+    }
+  }
+}

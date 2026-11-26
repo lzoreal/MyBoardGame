@@ -95,8 +95,21 @@
     var P = 'oa_10605_';
     function L(x) { return P + x; }
     var START = L('10612'), HOLLOW = L('10621');
-    var ALL = [];
-    for (var i = 10612; i <= 10621; i++) ALL.push(L(String(i)));
+    // 官方 Western Woods 是同一张地点牌的背面；按卡牌数量补齐实体副本。
+    var WOOD_COPIES = [
+      ['10612', 1], ['10613', 2], ['10614', 2], ['10615', 1], ['10616', 2],
+      ['10617', 1], ['10618', 3], ['10619', 1], ['10620', 1]
+    ];
+    var ALL = [], WOOD_DEF = {};
+    WOOD_COPIES.forEach(function (pair) {
+      var code = pair[0], qty = pair[1];
+      for (var c = 0; c < qty; c++) {
+        var id = L(code) + (c === 0 ? '' : String.fromCharCode(97 + c));
+        ALL.push(id);
+        WOOD_DEF[id] = { code: code, copy: c + 1 };
+      }
+    });
+    ALL.push(HOLLOW);
     var LAIRS = [L('10617'), L('10619'), L('10620')];
     var NAMES = {
       '10612': ['微光林地', 1, 2, '森林. 黑暗'],
@@ -158,9 +171,11 @@
       st.flags.twGrid['50,50'] = START;
       sc.locations = {};
       ALL.forEach(function (id) {
-        var n = NAMES[id.slice(-5)];
+        var d = WOOD_DEF[id] || { code: '10621', copy: 1 };
+        var n = NAMES[d.code];
         addLocation(st, id, {
-          name: n[0], clues: n[1], shroud: n[2], traits: n[3],
+          name: n[0], code: d.code, cardCode: d.code, copy: d.copy,
+          clues: n[1], shroud: n[2], traits: n[3],
           cluesPerInvestigator: true, revealed: false, inPlay: false, x: 50, y: 50
         });
         st.locations[id].inPlay = false; st.locations[id].revealed = false;
@@ -168,6 +183,8 @@
       var start = st.locations[START];
       start.inPlay = true; start.revealed = true; start.x = 50; start.y = 50;
       var rest = ALL.filter(function (id) { return id !== START && id !== HOLLOW; }).sort(function () { return rng() - 0.5; });
+      var removeN = countP(st) <= 2 ? 2 : 1;
+      st.flags.twRemoved = rest.splice(0, removeN);
       st.flags.twWoods = rest.concat([HOLLOW]); // 扭曲空洞在牌库底
       for (var k = 0; k < 4; k++) drawWood(st, START, k);
       st.players.forEach(function (p) { p.location = START; });
@@ -250,7 +267,7 @@
         for (var d = 0; d < 4; d++) drawWood(st, id, d);
         st.flags.twPlacing = false;
       }
-      var code = id.slice(-5);
+      var code = l.cardCode || id.slice(-5);
       if (code === '10613') spawnPursuit(st, 'fight', id, inv, false);
       else if (code === '10614') {
         var hasAlly = (inv.assets || []).some(function (a) { return a && a.type === 'asset'; });
@@ -370,19 +387,16 @@
       st.agenda.stages[0].label = '回到山谷！';
       st.storyAssets.push({ key: 'twBertie', cardId: '10608b', name: '伯蒂·马斯格雷夫', controller: st.inv.id, location: st.inv.location, story: true, text: '受惊但活着的男孩。' });
       (st.enemies || []).forEach(function (e) { if (e && !e.engaged) pursue(st, e); });
-      // 除扭曲空洞外全部收回树林牌库，按第36页示意图在中心四周铺开。
-      var others = Object.keys(st.locations).filter(function (id) { return id !== HOLLOW; });
+      // 除扭曲空洞与设置时移出游戏的副本外，全部 Western Woods 收回牌库，按第36页示意图铺开。
+      var removed = st.flags.twRemoved || [];
+      var others = Object.keys(st.locations).filter(function (id) { return id !== HOLLOW && removed.indexOf(id) < 0; });
       others.forEach(function (id) {
         var l = st.locations[id];
         l.inPlay = false; l.revealed = false; l.clues = l.clues0;
         l.links.forEach(function (x) { unlink(st, id, x); });
       });
-      st.flags.twWoods = others.slice().sort(function () { return rng() - 0.5; });
       var need = countP(st) <= 2 ? 12 : 13;
-      for (var g = 0; st.flags.twWoods.length < need; g++) {
-        var gid = 'oa_10605_wood' + g;
-        st.flags.twWoods.push(gid);
-      }
+      st.flags.twWoods = others.slice().sort(function () { return rng() - 0.5; });
       st.flags.twGrid = {}; st.flags.twGrid['50,50'] = HOLLOW;
       var h = st.locations[HOLLOW];
       h.inPlay = true; h.revealed = true; h.x = 50; h.y = 50; h.links = [];
@@ -390,13 +404,9 @@
       var count = need;
       var offsets = [[0, -44], [-24, -22], [0, -22], [24, -22], [-48, 0], [-24, 0], [24, 0], [48, 0], [-24, 22], [0, 22], [24, 22], [-24, 44], [0, 44]];
       for (var i = 0; i < count; i++) spots.push(offsets[i]);
-      spots.forEach(function (o, i) {
+      spots.forEach(function (o) {
         var id = st.flags.twWoods.shift(); if (!id) return;
-        var l = st.locations[id];
-        if (!l) {
-          l = addLocation(st, id, { name: '西方树林', clues: 0, shroud: 2, traits: '森林. 黑暗', revealed: false, inPlay: true });
-          l.code = 'wood';
-        }
+        var l = st.locations[id]; if (!l) return;
         l.inPlay = true; l.revealed = false; l.x = 50 + o[0]; l.y = 50 + o[1];
         st.flags.twGrid[l.x + ',' + l.y] = id;
         link(st, id, HOLLOW);
@@ -408,7 +418,7 @@
 
     sc.locationAbilitiesFor = function (st, l, inv) {
       var list = []; if (!l) return list;
-      var code = l.id.slice(-5);
+      var code = l.cardCode || l.id.slice(-5);
       if (code === '10612') {
         list.push({ label: '行动：撤退（“伯蒂肯定没事！”）', cost: 1, can: function () { return st.flags.twFinal ? '' : '找到伯蒂之前不能撤退'; }, use: function (s, iv) { iv.resigned = true; log(s, iv.name + '从微光林地撤退。'); if (H.checkAct) H.checkAct(s); return { text: '你撤退了' }; } });
         list.push({ label: '行动：治愈1点恐惧（每轮一次）', cost: 1, use: function (s, iv) { iv.horror = Math.max(0, (Number(iv.horror) || 0) - 1); return { text: '林地微光让你稍感安宁' }; } });

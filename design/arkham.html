@@ -444,15 +444,16 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <div class="toast" id="toast"></div>
 
 <script src="../assets/arkham/cards/manifest.js?v=20261121s"></script>
-<script src="../js/games/arkham.js?v=20261126e"></script>
+<script src="../js/games/arkham.js?v=20261126q"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
-<script src="../js/games/arkham-official-card-effects.js?v=20261122p12"></script>
+<script src="../js/games/arkham-official-card-effects.js?v=20261126p14"></script>
 <script src="../js/games/arkham-official-scenario-cards.js"></script>
 <script src="../js/games/arkham-scenario-dsl.js?v=20261122z13"></script>
 <script src="../js/games/arkham-official-core.js"></script>
 <script src="../js/games/arkham-official-all.js?v=20261122a2"></script>
-<script src="../js/games/arkham-official-fhv-remaining.js?v=20261126j"></script>
+<script src="../js/games/arkham-official-fhv-remaining.js?v=20261126k"></script>
+<script src="../js/games/arkham-official-tsk-09501.js?v=20261126f"></script>
 <script src="../js/games/arkham-official-parallel.js?v=20261123p5"></script>
 <script src="../js/games/arkham-official-aon.js?v=20261124i"></script>
 <script src="../js/games/arkham-official-read-or-die.js?v=20261124c"></script>
@@ -486,6 +487,16 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-return-to.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-return-to-locations.js?v=20261124b"></script>
 <script src="../js/games/arkham-official-return-to-locations-extra.js?v=20261124c"></script>
+<script src="../js/games/arkham-official-tsk-09520.js?v=20261126g"></script>
+<script src="../js/games/arkham-official-tsk-09545.js?v=20261126c"></script>
+<script src="../js/games/arkham-official-tsk-09566.js?v=20261126b"></script>
+<script src="../js/games/arkham-official-tsk-09591.js?v=20261126c"></script>
+<script src="../js/games/arkham-official-tsk-09609.js?v=20261126c"></script>
+<script src="../js/games/arkham-official-tsk-09635.js?v=20261126c"></script>
+<script src="../js/games/arkham-official-tsk-09660.js?v=20261126c"></script>
+<script src="../js/games/arkham-official-tsk-09681.js?v=20261126c"></script>
+<script src="../js/games/arkham-official-tsk-variants.js?v=20261127a"></script>
+<script src="../js/games/arkham-official-tsk-09700.js?v=20261127b"></script>
 <script>
 (function(){
   const E = window.ArkhamEngine;
@@ -524,6 +535,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
   let pickedPathWinds = 0;
   let pickedLodgeMember = false;
   let aonReturnTo = false;
+  let pickedRdRoute = 'alone';
   let sug = null;
   let seenTest = '';
   let seenEnc = '';
@@ -801,12 +813,14 @@ button:disabled{cursor:not-allowed;opacity:.42}
   function readCampaign(){
     let c = null;
     try { c = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { c = null; }
-    if (!c) c = { xp: 0, trauma: 0, chapters: [], upgrades: {}, flags: {}, traumas: {} };
+    if (!c) c = { xp: 0, trauma: 0, time: 0, chapters: [], upgrades: {}, flags: {}, traumas: {} };
     if (!c.chapters) c.chapters = [];
     if (!c.upgrades) c.upgrades = {};
     if (!c.flags) c.flags = {};
     if (!c.traumas) c.traumas = {};
     if (!c.signatures) c.signatures = {};
+    if (!c.scenarioTimes) c.scenarioTimes = {};
+    c.time = Number(c.time) || 0;
     return c;
   }
   function upgradesOf(camp, id){
@@ -820,6 +834,26 @@ button:disabled{cursor:not-allowed;opacity:.42}
   }
   function currentUpgrades(id){
     return upgradesOf(readCampaign(), id);
+  }
+  function rdPreambleRecord(camp){
+    return ((camp || {}).scenarioTimes || {}).oa_09501 || null;
+  }
+  function rdPreambleFlags(camp){
+    const rec = rdPreambleRecord(camp);
+    if (!rec) return {};
+    return { rdPreambleRoute: rec.route || 'alone', rdPreambleTime: Number(rec.time) || 1 };
+  }
+  function recordRdPreamble(route){
+    const c = readCampaign();
+    if (!c.scenarioTimes) c.scenarioTimes = {};
+    let rec = c.scenarioTimes.oa_09501;
+    if (!rec) {
+      const n = route === 'backup' ? 2 : 1;
+      c.time = (Number(c.time) || 0) + n;
+      rec = c.scenarioTimes.oa_09501 = { route: route, time: n, total: n };
+      localStorage.setItem(STORE, JSON.stringify(c));
+    }
+    return rec;
   }
 
   /* ---------------- 牌组构筑 ---------------- */
@@ -1039,6 +1073,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const camp = readCampaign();
     const sigSkids = (camp.signatures && camp.signatures.skids) || {};
     const done = (camp.chapters || []).indexOf(sc.id) >= 0;
+    const rdRec = pickedChapter === 'oa_09501' ? rdPreambleRecord(camp) : null;
+    const rdRoute = rdRec ? (rdRec.route || 'alone') : pickedRdRoute;
     const how = sc.how || (sc.id === 'midnight'
       ? '每回合 3 个行动：移动、调查、战斗、闪避、打牌、抽牌、拿资源。五名邪教徒分散在城区，解决其中 3 名就会逼出仪式主持者；击败邪教徒后可以审问他，换取线索或拖慢仪式。仪式倒计时每回合减少，归零后主持者会变强。撑不住时可以撤退，但仪式会继续。'
       : (sc.id === 'abyss'
@@ -1071,7 +1107,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
           }).join('')}
         </div>
         <p>${esc(sc.intro)}</p>
-        <p style="color:#7a6a52;font-size:12.5px">战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 已完成 <b>${(camp.chapters || []).length}</b> 章${done ? ' · 本章已通关，可再挑战' : ''}</p>
+        <p style="color:#7a6a52;font-size:12.5px">战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成 <b>${(camp.chapters || []).length}</b> 章${done ? ' · 本章已通关，可再挑战' : ''}</p>
         ${camp.trauma ? `<p style="color:#8b5a4a;font-size:11.5px">创伤 ${camp.trauma}：每 2 点创伤会让开局生命或理智上限 -1，失败会继续累积。</p>` : ''}
         <h3>调查员人数</h3>
         <div class="partyPick">
@@ -1185,6 +1221,19 @@ button:disabled{cursor:not-allowed;opacity:.42}
         </div>
         <h3>斯基德斯签名卡</h3>
         <p style="font-size:12.5px;color:#5b4a34">On the Lam 与 Hospital Debts 成对切换，由上一章结局写入战役档，本章沿用。当前：<b>${sigSkids.advanced ? '高级版（90009 / 90010）' : '原版（01010 / 01011）'}</b>。</p>` : ''}
+        ${pickedChapter === 'oa_09501' ? `
+        <h3>序章 · 赴约方式</h3>
+        <p style="font-size:12.5px;color:#5b4a34">官方 File #5-A：单人调查只能独自赴约；多人由队长选择。独自赴约在战役日志标记 <b>1 时间</b>，带后援标记 <b>2 时间</b>。</p>
+        ${rdRec ? `
+        <p style="font-size:12.5px;color:#7a6a52">战役日志已记录：<b>${rdRoute === 'backup' ? '带后援' : '独自赴约'}，+${Number(rdRec.time) || 1} 时间</b>。重玩本章不会重复累计。</p>` : (partySize === 1 ? `
+        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="partyBtn sel" disabled>独自赴约 +1 时间</button>
+        </div>` : `
+        <div class="row" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="partyBtn ${pickedRdRoute !== 'backup' ? 'sel' : ''}" data-rdroute="alone">独自赴约 +1 时间</button>
+          <button class="partyBtn ${pickedRdRoute === 'backup' ? 'sel' : ''}" data-rdroute="backup">带后援 +2 时间</button>
+        </div>`)}
+        ` : ''}
         <h3>这一章怎么玩</h3>
         <p style="font-size:12.5px;color:#5b4a34">${esc(how)}</p>
         <button class="sheetBtn" id="btnStart">${esc(sc.startLabel || '开始调查')}</button>
@@ -1206,6 +1255,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
     });
     $('#sheet').querySelectorAll('[data-return]').forEach((b) => {
       b.onclick = () => { aonReturnTo = b.dataset.return === '1'; showStart(); };
+    });
+    $('#sheet').querySelectorAll('[data-rdroute]').forEach((b) => {
+      b.onclick = () => { pickedRdRoute = b.dataset.rdroute === 'backup' ? 'backup' : 'alone'; showStart(); };
     });
     $('#sheet').querySelectorAll('[data-ch]').forEach((b) => {
       b.onclick = () => { pickedChapter = b.dataset.ch; showStart(); };
@@ -1254,11 +1306,19 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const startSc = E.SCENARIOS[pickedChapter] || {};
       const startFlags = campaignFlagsWithCompleted(camp);
       if (pickedChapter === 'oa_05325') startFlags.tcuPathWinds = pickedPathWinds;
+      startFlags.campaignTime = Number(camp.time) || 0;
       if (pickedChapter === 'oa_05197' && pickedLodgeMember) startFlags.tcuLodgeMembers = true;
       if (pickedChapter === 'oa_90011' && aonReturnTo) startFlags.aonReturnTo = true;
       if (pickedChapter === 'oa_90011' && roster.indexOf('skids') >= 0
         && camp.signatures && camp.signatures.skids && camp.signatures.skids.advanced) {
         startFlags.aonSignatureAdvanced = true;
+      }
+      if (pickedChapter === 'oa_09501') {
+        const recorded = rdPreambleRecord(camp);
+        const route = recorded ? (recorded.route || 'alone') : (partySize === 1 ? 'alone' : pickedRdRoute);
+        const rec = recordRdPreamble(route);
+        startFlags.rdPreambleRoute = rec.route || 'alone';
+        startFlags.rdPreambleTime = Number(rec.time) || 1;
       }
       const upgradesById = {};
       roster.forEach((id) => { upgradesById[id] = currentUpgrades(id); });
@@ -1559,7 +1619,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
           : (need > 0 && curActDef.payAtEnter ? '花费 ' + need + ' 个线索，推进密谋' : '进入' + name + '，推进密谋'));
     } else if (state.act.clues > 0) {
       const actAvail = state.act.group
-        ? state.players.filter((p) => !p.defeated && (!state.act.groupAt || p.location === state.act.groupAt)).reduce((n, p) => n + (p.clues || 0), 0)
+        ? state.players.filter((p) => !p.defeated && (!state.act.groupAt || (Array.isArray(state.act.groupAt) ? state.act.groupAt.indexOf(p.location) >= 0 : p.location === state.act.groupAt))).reduce((n, p) => n + (p.clues || 0), 0)
         : (state._actAvailable != null ? state._actAvailable : inv.clues);
       btnAdv.disabled = actAvail < state.act.clues;
       btnAdv.textContent = actAvail >= state.act.clues ? '线索够了，推进密谋' : '还需要 ' + (state.act.clues - actAvail) + ' 个线索';
@@ -1593,7 +1653,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     let lines = '';
     Object.keys(state.locations).forEach((k) => {
       const L = state.locations[k];
-      if (L.inPlay === false) return;
+      if (L.inPlay === false || L.shadow) return;
       L.links.forEach((to) => {
         if (k < to && state.locations[to] && state.locations[to].inPlay !== false) {
           lines += '<line x1="' + L.x + '" y1="' + L.y + '" x2="' + state.locations[to].x + '" y2="' + state.locations[to].y + '"/>';
@@ -1604,7 +1664,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 
     Object.keys(state.locations).forEach((k, i) => {
       const L = state.locations[k];
-      if (L.inPlay === false) return;
+      if (L.inPlay === false || L.shadow) return;
       const here = inv.location === k;
       const reachable = state.locations[inv.location].links.indexOf(k) >= 0 && !(state.scenario === 'oa_11587' && !L.revealed);
       const el = document.createElement('div');
@@ -1626,10 +1686,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
         const scEnemy = E.SCENARIOS[state.scenario] || {};
         const fBonus = typeof scEnemy.enemyFightBonus === 'function' ? (Number(scEnemy.enemyFightBonus(state, e)) || 0) : 0;
         const eBonus = typeof scEnemy.enemyEvadeBonus === 'function' ? (Number(scEnemy.enemyEvadeBonus(state, e)) || 0) : 0;
+        const eKeys = (state.keys || []).filter((key) => String(key.enemyId) === String(e.id));
         return `
         <div class="enemy ${e.boss ? 'boss' : ''}${isNew && !firstMap ? ' spawn' : ''}">
           <span class="en">${esc(e.name)}${e.exhausted ? '（已疲惫）' : ''}</span>
           <span class="stat">战 ${e.fight + fBonus + ((e.doomStatBonus || e.doomFightBonus) ? (Number(e.doom) || 0) : 0)} / 闪 ${e.evade + eBonus + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)} / ${e.hideHealth ? '血 —' : '血 ' + Math.max(0, e.health)}</span>
+          ${eKeys.length ? `<span class="stat" style="color:#b8860b">钥匙 ${eKeys.map((key) => esc(key.label || key.key)).join('、')}</span>` : ''}
           ${e.cardId && (window.ArkhamCardImages || []).indexOf(e.cardId + '.png') >= 0 ? `<button data-ecard="${e.id}">卡面</button>` : ''}
           ${here && inv.actions > 0 ? `<button data-fight="${e.id}">战斗</button><button data-evade="${e.id}">闪避</button>${e.parley ? `<button data-parley="${e.id}">谈判</button>` : ''}${e.actionAbility && !e.actionAbilityDisabled ? `<button data-enemy-ability="${e.id}">${esc(e.actionAbility.label || '行动能力')}</button>` : ''}` : ''}
         </div>`;
@@ -1637,16 +1699,27 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const sigilRow = (isAbyss && L.sigil) ? `<div class="sigilRow"><span>仪式节点</span>${here && inv.actions > 0 && state.act.stage === 1 ? `<button data-sigil="${k}">熄灭</button>` : ''}</div>` : '';
       const locAttachments = (state.attachments || []).filter((a) => a && a.targetType === 'location' && String(a.targetId) === String(k));
       const attachRow = locAttachments.length ? `<div class="sigilRow"><span>附属</span>${locAttachments.map((a) => `<span style="color:#c2412f">${esc(a.name || a.cardId)}</span>`).join('')}</div>` : '';
+      const miniList = (typeof E.SCENARIOS[state.scenario].minisAt === 'function')
+        ? E.SCENARIOS[state.scenario].minisAt(state, k)
+        : (state.flags.rdMinis || []).filter((m) => m.loc === k);
+      const miniRow = miniList.length ? `<div class="sigilRow"><span>隐匿</span>${miniList.map((m, i) => `<span>迷你卡 ${i + 1}</span>${here && inv.actions > 0 ? `<button data-fight-mini="${esc(m.uid)}">战斗</button><button data-evade-mini="${esc(m.uid)}">闪避</button>` : ''}`).join('')}</div>` : '';
+      const shroudNow = (() => {
+        const scNow = E.SCENARIOS[state.scenario] || {};
+        return typeof scNow.shroudModifier === 'function'
+          ? Math.max(0, Number(scNow.shroudModifier(state, inv, L, Number(L.shroud) || 0)) || 0)
+          : Number(L.shroud) || 0;
+      })();
       const locKeys = (state.keys || []).filter((key) => key.location === k);
       const keyRow = locKeys.length ? `<div class="sigilRow"><span>钥匙</span>${locKeys.map((key) => `<span>${esc(key.label)}</span>${here && !key.requiresStory && !(Number(L.clues) || 0) ? `<button data-takekey="${esc(key.key)}">取走（快速）</button>` : ''}`).join('')}</div>` : '';
       el.innerHTML = `
         <div class="name">${esc(L.name)}${L.cardId && (window.ArkhamCardImages || []).indexOf(L.cardId + '.png') >= 0 ? ` <button class="lcard" data-lcard="${k}">卡面</button>` : ''}</div>
-        <div class="meta"><span>隐蔽 ${L.shroud}</span><span>线索 <b>${L.clues}</b></span>${L.memory ? `<span style="color:#a77b2e">记忆 <b>${L.memory}</b></span>` : ''}${L.bbTokens && L.bbTokens.length ? `<span style="color:#8a5c9e">标记 ${L.bbTokens.map((t) => esc(t)).join(' ')}</span>` : ''}${L.infested ? '<span style="color:#c2412f">蛛巢 · 伤害 1</span>' : ''}${L.horrorMarker ? '<span style="color:#8a5c9e">恐惧标记</span>' : ''}${L.brazier != null ? `<span style="color:${L.brazier ? '#d9a441' : '#8b7960'}">火盆 ${L.brazier ? '已点燃' : '未点燃'}</span>` : ''}${L.breaches != null ? `<span style="color:#8a5c9e">裂口 <b>${L.breaches || 0}</b>/3</span>` : ''}${L.doom ? `<span style="color:#b04a3a">毁灭 <b>${L.doom}</b></span>` : ''}</div>
+        <div class="meta"><span>隐蔽 ${shroudNow}</span><span>线索 <b>${L.clues}</b></span>${L.istRole ? `<span style="color:#a77b2e">${esc(L.istRole)}</span>` : ''}${L.targetResource ? '<span style="color:#a77b2e">标的 <b>1</b></span>' : ''}${L.civilians != null ? `<span style="color:#c2412f">平民 <b>${L.civilians}</b></span>` : ''}${L.memory ? `<span style="color:#a77b2e">记忆 <b>${L.memory}</b></span>` : ''}${L.bbTokens && L.bbTokens.length ? `<span style="color:#8a5c9e">标记 ${L.bbTokens.map((t) => esc(t)).join(' ')}</span>` : ''}${L.infested ? '<span style="color:#c2412f">蛛巢 · 伤害 1</span>' : ''}${L.horrorMarker ? '<span style="color:#8a5c9e">恐惧标记</span>' : ''}${L.brazier != null ? `<span style="color:${L.brazier ? '#d9a441' : '#8b7960'}">火盆 ${L.brazier ? '已点燃' : '未点燃'}</span>` : ''}${L.breaches != null ? `<span style="color:#8a5c9e">裂口 <b>${L.breaches || 0}</b>/3</span>` : ''}${L.doom ? `<span style="color:#b04a3a">毁灭 <b>${L.doom}</b></span>` : ''}</div>
         <div class="clues">${clues}</div>
         ${attachRow}
         ${keyRow}
         ${sigilRow}
         ${enemies}
+        ${miniRow}
         ${here && L.lockedDoor && inv.actions > 0 ? `<button data-breakdoor="combat">破门(战)</button><button data-breakdoor="agility">撬锁(敏)</button>` : ''}
         ${reachable && !here ? `<button class="go" data-move="${k}" title="移动到${esc(L.name)}">→</button>` : ''}`;
       map.appendChild(el);
@@ -1703,9 +1776,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
           const sa = (inv.soakAssets || []).find((x) => x.id === a);
           const soak = sa ? (' · ' + (sa.healthMax ? '伤 ' + sa.health + '/' + sa.healthMax : '') + (sa.sanityMax ? ' 恐 ' + sa.sanity + '/' + sa.sanityMax : '')) : '';
           const useTxt = inst && inst.usesMax > 0 ? ' · 余 ' + inst.uses : '';
-          const usable = c.actionEffect && inst && !inst.exhausted && (!inst.usesMax || inst.uses > 0);
+          const scAsset = E.SCENARIOS[state.scenario] || {};
+          const blankText = typeof scAsset.assetTextBlank === 'function' && scAsset.assetTextBlank(state, inv, c, inv.location);
+          const usable = c.actionEffect && inst && !inst.exhausted && (!inst.usesMax || inst.uses > 0) && !blankText;
           return `<span class="asset ${inst && inst.exhausted ? 'off' : ''}">${esc(c.name)}${c.subname ? ' · ' + esc(c.subname) : ''}${c.combat ? ' 战+' + c.combat : ''}${c.intellect ? ' 智+' + c.intellect : ''}${soak}${useTxt}
-            ${c.actionEffect ? `<button class="useAsset" data-use="${i}" ${usable && inv.actions >= (c.actionCost || 0) ? '' : 'disabled'}>${inst && inst.exhausted ? '已疲惫' : '使用'}</button>` : ''}
+            ${blankText ? '<span style="font-size:10px;color:var(--dim)">文本框空白</span>' : ''}
+            ${c.actionEffect && !blankText ? `<button class="useAsset" data-use="${i}" ${usable && inv.actions >= (c.actionCost || 0) ? '' : 'disabled'}>${inst && inst.exhausted ? '已疲惫' : '使用'}</button>` : ''}
           </span>`;
         }).join('') : '<span style="font-size:11px;color:var(--dim)">还没有资产在场</span>'}
       </div>
@@ -1793,8 +1869,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <div class="hand">
           ${inv.hand.map((id, i) => {
             const c = E.CARDS[id];
-            const cardCost = Number(c.cost) || 0;
-            const costLabel = c.costText != null ? c.costText : (c.cost != null ? c.cost : '-');
+            const scNow = E.SCENARIOS[state.scenario] || {};
+            const extraCost = typeof scNow.cardCostModifier === 'function' ? (Number(scNow.cardCostModifier(state, inv, c, inv.location)) || 0) : 0;
+            const cardCost = Math.max(0, (Number(c.cost) || 0) + extraCost);
+            const costLabel = c.costText != null ? c.costText : (c.cost != null ? String(cardCost) : '-');
             return `<button class="card ${c.type === 'event' ? 'event' : ''}" data-play="${i}" ${(c.type === 'skill' || inv.resources < cardCost || inv.actions < 1) ? 'disabled' : ''}>
               <span class="cost">${esc(costLabel)}</span>
               <div class="cn">${esc(c.name)}</div>
@@ -1827,7 +1905,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
     $('#phaseText').textContent = state.phase === 'ended' ? '本章结束' : '调查阶段';
     $('#actionText').textContent = '行动 ' + inv.actions + ' / 3';
     const forcedInvestigate = !!inv.forcedInvestigate && state.phase !== 'ended';
-    $('#btnInvestigate').disabled = inv.actions < 1 || state.locations[inv.location].clues <= 0 || state.phase === 'ended';
+    const concealedHere = (typeof sc.concealedMiniOptions === 'function')
+      ? (sc.concealedMiniOptions(state, inv.location) || []).length : 0;
+    $('#btnInvestigate').disabled = inv.actions < 1
+      || (state.locations[inv.location].clues <= 0 && !concealedHere)
+      || state.phase === 'ended';
     $('#btnExplore').style.display = sc.explore ? 'block' : 'none';
     $('#btnExplore').disabled = inv.actions < 1 || !(state.explorationDeck || []).length || state.phase === 'ended' || forcedInvestigate;
     $('#btnDraw').disabled = inv.actions < 1 || state.phase === 'ended' || forcedInvestigate;
@@ -1943,6 +2025,23 @@ button:disabled{cursor:not-allowed;opacity:.42}
     }
   }
 
+  function showBearerPicker(resId) {
+    const p = state.pendingResolution;
+    const sc = E.SCENARIOS[state.scenario] || {};
+    if (!p) return;
+    const r = (sc.resolutions || {})[resId] || {};
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(r.label || resId)}</h2><p>选择一名调查员成为渡鸦之眼的持有者，并更新战役记录。</p></div></div>
+      <div class="sheetBody">${(state.players || []).map((p2) => `<button class="sheetBtn" data-bearer="${esc(p2.id)}" style="margin-top:8px">${esc(p2.name)}</button>`).join('')}</div>`);
+    $('#sheet').querySelectorAll('[data-bearer]').forEach((b) => {
+      b.onclick = () => {
+        resKey = '';
+        $('#modal').classList.remove('on');
+        doAct({ type: 'resolve', choice: resId, bearer: b.dataset.bearer });
+      };
+    });
+  }
+
   function showResolution(){
     const p = state.pendingResolution;
     if (!p) return;
@@ -1958,7 +2057,13 @@ button:disabled{cursor:not-allowed;opacity:.42}
       b.onclick = () => {
         resKey = '';
         $('#modal').classList.remove('on');
-        doAct({ type: 'resolve', choice: b.dataset.res });
+        const rid = b.dataset.res;
+        const r = (sc.resolutions || {})[rid] || {};
+        if (r.chooseBearer && (state.players || []).length > 1) {
+          showBearerPicker(rid);
+          return;
+        }
+        doAct({ type: 'resolve', choice: rid });
       };
     });
   }
@@ -2041,6 +2146,18 @@ button:disabled{cursor:not-allowed;opacity:.42}
       if (state.flags[k] !== undefined) camp.flags[k] = state.flags[k];
     });
     if (typeof sc.campaignAfter === 'function') sc.campaignAfter(camp, state, r.result);
+    if (state.scenario === 'oa_09501') {
+      const now = Number(state.flags && state.flags.rdTime) || 0;
+      if (!camp.scenarioTimes) camp.scenarioTimes = {};
+      const rec = camp.scenarioTimes.oa_09501 || (camp.scenarioTimes.oa_09501 = {
+        route: (state.flags && state.flags.rdPreambleRoute) || 'alone',
+        time: Number(state.flags && state.flags.rdPreambleTime) || 1,
+        total: 0
+      });
+      const prev = Number(rec.total) || Number(rec.time) || 0;
+      if (now > prev) camp.time = (Number(camp.time) || 0) + (now - prev);
+      rec.total = now;
+    }
     localStorage.setItem(STORE, JSON.stringify(camp));
     const sigNow = (camp.signatures && camp.signatures.skids) || {};
     const orderIndex = ORDER.indexOf(sc.id);
@@ -2057,7 +2174,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <div class="endBig ${r.result}">${big}</div>
         <p class="endText">${esc(r.text)}</p>
         <div class="campaign">
-          战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 已完成章节 <b>${camp.chapters.length}</b><br>
+          战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成章节 <b>${camp.chapters.length}</b><br>
           ${r.result === 'win' ? '本章获得 ' + gain + ' 点经验，可在下一章开局前用来升级调查员。' : (r.result === 'resign' ? '带着 ' + (state.cultistsFound || 0) + ' 名邪教徒的战果撤退，获得 ' + gain + ' 点经验；本章未计入完成。' : '本次失败，创伤 +1；可以重开这一章。')}
         </div>
         ${sc.id === 'oa_90011' && (state.players || []).some((p) => p.id === 'skids') ? `
@@ -2079,7 +2196,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const roster = state.players.map((p) => p.id);
       const ups = {};
       roster.forEach((id) => { ups[id] = currentUpgrades(id); });
-      state = E.createInitial([], Math.random, { investigators: roster, decks: customDecksFor(roster), scenario: next, upgradesById: ups, trauma: camp.trauma, flags: campaignFlagsWithCompleted(camp) });
+      const flags = campaignFlagsWithCompleted(camp);
+      flags.campaignTime = Number(camp.time) || 0;
+      if (next === 'oa_09501') Object.assign(flags, rdPreambleFlags(camp));
+      state = E.createInitial([], Math.random, { investigators: roster, decks: customDecksFor(roster), scenario: next, upgradesById: ups, trauma: camp.trauma, flags });
       seenTest = ''; seenEnc = ''; endShown = false; interKey = ''; closeSheet(); render();
     };
   }
@@ -2133,6 +2253,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
     if (tk) { doAct({ type: 'takeKey', key: tk.dataset.takekey }); return; }
     const f = ev.target.closest('[data-fight]');
     if (f) { doAct({ type: 'fight', enemy: f.dataset.fight }); return; }
+    const fm = ev.target.closest('[data-fight-mini]');
+    if (fm) { doAct({ type: 'fightConcealed', mini: fm.dataset.fightMini }); return; }
+    const em = ev.target.closest('[data-evade-mini]');
+    if (em) { doAct({ type: 'evadeConcealed', mini: em.dataset.evadeMini }); return; }
     const e = ev.target.closest('[data-evade]');
     if (e) { doAct({ type: 'evade', enemy: e.dataset.evade }); return; }
     const ea = ev.target.closest('[data-enemy-ability]');
@@ -2357,3 +2481,4 @@ button:disabled{cursor:not-allowed;opacity:.42}
 </script>
 </body>
 </html>
+

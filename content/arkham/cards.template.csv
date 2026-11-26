@@ -1,0 +1,8 @@
+# 诡镇奇谈官方卡牌文本导入模板
+# 以 # 开头的行为注释，不会导入。带逗号、引号或换行的文本请用双引号包裹。
+# 填好后运行：node tools/arkham-validate-cards.js content/arkham/cards.template.csv
+# 生成内容包：node tools/arkham-validate-cards.js content/arkham/cards.template.csv --emit js/games/arkham-official-cards.js
+id,name,type,faction,cost,level,xp,will,intellect,combat,agility,damage,healthSoak,sanitySoak,effect,actionEffect,actionCost,exhaust,uses,iconWill,iconIntellect,iconCombat,iconAgility,traits,slot,unique,text
+# 示例（整行以 # 开头，不会生效）：
+# official.example.asset,示例资产,asset,中立,2,0,0,0,0,0,0,0,0,0,,example_asset,1,true,2,0,0,0,0,工具,手部,false,"这是一段示例文本，可以包含逗号、引号。"
+# official.example.event,示例事件,event,中立,1,0,0,0,0,0,0,0,0,0,example_event,,,false,,0,0,0,0,战术,,false,"失败时受到 1 点恐惧。"

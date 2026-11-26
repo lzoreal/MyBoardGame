@@ -42,6 +42,85 @@
     return list[0] || null;
   }
 
+  // 官方 Concealed 规则：自动闪避敌人、对敌人造成伤害、发现线索的卡牌效果，
+  // 可以改为揭露1张隐匿迷你卡。复合效果（区域伤害、附近线索等）必须按实际
+  // 会被影响的地点判断，不能只看调查员所在地点；每张卡牌能力只揭露1张。
+  function concealedEffectTargets(state, inv, op) {
+    var sc = E.SCENARIOS && E.SCENARIOS[state.scenario];
+    if (!sc || typeof sc.hasConcealedMiniAt !== 'function' || typeof sc.exposeConcealedMini !== 'function') return [];
+    var H = E.helpers;
+    var out = [];
+    function add(locId) {
+      if (!locId || out.indexOf(locId) >= 0) return;
+      if (sc.hasConcealedMiniAt(state, locId)) out.push(locId);
+    }
+    function enemyAtLocation(e) { if (e && e.location) add(e.location); }
+    if (op.k === 'clue') {
+      var l = H.locationOf(state, inv);
+      if (l && (Number(l.clues) || 0) > 0) add(l.id);
+    } else if (op.k === 'damage' || op.k === 'evade' || op.k === 'evadeWithDiscard') {
+      enemyAtLocation(enemyOf(state, inv));
+    } else if (op.k === 'damageOtherEnemy') {
+      var doe = (H.enemiesAt(state, inv.location) || []).filter(function (e) {
+        return String(e.id) !== String(state.playTarget);
+      })[0];
+      enemyAtLocation(doe);
+    } else if (op.k === 'damageByTokens') {
+      var revTokens = state.lastRevealedTokens || [];
+      var dmgCount = revTokens.filter(function (tok) { return (op.symbols || []).indexOf(tok) >= 0; }).length + (Number(op.bonus) || 0);
+      if (dmgCount > 0) enemyAtLocation(enemyOf(state, inv));
+    } else if (op.k === 'damagePendingEnemy') {
+      var paEnemy = state.pendingAttack && (state.enemies || []).filter(function (e) {
+        return String(e.id) === String(state.pendingAttack.enemyId);
+      })[0];
+      enemyAtLocation(paEnemy);
+    } else if (op.k === 'damageArea') {
+      var areaId = state.playTarget && state.locations[state.playTarget] ? state.playTarget : inv.location;
+      if ((H.enemiesAt(state, areaId) || []).length) add(areaId);
+    } else if (op.k === 'cluesNearby') {
+      var cIds = [inv.location].concat(((state.locations[inv.location] || {}).links || []));
+      cIds.forEach(function (id) {
+        var cl = state.locations[id];
+        if (cl && (Number(cl.clues) || 0) > 0) add(id);
+      });
+    } else if (op.k === 'cluesAtRevealed') {
+      Object.keys(state.locations || {}).forEach(function (id) {
+        var ol = state.locations[id];
+        if (id !== inv.location && ol && ol.revealed && (Number(ol.clues) || 0) > 0) add(id);
+      });
+    }
+    return out;
+  }
+
+  function concealedEffectLabel(op) {
+    if (op.k === 'damage' || op.k === 'damageByTokens' || op.k === 'damagePendingEnemy') return '对敌人造成伤害';
+    if (op.k === 'damageOtherEnemy') return '对另一个敌人造成伤害';
+    if (op.k === 'damageArea') return '对所在地点的敌人造成伤害';
+    if (op.k === 'evade' || op.k === 'evadeWithDiscard') return '自动躲避敌人';
+    if (op.k === 'cluesNearby') return '在现场或连接地点发现线索';
+    if (op.k === 'cluesAtRevealed') return '在另一个已揭示地点发现线索';
+    return '发现线索';
+  }
+
+  function concealedEffectOptions(state, inv, targets) {
+    var sc = E.SCENARIOS[state.scenario];
+    var minis = [];
+    targets.forEach(function (locId) {
+      (sc.concealedMiniOptions(state, locId) || []).forEach(function (m) {
+        minis.push({ locId: locId, uid: m.uid, label: m.label });
+      });
+    });
+    return minis.map(function (m, i) {
+      var loc = state.locations[m.locId] || {};
+      return {
+        key: minis.length === 1 ? 'expose' : 'expose:' + m.locId + ':' + m.uid,
+        label: '揭露' + (loc.name ? '「' + loc.name + '」' : '') + '的' + (minis.length === 1 ? '迷你卡' : '迷你卡 ' + (i + 1)),
+        locId: m.locId,
+        uid: m.uid
+      };
+    });
+  }
+
   function parseActions(text) {
     var out = [];
     var s = clean(text);
@@ -2332,12 +2411,41 @@
     return false;
   }
 
-  function runOps(state, inv, ops, card, rng) {
+  function runOps(state, inv, ops, card, rng, ctx) {
     var H = E.helpers;
+    ctx = ctx || {};
+    var opsAborted = false;
     var opsEnemy = enemyOf(state, inv);
-    (ops || []).forEach(function (op) {
+    (ops || []).forEach(function (op, opIndex) {
+      if (opsAborted) return;
       if (String(op.k || '').indexOf('b15:') === 0) { b15RunOp(state, inv, op, card, rng); return; }
       if (String(op.k || '').indexOf('b16:') === 0) { b16RunOp(state, inv, op, card, rng); return; }
+      var concealedTargets = concealedEffectTargets(state, inv, op);
+      if (!ctx.used && !state.pendingChoice && concealedTargets.length) {
+        var concealedOptions = concealedEffectOptions(state, inv, concealedTargets);
+        if (!concealedOptions.length) return;
+        ctx.used = true;
+        opsAborted = true;
+        state.pendingChoice = {
+          id: 'concealedEffectChoice',
+          kind: 'concealedEffectChoice',
+          inv: inv.id,
+          invName: inv.name,
+          title: '隐匿迷你卡',
+          text: '这个效果原本会自动' + concealedEffectLabel(op)
+            + '。是否改为揭露1张隐匿迷你卡？',
+          data: {
+            cardId: '__concealed__',
+            step: 'concealedEffectChoice',
+            card: { id: card && card.id, name: card && card.name },
+            resumeOps: (ops || []).slice(opIndex),
+            restOps: (ops || []).slice(opIndex + 1),
+            exposeOptions: concealedOptions
+          },
+          options: [{ key: 'normal', label: '按原效果结算' }].concat(concealedOptions)
+        };
+        return;
+      }
       if (op.k === 'damage' || op.k === 'defeat') {
         var e = enemyOf(state, inv) || opsEnemy;
         if (!e) return;
@@ -4437,6 +4545,26 @@
       if (!p || !p.data || !p.data.cardId) return;
       var picker = (state.players || []).filter(function (x) { return String(x.id) === String(p.inv); })[0];
       if (!picker) return;
+      if (p.data.step === 'concealedEffectChoice') {
+        var ceCard = p.data.card || {};
+        var ceSc = E.SCENARIOS && E.SCENARIOS[state.scenario];
+        var ceExpose = null;
+        if (String(p.choice || '').indexOf('expose') === 0) {
+          var ceParts = String(p.choice).split(':');
+          var ceOption = (p.data.exposeOptions || []).filter(function (o) { return o.key === p.choice; })[0];
+          if (ceOption) ceExpose = ceOption;
+          else if (ceParts.length >= 3) ceExpose = { locId: ceParts[1], uid: ceParts[2] };
+          else if ((p.data.exposeOptions || []).length) ceExpose = p.data.exposeOptions[0];
+        }
+        if (ceExpose && ceSc && typeof ceSc.exposeConcealedMini === 'function') {
+          ceSc.exposeConcealedMini(state, picker, ceExpose.locId, ceExpose.uid);
+          E.helpers.log(state, (ceCard.name || '卡牌效果') + '：改为揭露1张隐匿迷你卡');
+          runOps(state, picker, p.data.restOps || [], ceCard, Math.random, { used: true });
+        } else {
+          runOps(state, picker, p.data.resumeOps || [], ceCard, Math.random, { used: true });
+        }
+        return;
+      }
       if (p.data.cardId === '05016' && p.data.step === 'evadeMayDamage') {
         var emdE = (state.enemies || []).filter(function (e) { return String(e.id) === String(p.data.enemyId); })[0];
         if (p.choice === 'evdmg:yes' && emdE) {

@@ -113,7 +113,10 @@ console.log('\n== 10605 扭曲空洞 ==');
   eq('山谷提灯在场', st.storyAssets[0].key, 'twLantern');
   eq('初始黑暗等级1', st.flags.twDarkness, 1);
   eq('找到伯蒂之前不能撤退', E.SCENARIOS.oa_10605.resignGuard(st), false);
-  eq('树林牌库剩余5张含扭曲空洞', st.flags.twWoods.length, 5);
+  eq('树林牌库剩余8张含扭曲空洞', st.flags.twWoods.length, 8);
+  eq('树林副本按官方数量生成', Object.values(st.locations).filter((l) => l.cardCode && l.cardCode !== '10621').length, 14);
+  eq('曲折小径三张实体副本', Object.values(st.locations).filter((l) => l.cardCode === '10618').length, 3);
+  eq('副本共用卡面文字', st.locations.oa_10605_10618b.name, '曲折小径');
   eq('扭曲空洞在牌库底', st.flags.twWoods[st.flags.twWoods.length - 1], 'oa_10605_10621');
 
   const linksBefore = st.locations.oa_10605_10614.links.length;
@@ -157,6 +160,16 @@ console.log('\n== 10605 扭曲空洞 ==');
   eq('找到伯蒂之后可以撤退', E.SCENARIOS.oa_10605.resignGuard(fin), true);
   eq('类熊混种在扭曲空洞', fin.enemies.filter((e) => e.cardId === '10607b' && e.location === 'oa_10605_10621').length, 1);
   ok('结局阶段铺设12/13处树林', Object.keys(fin.locations).filter((id) => fin.locations[id].inPlay).length >= 12, Object.keys(fin.locations).filter((id) => fin.locations[id].inPlay).length);
+  eq('结局不再出现通用西方树林', Object.keys(fin.locations).filter((id) => fin.locations[id].inPlay && fin.locations[id].name === '西方树林').length, 0);
+  eq('1–2 人结局铺 12 张官方树林', Object.keys(fin.locations).filter((id) => id !== 'oa_10605_10621' && fin.locations[id].inPlay).length, 12);
+
+  const fin3 = E.createInitial([], () => 0.2, { scenario: 'oa_10605', investigators: ['detective', 'scholar', 'guardian'] });
+  eq('3–4 人设置只移出 1 张树林', fin3.flags.twRemoved.length, 1);
+  fin3.act.stage = 2; fin3.inv.location = 'oa_10605_10621';
+  fin3.players.forEach((p) => { p.location = 'oa_10605_10621'; p.clues = 2; });
+  fin3.locations.oa_10605_10621.inPlay = true;
+  E.SCENARIOS.oa_10605.hooks.roundEnd(fin3);
+  eq('3–4 人结局铺 13 张官方树林', Object.keys(fin3.locations).filter((id) => id !== 'oa_10605_10621' && fin3.locations[id].inPlay).length, 13);
 
   const urs = fin.enemies.find((e) => e.cardId === '10607b');
   E.registerHook && null;
