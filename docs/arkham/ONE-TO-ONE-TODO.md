@@ -359,7 +359,8 @@
 
 ### Traces to Nowhere（1）
 
-- [ ] `oa_73001` 无迹可寻
+- [x] `oa_73001` 无迹可寻
+  - 已手工化：斯蒂尔办公室开局、10 个阿卡姆地点、线索牌堆 10 张、证人/嫌疑人故事资产、证人 Parley 与封存标记、三幕调查、三名真凶指认与异界终幕；专项 20/0。
 
 ### War of the Outer Gods（1）
 
@@ -708,6 +709,8 @@
 
 - `docs/arkham/CARD-FIELD-DIFF.md`：520 张事件逐卡差异，当前 520 张 `exact`、0 张 `partial`。
 - `docs/arkham/SCENARIO-FIELD-DIFF.md`：153 个基础剧本 + 27 个版本分支的幕/议程/地点/敌人/遭遇结构核对。
+
+
 
 
 
