@@ -17,7 +17,7 @@ const E = global.window.ArkhamEngine;
 const pack = global.window.ArkhamCardsPack;
 
 const cardIds = Object.keys(pack.cards);
-eq('内容包卡牌数量', cardIds.length, 1970);
+eq('内容包卡牌数量', cardIds.length, 1974);
 eq('资产示例中文名', E.CARDS['01020'] && E.CARDS['01020'].name, '大砍刀');
 eq('技能示例中文名', E.CARDS['01039'] && E.CARDS['01039'].name, '推理');
 

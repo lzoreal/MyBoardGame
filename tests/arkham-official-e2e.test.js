@@ -28,7 +28,7 @@ const player = cards.filter((c) =>
 );
 
 console.log('# 数据完整性');
-eq('内容包卡牌数量', cards.length, 1970);
+eq('内容包卡牌数量', cards.length, 1974);
 eq('玩家牌池数量', player.length, 1809);
 eq('卡牌 id 唯一', new Set(cards.map((c) => c.id)).size, cards.length);
 ok('所有卡牌都有名称', cards.every((c) => typeof c.name === 'string' && c.name.trim().length > 0));

@@ -401,6 +401,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <main class="wrap">
   <section class="mapPanel" id="mapPanel">
     <div class="mapTop">
+      <div id="epicTabs" style="display:none;gap:6px;margin:0 0 8px"></div>
       <div id="actTabs" style="display:none;gap:6px;margin:0 0 8px"></div>
       <div class="track">
         <div class="lbl"><span id="actLabel">密谋 · 第一幕</span><span id="btnActCard" style="margin-left:8px;font-size:11px;color:#8b6a3a;border-bottom:1px dashed #b99a68;cursor:pointer;display:none">卡面</span><b id="actProg">0 / 3</b></div>
@@ -452,6 +453,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-scenario-dsl.js?v=20261122z13"></script>
 <script src="../js/games/arkham-official-core.js"></script>
 <script src="../js/games/arkham-official-all.js?v=20261122a2"></script>
+<script src="../js/games/arkham-official-70001.js?v=20261127b"></script>
+<script src="../js/games/arkham-official-70001-epic.js?v=20261127a"></script>
 <script src="../js/games/arkham-official-fhv-remaining.js?v=20261126k"></script>
 <script src="../js/games/arkham-official-tsk-09501.js?v=20261126f"></script>
 <script src="../js/games/arkham-official-parallel.js?v=20261123p5"></script>
@@ -1336,7 +1339,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       mapSig = ''; seenReveal = new Set(); seenEnemy = new Set(); lastHere = '';
       lastRound = 0; lastGauge = { res: null, clues: null, actions: null, damage: null, horror: null };
       render();
-      toast('调查开始：' + state.players.map((p) => p.name).join(' 与 ') + ' 进入了' + state.locations[state.inv.location].name);
+      toast('调查开始：' + state.players.map((p) => p.name).join(' 与 ') + (state.pendingChoice ? '，请完成开局选择' : ' 进入了' + (state.locations[state.inv.location] || {}).name));
     };
   }
 
@@ -1426,6 +1429,20 @@ button:disabled{cursor:not-allowed;opacity:.42}
     bindClose();
   }
 
+  function switchEpicGroup(g){
+    if (!state || !state.epic || !state.epic.groups[g]) return;
+    const ep = state.epic;
+    ep.active = g;
+    state = ep.groups[g];
+    choiceKey = ''; resKey = ''; interKey = ''; seenEnc = ''; seenTest = '';
+    endShown = false; mapSig = ''; seenReveal = new Set(); seenEnemy = new Set(); lastHere = '';
+    lastRound = 0; lastGauge = { res: null, clues: null, actions: null, damage: null, horror: null };
+    closeSheet();
+    render();
+    toast('切换到 ' + g + ' 组');
+  }
+  window.__epicSwitch = switchEpicGroup;
+
   function render(){
     if (!state) return;
     state._actAvailable = null;
@@ -1449,6 +1466,22 @@ button:disabled{cursor:not-allowed;opacity:.42}
     document.title = '诡镇奇谈 · ' + (state.chapterLabel || '') + ' ' + (state.scenarioName || '');
     const sc = E.SCENARIOS[state.scenario] || E.SCENARIOS.gathering;
     $('#actLabel').textContent = state.act.label || sc.act[0].label;
+    const epicTabs = $('#epicTabs');
+    if (epicTabs) {
+      if (state.epic && state.epic.groups) {
+        epicTabs.style.display = 'flex';
+        epicTabs.innerHTML = ['A','B','C'].map((g) => {
+          const gs = state.epic.groups[g];
+          const on = g === (state.flags && state.flags.lolGroup);
+          const ended = gs.phase === 'ended';
+          const ready = state.epic.roundReady && state.epic.roundReady[g];
+          return `<button data-epic-group="${g}" style="flex:1;padding:5px 6px;font-size:12px;border-radius:7px;border:1px solid ${on ? '#8b6a3a' : '#cbbd9d'};background:${on ? '#f3e6c9' : '#fffdf7'};color:#3a2a18;${ended ? 'opacity:.55' : ''}">${g} 组 · ${ended ? '已结束' : '第' + gs.act.stage + '幕'}${ready ? ' · 轮末✓' : ''}</button>`;
+        }).join('');
+      } else {
+        epicTabs.style.display = 'none';
+        epicTabs.innerHTML = '';
+      }
+    }
     const tabs = $('#actTabs');
     if (tabs) {
       if (state.actDecks && state.actDecks.length) {
@@ -1931,7 +1964,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     let modalShown = false;
     if (state.pendingChoice) {
       modalShown = true;
-      const key = state.pendingChoice.id || 'choice';
+      const key = JSON.stringify(state.pendingChoice);
       if (key !== choiceKey) {
         choiceKey = key;
         showChoice();
@@ -1997,6 +2030,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const p = state.pendingChoice;
     if (!p) return;
     const options = (p.options || []).map((o) => `<button class="sheetBtn" data-choice="${esc(o.key)}" style="margin-top:8px">${esc(o.label || o.key)}</button>`).join('');
+    const groupSwitch = (state.epic && state.epic.groups) ? `<div style="display:flex;gap:6px;margin-top:12px">${['A','B','C'].map((g) => `<button class="sheetBtn" data-epic-switch="${g}" style="margin-top:0;flex:1;${g === (state.flags && state.flags.lolGroup) ? 'opacity:.55' : ''}">${g} 组</button>`).join('')}</div>` : '';
     const num = p.data && p.data.input;
     const custom = num ? `<div style="display:flex;gap:8px;margin-top:10px">
       <input id="choiceNumber" type="number" inputmode="numeric" min="${Number(num.min) || 1}" max="${Number(num.max) || 99}" value="${Number(num.min) || 1}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt)">
@@ -2004,13 +2038,16 @@ button:disabled{cursor:not-allowed;opacity:.42}
     </div>` : '';
     openSheet(`
       <div class="sheetHead"><div><h2>${esc(p.title || '选择')}</h2><p>${esc(p.text || '')}</p></div></div>
-      <div class="sheetBody">${options}${custom}</div>`);
+      <div class="sheetBody">${options}${custom}${groupSwitch}</div>`);
     $('#sheet').querySelectorAll('[data-choice]').forEach((b) => {
       b.onclick = () => {
         choiceKey = '';
         doAct({ type: 'choose', choice: b.dataset.choice });
         closeSheet();
       };
+    });
+    $('#sheet').querySelectorAll('[data-epic-switch]').forEach((b) => {
+      b.onclick = () => { closeSheet(); switchEpicGroup(b.dataset.epicSwitch); };
     });
     if (num) {
       $('#choiceNumberGo').onclick = () => {
@@ -2276,6 +2313,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
     }
     const lc = ev.target.closest('[data-lcard]');
     if (lc) { showLocationCard(lc.dataset.lcard); return; }
+  });
+  $('#epicTabs').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-epic-group]');
+    if (b) switchEpicGroup(b.dataset.epicGroup);
   });
   $('#actTabs').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-actdeck]');
