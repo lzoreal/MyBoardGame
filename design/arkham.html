@@ -81,6 +81,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .loc .meta b{color:#3d3021}
 .loc .clues{margin-top:6px;display:flex;gap:3px;flex-wrap:wrap}
 .clue{width:8px;height:8px;border-radius:50%;background:#8a6a33;box-shadow:0 0 0 1px rgba(42,33,24,.4)}
+.map.longestNight .loc{width:96px;padding:8px 6px}
+.map.longestNight .loc .name{font-size:12px;letter-spacing:.02em}
+.map.longestNight .loc .meta{font-size:9.5px}
+.map.longestNight .loc .clues{gap:2px}
+.map.longestNight .clue{width:6px;height:6px}
 .clue.off{background:rgba(42,33,24,.18);box-shadow:none}
 .sigilRow{margin-top:7px;padding:5px 7px;border-radius:8px;border:1px dashed #8a4a2a;background:rgba(122,47,39,.12);
   display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:10.5px;color:#6f3b22}
@@ -379,6 +384,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
   .loc.here{transform:none}
   .loc .name{font-size:13px}
   .loc .meta{font-size:9.5px}
+  .map.longestNight .loc{width:auto;padding:8px 7px}
+  .map.longestNight .loc .name{font-size:13px}
+  .map.longestNight .loc .meta{font-size:9.5px}
   .mapTop{inset:8px 8px auto;gap:6px}
   .track{padding:7px 9px;min-width:0}
   .track .lbl{flex-direction:column;align-items:flex-start;gap:2px;letter-spacing:.06em;font-size:10px}
@@ -455,7 +463,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-all.js?v=20261122a2"></script>
 <script src="../js/games/arkham-official-70001.js?v=20261127b"></script>
 <script src="../js/games/arkham-official-70001-epic.js?v=20261127a"></script>
-<script src="../js/games/arkham-official-fhv-remaining.js?v=20261126k"></script>
+<script src="../js/games/arkham-official-fhv-remaining.js?v=20261127c"></script>
+<script src="../js/games/arkham-official-fhv-final.js?v=20261127e"></script>
+<script src="../js/games/arkham-official-fhv-prelude.js?v=20261127a"></script>
 <script src="../js/games/arkham-official-tsk-09501.js?v=20261126f"></script>
 <script src="../js/games/arkham-official-parallel.js?v=20261123p5"></script>
 <script src="../js/games/arkham-official-aon.js?v=20261124i"></script>
@@ -487,6 +497,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-tde-06333.js?v=20261122a"></script>
 <script src="../js/games/arkham-official-fidelity.js?v=20261122d"></script>
 <script src="../js/games/arkham-official-variants.js?v=20261126f"></script>
+<script src="../js/games/arkham-official-fhv-act3-variants.js?v=20261127a"></script>
 <script src="../js/games/arkham-official-return-to.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-return-to-locations.js?v=20261124b"></script>
 <script src="../js/games/arkham-official-return-to-locations-extra.js?v=20261124c"></script>
@@ -501,6 +512,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-tsk-variants.js?v=20261127a"></script>
 <script src="../js/games/arkham-official-tsk-09700.js?v=20261127b"></script>
 <script src="../js/games/arkham-official-73001.js?v=20261127c"></script>
+<script src="../js/games/arkham-official-10549.js?v=20261127f"></script>
 <script>
 (function(){
   const E = window.ArkhamEngine;
@@ -1673,12 +1685,14 @@ button:disabled{cursor:not-allowed;opacity:.42}
       btnCultist.style.display = 'none';
     }
     const resignAllowedNow = (isMidnight || resignSc.canResign)
+      && (!Array.isArray(resignSc.resignAt) || resignSc.resignAt.indexOf(inv.location) >= 0)
       && (typeof resignSc.resignGuard !== 'function' || resignSc.resignGuard(state, inv));
     $('#btnResign').style.display = (resignAllowedNow && state.phase === 'investigation') ? 'block' : 'none';
 
     // 地图
     const map = $('#map');
     map.classList.toggle('vaultMap', state.scenario === 'oa_11587');
+    map.classList.toggle('longestNight', state.scenario === 'oa_10626');
     map.querySelectorAll('.loc').forEach((n) => n.remove());
     const firstMap = mapSig !== state.scenario;
     if (firstMap) { mapSig = state.scenario; seenReveal.clear(); seenEnemy.clear(); lastHere = ''; }

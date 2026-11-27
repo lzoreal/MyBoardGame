@@ -1,4 +1,4 @@
-/* 荒野盛宴剩余三章：10549 / 10605 / 10626 专项测试 */
+/* 荒野盛宴剩余章节：10605 / 10626 专项测试（10549 见 arkham-10549.test.js） */
 const path = require('path');
 const root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
@@ -21,88 +21,12 @@ global.window = {};
 const E = global.window.ArkhamEngine;
 const H = E.helpers;
 const mk = (id) => E.createInitial([], () => 0.2, { scenario: id, investigators: ['detective'] });
-
-console.log('\n== 10549 寂静荒野 ==');
-{
-  const st = mk('oa_10549');
-  eq('起始地点为珀尔庄园废墟', st.inv.location, 'oa_10549_10556');
-  eq('三处起始地点全部在场', ['oa_10549_10555', 'oa_10549_10556', 'oa_10549_10557'].every((id) => st.locations[id].inPlay), true);
-  eq('三处岩间地点在推进前不进场', ['oa_10549_rockA', 'oa_10549_rockB', 'oa_10549_rockC'].every((id) => st.locations[id].inPlay === false), true);
-  eq('第一幕每名调查员2线索', st.act.clues, 2);
-  eq('第一幕限定珀尔庄园', st.act.groupAt, 'oa_10549_10556');
-  eq('水晶残骸放置一边', st.flags.shRemainsSetAside.length, 3);
-  eq('第一幕不能撤退', E.SCENARIOS.oa_10549.resignGuard(st), false);
-
-  E.SCENARIOS.oa_10549.hooks.roundEnd(st);
-  eq('无线索不推进', st.act.stage, 1);
-  st.inv.clues = 2;
-  E.SCENARIOS.oa_10549.hooks.roundEnd(st);
-  eq('共同花费2线索推进第二幕', st.act.stage, 2);
-  eq('第二幕可以撤退', E.SCENARIOS.oa_10549.resignGuard(st), true);
-  eq('第一幕线索已清空', st.inv.clues, 0);
-  eq('三处岩间地点进场', ['oa_10549_rockA', 'oa_10549_rockB', 'oa_10549_rockC'].every((id) => st.locations[id].inPlay), true);
-  eq('每处岩间地点各压1张牌', ['oa_10549_rockA', 'oa_10549_rockB', 'oa_10549_rockC'].map((id) => st.flags.shStacks[id].length), [1, 1, 1]);
-
-  const rockA = st.locations.oa_10549_rockA;
-  rockA.clues = 0;
-  st.inv.location = rockA.id;
-  st.inv.clues = 0;
-  st.flags.shStacks.oa_10549_rockA = [{ kind: 'loc', id: 'oa_10549_10558' }];
-  st.flags.shStacks.oa_10549_rockB = [{ kind: 'loc', id: 'oa_10549_10559' }];
-  st.flags.shStacks.oa_10549_rockC = [{ kind: 'loc', id: 'oa_10549_10560' }];
-  const beforeCave = ['oa_10549_10558', 'oa_10549_10559', 'oa_10549_10560'].filter((id) => st.locations[id].inPlay).length;
-  ['oa_10549_rockA', 'oa_10549_rockB', 'oa_10549_rockC'].forEach((id) => {
-    const l = st.locations[id];
-    l.clues = 0;
-    st.inv.location = id;
-    st.inv.clues = 0;
-    const ab = E.SCENARIOS.oa_10549.locationAbilitiesFor(st, l, st.inv).find((x) => x.label.indexOf('抽取此地牌堆顶牌') >= 0);
-    if (ab) ab.use(st, st.inv, l);
-  });
-  const cavesNow = ['oa_10549_10558', 'oa_10549_10559', 'oa_10549_10560'].filter((id) => st.locations[id].inPlay);
-  ok('压在岩间地点的洞穴可被翻出', cavesNow.length > beforeCave, cavesNow.length);
-  const cave = cavesNow.map((id) => st.locations[id])[0];
-  ok('洞穴有自己的牌堆', cave && st.flags.shStacks[cave.id].length >= 1, cave && st.flags.shStacks[cave.id].length);
-
-  st.storyAssets.push({ key: 'rem1', cardId: '10566', name: '水晶残骸', controller: st.inv.id, location: st.inv.location, story: true, health: 1, crystalRemains: true, remainsCode: '10566' });
-  st.inv.location = 'oa_10549_10555';
-  st.inv.clues = 1;
-  const grove = E.SCENARIOS.oa_10549.locationAbilitiesFor(st, st.locations.oa_10549_10555, st.inv)[0];
-  grove.use(st, st.inv);
-  eq('水晶果园把残骸放入胜利区', st.flags.shRemainsVictory.length, 1);
-  eq('残骸离开调查员控制', st.storyAssets.some((a) => a.key === 'rem1'), false);
-
-  eq('1张残骸撤退为R2', E.SCENARIOS.oa_10549.resignResolution(st), 'R2');
-  st.flags.shRemainsVictory = ['10566', '10567', '10568'];
-  eq('3张残骸撤退为R1', E.SCENARIOS.oa_10549.resignResolution(st), 'R1');
-
-  const queenSt = mk('oa_10549');
-  queenSt.flags.shInsectVictory = ['10563'];
-  const oldPick = E.helpers.pickToken;
-  E.helpers.pickToken = () => 'skull';
-  E.helpers.tokenSymbol = () => 'skull';
-  E.SCENARIOS.oa_10549.hooks.doomPlaced(queenSt, { amount: 1 });
-  E.helpers.pickToken = oldPick;
-  eq('骷髅标记生成虫后', queenSt.flags.shQueenSpawned, true);
-  const q = queenSt.enemies.find((e) => e.cardId === '10565');
-  ok('虫后在场且攻击值随昆虫增加', q && q.fight === 1, q && q.fight);
-  eq('虫后基础生命=5+天数×人数', q && q.maxHealth, 6);
-
-  const evadeSt = mk('oa_10549');
-  evadeSt.act.stage = 2;
-  evadeSt.inv.location = 'oa_10549_10559';
-  evadeSt.flags.shStacks.oa_10549_10559 = [{ kind: 'remains', code: '10566' }];
-  E.SCENARIOS.oa_10549.hooks.enemyEvaded(evadeSt, { inv: evadeSt.inv, enemy: { location: 'oa_10549_10559' } });
-  eq('幼虫隧道躲避后抽取隧道牌堆', evadeSt.flags.shStacks.oa_10549_10559.length, 0);
-  eq('抽出水晶残骸', evadeSt.storyAssets.some((a) => a.crystalRemains), true);
-
-  const nurserySt = mk('oa_10549');
-  nurserySt.act.stage = 2; nurserySt.round = 1;
-  nurserySt.inv.location = 'oa_10549_10560';
-  nurserySt.flags.shStacks.oa_10549_10560 = [];
-  const horrorBefore = nurserySt.inv.horror;
-  E.SCENARIOS.oa_10549.hooks.playerTurnEnd(nurserySt, { inv: nurserySt.inv });
-  eq('水晶温床回合结束受1恐惧', nurserySt.inv.horror - horrorBefore, 1);
+function finishLnSetup(st) {
+  while (st.pendingChoice && st.pendingChoice.id === 'lnSetup') {
+    const item = st.pendingChoice.data.item;
+    const pick = item.kind === 'start' ? 'oa_10626_10630' : item.kind === 'decoy' ? 'oa_10626_10632' : item.kind === 'trap' ? 'oa_10626_10635' : 'oa_10626_10634';
+    E.SCENARIOS.oa_10626.hooks.choiceResolved(st, { choice: pick });
+  }
 }
 
 console.log('\n== 10605 扭曲空洞 ==');
@@ -111,12 +35,13 @@ console.log('\n== 10605 扭曲空洞 ==');
   eq('起始微光林地', st.inv.location, 'oa_10605_10612');
   eq('起始地四周4处树林', st.locations.oa_10605_10612.links.length, 4);
   eq('山谷提灯在场', st.storyAssets[0].key, 'twLantern');
+  eq('开局不能撤退', E.SCENARIOS.oa_10605.canResign, false);
   eq('初始黑暗等级1', st.flags.twDarkness, 1);
   eq('找到伯蒂之前不能撤退', E.SCENARIOS.oa_10605.resignGuard(st), false);
   eq('树林牌库剩余8张含扭曲空洞', st.flags.twWoods.length, 8);
   eq('树林副本按官方数量生成', Object.values(st.locations).filter((l) => l.cardCode && l.cardCode !== '10621').length, 14);
   eq('曲折小径三张实体副本', Object.values(st.locations).filter((l) => l.cardCode === '10618').length, 3);
-  eq('副本共用卡面文字', st.locations.oa_10605_10618b.name, '曲折小径');
+  eq('副本共用卡面文字', st.locations.oa_10605_10618b.name, '扭曲小路');
   eq('扭曲空洞在牌库底', st.flags.twWoods[st.flags.twWoods.length - 1], 'oa_10605_10621');
 
   const linksBefore = st.locations.oa_10605_10614.links.length;
@@ -155,6 +80,7 @@ console.log('\n== 10605 扭曲空洞 ==');
   fin.locations.oa_10605_10621.revealed = true;
   E.SCENARIOS.oa_10605.hooks.roundEnd(fin);
   eq('第二幕在扭曲空洞花2线索进入结局', fin.flags.twFinal, true);
+  eq('结局阶段才能撤退', E.SCENARIOS.oa_10605.canResign, true);
   eq('第三幕回到山谷', fin.act.stage, 3);
   eq('伯蒂入场', fin.storyAssets.some((a) => a.key === 'twBertie'), true);
   eq('找到伯蒂之后可以撤退', E.SCENARIOS.oa_10605.resignGuard(fin), true);
@@ -170,13 +96,26 @@ console.log('\n== 10605 扭曲空洞 ==');
   fin3.locations.oa_10605_10621.inPlay = true;
   E.SCENARIOS.oa_10605.hooks.roundEnd(fin3);
   eq('3–4 人结局铺 13 张官方树林', Object.keys(fin3.locations).filter((id) => id !== 'oa_10605_10621' && fin3.locations[id].inPlay).length, 13);
+  eq('13 张布局顶部中央有树林', !!fin3.flags.twGrid['50,-6'], true);
+  eq('12 张布局顶部中央留空', !!fin.flags.twGrid['50,-6'], false);
+  eq('罗莎 Codex Ω 逐个调查员选择', fin.pendingChoice && fin.pendingChoice.id, 'twOmega');
+  const omegaClues = fin.inv.clues;
+  E.SCENARIOS.oa_10605.hooks.choiceResolved(fin, { choice: 'clue' });
+  eq('Codex Ω 获得线索', fin.inv.clues, omegaClues + 1);
+  eq('Codex Ω 队列结束', fin.pendingChoice, null);
+
+  const shroudSt = mk('oa_10605');
+  shroudSt.flags.twDarkness = 3;
+  eq('扭曲小路隐藏值等于黑暗等级', E.SCENARIOS.oa_10605.shroudModifier(shroudSt, shroudSt.inv, shroudSt.locations.oa_10605_10618, 2), 3);
+  eq('茂盛灌丛隐藏值扣黑暗', E.SCENARIOS.oa_10605.shroudModifier(shroudSt, shroudSt.inv, shroudSt.locations.oa_10605_10615, 6), 3);
 
   const urs = fin.enemies.find((e) => e.cardId === '10607b');
   E.registerHook && null;
   fin.act.stage = 2; fin.flags.twFinal = false; urs.health = 0;
-  E.SCENARIOS.oa_10605.hooks.enemyWouldBeDefeated ? E.SCENARIOS.oa_10605.hooks.enemyWouldBeDefeated(fin, { enemy: urs }) : null;
-  // 实际拦截在全局 hook，直接验证字段：类熊混种带 defeatHealsFully。
-  eq('类熊混种战斗中被击败时治愈', !!urs.defeatHealsFully, true);
+  const defeatReq = { enemy: urs };
+  E.SCENARIOS.oa_10605.hooks.enemyWouldBeDefeated ? E.SCENARIOS.oa_10605.hooks.enemyWouldBeDefeated(fin, defeatReq) : null;
+  eq('类熊混种战斗中被击败时拦截', defeatReq.prevented, true);
+  eq('类熊混种被拦截后进入追击区', fin.flags.twPursuit.some((e) => e.cardId === '10607b'), true);
 
   const stalk = mk('oa_10605');
   E.helpers.runEncounterEffect('twStalker', stalk, { name: '猎踪混种' }, () => 0.2, stalk.inv);
@@ -189,29 +128,116 @@ console.log('\n== 10605 扭曲空洞 ==');
   peekSt.inv.location = 'oa_10605_10618';
   peekSt.locations.oa_10605_10618.links = ['oa_10605_10612'];
   peekSt.locations.oa_10605_10612.inPlay = true;
-  E.SCENARIOS.oa_10605.hooks.discoverClue(peekSt, { inv: peekSt.inv, location: peekSt.locations.oa_10605_10618 });
+  E.SCENARIOS.oa_10605.hooks.investigate(peekSt, { inv: peekSt.inv, location: peekSt.locations.oa_10605_10618, success: true });
   eq('弯曲小径发现线索后记录相邻地点', peekSt.flags.twPeek, ['oa_10605_10612']);
   eq('弯曲小径出现移动选项', E.SCENARIOS.oa_10605.locationAbilitiesFor(peekSt, peekSt.locations.oa_10605_10618, peekSt.inv).some((a) => a.label.indexOf('快速：移动到相邻的') >= 0), true);
+
+  const official = mk('oa_10605');
+  eq('官方地点名：荧光草地', official.locations.oa_10605_10612.name, '荧光草地');
+  eq('荧光草地0线索', official.locations.oa_10605_10612.clues0, 0);
+  eq('官方地点名：尸林', official.locations.oa_10605_10619.name, '尸林');
+  eq('罗莎博士随第一调查员入场', official.storyAssets.some((a) => a.key === 'twRosa'), true);
+  eq('罗莎提供智力+1', E.SCENARIOS.oa_10605.statModifier(official, official.players.find((p) => String(p.id) === String(official.storyAssets.find((a) => a.key === 'twRosa').controller)), 'int'), 1);
+  eq('罗莎提供敏捷+1', E.SCENARIOS.oa_10605.statModifier(official, official.players.find((p) => String(p.id) === String(official.storyAssets.find((a) => a.key === 'twRosa').controller)), 'agi'), 1);
+  eq('遭遇牌库收入四组官方遭遇牌', official.encounter.deck.length >= 14, true);
+  eq('遭遇牌库含虫群', official.encounter.deck.some((c) => c.cardId === '10676' || c.name === '虫群'), true);
+  eq('遭遇牌库含精神孢子', official.encounter.deck.some((c) => c.cardId === '10740' || c.name === '精神孢子'), true);
+
+  eq('茂盛灌丛隐藏值随黑暗降低', E.SCENARIOS.oa_10605.shroudModifier(official, official.inv, official.locations.oa_10605_10615, 6), 5);
+  official.storyAssets.find((a) => a.key === 'twLantern').location = 'oa_10605_10621'; official.locations.oa_10605_10616.revealed = true; official.locations.oa_10605_10616.inPlay = true;
+  eq('黑暗中的蘑菇园隐藏值2', E.SCENARIOS.oa_10605.shroudModifier(official, official.inv, official.locations.oa_10605_10616, 2), 2);
+  official.storyAssets.find((a) => a.key === 'twLantern').location = 'oa_10605_10616';
+  eq('提灯照亮蘑菇园后隐藏值+2', E.SCENARIOS.oa_10605.shroudModifier(official, official.inv, official.locations.oa_10605_10616, 2), 4);
+
+  const lowest = mk('oa_10605');
+  lowest.locations.oa_10605_10613.inPlay = true;
+  lowest.flags.twPlacing = true;
+  lowest.flags.twPursuit = [
+    { id: 'hi', name: '高斗', fight: 5, maxHealth: 5 },
+    { id: 'lo', name: '低斗', fight: 1, maxHealth: 3 }
+  ];
+  E.SCENARIOS.oa_10605._revealTw(lowest, 'oa_10605_10613', lowest.inv);
+  eq('枯疫空地生成最低攻击的追击敌人', lowest.enemies[0] && lowest.enemies[0].id, 'lo');
+  eq('枯疫空地不再把最高攻击敌人拉出', lowest.flags.twPursuit.length, 1);
+
+  const marsh = mk('oa_10605');
+  marsh.locations.oa_10605_10614.inPlay = true;
+  marsh.flags.twPlacing = true;
+  E.SCENARIOS.oa_10605._revealTw(marsh, 'oa_10605_10614', marsh.inv);
+  eq('毒沼交给玩家二选一', marsh.pendingChoice.id, 'twPoisonedMarsh');
+  const dmg0 = marsh.inv.damage;
+  E.SCENARIOS.oa_10605.hooks.choiceResolved(marsh, { choice: 'damage' });
+  eq('毒沼选直接伤害', marsh.inv.damage, dmg0 + 1);
+
+  const rot = mk('oa_10605');
+  rot.locations.oa_10605_10619.inPlay = true;
+  rot.locations.oa_10605_10619.revealed = true;
+  const hor0 = rot.inv.horror;
+  E.SCENARIOS.oa_10605.hooks.investigate(rot, { inv: rot.inv, location: rot.locations.oa_10605_10619, success: true });
+  eq('尸林成功调查后受1恐惧', rot.inv.horror, hor0 + 1);
+
+  const token = mk('oa_10605');
+  token.inv.damage = 2;
+  E.SCENARIOS.oa_10605.hooks.testResolved(token, { inv: token.inv, token: 'cultist', success: false });
+  eq('教徒标记治愈1伤害', token.inv.damage, 1);
+
+  const spores = mk('oa_10605');
+  spores.inv.threats = [{ id: 'twSpores', name: '精神孢子' }];
+  const sph = spores.inv.horror;
+  E.SCENARIOS.oa_10605.hooks.cardDrawn(spores, { inv: spores.inv });
+  E.SCENARIOS.oa_10605.hooks.cardDrawn(spores, { inv: spores.inv });
+  eq('精神孢子每轮只触发一次', spores.inv.horror, sph + 1);
+
+  const poison = mk('oa_10605');
+  poison.act.stage = 2;
+  E.helpers.runEncounterEffect('twPoisonblossom', poison, { name: '毒花' }, () => 0.2, poison.inv);
+  eq('毒花夜间攻击2', poison.enemies[0].fight, 2);
+  E.SCENARIOS.oa_10605.hooks.roundEnd(poison);
+  eq('毒花轮末积累超生长', poison.enemies[0].overgrowth, 1);
+  eq('超生长提高攻击', poison.enemies[0].fight, 3);
+
+  const dark6 = mk('oa_10605');
+  dark6.flags.twDarkness = 5;
+  E.SCENARIOS.oa_10605.hooks.agendaAdvanced(dark6, { loop: true });
+  eq('黑暗6级结束游戏', dark6.phase, 'ended');
+  eq('黑暗6级全员1点肉体创伤', dark6.flags.campaignTrauma, 1);
 }
 
 console.log('\n== 10626 最长一夜 ==');
 {
   const st = mk('oa_10626');
   eq('起始农舍', st.inv.location, 'oa_10626_10630');
-  eq('农场+外围共11处', Object.keys(st.locations).length, 11);
+  eq('农场+外围共10处', Object.keys(st.locations).length, 10);
   eq('四个方向外围农田齐备', Object.keys(st.flags.lnFieldDirs).length, 4);
   eq('从5张外围农田中随机用4张', new Set(Object.values(st.flags.lnFieldDirs)).size, 4);
   eq('类熊混种在西面农田', st.enemies.find((e) => e.cardId === '10643').location, st.flags.lnFieldDirs.w);
   eq('病俘在农舍', st.storyAssets.find((a) => a.key === 'lnCaptives').location, 'oa_10626_10630');
   eq('病俘10生命', st.storyAssets.find((a) => a.key === 'lnCaptives').health, 10);
-  eq('阿贾克斯在谷仓', st.storyAssets.find((a) => a.key === 'lnAjax').location, 'oa_10626_10634');
-  eq('敌方牌库11张', st.flags.lnEnemyDeck.length, 11);
+  eq('阿贾克斯先放在一边', st.storyAssets.find((a) => a.key === 'lnAjax').inPlay, false);
+  eq('敌方牌库14张', st.flags.lnEnemyDeck.length, 14);
+  eq('羊角混种3张', st.flags.lnEnemyDeck.filter(function(k){return k==='10646';}).length, 3);
+  eq('蜿蜒混种2张', st.flags.lnEnemyDeck.filter(function(k){return k==='10648';}).length, 2);
+  eq('每名调查员开局2条线索', st.inv.clues, 2);
+  eq('开局有待分配的防线', st.pendingChoice && st.pendingChoice.id, 'lnSetup');
+  while (st.pendingChoice && st.pendingChoice.id === 'lnSetup') {
+    const item = st.pendingChoice.data.item;
+    const pick = item.kind === 'start' ? 'oa_10626_10630' : item.kind === 'decoy' ? 'oa_10626_10632' : item.kind === 'trap' ? 'oa_10626_10635' : 'oa_10626_10634';
+    E.SCENARIOS.oa_10626.hooks.choiceResolved(st, { choice: pick });
+  }
   eq('初始屏障/诱饵/陷阱各1', [st.flags.lnBarriers.length, st.flags.lnDecoys.length, st.flags.lnTraps.length], [1, 1, 1]);
+  eq('农舍位于网格中心', [st.locations.oa_10626_10630.x, st.locations.oa_10626_10630.y], [58, 50]);
+  eq('牧场在农舍上侧', [st.locations.oa_10626_10635.x, st.locations.oa_10626_10635.y], [58, 28]);
+  eq('谷仓在农舍下侧', [st.locations.oa_10626_10634.x, st.locations.oa_10626_10634.y], [58, 72]);
+  eq('谷仓揭示后阿贾克斯入场', (() => { E.SCENARIOS.oa_10626.hooks.enterLocation(st, { to: 'oa_10626_10634', inv: st.inv }); const a = st.storyAssets.find((x) => x.key === 'lnAjax'); return [a.inPlay, a.location, a.controller === st.inv.id]; })(), [true, 'oa_10626_10634', true]);
   eq('议程10毁灭', st.agenda.max, 10);
 
   st.flags.lnEnemyDeck = ['10644a', '10645a', '10646'];
+  const doomCap = st.storyAssets.find((a) => a.key === 'lnCaptives').health;
   E.SCENARIOS.oa_10626.hooks.doomPlaced(st, { amount: 1 });
-  eq('每个毁灭放置抽1张敌方牌', st.flags.lnEnemyDeck.length, 2);
+  eq('卡牌毁灭改为病俘受伤', st.storyAssets.find((a) => a.key === 'lnCaptives').health, doomCap - 1);
+  eq('卡牌毁灭不抽敌方牌', st.flags.lnEnemyDeck.length, 3);
+  E.SCENARIOS.oa_10626.hooks.mythosPhaseEnd(st);
+  eq('神话阶段每个调查员抽1张敌方牌', st.flags.lnEnemyDeck.length, 2);
   eq('抽出的敌人按生成方向进场', st.enemies.some((e) => e.cardId === '10644a' && e.location === st.flags.lnFieldDirs.e), true);
   eq('毁灭阈值计入其他卡上毁灭', st.agenda.max, 10);
 
@@ -233,7 +259,7 @@ console.log('\n== 10626 最长一夜 ==');
   const fireAb = E.SCENARIOS.oa_10626.locationAbilitiesFor(st, milk, st.inv).find((a) => a.label.indexOf('着火了') >= 0);
   fireAb.use(st, st.inv);
   eq('牛奶房可拉出着火了！', st.flags.lnFire.length, 1);
-  eq('放置一边的着火了减少1', st.flags.lnFireSetAside, 2);
+  eq('放置一边的着火了减少1', st.flags.lnFireSetAside, 4);
   eq('另一张着火了洗进遭遇牌库', st.encounter.deck.includes('oa_t_fire'), true);
   const fireClear = E.SCENARIOS.oa_10626.locationAbilitiesFor(st, milk, st.inv).find((a) => a.label.indexOf('扑灭') >= 0);
   ok('火焰地点出现扑灭行动', !!fireClear);
@@ -243,17 +269,26 @@ console.log('\n== 10626 最长一夜 ==');
   eq('农舍标记池线索每轮只能拿一次', fhAb.use(st, st.inv).ok, false);
 
   const capSt = mk('oa_10626');
-  capSt.storyAssets.find((a) => a.key === 'lnCaptives').health = 6;
+  finishLnSetup(capSt);
+  capSt.storyAssets.find((a) => a.key === 'lnCaptives').health = 10;
   E.SCENARIOS.oa_10626.hooks.agendaAdvanced(capSt, { terminal: true });
+  eq('议程背面先要求创伤或牺牲选择', capSt.pendingChoice && capSt.pendingChoice.id, 'lnAgendaBack');
+  E.SCENARIOS.oa_10626.hooks.choiceResolved(capSt, { choice: 'trauma' });
   eq('病俘伤害≤4为R1', capSt.resolution.key, 'R1');
+  eq('R1按0伤害给5经验', capSt.resolution.bonusXp, 5);
   const capSt2 = mk('oa_10626');
+  finishLnSetup(capSt2);
   capSt2.storyAssets.find((a) => a.key === 'lnCaptives').health = 3;
   E.SCENARIOS.oa_10626.hooks.agendaAdvanced(capSt2, { terminal: true });
+  E.SCENARIOS.oa_10626.hooks.choiceResolved(capSt2, { choice: 'resident' });
   eq('病俘伤害>4为R2', capSt2.resolution.key, 'R2');
   const capSt3 = mk('oa_10626');
+  finishLnSetup(capSt3);
   capSt3.storyAssets.find((a) => a.key === 'lnCaptives').health = 0;
   E.SCENARIOS.oa_10626.hooks.agendaAdvanced(capSt3, { terminal: true });
+  E.SCENARIOS.oa_10626.hooks.choiceResolved(capSt3, { choice: 'trauma' });
   eq('病俘被击败为R3', capSt3.resolution.key, 'R3');
+  eq('R3要求随机基础疯狂', capSt3.flags.fhvRandomMadness, true);
 }
 
 console.log('\n== 页面接入 ==');
@@ -265,5 +300,3 @@ ok('页面已加载新脚本', /arkham-official-fhv-remaining\.js\?v=/.test(html
 
 console.log('\n结果: ' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
-
-
