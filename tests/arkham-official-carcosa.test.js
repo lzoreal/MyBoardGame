@@ -342,35 +342,57 @@ eq('黑星升起已注册', !!E.SCENARIOS.oa_03274, true);
 eq('起点晋升之门', st.inv.location, '03283');
 eq('a 密谋从 5 开始', st.agenda.max, 5);
 eq('两条密谋都从 0 开始', (st.flags.bsA || 0) + (st.flags.bsC || 0), 0);
-eq('教堂与塔楼先放在一边', st.locations['03296'].inPlay, false);
+eq('教堂与塔楼先放在一边', st.locations[st.flags.bsVarChapel].inPlay, false);
 
 function bsRound(st, choice) {
-  E.SCENARIOS.oa_03274.hooks.roundEnd(st);
+  st.pendingChoice = null;
+  E.SCENARIOS.oa_03274.hooks.mythosPhaseEnd(st);
   if (st.pendingChoice && st.pendingChoice.id === 'bs-doom') {
-    E.SCENARIOS.oa_03274.hooks.choiceResolved(st, { id: 'bs-doom', inv: st.inv.id, choice });
+    const p = st.pendingChoice;
+    st.pendingChoice = null;
+    E.SCENARIOS.oa_03274.hooks.choiceResolved(st, { id: 'bs-doom', inv: st.inv.id, choice, data: p.data });
+  }
+  if (st.pendingChoice && st.pendingChoice.id === 'bs-advance-side') {
+    st.pendingChoice = null;
+    E.SCENARIOS.oa_03274.hooks.choiceResolved(st, { id: 'bs-advance-side', inv: st.inv.id, choice });
   }
 }
 
-E.SCENARIOS.oa_03274.hooks.roundEnd(st);
-eq('轮末弹出放毁灭选择', st.pendingChoice && st.pendingChoice.id, 'bs-doom');
+E.SCENARIOS.oa_03274.hooks.mythosPhaseEnd(st);
+eq('神话阶段末弹出放毁灭选择', st.pendingChoice && st.pendingChoice.id, 'bs-doom');
 eq('两条密谋都可以选', st.pendingChoice.options.length, 2);
 E.SCENARIOS.oa_03274.hooks.choiceResolved(st, { id: 'bs-doom', inv: st.inv.id, choice: 'c' });
 eq('选择 c 后只有 c 密谋 +1', st.flags.bsA + '/' + st.flags.bsC, '0/1');
 
 st = newGame('oa_03274');
 for (let i = 0; i < 5; i++) bsRound(st, 'a');
-eq('a 到 5 进入风暴肆虐', st.agenda.cardId, '03276a');
+eq('a 到 5 进入风暴肆虐', st.agenda.cardId, st.flags.bsVarPile === 'flood' ? '03276b' : '03276a');
 eq('风暴肆虐毁灭上限 6', st.agenda.max, 6);
-bsRound(st, 'a');
-eq('到 6 进入天空失陷', st.agenda.cardId, '03280');
-eq('毕宿五的野兽出现在修道院塔楼', st.enemies.some((e) => e.key === 'bsBeast' && e.location === '03298'), true);
-for (let i = 0; i < 2; i++) bsRound(st, 'a');
-eq('任一条到 8 触发 R3', st.pendingResolution.choices[0], 'R3');
+eq('进入 2a 后毁灭清零', st.flags.bsA, 0);
+for (let i = 0; i < 6; i++) bsRound(st, 'a');
+if (st.flags.bsVarPile === 'flood') {
+  eq('Flood 2a 背面替换为第三幕 3a', st.flags.bsActPath, '03281');
+  eq('Flood a 密谋牌库已被第三幕替换', st.flags.bsAReplaced, true);
+  eq('页面双轨记录 a 轨已替换', st.agendaTracks.a.replaced, true);
+  eq('Flood 2a 背面不生成野兽', st.enemies.some((e) => e.key === 'bsBeast'), false);
+  for (let i = 0; i < 5; i++) bsRound(st, 'c');
+  eq('Flood c 轨进入悬空之物', st.agendaTracks.c.cardId, '03279a');
+  for (let i = 0; i < 6; i++) bsRound(st, 'c');
+  eq('Flood c 轨进入水漫金山', st.agendaTracks.c.cardId, '03277');
+  for (let i = 0; i < 8; i++) bsRound(st, 'c');
+  eq('Flood 另一轨到 8 触发 R3', st.pendingResolution.choices[0], 'R3');
+} else {
+  eq('Vortex a 轨进入天空失陷', st.agendaTracks.a.cardId, '03280');
+  eq('Vortex 2a 背面生成毕宿五的野兽', st.enemies.some((e) => e.key === 'bsBeast' && e.location === st.flags.bsVarAbbey), true);
+  for (let i = 0; i < 8; i++) bsRound(st, 'a');
+  eq('Vortex a 轨到 8 触发 R3', st.pendingResolution.choices[0], 'R3');
+}
 
 st = newGame('oa_03274');
-st.locations['03296'].clues = 0;
-st.locations['03296'].inPlay = true;
-st.inv.location = '03296';
+st.flags.bsActPath = '03281';
+st.locations[st.flags.bsVarChapel].clues = 0;
+st.locations[st.flags.bsVarChapel].inPlay = true;
+st.inv.location = st.flags.bsVarChapel;
 bsRound(st, 'a');
 eq('全员在礼拜堂触发 R1', st.pendingResolution.choices[0], 'R1');
 

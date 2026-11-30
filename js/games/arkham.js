@@ -774,6 +774,10 @@ window.ArkhamEngine = (function () {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (a.maxSanity - (a.sanityPenalty || 0) - a.horror) - (b.maxSanity - (b.sanityPenalty || 0) - b.horror))[0];
       engagedWith = prey ? [prey.id] : [];
+    } else if (base.preyHorror) {
+      const prey = playerList(state).filter((p) => !p.defeated)
+        .sort((a, b) => (Number(b.horror) || 0) - (Number(a.horror) || 0))[0];
+      engagedWith = prey ? [prey.id] : [];
     } else if (base.preyStat) {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(totalStat(state, b, base.preyStat)) || 0) - (Number(totalStat(state, a, base.preyStat)) || 0))[0];
@@ -808,6 +812,7 @@ window.ArkhamEngine = (function () {
       location: locId, engaged: engagedWith.length > 0, engagedWith: engagedWith,
       exhausted: false, boss: !!base.boss, hunter: !!base.hunter, cultist: !!base.cultist,
       prey: base.prey || null, clueLock: !!base.clueLock, onEvade: base.onEvade || null,
+      byakheeTeleport: !!base.byakheeTeleport, skipAttackRound: Number(base.skipAttackRound) || 0,
       onAttackHeal: Number(base.onAttackHeal) || 0, parley: base.parley || null,
       bystander: !!base.bystander,
       preyStat: base.preyStat || null,
@@ -1255,11 +1260,12 @@ window.ArkhamEngine = (function () {
 
   function openTestStartWindow(state, flow) {
     const inv = playerById(state, flow.invId);
-    const list = testReactionCards(state, inv, 'testStart', { atLocation: true });
+    const peril = !!(flow.opts && flow.opts.peril);
+    const list = testReactionCards(state, inv, 'testStart', { atLocation: true, ownerOnly: peril });
     if (!list.length) return false;
     state.pendingChoice = {
       id: 'test-start-' + state.testSeq,
-      inv: null, invName: '检定开始反应',
+      inv: peril ? inv.id : null, invName: peril ? inv.name : '检定开始反应',
       title: '检定开始时',
       text: inv.name + ' 的 ' + flow.statKey + ' 检定开始，是否打出反应？',
       options: list.map((x) => ({ key: 'tst:start:' + x.ownerId + ':' + x.ix, label: '打出 ' + x.def.name }))
@@ -1288,8 +1294,9 @@ window.ArkhamEngine = (function () {
 
   function openTestTokenWindow(state, flow) {
     const inv = playerById(state, flow.invId);
+    const peril = !!(flow.opts && flow.opts.peril);
     const scToken = SCENARIOS[state.scenario] || {};
-    const list = testReactionCards(state, inv, 'testTokenReveal', { atLocation: true });
+    const list = testReactionCards(state, inv, 'testTokenReveal', { atLocation: true, ownerOnly: peril });
     const extra = (typeof scToken.testTokenOptions === 'function') ? (scToken.testTokenOptions(state, flow, inv) || []) : [];
     if (!list.length && !extra.length) return false;
     const options = [];
@@ -1310,7 +1317,7 @@ window.ArkhamEngine = (function () {
     options.push({ key: 'tst:token-skip', label: '不处理，继续结算' });
     state.pendingChoice = {
       id: 'test-token-' + state.testSeq,
-      inv: null, invName: '标记揭示反应',
+      inv: peril ? inv.id : null, invName: peril ? inv.name : '标记揭示反应',
       title: '符号标记揭示后',
       text: '揭示了 ' + tokenText(flow.token) + '。是否处理标记反应或调整投入卡牌？',
       options,
@@ -1323,7 +1330,7 @@ window.ArkhamEngine = (function () {
   function openTestFailWindow(state, flow) {
     if (flow.token === 'auto') return false;
     const inv = playerById(state, flow.invId);
-    const list = testReactionCards(state, inv, 'testWouldFail', { atLocation: true })
+    const list = testReactionCards(state, inv, 'testWouldFail', { atLocation: true, ownerOnly: !!(flow.opts && flow.opts.peril) })
       .filter((x) => (x.def.officialScript.requires.scope === 'owner' ? x.own : true));
     if (!list.length) return false;
     state.pendingChoice = {
@@ -1448,6 +1455,7 @@ window.ArkhamEngine = (function () {
     state.testFlow = null;
     const done = flow.onDone;
     const doneResult = done ? done(success) : { success: success };
+    if (flow.opts && flow.opts.peril) state.perilContext = null;
     if (!state.pendingChoice && !state.testFlow && state.testQueue && state.testQueue.length) {
       const q = state.testQueue.shift();
       return testFlow(state, q.statKey, q.difficulty, q.rng, q.opts, q.onDone);
@@ -1737,6 +1745,7 @@ window.ArkhamEngine = (function () {
 
   function testFlow(state, statKey, difficulty, rng, opts, onDone) {
     const inv = (opts && opts.inv) || state.inv;
+    if (opts && opts.peril) state.perilContext = { invId: inv.id, cardId: opts.perilCardId || null };
     const flow = {
       invId: inv.id, statKey: statKey, difficulty: Number(difficulty) || 0, rng: rng,
       opts: opts || {}, onDone: onDone,
@@ -1919,7 +1928,12 @@ window.ArkhamEngine = (function () {
       return;
     }
     if (card.effect && ENCOUNTER_EFFECTS[card.effect]) {
+      const prevPeril = state.perilContext;
+      if (card.peril) state.perilContext = { invId: inv.id, cardId: card.cardId || card.id || null };
       ENCOUNTER_EFFECTS[card.effect](state, card, rng, inv);
+      if (!(state.testFlow && state.testFlow.opts && state.testFlow.opts.peril)) {
+        state.perilContext = prevPeril;
+      }
       return;
     }
     if (card.test) {
@@ -2501,6 +2515,8 @@ window.ArkhamEngine = (function () {
     }
     const field = stage === 'damage' ? 'health' : 'sanity';
     const remaining = stage === 'damage' ? a.remainingDmg : a.remainingHor;
+    const enemyNow = (state.enemies || []).find((e) => String(e.id) === String(a.enemyId));
+    const maxOnly = !!(enemyNow && enemyNow.assignMax);
     const supports = (target.soakAssets || []).filter((sa) => a.usedAssets.indexOf(sa) < 0 && (Number(sa[field]) || 0) > 0);
     if (!supports.length) {
       if (stage === 'damage') { a.selfDamage += remaining; a.remainingDmg = 0; }
@@ -2511,12 +2527,14 @@ window.ArkhamEngine = (function () {
     supports.forEach((sa) => {
       const index = target.soakAssets.indexOf(sa);
       const cap = Math.min(remaining, Number(sa[field]) || 0);
-      for (let amount = 1; amount <= cap; amount++) {
+      /* 毕宿五的野兽：分配伤害/恐惧时，必须先尽量填满一张卡，再分配给下一张。 */
+      const amounts = maxOnly ? [cap] : Array.from({ length: cap }, (_, i) => i + 1);
+      amounts.forEach((amount) => {
         options.push({
           key: 'sup:' + stage + ':' + index + ':' + amount,
           label: '把 ' + amount + ' 点' + (stage === 'damage' ? '伤害' : '恐惧') + '分配给 ' + (sa.name || sa.id) + '（击败该支援）'
         });
-      }
+      });
     });
     options.push({
       key: 'sup:' + stage + ':self',
@@ -3149,7 +3167,12 @@ window.ArkhamEngine = (function () {
         refreshEngagement(state, e);
       } else {
         let best = null;
-        living.filter((p) => !e.ignoreAlarmBelow || (Number(p.alarmLevel) || 0) > e.ignoreAlarmBelow)
+        let hunterPool = living.filter((p) => !e.ignoreAlarmBelow || (Number(p.alarmLevel) || 0) > e.ignoreAlarmBelow);
+        if (e.byakheeTeleport) {
+          const lowest = Math.min.apply(null, hunterPool.map((p) => Math.max(0, (Number(p.maxSanity) || 0) - (Number(p.sanityPenalty) || 0) - (Number(p.horror) || 0))));
+          hunterPool = hunterPool.filter((p) => Math.max(0, (Number(p.maxSanity) || 0) - (Number(p.sanityPenalty) || 0) - (Number(p.horror) || 0)) === lowest);
+        }
+        hunterPool
           .forEach((p) => {
             let route = nextStepToward(state, e.location, p.location);
             if (route && e.onlyTraits && e.onlyTraits.length) {
@@ -3162,8 +3185,23 @@ window.ArkhamEngine = (function () {
           enterEnemyLocation(state, e, best.step);
           log(state, e.name + ' 追踪着' + best.target.name + '，移动到' + state.locations[best.step].name);
           refreshEngagement(state, e);
+          if (e.byakheeTeleport) {
+            let steps = 1;
+            let route = nextStepToward(state, e.location, best.target.location);
+            while (route && route.dist > 0) {
+              enterEnemyLocation(state, e, route.step);
+              steps++;
+              route = nextStepToward(state, e.location, best.target.location);
+            }
+            if (steps > 1) e.skipAttackRound = state.round;
+            refreshEngagement(state, e);
+          }
         }
       }
+    }
+    if (e.skipAttackRound === state.round) {
+      log(state, e.name + ' 通过猎人移动了多个地点，本阶段不攻击。');
+      return;
     }
     if (e.attackAllAnywhere) {
       living.forEach((p) => {
@@ -3315,8 +3353,8 @@ window.ArkhamEngine = (function () {
     return false;
   }
 
-  function attackOfOpportunity(state) {
-    const inv = state.inv;
+  function attackOfOpportunity(state, invOverride) {
+    const inv = invOverride || state.inv;
     const sc = SCENARIOS[state.scenario] || {};
     const engaged = enemiesAt(state, inv.location)
       .filter((e) => !e.noAoO && !e.massive && !e.aloof && !e.exhausted && !cannotBeAttackedBy(state, inv, e)
@@ -3359,8 +3397,11 @@ window.ArkhamEngine = (function () {
     livingPlayers(state).forEach((inv) => {
       readyAssets(inv);
       const hereUpkeep = state.locations[inv.location] || {};
-      if (!hereUpkeep.noDrawOnUpkeep) drawCards(state, inv, 1);
       const scUp = SCENARIOS[state.scenario] || {};
+      const scUpNoDraw = scUp.upkeepDrawBlocked || (scUp.hooks && scUp.hooks.upkeepDrawBlocked);
+      if (!hereUpkeep.noDrawOnUpkeep && !(typeof scUpNoDraw === 'function' && scUpNoDraw(state, inv, hereUpkeep))) {
+        drawCards(state, inv, 1);
+      }
       const scUpBlock = scUp.resourceGainBlocked || (scUp.hooks && scUp.hooks.resourceGainBlocked);
       if (!hereUpkeep.noResourceOnUpkeep && !(typeof scUpBlock === 'function' && scUpBlock(state, inv, hereUpkeep))) {
         inv.resources += 1;
@@ -4020,6 +4061,7 @@ window.ArkhamEngine = (function () {
       chaos: (sc.chaosBag || CHAOS).slice(), tokenRules: sc.tokenRules || {},
       encounter: { deck: shuffle(sc.encounters.slice(), rng), discard: [] },
       scenario: sc.id, scenarioName: sc.name, chapterLabel: sc.chapter, subtitle: sc.subtitle,
+      difficulty: String((opts && opts.difficulty) || 'standard').toLowerCase(),
       act: {
         stage: 1, clues: actClues0, cultists: firstAct.cultists || 0,
         sigils: firstAct.sigils || 0, label: firstAct.label,
@@ -4347,6 +4389,11 @@ window.ArkhamEngine = (function () {
       return { ok: false, msg: '现在轮到 ' + state.inv.name + ' 行动' };
     }
     const inv = actor;
+    const perilCtx = state.perilContext;
+    if (perilCtx && action.type !== 'choose'
+      && String(inv.id) !== String(perilCtx.invId)) {
+      return { ok: false, msg: '险境：只有抽到该遭遇的调查员可以结算' };
+    }
     const forcedFreeTypes = ['choose', 'resolve', 'takeKey', 'giveKey', 'endTurn', 'restart', 'mulligan', 'resign'];
     if (inv.forcedInvestigate && action.type !== 'investigate' && forcedFreeTypes.indexOf(action.type) < 0) {
       return { ok: false, msg: '闹鬼：你本轮的下一个行动必须是调查' };
@@ -4519,6 +4566,9 @@ window.ArkhamEngine = (function () {
       }
       const abCost = ab.cost == null ? 1 : Math.max(0, Number(ab.cost) || 0);
       if (!spendAction(inv, abCost)) return { ok: false, msg: '行动点不够' };
+      /* 有 bold 动作标识（如 Parley / Investigate）的地点能力不触发借机攻击；
+         没有 bold 标识的 [action] 能力正常触发。由场景在能力上标 provokesAoO。 */
+      if (ab.provokesAoO && attackOfOpportunity(state, inv)) return { ok: true, state: state };
       const result = ab.use(state, inv, loc, rng);
       if (result && result.ok === false) return result;
       log(state, result && result.text ? result.text : (ab.label || '使用地点能力'));
@@ -4906,6 +4956,14 @@ window.ArkhamEngine = (function () {
         options: options
       };
       return { ok: true, state: state };
+    }
+
+    if (action.type === 'agendaFast' || action.type === 'agendaRemoveDoom') {
+      const scAgenda = SCENARIOS[state.scenario] || {};
+      const fn = action.type === 'agendaFast' ? scAgenda.agendaFast : scAgenda.agendaRemoveDoom;
+      if (typeof fn !== 'function') return { ok: false, msg: '这一章没有可用的议程能力' };
+      const res = fn(state, inv, action.side);
+      return res && typeof res === 'object' ? res : { ok: true, state: state };
     }
 
     if (action.type === 'resign') {
@@ -5517,7 +5575,7 @@ window.ArkhamEngine = (function () {
       if (e.monster && (state.storyAssets || []).some((sa) => sa.key === 'lita' && sa.location === inv.location)) {
         attackDmg += 1;
       }
-      return testThen(state, 'combat', enemyStats.fight + enemyLowSanityBonus(state, e), rng, { commit: action.commit, bonus: attackMods.bonus, doubleNegativeToken: !!e.doubleFightPenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) }, (success) => {
+      return testThen(state, 'combat', enemyStats.fight + enemyLowSanityBonus(state, e), rng, { commit: action.commit, bonus: attackMods.bonus, attackEnemyId: e.id, doubleNegativeToken: !!e.doubleFightPenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) }, (success) => {
         if (success) {
         if (e.immuneDamageActBelow && state.act.stage < e.immuneDamageActBelow) {
           log(state, e.name + '：场景 1/2 期间不能受到伤害。');

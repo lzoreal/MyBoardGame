@@ -560,6 +560,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
   let partySize = 2;
   let pickedChapter = ORDER[0] || 'gathering';
   let pickedPathWinds = 0;
+  let pickedDifficulty = 'standard';
   let pickedLodgeMember = false;
   let aonReturnTo = false;
   let pickedRdRoute = 'alone';
@@ -1140,7 +1141,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
           }).join('')}
         </div>
         <p>${esc(sc.intro)}</p>
-        <p style="color:#7a6a52;font-size:12.5px">战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成 <b>${(camp.chapters || []).length}</b> 章${done ? ' · 本章已通关，可再挑战' : ''}</p>
+        <p style="color:#7a6a52;font-size:12.5px">战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成 <b>${(camp.chapters || []).length}</b> 章${((Number(camp.flags.bsConviction) || 0) || (Number(camp.flags.bsDoubt) || 0)) ? ` · 确信 <b>${Number(camp.flags.bsConviction) || 0}</b> · 疑惑 <b>${Number(camp.flags.bsDoubt) || 0}</b>` : ''}${done ? ' · 本章已通关，可再挑战' : ''}</p>
         ${camp.trauma ? `<p style="color:#8b5a4a;font-size:11.5px">创伤 ${camp.trauma}：每 2 点创伤会让开局生命或理智上限 -1，失败会继续累积。</p>` : ''}
         <h3>调查员人数</h3>
         <div class="partyPick">
@@ -1148,6 +1149,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
           <button class="partyBtn ${partySize === 2 ? 'sel' : ''}" data-party="2">双人热座</button>
           ${canParty3 ? `<button class="partyBtn ${partySize === 3 ? 'sel' : ''}" data-party="3">三人热座</button>` : ''}
           ${canParty4 ? `<button class="partyBtn ${partySize === 4 ? 'sel' : ''}" data-party="4">四人热座</button>` : ''}
+        </div>
+        <h3>难度</h3>
+        <div class="partyPick">
+          <button class="partyBtn ${pickedDifficulty === 'standard' ? 'sel' : ''}" data-diff="standard">简单 / 标准</button>
+          <button class="partyBtn ${pickedDifficulty === 'hard' ? 'sel' : ''}" data-diff="hard">困难</button>
+          <button class="partyBtn ${pickedDifficulty === 'expert' ? 'sel' : ''}" data-diff="expert">专家</button>
         </div>
         <h3>选择主调查员</h3>
         <div class="pickGrid">
@@ -1280,6 +1287,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
         showStart();
       };
     });
+    $('#sheet').querySelectorAll('[data-diff]').forEach((b) => {
+      b.onclick = () => {
+        pickedDifficulty = ['hard', 'expert'].indexOf(b.dataset.diff) >= 0 ? b.dataset.diff : 'standard';
+        showStart();
+      };
+    });
     $('#sheet').querySelectorAll('[data-pw]').forEach((b) => {
       b.onclick = () => { pickedPathWinds = Number(b.dataset.pw); showStart(); };
     });
@@ -1359,6 +1372,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
         investigators: roster,
         decks: startSc.noDeck ? {} : customDecksFor(roster),
         scenario: pickedChapter,
+        difficulty: pickedDifficulty,
         upgradesById,
         trauma: camp.trauma,
         traumas: camp.traumas,
@@ -1504,10 +1518,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
       chip.classList.add('tick');
     }
     lastRound = state.round;
-    $('#gSub').textContent = state.subtitle || '第一章 · 集结号';
+    const diffLabel = state.difficulty === 'hard' ? '困难' : (state.difficulty === 'expert' ? '专家' : '标准');
+    $('#gSub').textContent = (state.subtitle || '第一章 · 集结号') + ' · ' + diffLabel;
     document.title = '诡镇奇谈 · ' + (state.chapterLabel || '') + ' ' + (state.scenarioName || '');
     const sc = E.SCENARIOS[state.scenario] || E.SCENARIOS.gathering;
-    $('#actLabel').textContent = state.act.label || sc.act[0].label;
+    const actNone = !!state.act.none;
+    $('#actLabel').textContent = actNone ? (state.act.label || '本场景没有幕牌') : (state.act.label || sc.act[0].label);
     const epicTabs = $('#epicTabs');
     if (epicTabs) {
       if (state.epic && state.epic.groups) {
@@ -1541,10 +1557,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
     }
     const actCardBtn = $('#btnActCard');
     if (actCardBtn) {
-      const actId = state.act.cardId || ((sc.act || [])[state.act.stage - 1] || {}).id;
+      const actId = actNone ? null : (state.act.cardId || ((sc.act || [])[state.act.stage - 1] || {}).id);
       const imgList = window.ArkhamCardImages || [];
-      const hasCard = !!(E.SCENARIO_FACTS || {})[actId]
-        || imgList.indexOf(actId + '.png') >= 0 || imgList.indexOf(actId + 'b.png') >= 0;
+      const hasCard = !actNone && (!!(E.SCENARIO_FACTS || {})[actId]
+        || imgList.indexOf(actId + '.png') >= 0 || imgList.indexOf(actId + 'b.png') >= 0);
       actCardBtn.style.display = hasCard ? 'inline' : 'none';
       actCardBtn.onclick = showActCard;
     }
@@ -1575,7 +1591,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
       ssEl.textContent = lines.join(' · ');
       ssEl.style.display = lines.length ? 'block' : 'none';
     }
-    if (typeof customSc.actProgress === 'function') {
+    if (actNone) {
+      $('#actProg').textContent = '本场景没有幕牌';
+      $('#actBar').style.width = '0%';
+      state._actAvailable = null;
+    } else if (typeof customSc.actProgress === 'function') {
       const cp = customSc.actProgress(state, inv);
       if (cp) {
         $('#actProg').textContent = cp.text;
@@ -1647,9 +1667,32 @@ button:disabled{cursor:not-allowed;opacity:.42}
           row.innerHTML = (t.lead ? '▶ ' : '')
             + '<b style="color:' + (t.lead ? '#a4482c' : '#7d6a4f') + '">' + side + ' 密谋</b> '
             + esc(t.name || t.cardId || '') + ' · <b>' + (Number(t.doom) || 0) + ' / ' + (Number(t.max) || 0) + '</b>'
-            + (t.stage >= 3 ? ' <span style="color:#a4482c">已到顶</span>' : '');
+            + (t.replaced ? ' <span style="color:#a4482c">已替换为第三幕</span>' : (t.stage >= 3 ? ' <span style="color:#a4482c">已到顶</span>' : ''));
           row.title = '查看 ' + side + ' 密谋卡面';
           row.onclick = () => showAgendaCardById(t.cardId);
+          if (state.scenario === 'oa_03274') {
+            const group = (state.players || []).filter((p) => !p.defeated);
+            const clueSum = group.reduce((n, p) => n + (Number(p.clues) || 0), 0);
+            const need = Math.max(1, group.length);
+            if (t.stage === 1) {
+              const bFast = document.createElement('button');
+              bFast.type = 'button';
+              bFast.textContent = '快速：花线索 +1 毁灭';
+              bFast.disabled = state.flags['bsFastRound' + (side === 'c' ? 'C' : 'A')] === state.round || clueSum < need;
+              bFast.style.cssText = 'margin-left:6px;font-size:10px;padding:1px 5px';
+              bFast.onclick = (ev) => { ev.stopPropagation(); doAct({ type: 'agendaFast', side: side }); };
+              row.appendChild(bFast);
+            }
+            if (Number(t.doom) > 0 && typeof (E.SCENARIOS[state.scenario] || {}).agendaRemoveDoom === 'function') {
+              const bRemove = document.createElement('button');
+              bRemove.type = 'button';
+              bRemove.textContent = '移除 1 毁灭（每场一次）';
+              bRemove.disabled = !!state.flags.bsRemoveDoomUsed;
+              bRemove.style.cssText = 'margin-left:6px;font-size:10px;padding:1px 5px';
+              bRemove.onclick = (ev) => { ev.stopPropagation(); doAct({ type: 'agendaRemoveDoom', side: side }); };
+              row.appendChild(bRemove);
+            }
+          }
           agendaTracksEl.appendChild(row);
         });
       }
@@ -1663,7 +1706,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const canAdvanceStage = state.act.stage < stageCount || !!curActDef.resolution
       || (typeof curActDef.resolutionChoices === 'function' ? true : !!(curActDef.resolutionChoices && curActDef.resolutionChoices.length)) || !!curActDef.resolutionByFlag;
     const reqMet = !curActDef.requiresFlag || !!state.flags[curActDef.requiresFlag];
-    btnAdv.style.display = ((!curActDef.actTest && (curActDef.requiresFlag || state.act.enter || (state.act.clues > 0 && canAdvanceStage))) ? 'block' : 'none');
+    btnAdv.style.display = (!actNone && (!curActDef.actTest && (curActDef.requiresFlag || state.act.enter || (state.act.clues > 0 && canAdvanceStage))) ? 'block' : 'none');
     if (curActDef.requiresFlag) {
       btnAdv.disabled = !reqMet;
       btnAdv.textContent = reqMet ? '条件已满足，推进密谋' : (curActDef.requiresText || '还缺少推进条件');
@@ -2330,7 +2373,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <div class="endBig ${r.result}">${big}</div>
         <p class="endText">${esc(r.text)}</p>
         <div class="campaign">
-          战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成章节 <b>${camp.chapters.length}</b><br>
+          战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成章节 <b>${camp.chapters.length}</b>${((Number(camp.flags.bsConviction) || 0) || (Number(camp.flags.bsDoubt) || 0)) ? `<br>确信 <b>${Number(camp.flags.bsConviction) || 0}</b> · 疑惑 <b>${Number(camp.flags.bsDoubt) || 0}</b>` : ''}<br>
           ${r.result === 'win' ? '本章获得 ' + gain + ' 点经验，可在下一章开局前用来升级调查员。' : (r.result === 'resign' ? '带着 ' + (state.cultistsFound || 0) + ' 名邪教徒的战果撤退，获得 ' + gain + ' 点经验；本章未计入完成。' : '本次失败，创伤 +1；可以重开这一章。')}
         </div>
         ${sc.id === 'oa_90011' && (state.players || []).some((p) => p.id === 'skids') ? `

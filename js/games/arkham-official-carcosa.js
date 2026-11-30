@@ -250,7 +250,7 @@
       lkJordanE: { card: '03066b', name: '乔丹·佩里', fight: 2, evade: 2, health: 8, damage: 1, horror: 1, hunter: true, elite: true, enemyPhaseStartHeal: 1, traits: '怪物. 附身. 精英' },
       lkHarukoE: { card: '03067b', name: '石丸春子', fight: 6, evade: 3, health: 4, damage: 1, horror: 1, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
       lkSebastienE: { card: '03068b', name: '塞巴斯蒂安·莫罗', fight: 3, evade: 3, health: 5, damage: 2, horror: 2, hunter: true, retaliate: true, elite: true, traits: '怪物. 附身. 精英' },
-      lkAshleighE: { card: '03069b', name: '阿什莉·克拉克', fight: 2, evade: 4, health: 5, damage: 1, horror: 2, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
+      lkAshleighE: { card: '03069b', name: '阿什莉·克拉克', fight: 2, evade: 4, health: 5, damage: 0, horror: 2, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
       lkDianne: { card: '03081', name: '黛安娜·迪瓦恩', fight: 2, evade: 2, health: 3, damage: 1, horror: 1, aloof: true, elite: true, traits: '类人. 异教徒. 精英' }
     },
     agenda: [
@@ -275,10 +275,26 @@
       R3: { label: 'R3 · 真相吞噬一切', text: '五位宾客全部变成怪物，宅邸里的现实被彻底撕开。', result: 'lose', flags: { lkAllMonsters: true } }
     },
     winText: '你们从门厅离开宅邸，身后传来酒杯碎裂的声音。',
-    loseText: '宅邸里的灯光一盏盏熄灭，你们没能再走出门厅。'
+    loseText: '宅邸里的灯光一盏盏熄灭，你们没能再走出门厅。',
+    campaignFlags: ['lkConstanceSlain', 'lkJordanSlain', 'lkHarukoSlain', 'lkSebastienSlain', 'lkAshleighSlain']
   });
 
   const lk = E.SCENARIOS.oa_03061;
+
+  const LK_SLAIN_FLAGS = {
+    lkConstanceE: 'lkConstanceSlain', lkJordanE: 'lkJordanSlain', lkHarukoE: 'lkHarukoSlain',
+    lkSebastienE: 'lkSebastienSlain', lkAshleighE: 'lkAshleighSlain'
+  };
+  const lkBaseEnemyDefeated = lk.hooks.enemyDefeated;
+  lk.hooks.enemyDefeated = (state, payload) => {
+    if (lkBaseEnemyDefeated) lkBaseEnemyDefeated(state, payload);
+    const enemy = payload && payload.enemy;
+    const flag = enemy && LK_SLAIN_FLAGS[enemy.key];
+    if (!flag) return;
+    state.flags = state.flags || {};
+    state.flags[flag] = true;
+    logAdd(state, enemy.name + ' 被击败，记入“VIPs Slain”。');
+  };
 
   lk.hooks.setup = (state) => {
     state.flags = state.flags || {};
@@ -528,7 +544,21 @@
    * ---------------------------------------------------------------- */
 
   const BS_LOCS = ['03283', '03284', '03285', '03286', '03287', '03288', '03289', '03290', '03291', '03292', '03293', '03294', '03295', '03296', '03297', '03298', '03299'];
-  const BS_ASIDE = ['03292', '03294', '03295', '03296', '03298'];
+  const BS_PAIRS = {
+    north: ['03287', '03288'],
+    outer: ['03285', '03286'],
+    broken: ['03289', '03290'],
+    choir: ['03292', '03293']
+  };
+
+  function bsPickPair(pair, rng) {
+    return rng() < 0.5 ? pair[0] : pair[1];
+  }
+
+  function bsAside(state) {
+    const f = state.flags || {};
+    return [f.bsVarChoir || '03292', '03294', '03295', f.bsVarChapel || '03296', f.bsVarAbbey || '03298'];
+  }
 
   E.defineScenario({
     key: 'oa_03274', scenarioId: '03274',
@@ -536,46 +566,114 @@
     campaign: 'The Path to Carcosa',
     name: '黑星升起', subtitle: 'Black Star Rises',
     order: 30007, next: 'oa_03316', xp: 4,
+    campaignFlags: ['bsConviction', 'bsDoubt'],
     skipMythosDoom: true,
     start: '03283', startLabel: '抵达修道院',
     intro: '山上的修道院像一块被黑星压住的石头。钟声每响一次，海就更近一分。',
     how: '官方流程：a/c 两条密谋牌库各自从 5 点毁灭推进到 8 点；哪一条先走完都会触发结局 3。调查员可在晋升之门用行动在两条密谋间移动毁灭，或在修道院教堂揭示时带出 5 个内院地点。找到向导/塔楼钥匙后分别前往圣奥伯特礼拜堂或修道院塔楼收尾。',
     map: '03283>03284;03284>03283,03285,03289;03291>03285,03292,03294,03289;03285>03284,03286,03287,03291;03289>03284,03290,03291;03287>03285,03288,03289;03286>03285;03288>03287;03290>03289;03292>03291,03294,03295;03294>03291,03292,03295;03295>03292,03294,03296;03296>03295,03298;03298>03296,03299;03297>03296;03299>03298',
     locations: {
-      '03283': { clues: 1, shroud: 3, ability: { label: '[行动][行动]：在 a/c 密谋间移动 1 毁灭，然后在此放 2 线索', cost: 2, ops: [{ log: '晋升之门。' }] } },
+      '03283': { clues: 1, shroud: 3, ability: { label: '[行动][行动]：在 a/c 密谋间移动 1 毁灭，然后在此放 2 线索', cost: 2, provokesAoO: true, ops: [{ log: '晋升之门。' }] } },
       '03284': { clues: 1, shroud: 1, onInvestigate: [{ flag: 'bsRingRoad' }, { log: '环山大道：检定至多超过难度 1 时，在毁灭最多的密谋上放置 1 毁灭。' }] },
-      '03285': { clues: 2, shroud: 2, onDoom: [{ damage: 1 }, { log: '外城墙：a 密谋获得毁灭时，此处每位调查员受 1 伤害。' }] },
-      '03286': { clues: 1, shroud: 4, onInvestigate: [{ log: '外城墙：c 密谋毁灭多于 a 时，投入卡牌技能图标翻倍。' }] },
-      '03287': { clues: 2, shroud: 2, onDoom: [{ horror: 1 }, { log: '北部塔楼：c 密谋获得毁灭时，此处每位调查员受 1 恐惧。' }] },
-      '03288': { clues: 1, shroud: 4, onInvestigate: [{ log: '北部塔楼：a 密谋毁灭多于 c 时，检定难度 -1。' }] },
-      '03289': { clues: 0, shroud: 4, onEnter: [{ log: '垮塌的台阶：失去 1 行动，或抽征兆诡计。' }] },
-      '03290': { clues: 0, shroud: 3, onEnter: [{ log: '垮塌的台阶：弃 1 支援，或抽异教徒敌人。' }] },
-      '03291': { clues: 1, shroud: 3, enterCostGroupClues: 3, enterCostFrom: ['03289'], onReveal: [{ log: '修道院教堂：把哥特式唱诗台、回廊、骑士大厅、圣奥伯特礼拜堂、修道院塔楼放入场。' }] },
-      '03292': { clues: 1, shroud: 3, ability: { label: '[行动]：a 密谋 +1 毁灭，治愈 2 伤害（每场一次）', once: 'bsChoirHeal', ops: [{ log: '哥特式唱诗台：a 密谋 +1 毁灭，治愈 2 伤害。' }] } },
-      '03293': { clues: 1, shroud: 3, ability: { label: '[行动]：c 密谋 +1 毁灭，治愈 2 恐惧（每场一次）', once: 'bsChoirFear', ops: [{ log: '哥特式唱诗台：c 密谋 +1 毁灭，治愈 2 恐惧。' }] } },
-      '03294': { clues: 1, shroud: 2, ability: { label: '[行动]：回廊无线索时，意志(3)找向导', ops: [{ test: { stat: 'will', difficulty: 3, onSuccess: [{ flag: 'bsGuide' }, { log: '你找到了一个向导。' }] } }] } },
-      '03295': { clues: 1, shroud: 2, ability: { label: '[行动]：骑士大厅无线索时，敏捷(3)拿塔楼钥匙', ops: [{ test: { stat: 'agi', difficulty: 3, onSuccess: [{ flag: 'bsKey' }, { log: '你找到了塔楼的钥匙。' }] } }] } },
-      '03296': { clues: 2, shroud: 3, onReveal: [{ log: '圣奥伯特礼拜堂。' }] },
-      '03297': { clues: 2, shroud: 3 },
-      '03298': { clues: 2, shroud: 3, onReveal: [{ log: '修道院塔楼。' }] },
-      '03299': { clues: 2, shroud: 3 }
+      '03285': { name: '外城墙', clues: 2, shroud: 2, victory: 1, onDoom: [{ damage: 1 }, { log: '外城墙：a 密谋获得毁灭时，此处每位调查员受 1 伤害。' }] },
+      '03286': { name: '外城墙', clues: 1, shroud: 4, victory: 1, onInvestigate: [{ log: '外城墙：c 密谋毁灭多于 a 时，投入卡牌技能图标翻倍。' }] },
+      '03287': { name: '北部塔楼', clues: 2, shroud: 2, victory: 1, onDoom: [{ horror: 1 }, { log: '北部塔楼：c 密谋获得毁灭时，此处每位调查员受 1 恐惧。' }] },
+      '03288': { name: '北部塔楼', clues: 1, shroud: 4, victory: 1, onInvestigate: [{ log: '北部塔楼：a 密谋毁灭多于 c 时，检定难度 -1。' }] },
+      '03289': { name: '垮塌的台阶', clues: 0, shroud: 4, onEnter: [{ log: '垮塌的台阶：失去 1 行动，或抽征兆诡计。' }] },
+      '03290': { name: '垮塌的台阶', clues: 0, shroud: 3, onEnter: [{ log: '垮塌的台阶：弃 1 支援，或抽异教徒敌人。' }] },
+      '03291': { name: '修道院教堂', clues: 1, shroud: 3, victory: 1, enterCostGroupClues: 3, enterCostFrom: ['03289'], onReveal: [{ log: '修道院教堂：把哥特式唱诗台、回廊、骑士大厅、圣奥伯特礼拜堂、修道院塔楼放入场。' }] },
+      '03292': { name: '哥特式唱诗台', clues: 1, shroud: 3, ability: { label: '[行动]：a 密谋 +1 毁灭，治愈自己 2 伤害（每场一次）', once: 'bsChoirHeal', provokesAoO: true, ops: [{ log: '哥特式唱诗台：a 密谋 +1 毁灭，治愈 2 伤害。' }] } },
+      '03293': { name: '哥特式唱诗台', clues: 1, shroud: 3, ability: { label: '[行动]：c 密谋 +1 毁灭，治愈自己 2 恐惧（每场一次）', once: 'bsChoirFear', provokesAoO: true, ops: [{ log: '哥特式唱诗台：c 密谋 +1 毁灭，治愈 2 恐惧。' }] } },
+      '03294': {
+        name: '回廊', clues: 1, shroud: 2,
+        ability: {
+          label: '[行动]：回廊无线索时，意志(3)找向导', cost: 1,
+          use(state, inv, loc, rng) {
+            if (Number(loc.clues) > 0) return { ok: false, msg: '回廊还有线索，必须先取走线索' };
+            return E.helpers.runTestThen(state, 'will', 3, rng || Math.random, { inv: inv }, (success) => {
+              if (!success) {
+                logAdd(state, '回廊：你没有找到愿意带路的人。');
+                return { text: '找向导失败。' };
+              }
+              state.flags.bsGuide = true;
+              logAdd(state, '回廊：你找到了一个向导。');
+              return { text: '你找到了一个向导。' };
+            });
+          }
+        }
+      },
+      '03295': {
+        name: '骑士大厅', clues: 1, shroud: 2,
+        ability: {
+          label: '[行动]：骑士大厅无线索时，敏捷调查拿塔楼钥匙', cost: 1,
+          use(state, inv, loc, rng) {
+            if (Number(loc.clues) > 0) return { ok: false, msg: '骑士大厅还有线索，必须先取走线索' };
+            return E.helpers.runTestThen(state, 'agi', Number(loc.shroud) || 2, rng || Math.random, { inv: inv }, (success) => {
+              if (!success) {
+                logAdd(state, '骑士大厅：你没有找到塔楼钥匙。');
+                return { text: '找钥匙失败。' };
+              }
+              state.flags.bsKey = true;
+              logAdd(state, '骑士大厅：你找到了塔楼的钥匙。');
+              return { text: '你找到了塔楼的钥匙。' };
+            });
+          }
+        }
+      },
+      '03296': { name: '圣奥伯特礼拜堂', clues: 2, shroud: 3, onReveal: [{ log: '圣奥伯特礼拜堂。' }] },
+      '03297': { name: '圣奥伯特礼拜堂', clues: 3, shroud: 2, victory: 2 },
+      '03298': { name: '修道院塔楼', clues: 2, shroud: 3, onReveal: [{ log: '修道院塔楼。' }] },
+      '03299': { name: '修道院塔楼', clues: 3, shroud: 2, victory: 2 }
     },
     encounters: [
-      { id: '03302', cardId: '03302', name: '洪水肆虐', ops: [{ test: { stat: 'agi', difficulty: 3, onFail: [{ if: { any: [{ agendaStage: 3 }, { actStage: 3 }] },
-        then: [{ damage: 3 }, { action: -3 }, { log: '洪水肆虐：密谋 3a 或场景 3a 在场，受 3 伤害并失去 3 行动。' }],
-        else: [{ if: { agendaStage: 2 },
-          then: [{ damage: 2 }, { action: -2 }, { log: '洪水肆虐：密谋 2a 在场，受 2 伤害并失去 2 行动。' }],
-          else: [{ if: { agendaStage: 1 }, then: [{ damage: 1 }, { action: -1 }, { log: '洪水肆虐：密谋 1a 在场，受 1 伤害并失去 1 行动。' }] }] }] }] } }] },
-      { id: '03303', cardId: '03303', name: '世界融合', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [{ if: { any: [{ agendaStage: 3 }, { actStage: 3 }] },
-        then: [{ horror: 3 }, { discardHand: 3 }, { log: '世界融合：密谋 3c 或场景 3c 在场，受 3 恐惧并弃 3 张手牌。' }],
-        else: [{ if: { agendaStage: 2 },
-          then: [{ horror: 2 }, { discardHand: 2 }, { log: '世界融合：密谋 2c 在场，受 2 恐惧并弃 2 张手牌。' }],
-          else: [{ if: { agendaStage: 1 }, then: [{ horror: 1 }, { discardHand: 1 }, { log: '世界融合：密谋 1c 在场，受 1 恐惧并弃 1 张手牌。' }] }] }] }] } }] }
+      /* Black Stars Rise：潮汐骇物与裂缝探求者各 2 张放一边，由 1a/1c 背面洗入；牌堆先放 6 张征兆。 */
+      { id: '03302#1', cardId: '03302', name: '洪水肆虐', type: 'treachery', traits: '征兆', effect: 'bsFlood' },
+      { id: '03302#2', cardId: '03302', name: '洪水肆虐', type: 'treachery', traits: '征兆', effect: 'bsFlood' },
+      { id: '03302#3', cardId: '03302', name: '洪水肆虐', type: 'treachery', traits: '征兆', effect: 'bsFlood' },
+      { id: '03303#1', cardId: '03303', name: '世界融合', type: 'treachery', traits: '征兆', effect: 'bsMerge' },
+      { id: '03303#2', cardId: '03303', name: '世界融合', type: 'treachery', traits: '征兆', effect: 'bsMerge' },
+      { id: '03303#3', cardId: '03303', name: '世界融合', type: 'treachery', traits: '征兆', effect: 'bsMerge' },
+      /* Evil Portents ×6 */
+      { id: '03090#1', cardId: '03090', name: '黑星升起', type: 'treachery', traits: '征兆', effect: 'bsStarRise' },
+      { id: '03090#2', cardId: '03090', name: '黑星升起', type: 'treachery', traits: '征兆', effect: 'bsStarRise' },
+      { id: '03091#1', cardId: '03091', name: '卡尔克萨尖塔', type: 'treachery', traits: '征兆', effect: 'bsSpires' },
+      { id: '03091#2', cardId: '03091', name: '卡尔克萨尖塔', type: 'treachery', traits: '征兆', effect: 'bsSpires' },
+      { id: '03092#1', cardId: '03092', name: '扭曲于他的意志', type: 'treachery', traits: '契约', effect: 'bsTwisted' },
+      { id: '03092#2', cardId: '03092', name: '扭曲于他的意志', type: 'treachery', traits: '契约', effect: 'bsTwisted' },
+      /* Byakhee ×4 */
+      { id: '03086#1', cardId: '03086', name: '迅捷拜亚基', type: 'enemy', traits: '怪物. 拜亚基', enemy: 'bsSwift', key: 'bsSwift1' },
+      { id: '03086#2', cardId: '03086', name: '迅捷拜亚基', type: 'enemy', traits: '怪物. 拜亚基', enemy: 'bsSwift', key: 'bsSwift2' },
+      { id: '03087#1', cardId: '03087', name: '被拜亚基追猎', type: 'treachery', traits: '契约', effect: 'bsHunted' },
+      { id: '03087#2', cardId: '03087', name: '被拜亚基追猎', type: 'treachery', traits: '契约', effect: 'bsHunted' },
+      /* Inhabitants of Carcosa ×2（毕宿五的野兽放一边） */
+      { id: '03089#1', cardId: '03089', name: '哈利的后代', type: 'enemy', traits: '怪物', enemy: 'bsHali', key: 'bsHali1' },
+      { id: '03089#2', cardId: '03089', name: '哈利的后代', type: 'enemy', traits: '怪物', enemy: 'bsHali', key: 'bsHali2' },
+      /* The Stranger ×3 */
+      { id: '03104#1', cardId: '03104', name: '印记标记', type: 'treachery', traits: '契约', peril: true, effect: 'bsMarked' },
+      { id: '03104#2', cardId: '03104', name: '印记标记', type: 'treachery', traits: '契约', peril: true, effect: 'bsMarked' },
+      { id: '03105#1', cardId: '03105', name: '苍白面具召唤', type: 'treachery', traits: '征兆. 契约', effect: 'bsPaleMask' },
+      /* Dark Cult ×6 */
+      { id: '01169#1', cardId: '01169', name: '侍僧', type: 'enemy', traits: '人形. 教徒', enemy: 'bsAcolyte', key: 'bsAcolyte1', spawnAnyEmpty: true },
+      { id: '01169#2', cardId: '01169', name: '侍僧', type: 'enemy', traits: '人形. 教徒', enemy: 'bsAcolyte', key: 'bsAcolyte2', spawnAnyEmpty: true },
+      { id: '01169#3', cardId: '01169', name: '侍僧', type: 'enemy', traits: '人形. 教徒', enemy: 'bsAcolyte', key: 'bsAcolyte3', spawnAnyEmpty: true },
+      { id: '01170#1', cardId: '01170', name: '修会巫师', type: 'enemy', traits: '人形. 教徒', enemy: 'bsWizard', key: 'bsWizard1', spawnAnyEmpty: true },
+      { id: '01171#1', cardId: '01171', name: '神秘吟唱', type: 'treachery', traits: '诅咒', effect: 'bsChanting' },
+      { id: '01171#2', cardId: '01171', name: '神秘吟唱', type: 'treachery', traits: '诅咒', effect: 'bsChanting' },
+      /* Ancient Evils ×3 */
+      { id: '01166#1', cardId: '01166', name: '远古恶灵', type: 'treachery', traits: '征兆', effect: 'bsAncientEvils' },
+      { id: '01166#2', cardId: '01166', name: '远古恶灵', type: 'treachery', traits: '征兆', effect: 'bsAncientEvils' },
+      { id: '01166#3', cardId: '01166', name: '远古恶灵', type: 'treachery', traits: '征兆', effect: 'bsAncientEvils' }
     ],
     enemies: {
-      bsTide: { card: '03300', name: '潮汐骇物', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, hunter: true, spawnAt: '03283', traits: '怪物. 远古恶魔' }, /* spawn: { enemy: 'bsTide', at: '03283' } */
-      bsSeeker: { card: '03301', name: '裂缝探求者', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, spawnAny: true, traits: '怪物. 拜亚基. 异教徒', parley: { custom: true, label: '谈判：在每个密谋放 1 毁灭并受 2 恐惧，弃掉裂缝探求者' } },
-      bsBeast: { card: '03088', name: '毕宿五的野兽', fight: 3, evade: 5, health: 7, damage: 2, horror: 1, massive: true, elite: true, traits: '怪物. 精英' }
+      bsTide: { card: '03300', name: '潮汐骇物', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, hunter: true, spawnAt: '03283', traits: '怪物' }, /* spawn: { enemy: 'bsTide', at: '03283' } */
+      bsSeeker: { card: '03301', name: '裂缝探求者', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, traits: '怪物. 拜亚基. 异教徒', parley: { custom: true, label: '谈判：在每个密谋放 1 毁灭并受 2 恐惧，弃掉裂缝探求者' } },
+      bsBeast: { card: '03088', name: '毕宿五的野兽', fight: 3, evade: 5, health: 7, damage: 2, horror: 1, massive: true, assignMax: true, elite: true, victory: 1, traits: '怪物. 精英' },
+      bsSwift: { card: '03086', name: '迅捷拜亚基', fight: 2, evade: 2, health: 3, damage: 1, horror: 1, hunter: true, retaliate: true, preySanity: true, byakheeTeleport: true, traits: '怪物. 拜亚基' },
+      bsHali: { card: '03089', name: '哈利的后代', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, retaliate: true, preyHorror: true, traits: '怪物' },
+      bsAcolyte: { card: '01169', name: '侍僧', fight: 3, evade: 2, health: 1, damage: 1, horror: 0, doom: 1, spawnAnyEmpty: true, traits: '人形. 教徒' },
+      bsWizard: { card: '01170', name: '修会巫师', fight: 4, evade: 2, health: 2, damage: 1, horror: 0, retaliate: true, spawnAnyEmpty: true, doomOnSelfAtMythosEnd: true, traits: '人形. 教徒' },
+      bsMask: { card: '03059', name: '苍白面具之人', fight: 4, evade: 4, health: 3, damage: 0, horror: 1, aloof: true, elite: true, traits: '人形. 精英' },
+      bsAshleigh: { card: '03069b', name: '阿什莉·克拉克', fight: 2, evade: 4, health: 5, damage: 0, horror: 2, hunter: true, elite: true, traits: '怪物. 附身. 精英' }
     },
     agenda: [
       { id: '03278', name: '仪式开始', doom: 5 },
@@ -595,19 +693,112 @@
   });
 
   const bs = E.SCENARIOS.oa_03274;
-  bs.hooks.setup = (state) => {
-    for (const id of BS_ASIDE) if (state.locations[id]) state.locations[id].inPlay = false;
+
+  /* 03274 场景参考卡：
+     简单/标准：skull -X（X=场上议程中最高的毁灭数）；cultist/tablet 再揭示一个；
+       elder_thing -2。
+     困难/专家：skull -X（X=场上议程毁灭总数）；cultist 所在地有带毁灭敌人即自动失败；
+       tablet 未成功至少 1 即每个议程放 1 毁灭；elder_thing -3。
+     后续失败效果在 testResolved 中结算。 */
+  function bsHardMode(state) {
+    const d = String((state && (state.difficulty || (state.flags && state.flags.difficulty))) || 'standard').toLowerCase();
+    return d === 'hard' || d === 'expert';
+  }
+  bs.isHardMode = bsHardMode;
+  bs.tokenRules = {
+    skull(state) {
+      const f = state.flags || {};
+      if (bsHardMode(state)) {
+        return -((Number(f.bsA) || 0) + (Number(f.bsC) || 0));
+      }
+      const x = Math.max(Number(f.bsA) || 0, Number(f.bsC) || 0);
+      return -x;
+    },
+    cultist: 0,
+    tablet: 0,
+    elder_thing(state) { return bsHardMode(state) ? -3 : -2; }
+  };
+  bs.revealAnotherToken = (state, token) => token === 'cultist' || token === 'tablet';
+  bs.forceFailToken = (state, token, inv) => {
+    if (token !== 'cultist') return false;
+    const flow = state.testFlow || {};
+    const opts = flow.opts || {};
+    const who = inv || (state.players || []).find((p) => p && p.id === flow.invId) || state.inv;
+    if (bsHardMode(state)) {
+      if (!who) return false;
+      const here = (typeof E.helpers.enemiesAt === 'function')
+        ? E.helpers.enemiesAt(state, who.location)
+        : (state.enemies || []).filter((e) => e && e.location === who.location);
+      return here.some((e) => e && (Number(e.doom) || 0) > 0);
+    }
+    const enemyId = opts.attackEnemyId || opts.evadeEnemyId;
+    if (!enemyId) return false;
+    const enemy = (state.enemies || []).find((e) => String(e.id) === String(enemyId));
+    return !!(enemy && (Number(enemy.doom) || 0) > 0);
+  };
+  bs.hooks.setup = (state, payload) => {
+    const rng = payload && typeof payload.rng === 'function' ? payload.rng : Math.random;
+    const pile = rng() < 0.5 ? 'vortex' : 'flood';
+    const north = bsPickPair(BS_PAIRS.north, rng);
+    const outer = bsPickPair(BS_PAIRS.outer, rng);
+    const broken = bsPickPair(BS_PAIRS.broken, rng);
+    const choir = bsPickPair(BS_PAIRS.choir, rng);
+    const chapel = pile === 'flood' ? '03296' : '03297';
+    const abbey = pile === 'flood' ? '03299' : '03298';
+    state.flags.bsVarPile = pile;
+    state.flags.bsVarNorth = north;
+    state.flags.bsVarOuter = outer;
+    state.flags.bsVarBroken = broken;
+    state.flags.bsVarChoir = choir;
+    state.flags.bsVarChapel = chapel;
+    state.flags.bsVarAbbey = abbey;
+
+    const initial = ['03283', '03284', '03291', north, outer, broken];
+    const keep = ['03283', '03284', '03291', north, outer, broken,
+      choir, '03294', '03295', chapel, abbey];
+    const removed = ['03285', '03286', '03287', '03288', '03289', '03290',
+      '03292', '03293', '03296', '03297', '03298', '03299'].filter((id) => keep.indexOf(id) < 0);
+
+    const links = {
+      '03283': ['03284'],
+      '03284': ['03283', outer, broken],
+      '03291': [outer, broken, choir, '03294'],
+      [outer]: ['03284', north, '03291'],
+      [north]: [outer, broken],
+      [broken]: ['03284', north, '03291'],
+      [choir]: ['03291', '03294', '03295'],
+      '03294': ['03291', choir, '03295'],
+      '03295': [choir, '03294', chapel, abbey],
+      [chapel]: ['03295', abbey],
+      [abbey]: ['03295', chapel]
+    };
+
+    BS_LOCS.forEach((id) => {
+      const loc = state.locations[id];
+      if (!loc) return;
+      loc.inPlay = initial.indexOf(id) >= 0;
+      loc.revealed = initial.indexOf(id) >= 0;
+      loc.links = keep.indexOf(id) >= 0 && links[id] ? links[id].slice() : [];
+      loc.removed = removed.indexOf(id) >= 0;
+    });
+    if (state.locations['03291']) {
+      state.locations['03291'].enterCostGroupClues = 3;
+      state.locations['03291'].enterCostFrom = [broken];
+    }
+
     state.flags.bsA = 0;
     state.flags.bsC = 0;
-    state.flags.bsTrack = 'a';
-    state.agendaTracks = {
-      a: { side: 'a', cardId: '03278', name: '仪式开始', doom: 0, max: 5, stage: 1, lead: true },
-      c: { side: 'c', cardId: '03275', name: '浪潮汹涌', doom: 0, max: 5, stage: 1, lead: false }
-    };
-    state.agenda.cardId = '03278';
-    state.agenda.max = 5;
-    state.act.cardId = '03281';
+    state.flags.bsAStage = 1;
+    state.flags.bsCStage = 1;
+    state.flags.bsActPath = null;
+    bsSyncTracks(state);
+    /* 官方场景没有起始幕牌；3a/3c 放一边，只有 2a/2c 背面会把其中一张替换进场。 */
+    state.act.none = true;
+    state.act.cardId = null;
+    state.act.target = null;
+    state.act.label = '本场景没有幕牌';
     state.act.stage = 1;
+    state.act.clues = 0;
   };
 
   bs.hooks.enterLocation = (state, payload) => {
@@ -637,47 +828,300 @@
       };
       return;
     }
-    if (loc.id !== '03291') return;
-    for (const id of BS_ASIDE) if (state.locations[id]) state.locations[id].inPlay = true;
-    logAdd(state, '修道院教堂：5 个内院地点入场。');
+    if (loc.id === '03291') {
+      for (const id of bsAside(state)) if (state.locations[id]) {
+        state.locations[id].inPlay = true;
+        state.locations[id].revealed = true;
+      }
+      logAdd(state, '修道院教堂：5 个内院地点入场。');
+    }
+    if ((loc.id === (state.flags.bsVarChapel || '03296') || loc.id === (state.flags.bsVarAbbey || '03298'))
+      && !Number(loc.clues)) bsCheckObjective(state);
   };
 
-  function bsTrackInfo(side, value) {
+  function bsShuffle(state, arr) {
+    const rng = (state && typeof state.rng === 'function') ? state.rng : Math.random;
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function bsTrackInfo(state, side, value, stage) {
     const a = side === 'a';
-    if (value >= 6) {
+    const st = Math.max(1, Math.min(3, Number(stage) || 1));
+    if (st >= 3) {
       return { side: side, cardId: a ? '03280' : '03277', name: a ? '天空失陷' : '水漫金山', doom: value, max: 8, stage: 3 };
     }
-    if (value >= 5) {
-      return { side: side, cardId: a ? '03276a' : '03279a', name: a ? '风暴肆虐' : '悬空之物', doom: value, max: 6, stage: 2 };
+    if (st === 2) {
+      const flood = state && state.flags.bsVarPile === 'flood';
+      return { side: side, cardId: a ? (flood ? '03276b' : '03276a') : (flood ? '03279a' : '03279b'), name: a ? '风暴肆虐' : '悬空之物', doom: value, max: 6, stage: 2 };
     }
     return { side: side, cardId: a ? '03278' : '03275', name: a ? '仪式开始' : '浪潮汹涌', doom: value, max: 5, stage: 1 };
   }
 
-  function bsSyncTracks(state, a, c, aLead) {
+  function bsSyncTracks(state) {
+    const f = state.flags || {};
+    const a = Math.max(0, Number(state.flags.bsA) || 0);
+    const c = Math.max(0, Number(state.flags.bsC) || 0);
+    const sa = Math.max(1, Math.min(3, Number(state.flags.bsAStage) || 1));
+    const sc = Math.max(1, Math.min(3, Number(state.flags.bsCStage) || 1));
+    const aClosed = !!f.bsAReplaced;
+    const cClosed = !!f.bsCReplaced;
+    const aLead = aClosed ? false : (cClosed ? true : (sa > sc || (sa === sc && a >= c)));
     state.agendaTracks = state.agendaTracks || {};
-    state.agendaTracks.a = Object.assign(bsTrackInfo('a', a), { lead: aLead });
-    state.agendaTracks.c = Object.assign(bsTrackInfo('c', c), { lead: !aLead });
+    state.agendaTracks.a = aClosed
+      ? { side: 'a', cardId: '03281', name: '浪破路现', doom: 0, max: 0, stage: 3, replaced: true, act: true, lead: aLead }
+      : Object.assign(bsTrackInfo(state, 'a', a, sa), { lead: aLead });
+    state.agendaTracks.c = cClosed
+      ? { side: 'c', cardId: '03282', name: '天开路现', doom: 0, max: 0, stage: 3, replaced: true, act: true, lead: !aLead }
+      : Object.assign(bsTrackInfo(state, 'c', c, sc), { lead: !aLead });
+    const lead = state.agendaTracks[aLead ? 'a' : 'c'];
+    state.agenda.cardId = lead.cardId;
+    state.agenda.name = lead.name;
+    state.agenda.max = lead.max;
+    state.agenda.doom = lead.doom;
+    state.agenda.stage = lead.stage;
+    return state.agendaTracks;
   }
 
-  function bsPlaceDoom(state, side, n) {
+  function bsOpenSides(state) {
+    const f = state.flags || {};
+    return ['a', 'c'].filter((s) => !f[s === 'a' ? 'bsAReplaced' : 'bsCReplaced']);
+  }
+
+  function bsDoomOnCards(state) {
+    let n = 0;
+    Object.keys(state.locations || {}).forEach((id) => {
+      const l = state.locations[id];
+      if (l && l.inPlay !== false && !l.removed) n += Number(l.doom) || 0;
+    });
+    (state.enemies || []).forEach((e) => { if (e.health > 0) n += Number(e.doom) || 0; });
+    (state.assets || []).forEach((a) => { n += Number(a.doom) || 0; });
+    (state.players || []).forEach((p) => {
+      (p.assetInstances || []).forEach((a) => { n += Number(a.doom) || 0; });
+    });
+    return n;
+  }
+
+  function bsTotalDoom(state) {
+    return (Number(state.flags.bsA) || 0) + (Number(state.flags.bsC) || 0) + bsDoomOnCards(state);
+  }
+
+  function bsCheckSpires(state) {
+    const keep = [];
+    (state.encounterAttachments || []).forEach((at) => {
+      const loc = state.locations[at.location];
+      if (!loc || (Number(loc.doom) || 0) <= 0) {
+        if (loc) loc.spires = false;
+        logAdd(state, '卡尔克萨尖塔：附属于地点已无毁灭，弃掉尖塔。');
+      } else keep.push(at);
+    });
+    state.encounterAttachments = keep;
+  }
+
+  function bsClearCardDoom(state) {
+    Object.keys(state.locations || {}).forEach((id) => {
+      const l = state.locations[id];
+      if (l && Number(l.doom)) l.doom = 0;
+    });
+    (state.enemies || []).forEach((e) => { if (Number(e.doom)) e.doom = 0; });
+    (state.assets || []).forEach((a) => { if (Number(a.doom)) a.doom = 0; });
+    (state.players || []).forEach((p) => {
+      (p.assetInstances || []).forEach((a) => { if (Number(a.doom)) a.doom = 0; });
+    });
+    bsCheckSpires(state);
+  }
+
+  function bsSetAsideEncounter(state, key, cardId, name, extra, count) {
+    if (!state.encounter || !state.encounter.deck) return 0;
+    const n = Math.max(1, Number(count) || 1);
+    state.encounter.deck = state.encounter.deck.concat(state.encounter.discard || []);
+    state.encounter.discard = [];
+    const have = state.encounter.deck.filter((c) => c && String(c.cardId) === String(cardId)).length;
+    if (have >= n) {
+      bsShuffle(state, state.encounter.deck);
+      return 0;
+    }
+    const add = n - have;
+    for (let i = 0; i < add; i++) {
+      state.encounter.deck.push(Object.assign({
+        id: cardId + '#setaside' + i,
+        key: key,
+        cardId: cardId,
+        name: name,
+        type: extra && extra.type ? extra.type : 'enemy',
+        traits: extra && extra.traits ? extra.traits : ''
+      }, extra || {}));
+    }
+    bsShuffle(state, state.encounter.deck);
+    logAdd(state, '把 ' + add + ' 张「' + name + '」洗入遭遇牌堆。');
+    return add;
+  }
+
+  function bsAshleighAtPorte(state) {
+    if (state.flags.bsAshleighSlain || state.flags.lkAshleighSlain) return;
+    if ((state.enemies || []).some((e) => e.key === 'bsAshleigh')) return;
+    E.helpers.spawnEnemy(state, 'bsAshleigh', '03283');
+    logAdd(state, '阿什莉·克拉克出现在晋升之门。');
+  }
+
+  function bsOpenActPath(state, side) {
     const s = side === 'c' ? 'c' : 'a';
+    state.flags[s === 'a' ? 'bsAReplaced' : 'bsCReplaced'] = true;
+    state.flags[s === 'a' ? 'bsA' : 'bsC'] = 0;
+    state.flags.bsActPath = s === 'a' ? '03281' : '03282';
+    state.act.cardId = state.flags.bsActPath;
+    state.act.none = false;
+    state.act.target = s === 'a' ? (state.flags.bsVarChapel || '03296') : (state.flags.bsVarAbbey || '03298');
+    state.act.label = s === 'a' ? '第3幕 · 浪破路现' : '第3幕 · 天开路现';
+    state.act.stage = s === 'a' ? 1 : 2;
+    state.act.clues = 0;
+    bsClearCardDoom(state);
+    bsSyncTracks(state);
+    logAdd(state, '本局第三幕为 ' + (s === 'a' ? '《浪破路现》' : '《天开路现》') + '，目标地点为 ' + state.act.target + '；' + s + ' 密谋牌库剩余部分被替换。');
+    bsCheckObjective(state);
+  }
+
+  function bsMarkConvictionDoubt(state, side, stage, doom, cardId) {
+    if (Number(stage) !== 1) return;
+    const want = side === 'c' ? '03275' : '03278';
+    if (String(cardId || '') !== want) return;
+    if (Number(doom) <= 2) {
+      state.flags.bsConviction = (Number(state.flags.bsConviction) || 0) + 1;
+      logAdd(state, '1' + side + ' 背面：当前 ' + side + ' 议程毁灭不超过 2，战役日志记 1 个「确信」。');
+    } else if (Number(doom) >= 3) {
+      state.flags.bsDoubt = (Number(state.flags.bsDoubt) || 0) + 1;
+      logAdd(state, '1' + side + ' 背面：当前 ' + side + ' 议程毁灭至少 3，战役日志记 1 个「疑惑」。');
+    }
+  }
+
+  function bsAdvanceTrack(state, side) {
+    const s = side === 'c' ? 'c' : 'a';
+    const stage = Number(state.flags[s === 'a' ? 'bsAStage' : 'bsCStage']) || 1;
+    const doom = Number(state.flags[s === 'a' ? 'bsA' : 'bsC']) || 0;
+    const track = (state.agendaTracks || {})[s] || bsTrackInfo(state, s, doom, stage);
+    if (stage >= 3) {
+      if (!state.pendingResolution) {
+        state.pendingResolution = { id: 'bs-r3', title: '黑星升起', text: '', choices: ['R3'] };
+      }
+      return;
+    }
+    const cardId = track.cardId;
+    if (stage === 1) {
+      bsMarkConvictionDoubt(state, s, stage, doom, cardId);
+      if (s === 'a') {
+        bsSetAsideEncounter(state, 'bsSeeker', '03301', '裂缝探求者', { key: 'bsSeeker', type: 'enemy', traits: '怪物. 拜亚基. 异教徒' }, 2);
+        logAdd(state, '仪式开始推进：把弃牌堆与 2 张放一边的裂缝探求者洗入遭遇牌堆。');
+      } else {
+        bsSetAsideEncounter(state, 'bsTide', '03300', '潮汐骇物', { spawnAt: '03283', key: 'bsTide', type: 'enemy', traits: '怪物' }, 2);
+        logAdd(state, '浪潮汹涌推进：把弃牌堆与 2 张放一边的潮汐骇物洗入遭遇牌堆。');
+      }
+    }
+    if (stage === 2) {
+      if (cardId === '03276a') {
+        E.helpers.spawnEnemy(state, 'bsBeast', state.flags.bsVarAbbey || '03298');
+        bsAshleighAtPorte(state);
+        state.flags.bsAct3aRemoved = true;
+        logAdd(state, '风暴肆虐背面：毕宿五的野兽出现在修道院塔楼，第三幕 3a 移出游戏。');
+      } else if (cardId === '03276b') {
+        bsOpenActPath(state, 'a');
+        logAdd(state, '风暴肆虐背面：本局密谋牌库剩余部分替换为放一边的第三幕 3a。');
+        return;
+      } else if (cardId === '03279a') {
+        E.helpers.spawnEnemy(state, 'bsBeast', state.flags.bsVarChapel || '03296');
+        bsAshleighAtPorte(state);
+        state.flags.bsAct3cRemoved = true;
+        logAdd(state, '悬空之物背面：毕宿五的野兽出现在圣奥伯特礼拜堂，第三幕 3c 移出游戏。');
+      } else if (cardId === '03279b') {
+        bsOpenActPath(state, 'c');
+        logAdd(state, '悬空之物背面：本局密谋牌库剩余部分替换为放一边的第三幕 3c。');
+        return;
+      }
+    }
+    state.flags[s === 'a' ? 'bsAStage' : 'bsCStage'] = stage + 1;
+    state.flags[s === 'a' ? 'bsA' : 'bsC'] = 0;
+    bsClearCardDoom(state);
+    bsSyncTracks(state);
+    logAdd(state, (s === 'a' ? 'a' : 'c') + ' 轨推进到阶段 ' + (stage + 1) + '（' + state.agendaTracks[s].cardId + '）。');
+    if (state.pendingResolution || state.phase === 'ended') return;
+    bsCheckAdvance(state);
+  }
+
+  function bsCheckAdvance(state) {
+    if (state.pendingResolution || state.pendingChoice) return;
+    const t = state.agendaTracks || bsSyncTracks(state);
+    const f = state.flags || {};
+    const aClosed = !!f.bsAReplaced;
+    const cClosed = !!f.bsCReplaced;
+    const other = bsDoomOnCards(state);
+    const overA = !aClosed && Number(t.a.doom) + other >= Number(t.a.max);
+    const overC = !cClosed && Number(t.c.doom) + other >= Number(t.c.max);
+    if (!overA && !overC) { bsSyncTracks(state); bsCheckObjective(state); return; }
+    if (overA && overC) {
+      const inv = living(state)[0] || state.inv;
+      state.pendingChoice = {
+        id: 'bs-advance-side', inv: inv && inv.id, invName: (inv && inv.name) || '',
+        title: '双密谋同时达到阈值',
+        q: '两条密谋都达到毁灭阈值，先推进哪一条？',
+        options: [
+          { key: 'a', label: '推进 a 轨（' + t.a.name + '）' },
+          { key: 'c', label: '推进 c 轨（' + t.c.name + '）' }
+        ],
+        data: { resumeMythos: !!state.mythosCtx }
+      };
+      return;
+    }
+    bsAdvanceTrack(state, overA ? 'a' : 'c');
+  }
+
+  bs.doomOnCards = bsDoomOnCards;
+  bs.checkAdvance = bsCheckAdvance;
+  bs.advanceTrack = bsAdvanceTrack;
+  bs.farthestLocation = bsFarthestLocation;
+  bs.farthestCandidates = bsFarthestCandidates;
+  bs.checkObjective = bsCheckObjective;
+  bs.openActPath = bsOpenActPath;
+  bs.placeDoom = bsPlaceDoom;
+
+  function bsPlaceDoom(state, side, n, opts) {
+    opts = opts || {};
+    const s = side === 'c' ? 'c' : 'a';
+    if (bsOpenSides(state).indexOf(s) < 0) {
+      logAdd(state, (s === 'a' ? 'a' : 'c') + ' 密谋牌库已被第三幕替换，不能再放置毁灭。');
+      return;
+    }
     const count = Math.max(1, Number(n) || 1);
     state.flags['bs' + (s === 'c' ? 'C' : 'A')] = (Number(state.flags['bs' + (s === 'c' ? 'C' : 'A')]) || 0) + count;
-    if (s === 'a') {
-      living(state).forEach((p) => {
-        if (p.location === '03285') E.helpers.takeDamage(state, p, 1);
-      });
-      logAdd(state, '有毁灭标记放置到 a 密谋：外城墙的调查员受到 1 点伤害。');
-    } else {
-      living(state).forEach((p) => {
-        if (p.location === '03287') E.helpers.takeHorror(state, p, 1);
-      });
-      logAdd(state, '有毁灭标记放置到 c 密谋：北部塔楼的调查员受到 1 点恐惧。');
+    if (opts.triggers !== false) {
+      if (s === 'a') {
+        if (state.flags.bsVarOuter === '03285') {
+          living(state).forEach((p) => {
+            if (p.location === '03285') E.helpers.takeDamage(state, p, 1);
+          });
+          logAdd(state, '有毁灭标记放置到 a 密谋：外城墙的调查员受到 1 点伤害。');
+        }
+      } else {
+        if (state.flags.bsVarNorth === '03287') {
+          living(state).forEach((p) => {
+            if (p.location === '03287') E.helpers.takeHorror(state, p, 1);
+          });
+          logAdd(state, '有毁灭标记放置到 c 密谋：北部塔楼的调查员受到 1 点恐惧。');
+        }
+      }
     }
-    bsAdvance(state);
+    bsSyncTracks(state);
+    /* 只有卡面明写“此效果可能导致当前议程推进”的放毁灭才立即检查阈值。
+       03292/03293 唱诗台、03284 环山大道、03283 晋升之门移动毁灭等不在此列。 */
+    if (opts.advance) bsCheckAdvance(state);
   }
 
+
   function bsDoomToMost(state, inv) {
+    const open = bsOpenSides(state);
+    if (!open.length) return;
+    if (open.length === 1) { bsPlaceDoom(state, open[0], 1); return; }
     const a = Number(state.flags.bsA) || 0;
     const c = Number(state.flags.bsC) || 0;
     if (a === c) {
@@ -695,74 +1139,113 @@
   }
 
   function bsAddEncounter(state, key, cardId, name, extra) {
-    if (!state.encounter || !state.encounter.deck) return;
-    if (state.encounter.deck.some((c) => c && (c.key === key || c.cardId === cardId))) return;
-    const card = Object.assign({ key: key, cardId: cardId, name: name, type: 'enemy' }, extra || {});
-    const at = Math.floor(Math.random() * (state.encounter.deck.length + 1));
-    state.encounter.deck.splice(at, 0, card);
-    logAdd(state, '把「' + name + '」洗入遭遇牌堆。');
+    return bsSetAsideEncounter(state, key, cardId, name, extra, 1);
   }
 
   function bsAdvance(state) {
-    const a = Number(state.flags.bsA) || 0;
-    const c = Number(state.flags.bsC) || 0;
-    if (a >= 5 && !state.flags.bsA2) {
-      state.flags.bsA2 = true;
-      logAdd(state, 'a 密谋推进：风暴肆虐（毁灭上限 6）。');
-      bsAddEncounter(state, 'bsTide', '03300', '潮汐骇物');
+    bsCheckAdvance(state);
+  }
+
+  function bsCheckObjective(state) {
+    if (state.pendingResolution || !state.flags.bsActPath) return;
+    const target = state.flags.bsActPath === '03281'
+      ? (state.flags.bsVarChapel || '03296')
+      : (state.flags.bsVarAbbey || '03298');
+    if (!state.locations[target]) return;
+    const allAt = living(state).length > 0
+      && living(state).every((p) => p.location === target)
+      && (!Number(state.locations[target].clues));
+    if (!allAt) return;
+    state.pendingResolution = state.flags.bsActPath === '03281'
+      ? { id: 'bs-r1', title: '浪破路现', text: '', choices: ['R1'] }
+      : { id: 'bs-r2', title: '天开路现', text: '', choices: ['R2'] };
+  }
+
+  bs.upkeepDrawBlocked = (state, inv, loc) => (state.enemies || []).some((e) => e
+    && e.health > 0 && e.key === 'bsAshleigh' && e.location === inv.location);
+
+  bs.hooks.testResolved = (state, payload) => {
+    if (!payload) return;
+    const hard = bsHardMode(state);
+    const tokens = [payload.token, payload.token2];
+    if (tokens.indexOf('tablet') >= 0
+      && (!payload.success || (hard && Number(payload.successBy) < 1))) {
+      const open = bsOpenSides(state);
+      open.forEach((s) => bsPlaceDoom(state, s, 1));
+      logAdd(state, '石碑标记：' + (payload.success
+        ? '检定仅以 0 点成功，'
+        : '检定失败，') + '在每个议程上放 1 个毁灭。');
     }
-    if (c >= 5 && !state.flags.bsC2) {
-      state.flags.bsC2 = true;
-      logAdd(state, 'c 密谋推进：悬空之物（毁灭上限 6）。');
-      bsAddEncounter(state, 'bsSeeker', '03301', '裂缝探求者', { spawnAnyEmpty: true });
+    if (!payload.success && tokens.indexOf('elder_thing') >= 0) {
+      bsElderThingByakhee(state, payload.inv);
     }
-    if (a >= 6 && !state.flags.bsA3) {
-      state.flags.bsA3 = true;
-      E.helpers.spawnEnemy(state, 'bsBeast', '03298');
-      logAdd(state, 'a 密谋推进到天空失陷：毕宿五的野兽出现在修道院塔楼。');
-    }
-    if (c >= 6 && !state.flags.bsC3) {
-      state.flags.bsC3 = true;
-      E.helpers.spawnEnemy(state, 'bsBeast', '03296');
-      logAdd(state, 'c 密谋推进到水漫金山：毕宿五的野兽出现在圣奥伯特礼拜堂。');
-    }
-    const top = Math.max(a, c);
-    const aLead = a >= c;
-    bsSyncTracks(state, a, c, aLead);
-    if (top >= 6) {
-      state.agenda.cardId = aLead ? '03280' : '03277';
-      state.agenda.max = 8;
-    } else if (top >= 5) {
-      state.agenda.cardId = aLead ? '03276a' : '03279a';
-      state.agenda.max = 6;
-    } else {
-      state.agenda.cardId = '03278';
-      state.agenda.max = 5;
-    }
-    state.agenda.doom = top;
-    state.agenda.stage = top >= 6 ? 3 : (top >= 5 ? 2 : 1);
-    if (a >= 8 || c >= 8) {
-      state.pendingResolution = { id: 'bs-r3', title: '黑星升起', text: '', choices: ['R3'] };
+  };
+
+  function bsElderThingByakhee(state, inv) {
+    const pool = (state.encounter && Array.isArray(state.encounter.deck) ? state.encounter.deck : [])
+      .concat(state.encounter && Array.isArray(state.encounter.discard) ? state.encounter.discard : [])
+      .filter((c) => c && c.type === 'enemy' && String(c.traits || '').indexOf('拜亚基') >= 0);
+    if (!pool.length) {
+      logAdd(state, '古神标记：遭遇牌堆和弃牌堆中没有拜亚基敌人。');
       return;
     }
-    const allAt = (id) => living(state).every((p) => p.location === id) && (!state.locations[id] || !state.locations[id].clues);
-    if (allAt('03296')) {
-      state.pendingResolution = { id: 'bs-r1', title: '浪破路现', text: '', choices: ['R1'] };
-    } else if (allAt('03298')) {
-      state.pendingResolution = { id: 'bs-r2', title: '天开路现', text: '', choices: ['R2'] };
-    }
+    bsPause(state, inv, {
+      id: 'bs-elder-byakhee', title: '古神标记',
+      q: '从遭遇牌堆/弃牌堆中搜索并抽取 1 张拜亚基敌人：',
+      options: pool.map((c, i) => ({ key: String(i), label: c.name })),
+      data: { cards: pool }
+    });
   }
 
   bs.hooks.investigate = (state, payload) => {
     const loc = (payload && payload.location) || {};
-    if (loc.id !== '03284' || !payload || !payload.success) return;
-    if ((Number(state.flags.lastTestMargin) || 0) > 1) return;
-    logAdd(state, '环山大道：检定成功且至多超过难度 1 点，在毁灭最多的密谋上放 1 毁灭。');
-    bsDoomToMost(state, payload.inv);
+    if (!payload || !payload.success) return;
+    if (loc.id === '03284' && (Number(state.flags.lastTestMargin) || 0) <= 1) {
+      logAdd(state, '环山大道：检定成功且至多超过难度 1 点，在毁灭最多的密谋上放 1 毁灭。');
+      bsDoomToMost(state, payload.inv);
+    }
+    if (!Number(loc.clues)) bsCheckObjective(state);
+  };
+
+  bs.hooks.moveAllowed = (state, inv, from, to) => {
+    if (!to) return true;
+    if (to.id === (state.flags.bsVarChapel || '03297') && !state.flags.bsGuide) {
+      logAdd(state, '圣奥伯特礼拜堂：还没有找到向导，无法进入。');
+      return false;
+    }
+    if (to.id === (state.flags.bsVarAbbey || '03298') && !state.flags.bsKey) {
+      logAdd(state, '修道院塔楼：还没有找到塔楼钥匙，无法进入。');
+      return false;
+    }
+    return true;
+  };
+
+  bs.investigateBlocked = () => '';
+
+  /* 03296/03298 只限制“发现线索”，调查行动本身仍然可以进行；
+     条件不满足时把本次线索量归零，检定/行动费用照常结算。 */
+  bs.hooks.wouldGainClues = (state, ctx) => {
+    if (!ctx || !ctx.location || !ctx.inv) return;
+    ctx.reduce = Number(ctx.reduce) || 0;
+    const loc = ctx.location;
+    if (loc.id === '03296') {
+      const sanity = (Number(ctx.inv.sanity) || 0) - (Number(ctx.inv.horror) || 0);
+      if (sanity > 3) {
+        ctx.reduce = Number(ctx.amount) || 0;
+        logAdd(state, '圣奥伯特礼拜堂：剩余神智超过 3，本次不能发现线索。');
+      }
+    }
+    if (loc.id === '03298' && (ctx.inv.hand || []).length > 0) {
+      ctx.reduce = Number(ctx.amount) || 0;
+      logAdd(state, '修道院塔楼：手牌不为空，本次不能发现线索。');
+    }
   };
 
   bs.afterCommit = (state, inv, flow, entries, commit) => {
-    if (!inv || inv.location !== '03286') return;
+    if (!inv || inv.location !== '03286' || state.flags.bsVarOuter !== '03286') return;
+    /* 卡面比较的是“当前 a 议程”和“当前 c 议程”。任一轨被第三幕替换后，
+       那条轨已经没有议程，条件不成立。 */
+    if (state.flags.bsAReplaced || state.flags.bsCReplaced) return;
     const a = Number(state.flags.bsA) || 0;
     const c = Number(state.flags.bsC) || 0;
     if (c <= a) return;
@@ -771,26 +1254,39 @@
   };
 
   bs.testDifficultyModifier = (state, inv, stat, ctx) => {
-    if (!inv || inv.location !== '03288') return 0;
+    if (!inv || inv.location !== '03288' || state.flags.bsVarNorth !== '03288') return 0;
+    if (state.flags.bsAReplaced || state.flags.bsCReplaced) return 0;
     return (Number(state.flags.bsA) || 0) > (Number(state.flags.bsC) || 0) ? -1 : 0;
   };
 
   bs.enemyFightBonus = (state, enemy) => {
     if (!enemy || String(enemy.traits || '').indexOf('怪物') < 0) return 0;
-    return (Number(state.flags.bsA) || 0) >= 6 ? 1 : 0;
+    const t = state.agendaTracks || {};
+    const a = t.a || {};
+    const c = t.c || {};
+    /* 03280 天空失陷（a 3）与 03279a/b 悬空之物（c 2）让怪物战斗 +1。
+       03277 水漫金山（c 3）不给战斗加成。 */
+    return ((Number(a.stage) || 1) >= 3 || (Number(c.stage) || 1) === 2) ? 1 : 0;
   };
 
   bs.encounterSurge = (state, inv, card) => {
     if (!card || card.name !== '远古恶灵') return false;
-    if ((Number(state.flags.bsC) || 0) < 6) return false;
-    logAdd(state, '水漫金山：远古恶灵获得涌动。');
+    if (state.pendingChoice || state.testFlow) return false;
+    const t = state.agendaTracks || {};
+    const a = t.a || {};
+    const c = t.c || {};
+    /* 03276 风暴肆虐（a 2）与 03277 水漫金山（c 3）让每张远古恶灵获得涌动。 */
+    if (!((Number(a.stage) || 1) === 2 || (Number(c.stage) || 1) >= 3)) return false;
+    logAdd(state, '远古恶灵获得涌动。');
     return true;
   };
 
   bs.shroudModifier = (state, inv, loc, base) => {
     if (!loc || loc.id !== '03291') return base;
-    const t = state.agendaTracks || {};
-    if (t.a && t.c && String(t.a.cardId) !== String(t.c.cardId)) return base + 2;
+    const f = state.flags || {};
+    /* 卡面：场上有两个议程且议程编号不同。a/c 两轨都未被第三幕替换时，
+       编号必然不同（1a/1c、2a/2c…）；一旦一轨被替换成幕牌，就不再是“两个议程”。 */
+    if (!f.bsAReplaced && !f.bsCReplaced) return base + 2;
     return base;
   };
 
@@ -808,39 +1304,87 @@
   }
   bs.locationAbilities['03292'] = bs.locationAbilities['03292'] || {};
   bs.locationAbilities['03292'].use = bsChoirAbility('a', 'bsChoirHeal', 'damage');
+  bs.locationAbilities['03292'].provokesAoO = true;
   bs.locationAbilities['03293'] = bs.locationAbilities['03293'] || {};
   bs.locationAbilities['03293'].use = bsChoirAbility('c', 'bsChoirFear', 'horror');
+  bs.locationAbilities['03293'].provokesAoO = true;
 
-  bs.hooks.roundEnd = (state) => {
-    if (state.pendingResolution || state.pendingChoice) return;
+  bs.hooks.mythosPhaseEnd = (state) => {
+    if (state.pendingResolution || state.pendingChoice || state.phase === 'ended') return;
     const inv = living(state)[0];
     if (!inv) return;
+    const open = bsOpenSides(state);
+    if (!open.length) return;
+    if (open.length === 1) {
+      bsPlaceDoom(state, open[0], 1, { advance: true });
+      logAdd(state, '神话阶段结束：' + open[0] + ' 密谋是唯一未被替换的议程，毁灭放在该轨。');
+      return;
+    }
     state.pendingChoice = {
       id: 'bs-doom',
       inv: inv.id,
       invName: inv.name,
-      q: '回合结束：这 1 个毁灭标记放在哪条密谋上？',
-      options: [
-        { key: 'a', label: '放在 a 密谋（风暴肆虐）' },
-        { key: 'c', label: '放在 c 密谋（悬空之物）' }
-      ]
+      title: '神话阶段结束',
+      q: '这 1 个毁灭标记放在哪条密谋上？',
+      options: open.map((s) => ({
+        key: s,
+        label: '放在 ' + s + ' 密谋（' + ((state.agendaTracks || {})[s] || {}).name + '）'
+      })),
+      data: { resumeMythos: true }
     };
   };
+  /* 引擎只在神话阶段末触发一次。 */
 
-  bs.locationAbilities['03283'].use = (state, inv) => {
-    const a = Number(state.flags.bsA) || 0;
+  bs.locationAbilities['03283'].use = (state, inv) => {    const a = Number(state.flags.bsA) || 0;
     const c = Number(state.flags.bsC) || 0;
     const options = [];
-    if (a > 0) options.push({ key: 'a2c', label: '从 a 密谋移 1 毁灭到 c' });
-    if (c > 0) options.push({ key: 'c2a', label: '从 c 密谋移 1 毁灭到 a' });
-    if (!options.length) return { ok: false, msg: '两条密谋上都没有毁灭标记' };
+    if (a > 0 && !state.flags.bsCReplaced) options.push({ key: 'a2c', label: '从 a 密谋移 1 毁灭到 c' });
+    if (c > 0 && !state.flags.bsAReplaced) options.push({ key: 'c2a', label: '从 c 密谋移 1 毁灭到 a' });
+    if (!options.length) return { ok: false, msg: '没有可移动的毁灭标记（目标密谋可能已被第三幕替换）' };
     state.pendingChoice = { id: 'bs-shift', inv: inv.id, invName: inv.name, q: '把 1 个毁灭从哪条密谋移到哪条？', options };
     return { text: '晋升之门：选择要移动的毁灭标记' };
   };
+  bs.locationAbilities['03283'].provokesAoO = true;
+
+  bs.agendaFast = (state, inv, side) => {
+    const s = side === 'c' ? 'c' : 'a';
+    if (bsOpenSides(state).indexOf(s) < 0) return { ok: false, msg: '这条密谋牌库已被第三幕替换' };
+    const track = (state.agendaTracks || {})[s] || {};
+    const cardId = String(track.cardId || '');
+    const fastCards = ['03278', '03275', '03276a', '03276b', '03279a', '03279b'];
+    if (fastCards.indexOf(cardId) < 0) return { ok: false, msg: '当前密谋没有快速能力' };
+    const fastKey = 'bsFastRound' + (s === 'c' ? 'C' : 'A');
+    if (state.flags[fastKey] === state.round) return { ok: false, msg: '本轮的快速能力已经使用过' };
+    const group = living(state);
+    const need = Math.max(1, group.length);
+    const sum = group.reduce((n, p) => n + (Number(p.clues) || 0), 0);
+    if (sum < need) return { ok: false, msg: '团队需要共同花费 ' + need + ' 个线索' };
+    let due = need;
+    group.forEach((p) => {
+      const take = Math.min(due, Number(p.clues) || 0);
+      p.clues -= take;
+      due -= take;
+    });
+    state.flags[fastKey] = state.round;
+    bsPlaceDoom(state, s, 1, { advance: true });
+    /* 1a 仪式开始：抽 1 张；1c 浪潮汹涌：2 资源。
+       2a 风暴肆虐：2 资源；2c 悬空之物：抽 1 张。 */
+    if (cardId === '03275' || cardId === '03276a' || cardId === '03276b') {
+      group.forEach((p) => { p.resources = (Number(p.resources) || 0) + 2; });
+      logAdd(state, track.name + '：团队花 ' + need + ' 线索，' + s + ' 密谋 +1 毁灭，每位调查员获得 2 资源。');
+    } else {
+      group.forEach((p) => E.helpers.drawCards(state, p, 1));
+      logAdd(state, track.name + '：团队花 ' + need + ' 线索，' + s + ' 密谋 +1 毁灭，每位调查员抽 1 张牌。');
+    }
+    return { ok: true, state: state };
+  };
+
+  /* 03274 没有任何“移除议程毁灭”的官方能力；
+     之前那枚每场一次按钮是误加的，不保留。 */
 
   bs.encounterSpawnGuard = (state, card, inv) => {
     if (!card || card.key !== 'bsTide') return false;
-    const pool = ['03283', '03296'].filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
+    const pool = ['03283', state.flags.bsVarChapel || '03296'].filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
     if (pool.length <= 1) {
       E.helpers.spawnEnemy(state, 'bsTide', pool[0] || '03283');
       logAdd(state, '潮汐骇物出现在' + ((state.locations[pool[0]] || {}).name || '晋升之门') + '。');
@@ -912,6 +1456,14 @@
       logAdd(state, '潮汐骇物出现在' + ((state.locations[at] || {}).name || at) + '。');
       return;
     }
+    if (payload.id === 'bs-mask-farthest') {
+      const pending = state.bsMaskSummon || {};
+      const at = state.locations[payload.choice] ? payload.choice
+        : ((pending.candidates || [])[0] || '03283');
+      state.bsMaskSummon = null;
+      bsSpawnMaskFrom(state, at, pending.where || 'out-of-play 区');
+      return;
+    }
     if (payload.id === 'bs-rift') {
       if (payload.choice === 'doom') {
         bsPlaceDoom(state, 'a', 1);
@@ -926,28 +1478,520 @@
     }
     if (payload.id === 'bs-doom') {
       const side = payload.choice === 'c' ? 'c' : 'a';
-      logAdd(state, '回合结束：1 个毁灭放在 ' + side + ' 密谋。');
-      bsPlaceDoom(state, side, 1);
+      logAdd(state, '神话阶段结束：1 个毁灭放在 ' + side + ' 密谋。');
+      bsPlaceDoom(state, side, 1, { advance: true });
+      return;
+    }
+    if (payload.id === 'bs-advance-side') {
+      const side = payload.choice === 'c' ? 'c' : 'a';
+      logAdd(state, '两条密谋同时达到阈值：先推进 ' + side + ' 轨。');
+      bsAdvanceTrack(state, side);
+      bsCheckAdvance(state);
+      return;
+    }
+    if (payload.id === 'bs-stars') {
+      if (payload.choice === 'a' || payload.choice === 'c') {
+        bsPlaceDoom(state, payload.choice, 1, { advance: true });
+        logAdd(state, '黑星升起：1 个毁灭放在 ' + payload.choice + ' 密谋。');
+      } else if (owner) {
+        const by = Math.max(0, Number((payload.data || {}).by) || 0);
+        if (by > 0) E.helpers.takeHorror(state, owner, by);
+        logAdd(state, '黑星升起：' + owner.name + ' 受 ' + by + ' 点恐惧。');
+      }
+      return;
+    }
+    if (payload.id === 'bs-current-doom') {
+      const side = payload.choice === 'c' ? 'c' : 'a';
+      bsPlaceDoom(state, side, 1, { advance: true });
+      logAdd(state, '远古恶灵：1 个毁灭放在 ' + side + ' 密谋。');
+      return;
+    }
+    if (payload.id === 'bs-hunted') {
+      const data = payload.data || {};
+      const chosen = (data.revealed || [])[Number(payload.choice)] || null;
+      const rest = (data.revealed || []).filter((c, i) => i !== Number(payload.choice));
+      if (chosen) {
+        E.helpers.resolveEncounterCard(state, chosen, state.rng || Math.random, owner || state.inv);
+        logAdd(state, '被拜亚基追猎：抽取「' + chosen.name + '」。');
+      }
+      if (state.encounter && state.encounter.deck) {
+        state.encounter.deck = state.encounter.deck.concat(rest);
+        bsShuffle(state, state.encounter.deck);
+      }
+      return;
+    }
+    if (payload.id === 'bs-chanting') {
+      const data = payload.data || {};
+      const hit = (data.candidates || []).find((c) => String(c.id) === String(payload.choice));
+      if (hit) {
+        if (state.encounter && Array.isArray(state.encounter.deck)) {
+          state.encounter.deck = state.encounter.deck.filter((c) => String(c.id) !== String(hit.id));
+        }
+        if (state.encounter && Array.isArray(state.encounter.discard)) {
+          state.encounter.discard = state.encounter.discard.filter((c) => String(c.id) !== String(hit.id));
+        }
+        const enemyKey = String(hit.cardId) === '01170' ? 'bsWizard' : 'bsAcolyte';
+        const playable = Object.assign({}, hit, { enemy: hit.enemy || enemyKey });
+        E.helpers.resolveEncounterCard(state, playable, state.rng || Math.random, owner || state.inv);
+        if (state.encounter && state.encounter.deck) bsShuffle(state, state.encounter.deck);
+        logAdd(state, '神秘吟唱：抽出「' + hit.name + '」。');
+      }
+      return;
+    }
+    if (payload.id === 'bs-elder-byakhee') {
+      const data = payload.data || {};
+      const card = (data.cards || [])[Number(payload.choice)] || null;
+      if (card) {
+        if (state.encounter && Array.isArray(state.encounter.deck)) {
+          state.encounter.deck = state.encounter.deck.filter((c) => String(c.id) !== String(card.id));
+        }
+        if (state.encounter && Array.isArray(state.encounter.discard)) {
+          state.encounter.discard = state.encounter.discard.filter((c) => String(c.id) !== String(card.id));
+        }
+        E.helpers.resolveEncounterCard(state, card, state.rng || Math.random, owner || state.inv);
+        logAdd(state, '古神标记：抽出「' + card.name + '」。');
+      }
+      return;
+    }
+    if (payload.id === 'bs-chapel-horror') {
+      if (owner) {
+        const n = Math.max(0, Math.min(3, Number(payload.choice) || 0));
+        if (n > 0) E.helpers.takeHorror(state, owner, n);
+        logAdd(state, '圣奥伯特礼拜堂：' + owner.name + ' 承受 ' + n + ' 点恐惧。');
+      }
+      return;
+    }
+    if (payload.id === 'bs-merge-discard') {
+      if (!owner) return;
+      const keys = Array.isArray(payload.choice) ? payload.choice : [payload.choice];
+      const idx = keys.map((k) => Number(String(k).split(':')[1])).filter((n) => Number.isInteger(n)).sort((a, b) => b - a);
+      idx.forEach((i) => {
+        if (owner.hand && owner.hand[i] != null) owner.discard.push(owner.hand.splice(i, 1)[0]);
+      });
+      logAdd(state, '世界融合：' + owner.name + ' 弃掉 ' + idx.length + ' 张手牌。');
+      return;
+    }
+    if (payload.id === 'bs-abbey-discard') {
+      if (!owner) return;
+      const keys = Array.isArray(payload.choice) ? payload.choice : [payload.choice];
+      const idx = keys.map((k) => Number(String(k).split(':')[1])).filter((n) => Number.isInteger(n)).sort((a, b) => b - a);
+      idx.forEach((i) => {
+        if (owner.hand && owner.hand[i] != null) owner.discard.push(owner.hand.splice(i, 1)[0]);
+      });
+      logAdd(state, '修道院塔楼：' + owner.name + ' 弃掉 ' + idx.length + ' 张手牌。');
       return;
     }
     if (payload.id === 'bs-shift') {
       if (payload.choice === 'a2c') {
         state.flags.bsA = Math.max(0, (state.flags.bsA || 0) - 1);
-        bsPlaceDoom(state, 'c', 1);
+        bsPlaceDoom(state, 'c', 1, { triggers: false });
       } else {
         state.flags.bsC = Math.max(0, (state.flags.bsC || 0) - 1);
-        bsPlaceDoom(state, 'a', 1);
+        bsPlaceDoom(state, 'a', 1, { triggers: false });
       }
       const here = state.locations['03283'];
       if (here) here.clues = (Number(here.clues) || 0) + 2;
-      logAdd(state, '晋升之门：移动 1 个毁灭，并放置 2 个线索。');
+      logAdd(state, '晋升之门：移动 1 个毁灭（不是放置），并放置 2 个线索。');
     }
   };
 
 
-  /* ----------------------------------------------------------------
-   * 03316 卡城幽影 Dim Carcosa
-   * ---------------------------------------------------------------- */
+  function bsPause(state, inv, choice) {
+    if (!choice) return;
+    choice.inv = inv && inv.id;
+    choice.invName = (inv && inv.name) || '';
+    choice.data = Object.assign({ resumeMythos: !!state.mythosCtx }, choice.data || {});
+    state.pendingChoice = choice;
+  }
+
+  function bsFarthestCandidates(state, fallback) {
+    const locs = Object.keys(state.locations || {}).filter((id) => {
+      const l = state.locations[id];
+      return l && l.inPlay !== false && !l.removed;
+    });
+    const starts = living(state).filter((p) => !p.resigned && state.locations[p.location])
+      .map((p) => p.location);
+    if (!locs.length || !starts.length) return [fallback || locs[0] || '03283'];
+    const dist = {};
+    const queue = [];
+    starts.forEach((id) => {
+      if (dist[id] === undefined) { dist[id] = 0; queue.push(id); }
+    });
+    while (queue.length) {
+      const id = queue.shift();
+      const loc = state.locations[id];
+      if (!loc) continue;
+      (loc.links || []).forEach((next) => {
+        const nl = state.locations[next];
+        if (!nl || nl.inPlay === false || nl.removed || dist[next] !== undefined) return;
+        dist[next] = dist[id] + 1;
+        queue.push(next);
+      });
+    }
+    let bestDist = -1;
+    const candidates = [];
+    locs.forEach((id) => {
+      const d = dist[id] === undefined ? 1000 : dist[id];
+      if (d > bestDist) { bestDist = d; candidates.length = 0; candidates.push(id); }
+      else if (d === bestDist) candidates.push(id);
+    });
+    return candidates.length ? candidates : [fallback || '03283'];
+  }
+
+  function bsFarthestLocation(state, fallback) {
+    return bsFarthestCandidates(state, fallback)[0];
+  }
+
+  /* 官方规则 2.16：最远地点按“到任一调查员的最短移动距离”取最大值；
+     平局由首席调查员选择。若首席已退出，则由仍在场的首位调查员选择。 */
+  function bsLeadInvestigator(state) {
+    const lead = (state.players || []).find((p) => p && String(p.id) === String(state.hostId));
+    if (lead && !lead.defeated && !lead.resigned) return lead;
+    return living(state).find((p) => !p.defeated && !p.resigned) || null;
+  }
+
+  function bsMaskInPlay(state) {
+    return (state.enemies || []).some((e) => e && e.health > 0 && (e.key === 'bsMask' || String(e.cardId || '') === '03059'));
+  }
+
+  function bsTakeMask(list) {
+    if (!Array.isArray(list)) return false;
+    const ix = list.findIndex((x) => String(x) === '03059'
+      || (x && (String(x.cardId || '') === '03059' || String(x.id || '') === '03059')));
+    if (ix < 0) return false;
+    list.splice(ix, 1);
+    return true;
+  }
+
+  function bsSpawnMaskFrom(state, at, where) {
+    E.helpers.spawnEnemy(state, 'bsMask', at);
+    logAdd(state, '苍白面具之人从 ' + where + '被找出，按生成规则出现在最远地点 ' + ((state.locations[at] || {}).name || at) + '。');
+  }
+
+  function bsSummonMask(state, inv) {
+    if (bsMaskInPlay(state)) return true;
+    let bearer = null;
+    let from = null;
+    for (const p of (state.players || [])) {
+      if (!p) continue;
+      const di = (p.deck || []).indexOf('03059');
+      if (di >= 0) { bearer = p; from = '牌库'; p.deck.splice(di, 1); break; }
+      const ci = (p.discard || []).indexOf('03059');
+      if (ci >= 0) { bearer = p; from = '弃牌堆'; p.discard.splice(ci, 1); break; }
+      const hi = (p.hand || []).indexOf('03059');
+      if (hi >= 0) { bearer = p; from = '手牌'; p.hand.splice(hi, 1); break; }
+    }
+    let outZone = null;
+    if (!bearer) {
+      const zones = [
+        { key: 'setAside', name: '放一边区', list: state.setAsideCards },
+        { key: 'outOfPlay', name: 'out-of-play 区', list: state.outOfPlay },
+        { key: 'victory', name: '胜利区', list: state.victoryDisplay },
+        { key: 'gameRemoved', name: '移除区', list: state.gameRemoved },
+        { key: 'setAsideEnemies', name: '放一边敌人区', list: state.setAsideEnemies },
+        { key: 'exploration', name: '探索放一边区', list: state.explorationSetAside }
+      ];
+      for (const z of zones) {
+        if (bsTakeMask(z.list)) { outZone = z; break; }
+      }
+    }
+    if (!bearer && !outZone) {
+      logAdd(state, '苍白面具之人不在任何调查员的牌库、弃牌堆、手牌或 out-of-play 区域中。');
+      return false;
+    }
+    if (bearer) bsShuffle(state, bearer.deck || []);
+    const where = bearer
+      ? ((bearer.name || '调查员') + ' 的' + from)
+      : ((outZone && outZone.name) || 'out-of-play 区');
+    const candidates = bsFarthestCandidates(state, (inv && inv.location) || '03283');
+    if (candidates.length > 1) {
+      const lead = bsLeadInvestigator(state);
+      if (lead && !state.pendingChoice) {
+        state.bsMaskSummon = { where: where, candidates: candidates };
+        bsPause(state, lead, {
+          id: 'bs-mask-farthest',
+          title: '苍白面具之人的生成地点',
+          q: '多个地点到最近调查员的距离相同，由首席调查员选择生成地点：',
+          options: candidates.map((id) => ({ key: id, label: (state.locations[id] || {}).name || id })),
+          data: { cardId: 'bsMaskFarthest' }
+        });
+        return true;
+      }
+    }
+    bsSpawnMaskFrom(state, candidates[0], where);
+    return true;
+  }
+
+  function bsSpiresAction() {
+    return {
+      label: '[行动] 调查卡尔克萨尖塔：智力(地点隐藏值+2)，成功移除 1 毁灭',
+      cost: 1,
+      can(state, inv, loc) {
+        if (!loc || !loc.spires) return '这里没有卡尔克萨尖塔';
+        return null;
+      },
+      use(state, inv, loc, rng) {
+        const diff = Number(loc.shroud) || 0;
+        E.helpers.runTestThen(state, 'int', diff, rng || Math.random, { inv: inv }, (ok) => {
+          if (!ok) { logAdd(state, '卡尔克萨尖塔调查失败。'); return; }
+          loc.doom = Math.max(0, (Number(loc.doom) || 0) - 1);
+          bsCheckSpires(state);
+          bsSyncTracks(state);
+          logAdd(state, '调查卡尔克萨尖塔成功：移除此处 1 个毁灭（不发现线索）。');
+        });
+        return { text: '调查卡尔克萨尖塔' };
+      }
+    };
+  }
+
+  function bsChapelAction() {
+    return {
+      label: '[行动] 圣奥伯特礼拜堂：承受至多 3 点恐惧',
+      cost: 1,
+      provokesAoO: true,
+      use(state, inv) {
+        bsPause(state, inv, {
+          id: 'bs-chapel-horror', title: '圣奥伯特礼拜堂',
+          q: '选择承受多少点恐惧（0–3）：',
+          options: [0, 1, 2, 3].map((n) => ({ key: String(n), label: n + ' 点恐惧' }))
+        });
+        return { text: '选择承受的恐惧数量' };
+      }
+    };
+  }
+
+  function bsAbbeyAction() {
+    return {
+      label: '[行动] 修道院塔楼：弃至多 3 张手牌',
+      cost: 1,
+      provokesAoO: true,
+      use(state, inv) {
+        const hand = inv.hand || [];
+        if (!hand.length) return { text: '手牌为空，无法弃牌' };
+        bsPause(state, inv, {
+          id: 'bs-abbey-discard', title: '修道院塔楼',
+          q: '选择要弃掉的手牌（0–3 张）：',
+          options: hand.map((id, i) => ({ key: 'card:' + i, label: (E.CARDS[id] && E.CARDS[id].name) || id })),
+          multi: { min: 0, max: Math.min(3, hand.length) }
+        });
+        return { text: '选择要弃掉的手牌' };
+      }
+    };
+  }
+
+  bs.locationAbilityFor = (state, loc, inv) => {
+    if (!loc) return null;
+    if (loc.spires) return bsSpiresAction();
+    if (loc.id === '03296') return bsChapelAction();
+    if (loc.id === '03298') return bsAbbeyAction();
+    const ab = (loc.ability && typeof loc.ability.use === 'function')
+      ? loc.ability
+      : ((bs.locationAbilities || {})[loc.id] || loc.ability || null);
+    if (!ab) return null;
+    if (loc.id === '03294' || loc.id === '03295') {
+      if (Number(loc.clues) > 0) {
+        return Object.assign({}, ab, {
+          can: () => (loc.id === '03294' ? '回廊还有线索，必须先取走线索' : '骑士大厅还有线索，必须先取走线索')
+        });
+      }
+    }
+    return ab;
+  };
+
+  bs.hooks.enemyEvaded = (state, payload) => {
+    const enemy = payload && payload.enemy;
+    const inv = payload && payload.inv;
+    if (!enemy || enemy.key !== 'bsHali' || !inv) return;
+    const margin = state.lastTest && (state.lastTest.margin != null)
+      ? Number(state.lastTest.margin)
+      : Math.max(0, (Number(state.lastTest && state.lastTest.total) || 0) - (Number(state.lastTest && state.lastTest.difficulty) || 0));
+    if (margin <= 2) {
+      E.helpers.takeHorror(state, inv, 1);
+      logAdd(state, '成功闪避哈利的后代至多 2 点：' + inv.name + ' 受 1 点恐惧。');
+    }
+  };
+
+  E.registerEncounterEffect('bsFlood', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'agi', 3, rng, { inv: inv }, (success) => {
+      if (success) return;
+      const stage = Number(state.flags.bsAStage) || 1;
+      const n = state.flags.bsActPath === '03281' ? 3 : stage;
+      E.helpers.takeDamage(state, inv, n);
+      inv.actions = Math.max(0, (Number(inv.actions) || 0) - n);
+      logAdd(state, '洪水肆虐：受 ' + n + ' 点伤害并失去 ' + n + ' 个行动。');
+    });
+  });
+
+  E.registerEncounterEffect('bsMerge', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'will', 3, rng, { inv: inv }, (success) => {
+      if (success) return;
+      const stage = Number(state.flags.bsCStage) || 1;
+      const n = state.flags.bsActPath === '03282' ? 3 : stage;
+      E.helpers.takeHorror(state, inv, n);
+      if ((inv.hand || []).length <= n) {
+        for (let i = 0; i < n && inv.hand.length; i++) inv.discard.push(inv.hand.pop());
+      } else {
+        bsPause(state, inv, {
+          id: 'bs-merge-discard', title: '世界融合',
+          q: '从手牌中选择弃掉 ' + n + ' 张：',
+          options: inv.hand.map((id, i) => ({ key: 'card:' + i, label: (E.CARDS[id] && E.CARDS[id].name) || id })),
+          multi: { min: n, max: n }
+        });
+      }
+      logAdd(state, '世界融合：受 ' + n + ' 点恐惧并弃 ' + n + ' 张手牌。');
+    });
+  });
+
+  /* 03088 毕宿五的野兽：分配伤害/恐惧时必须先尽量填满一张卡（assignMax）。 */
+  bs.supportAssignmentOptions = function(state, enemy, target) {
+    if (!enemy || enemy.key !== 'bsBeast' || !target || !Array.isArray(target.soakAssets)) return [];
+    return target.soakAssets
+      .map(function(sa, index) { return { index: index, asset: sa }; })
+      .filter(function(x) { return x.asset && ((Number(x.asset.health) || 0) > 0 || (Number(x.asset.sanity) || 0) > 0); });
+  };
+
+  E.registerEncounterEffect('bsStarRise', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'int', 4, rng, { inv: inv }, (success) => {
+      if (success) return;
+      const by = Math.max(1, Number(state.lastTest && state.lastTest.by) || 1);
+      bsPause(state, inv, {
+        id: 'bs-stars', title: '黑星升起',
+        q: '失败 ' + by + ' 点：在一条密谋放 1 毁灭，还是承受 ' + by + ' 点恐惧？',
+        options: bsOpenSides(state).map((s) => ({ key: s, label: s + ' 密谋放 1 毁灭' }))
+          .concat([{ key: 'horror', label: '承受 ' + by + ' 点恐惧' }]),
+        data: { by: by }
+      });
+    });
+  });
+
+  E.registerEncounterEffect('bsSpires', (state, card, rng, inv) => {
+    const loc = state.locations[inv.location];
+    if (!loc) return;
+    loc.spires = true;
+    loc.doom = (Number(loc.doom) || 0) + 2;
+    state.encounterAttachments = state.encounterAttachments || [];
+    state.encounterAttachments.push({ cardId: '03091', name: '卡尔克萨尖塔', location: loc.id });
+    logAdd(state, '卡尔克萨尖塔附属于' + loc.name + '，并放置 2 个毁灭。');
+  });
+
+  E.registerEncounterEffect('bsTwisted', (state, card, rng, inv) => {
+    const total = bsTotalDoom(state);
+    if (total <= 0) {
+      logAdd(state, '扭曲于他的意志：场上没有毁灭，获得涌动。');
+      E.helpers.drawEncounter(state, rng, inv);
+      return;
+    }
+    E.helpers.runTestThen(state, 'will', total, rng, { inv: inv }, (success) => {
+      if (!success) {
+        E.runOps(state, inv, [{ discardHand: 2, random: true }]);
+        logAdd(state, '扭曲于他的意志：随机弃掉 2 张手牌。');
+      }
+    });
+  });
+
+  E.registerEncounterEffect('bsHunted', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'agi', 6, rng, { inv: inv }, (success) => {
+      if (success) return;
+      const by = Math.max(1, Number(state.lastTest && state.lastTest.by) || 1);
+      if (state.encounter.deck.length < by) {
+        state.encounter.deck = state.encounter.deck.concat(state.encounter.discard || []);
+        state.encounter.discard = [];
+        bsShuffle(state, state.encounter.deck);
+      }
+      const n = Math.min(by, state.encounter.deck.length);
+      const revealed = state.encounter.deck.splice(state.encounter.deck.length - n, n);
+      const byakhee = revealed.filter((c) => c && (c.enemy === 'bsSwift' || String(c.traits || '').indexOf('拜亚基') >= 0));
+      if (revealed.some((c) => String(c.traits || '').indexOf('征兆') >= 0)) {
+        E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '被拜亚基追猎：揭示到征兆，受 1 点恐惧。');
+      }
+      if (byakhee.length) {
+        bsPause(state, inv, {
+          id: 'bs-hunted', title: '被拜亚基追猎',
+          q: '选择 1 张拜亚基敌人抽取：',
+          options: byakhee.map((c) => ({ key: String(revealed.indexOf(c)), label: c.name })),
+          data: { revealed: revealed }
+        });
+      } else {
+        state.encounter.deck = state.encounter.deck.concat(revealed);
+        bsShuffle(state, state.encounter.deck);
+        logAdd(state, '被拜亚基追猎：没有揭示到拜亚基，洗回遭遇牌堆。');
+      }
+    });
+  });
+
+  E.registerEncounterEffect('bsMarked', (state, card, rng, inv) => {
+    const mask = bsMaskInPlay(state);
+    const diff = mask ? 4 : 2;
+    E.helpers.runTestThen(state, 'will', diff, rng, { inv: inv, peril: true }, (success) => {
+      if (success) return;
+      E.helpers.takeHorror(state, inv, 2, mask ? { direct: true } : undefined);
+      logAdd(state, '印记标记：受 2 点' + (mask ? '直接' : '') + '恐惧。');
+    });
+  });
+
+  E.registerEncounterEffect('bsPaleMask', (state, card, rng, inv) => {
+    const mask = (state.enemies || []).find((e) => e && e.health > 0 && (e.key === 'bsMask' || String(e.cardId || '') === '03059'));
+    if (mask) {
+      living(state).forEach((p) => {
+        if (state.phase === 'ended' || p.defeated || p.resigned) return;
+        E.helpers.enemyAttackNow(state, mask, p, Number(mask.damage) || 0, Number(mask.horror) || 0);
+      });
+      logAdd(state, '苍白面具召唤：苍白面具之人按玩家顺序攻击每名调查员。');
+      return;
+    }
+    bsSummonMask(state, inv);
+  });
+
+  E.registerEncounterEffect('bsChanting', (state, card, rng, inv) => {
+    const cultists = (state.enemies || []).filter((e) => e && e.health > 0 && String(e.traits || '').indexOf('教徒') >= 0);
+    if (cultists.length) {
+      let best = null;
+      cultists.forEach((e) => {
+        const route = e.location === inv.location
+          ? { dist: 0, step: e.location }
+          : E.helpers.nextStepToward(state, inv.location, e.location);
+        if (route && (!best || route.dist < best.dist)) best = { enemy: e, dist: route.dist };
+      });
+      if (best) {
+        best.enemy.doom = (Number(best.enemy.doom) || 0) + 2;
+        logAdd(state, '神秘吟唱：最近的教徒敌人「' + best.enemy.name + '」获得 2 个毁灭。');
+        return;
+      }
+    }
+    const pool = (state.encounter.deck || []).concat(state.encounter.discard || [])
+      .filter((c) => c && c.type === 'enemy' && String(c.traits || '').indexOf('教徒') >= 0);
+    if (!pool.length) {
+      logAdd(state, '神秘吟唱：遭遇牌堆与弃牌堆中没有教徒敌人。');
+      return;
+    }
+    bsPause(state, inv, {
+      id: 'bs-chanting', title: '神秘吟唱',
+      q: '从遭遇牌堆/弃牌堆中搜索并抽取 1 名教徒敌人：',
+      options: pool.map((c) => ({ key: String(c.id), label: c.name })),
+      data: { candidates: pool }
+    });
+  });
+
+  E.registerEncounterEffect('bsAncientEvils', (state, card, rng, inv) => {
+    const open = bsOpenSides(state);
+    if (!open.length) return;
+    if (open.length === 1) {
+      bsPlaceDoom(state, open[0], 1, { advance: true });
+      logAdd(state, '远古恶灵：' + open[0] + ' 密谋是唯一未被替换的议程，毁灭放在该轨。');
+      return;
+    }
+    bsPause(state, inv, {
+      id: 'bs-current-doom', title: '远古恶灵',
+      q: '在“当前密谋”上放置 1 个毁灭，选择密谋：',
+      options: open.map((s) => ({
+        key: s,
+        label: s + ' 密谋（' + ((state.agendaTracks || {})[s] || {}).name + '）'
+      }))
+    });
+  });
+
+
 
   const DC_LOCS = ['03325', '03326a', '03327a', '03328a', '03329a', '03330', '03331'];
   const DC_FLIP = {
