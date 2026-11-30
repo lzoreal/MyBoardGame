@@ -508,6 +508,14 @@
     }
     if (op.clearPoison) { if (inv) inv.poisoned = false; return; }
     if (op.horror != null) { if (inv) E.helpers.takeHorror(state, inv, scale(state, op.horror, op.per)); return; }
+    if (op.resign) {
+      if (inv) {
+        inv.resigned = true;
+        log(state, inv.name + ' 撤退');
+        if (E.helpers && typeof E.helpers.checkAct === 'function') E.helpers.checkAct(state);
+      }
+      return;
+    }
     if (op.damage != null) { if (inv) E.helpers.takeDamage(state, inv, scale(state, op.damage, op.per)); return; }
     if (op.doom != null) { state.agenda.doom += Number(op.doom) || 0; return; }
     if (op.action != null) { if (inv) inv.actions = Math.max(0, (inv.actions || 0) + Number(op.action)); return; }

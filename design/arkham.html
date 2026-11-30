@@ -423,6 +423,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       <div class="track" id="agendaTrack">
         <div class="lbl"><span id="agendaLabel">议程 · 黑暗逼近</span><span id="btnAgendaCard" style="margin-left:8px;font-size:11px;color:#8b6a3a;border-bottom:1px dashed #b99a68;cursor:pointer;display:none">卡面</span><b id="agendaProg">0 / 3</b></div>
         <div class="bar red"><i id="agendaBar" style="width:0%"></i></div>
+        <div id="agendaTracks" style="display:none;font-size:11px;line-height:1.7;color:#6f5a3d;margin-top:4px"></div>
       </div>
     </div>
     <div class="map" id="map"><svg id="links" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
@@ -1130,7 +1131,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
             const p = i > 0 ? E.SCENARIOS[ORDER[i - 1]] : null;
             const pDone = p ? camp.chapters.indexOf(p.id) >= 0 : true;
             const csBase = ok ? '已完成' : (s.campaign ? s.campaign : (s.standalone ? '独立支线' : (i === 0 ? '从这里开始' : (pDone ? '可继续' : '推荐先玩' + p.chapter))));
-            const fid = s.fidelity === 'one-to-one' ? '1:1 手工' : (s.fidelity === 'manual' ? '手工配置' : (s.fidelity === 'variant' ? '官方变体' : (s.fidelity === 'engine' ? '引擎版' : (s.fidelity === 'auto' ? '自动生成' : ''))));
+            const fid = s.fidelity === 'one-to-one' ? '1:1 手工' : (s.fidelity === 'manual' ? '手工配置' : (s.fidelity === 'variant' ? '官方变体' : (s.fidelity === 'engine' ? '引擎版' : (s.fidelity === 'auto' ? '自动生成' : (s.fidelity === 'demo' ? '演示章' : (s.fidelity === 'official' ? '官方' : ''))))));
             const cs = fid ? (ok ? '已完成 · ' + fid : fid + (s.campaign ? ' · ' + s.campaign : '')) : csBase;
             return `<button class="chap ${id === pickedChapter ? 'sel' : ''}" data-ch="${id}">
               <span class="cn">${esc(s.chapter)} · ${esc(s.name)}</span>
@@ -1440,7 +1441,15 @@ button:disabled{cursor:not-allowed;opacity:.42}
   }
 
   function showAgendaCard(){
-    const f = agendaCardFact();
+    openAgendaCardSheet(agendaCardFact());
+  }
+
+  function showAgendaCardById(id){
+    const f = (E.SCENARIO_FACTS || {})[id] || { id: id, name: '议程 ' + id };
+    openAgendaCardSheet(f);
+  }
+
+  function openAgendaCardSheet(f){
     if (!f) return;
     const id = f.id;
     const ag = (state.agenda.stages || [])[state.agenda.stage - 1] || {};
@@ -1623,6 +1632,28 @@ button:disabled{cursor:not-allowed;opacity:.42}
     $('#agendaProg').textContent = state.agenda.none ? '—' : state.scenario === 'oa_05325'
       ? '阿撒托斯 ' + (state.flags.bbtDoom || 0) + '/10 · 议程 ' + (state.agenda.doom || 0) + '/' + state.agenda.max
       : (noDoom ? '不计量毁灭' : (state.agenda.doom + ' / ' + state.agenda.max + (state.ritual ? ' · 余 ' + state.ritual.left : '')));
+    const agendaTracksEl = $('#agendaTracks');
+    if (agendaTracksEl) {
+      const tracks = state.agendaTracks && state.agendaTracks.a && state.agendaTracks.c ? state.agendaTracks : null;
+      agendaTracksEl.style.display = tracks ? 'block' : 'none';
+      agendaTracksEl.innerHTML = '';
+      if (tracks) {
+        $('#agendaLabel').textContent = '议程 · 双轨（a / c）';
+        $('#agendaProg').textContent = '';
+        Object.keys(tracks).forEach((side) => {
+          const t = tracks[side] || {};
+          const row = document.createElement('div');
+          row.style.cssText = 'cursor:pointer;border-bottom:1px dashed #c9b590;padding:1px 0';
+          row.innerHTML = (t.lead ? '▶ ' : '')
+            + '<b style="color:' + (t.lead ? '#a4482c' : '#7d6a4f') + '">' + side + ' 密谋</b> '
+            + esc(t.name || t.cardId || '') + ' · <b>' + (Number(t.doom) || 0) + ' / ' + (Number(t.max) || 0) + '</b>'
+            + (t.stage >= 3 ? ' <span style="color:#a4482c">已到顶</span>' : '');
+          row.title = '查看 ' + side + ' 密谋卡面';
+          row.onclick = () => showAgendaCardById(t.cardId);
+          agendaTracksEl.appendChild(row);
+        });
+      }
+    }
     $('#agendaBar').style.width = state.agenda.none ? '0%' : (noDoom ? '0%' : pct(state.agenda.doom, state.agenda.max) + '%');
     $('#agendaTrack').classList.toggle('warn', !!(state.ritual && state.ritual.left <= 3));
     const btnAdv = $('#btnAdvance');

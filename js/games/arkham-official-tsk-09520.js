@@ -1281,7 +1281,7 @@
     };
 
     /* 让旧自动定义的说明不再误导。 */
-    sc.fidelity = 'official';
+    sc.fidelity = 'manual';
     sc.winOnFinalAct = false;
     sc.canResign = true;
     sc.how = '按官方 Campaign Guide File #11-B 手工实现：五地点与废弃替换、平民与拯救/杀害、苋两面、拉辛、末绽之花、饥荒/围困、R1–R5 与时间记录。';

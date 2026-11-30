@@ -592,6 +592,10 @@
     state.flags.bsA = 0;
     state.flags.bsC = 0;
     state.flags.bsTrack = 'a';
+    state.agendaTracks = {
+      a: { side: 'a', cardId: '03278', name: '仪式开始', doom: 0, max: 5, stage: 1, lead: true },
+      c: { side: 'c', cardId: '03275', name: '浪潮汹涌', doom: 0, max: 5, stage: 1, lead: false }
+    };
     state.agenda.cardId = '03278';
     state.agenda.max = 5;
     state.act.cardId = '03281';
@@ -604,6 +608,23 @@
     for (const id of BS_ASIDE) if (state.locations[id]) state.locations[id].inPlay = true;
     logAdd(state, '修道院教堂：5 个内院地点入场。');
   };
+
+  function bsTrackInfo(side, value) {
+    const a = side === 'a';
+    if (value >= 6) {
+      return { side: side, cardId: a ? '03280' : '03277', name: a ? '天空失陷' : '水漫金山', doom: value, max: 8, stage: 3 };
+    }
+    if (value >= 5) {
+      return { side: side, cardId: a ? '03276a' : '03279a', name: a ? '风暴肆虐' : '悬空之物', doom: value, max: 6, stage: 2 };
+    }
+    return { side: side, cardId: a ? '03278' : '03275', name: a ? '仪式开始' : '浪潮汹涌', doom: value, max: 5, stage: 1 };
+  }
+
+  function bsSyncTracks(state, a, c, aLead) {
+    state.agendaTracks = state.agendaTracks || {};
+    state.agendaTracks.a = Object.assign(bsTrackInfo('a', a), { lead: aLead });
+    state.agendaTracks.c = Object.assign(bsTrackInfo('c', c), { lead: !aLead });
+  }
 
   function bsAdvance(state) {
     const a = Number(state.flags.bsA) || 0;
@@ -628,6 +649,7 @@
     }
     const top = Math.max(a, c);
     const aLead = a >= c;
+    bsSyncTracks(state, a, c, aLead);
     if (top >= 6) {
       state.agenda.cardId = aLead ? '03280' : '03277';
       state.agenda.max = 8;

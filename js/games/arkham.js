@@ -150,7 +150,7 @@ window.ArkhamEngine = (function () {
 
   const SCENARIOS = {
     gathering: {
-      id: 'gathering', chapter: '第一章', name: '集结号', start: 'study',
+      id: 'gathering', chapter: '第一章', name: '集结号', fidelity: 'demo', start: 'study',
       subtitle: '第一章 · 集结号', order: 1, next: 'midnight', xp: 2, startLabel: '进入屋子',
       intro: '雨夜，你站在失踪屋主的房门前。书房里的笔记只写了半句话：“他们在地下室喂养它。”',
       locations: LOCATIONS, encounters: ENCOUNTERS,
@@ -167,7 +167,7 @@ window.ArkhamEngine = (function () {
       loseText: '黑暗吞没了整栋房子，你没能撑到天亮。'
     },
     midnight: {
-      id: 'midnight', chapter: '第二章', name: '午夜狂欢', start: 'northside',
+      id: 'midnight', chapter: '第二章', name: '午夜狂欢', fidelity: 'demo', start: 'northside',
       subtitle: '第二章 · 午夜狂欢', order: 2, next: 'abyss', xp: 3, startLabel: '走上午夜街头',
       intro: '午夜前，五名戴兜帽的邪教徒散进了阿卡姆的街区。你知道其中三人聚在一起，正在准备一场仪式。找到他们，别让钟声敲完。',
       locations: CITY_LOCATIONS, encounters: ENCOUNTERS,
@@ -185,7 +185,7 @@ window.ArkhamEngine = (function () {
       ritual: { rounds: 8, buffText: '午夜的钟声加快了，主持者变得更强' }
     },
     abyss: {
-      id: 'abyss', chapter: '第三章', name: '深渊之下', start: 'mouth',
+      id: 'abyss', chapter: '第三章', name: '深渊之下', fidelity: 'demo', start: 'mouth',
       subtitle: '第三章 · 深渊之下', order: 3, next: null, xp: 4, startLabel: '潜下裂缝',
       intro: '仪式的源头在海崖下面。你沿着裂缝潜进去，三座刻着螺旋的仪式节点正在把潮水往上推；再晚一点，深渊里的东西就会爬出来。',
       locations: ABYSS_LOCATIONS, encounters: ABYSS_ENCOUNTERS,
@@ -1794,7 +1794,7 @@ window.ArkhamEngine = (function () {
   }
 
   function endGame(state, result, text) {
-    if (state.phase === 'ended') return;
+    if (state.phase === 'ended' && state.resolution) return;
     const sc = SCENARIOS[state.scenario] || {};
     const priorResolution = state.resolution;
     state.phase = 'ended';
@@ -4251,7 +4251,10 @@ window.ArkhamEngine = (function () {
     runHooks('actAdvanced', state, { stage: nextStage });
     state.flags = state.flags || {};
     state.flags.lastAdvance = { kind: 'act', stage: state.act.stage, round: Number(state.round) || 1 };
-    if (!sc.boss && sc.winOnFinalAct && nextStage >= acts.length) {
+    const nextFinalByResolution = !!nextDef.resolution
+      || !!(nextDef.resolutionChoices && nextDef.resolutionChoices.length)
+      || !!nextDef.resolutionByFlag;
+    if (!sc.boss && sc.winOnFinalAct && nextStage >= acts.length && !nextFinalByResolution) {
       endGame(state, 'win', sc.winText || '这一章的目标完成了。');
     }
     return { ok: true, state: state };
@@ -4334,7 +4337,7 @@ window.ArkhamEngine = (function () {
         })
       };
     }
-    if (state.phase === 'ended') return { ok: false, msg: '这一章已经结束了' };
+    if (state.phase === 'ended' && !(action.type === 'resolve' && state.pendingResolution)) return { ok: false, msg: '这一章已经结束了' };
     const actor = (pid && playerById(state, pid)) || state.inv;
     const choiceOwner = action.type === 'choose' && state.pendingChoice && state.pendingChoice.inv;
     if (state.phase === 'investigation' && actor !== state.inv && !(choiceOwner && choiceOwner === actor.id)) {
@@ -4872,6 +4875,7 @@ window.ArkhamEngine = (function () {
           state.flags.madnessWeaknessPending = true;
         }      }
       endGame(state, r.result || 'win', r.text || sc.winText || '本章结束。');
+      if (state.resolution) state.resolution.key = action.choice || null;
       return { ok: true, state: state };
     }
 

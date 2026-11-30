@@ -41,7 +41,7 @@
     },
     scenarios: {
       pilot: {
-        id: 'pilot', chapter: '试点章', name: '雾中来信', start: 'postoffice',
+        id: 'pilot', chapter: '试点章', name: '雾中来信', fidelity: 'demo', start: 'postoffice',
         subtitle: '试点章 · 雾中来信', order: 99, next: null, xp: 2, standalone: true,
         startLabel: '拆开信封',
         how: '每回合 3 个行动：移动、调查、战斗、闪避、打牌、抽牌、拿资源。先在旧邮局和分拣室集齐 2 个线索，推进密谋后会惊动锅炉房的守门人；击败他即可完成试点。分拣室开局有一只猎犬，进入前可以先准备好手牌。',
