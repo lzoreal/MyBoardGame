@@ -50,6 +50,17 @@ button:disabled{cursor:not-allowed;opacity:.42}
    radial-gradient(ellipse at 72% 72%,rgba(165,56,47,.09),transparent 55%);
   animation:fogDrift 16s ease-in-out infinite alternate}
 .mapTop{position:absolute;inset:12px 12px auto;display:flex;gap:10px;z-index:6;flex-wrap:wrap}
+.actSideSlots{display:flex;flex-direction:column;gap:6px;width:max-content;max-width:100%;margin:8px 0 2px;padding:0;border:0;background:transparent}
+.actSideSlots .sideSlotHead{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.06em;color:#8b6a3a}
+.actSideSlots .sideSlot{width:168px;min-height:126px;padding:8px 9px;border:2px solid #7a5f3a;border-radius:9px;background:linear-gradient(180deg,#fbf4e3,#efe3c9);box-shadow:0 3px 0 rgba(61,44,24,.35),inset 0 0 0 1px rgba(255,255,255,.55);display:flex;flex-direction:column;gap:4px;color:#3f321f;font-size:11px;line-height:1.4}
+.actSideSlots .sideSlotTop{display:flex;justify-content:space-between;gap:6px;font-size:9px;letter-spacing:.08em;color:#8b6a3a;text-transform:uppercase}
+.actSideSlots .sideSlotName{font-size:13px;font-weight:700;color:#4a3821;line-height:1.25}
+.actSideSlots .sideSlotState{font-size:9px;font-weight:400;color:#9b5a3c;margin-left:4px;white-space:nowrap}
+.actSideSlots .sideSlotStats{display:flex;gap:7px;flex-wrap:wrap;font-size:10px;color:#5b4a34}
+.actSideSlots .sideSlotKeywords{font-size:9px;color:#8b6a3a;letter-spacing:.02em}
+.actSideSlots .sideSlotActions{margin-top:auto;display:flex;gap:4px;flex-wrap:wrap}
+.actSideSlots button{margin:0;padding:2px 6px;font-size:10px;line-height:1.35;border:1px solid #9c7f52;border-radius:5px;background:#fdf8ec;color:#5d4526;cursor:pointer}
+.actSideSlots button:hover{background:#f6ebd4}
 .track{flex:1;min-width:200px;background:rgba(23,20,17,.92);border:1px solid var(--line);
   border-radius:12px;padding:9px 12px}
 .track .lbl{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;color:var(--dim)}
@@ -419,6 +430,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <div class="bar gold"><i id="actBar" style="width:0%"></i></div>
         <button class="advBtn" id="btnAdvance">线索够了，推进密谋</button>
         <button class="advBtn" id="btnCultist" style="display:none">抽邪教徒</button>
+        <div class="actSideSlots" id="actSideEnemies" style="display:none"></div>
       </div>
       <div class="track" id="agendaTrack">
         <div class="lbl"><span id="agendaLabel">议程 · 黑暗逼近</span><span id="btnAgendaCard" style="margin-left:8px;font-size:11px;color:#8b6a3a;border-bottom:1px dashed #b99a68;cursor:pointer;display:none">卡面</span><b id="agendaProg">0 / 3</b></div>
@@ -1811,12 +1823,34 @@ button:disabled{cursor:not-allowed;opacity:.42}
     });
     svg.innerHTML = lines;
 
+    const sideBox = document.getElementById('actSideEnemies');
+    if (sideBox) {
+      const sideEnemies = (state.enemies || []).filter((e) => e.notAtAnyLocation && e.health > 0);
+      sideBox.style.display = sideEnemies.length ? 'flex' : 'none';
+      sideBox.innerHTML = sideEnemies.length ? `<div class="sideSlotHead"><span>幕旁卡槽 · 不在任何地点</span><span>${sideEnemies.length} 张</span></div>` + sideEnemies.map((e) => `
+        <div class="sideSlot">
+          <div class="sideSlotTop"><span>敌人 · 精英</span><span>${esc(e.cardId || '')}</span></div>
+          <div class="sideSlotName">${esc(e.name)}${e.exhausted ? '<span class="sideSlotState">已疲惫</span>' : ''}</div>
+          <div class="sideSlotStats">
+            <span>战 ${e.fight}</span><span>闪 ${e.evade}</span>
+            <span>${e.hideHealth ? '血 —' : '血 ' + Math.max(0, e.health)} / ${e.maxHealth || e.health}</span>
+          </div>
+          <div class="sideSlotKeywords">${e.attackAllAnywhere ? '无视地点攻击' : '位于场外'}${e.cannotDefeat ? ' · 无法击败' : ''}</div>
+          <div class="sideSlotActions">
+            ${e.cardId ? `<button data-ecard="${e.id}">卡面</button>` : ''}
+            ${e.actionAbility && !e.actionAbilityDisabled ? `<button data-enemy-ability="${e.id}">${esc(e.actionAbility.label || '行动能力')}</button>` : ''}
+          </div>
+        </div>`).join('') : '';
+    }
     Object.keys(state.locations).forEach((k, i) => {
       const L = state.locations[k];
       if (L.inPlay === false || L.shadow) return;
       const here = inv.location === k;
       const invLoc = state.locations[inv.location];
       const reachable = !!(invLoc && (invLoc.links || []).indexOf(k) >= 0) && !(state.scenario === 'oa_11587' && !L.revealed);
+      const scMoveNow = E.SCENARIOS[state.scenario] || {};
+      const moveLimitNow = typeof scMoveNow.moveLimit === 'function' ? Number(scMoveNow.moveLimit(state, inv)) || 0 : 0;
+      const moveBlockedNow = moveLimitNow > 0 && (Number(inv.movesThisRound) || 0) >= moveLimitNow;
       const el = document.createElement('div');
       el.className = 'loc' + (L.revealed ? '' : ' hidden') + (here ? ' here' : '');
       if (firstMap) { el.classList.add('intro'); el.style.animationDelay = (i * 40) + 'ms'; }
@@ -1830,7 +1864,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       let clues = '';
       for (let i = 0; i < L.clues; i++) clues += '<span class="clue"></span>';
       for (let i = 0; i < (L.clues0 || 0) - L.clues; i++) clues += '<span class="clue off"></span>';
-      const enemies = E.helpers.enemiesAt(state, k).map((e) => {
+      const enemies = E.helpers.enemiesAt(state, k).filter((e) => !e.notAtAnyLocation).map((e) => {
         const isNew = !seenEnemy.has(e.id);
         seenEnemy.add(e.id);
         const scEnemy = E.SCENARIOS[state.scenario] || {};
@@ -1871,7 +1905,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
         ${enemies}
         ${miniRow}
         ${here && L.lockedDoor && inv.actions > 0 ? `<button data-breakdoor="combat">破门(战)</button><button data-breakdoor="agility">撬锁(敏)</button>` : ''}
-        ${reachable && !here ? `<button class="go" data-move="${k}" title="移动到${esc(L.name)}">→</button>` : ''}`;
+        ${reachable && !here ? `<button class="go" data-move="${k}" title="移动到${esc(L.name)}" ${moveBlockedNow ? 'disabled' : ''}>→</button>` : ''}`;
       map.appendChild(el);
     });
     lastHere = inv.location;
@@ -1985,8 +2019,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
           </span>`;
         }).join('')}</div>`;
       })()}
-      ${(inv.threats || []).length ? `<div class="assets">${inv.threats.map((t) => `<span class="asset off">威胁 · ${esc(t.name)}
-        ${t.coverUp ? `<span style="font-size:11px;color:var(--dim)">${esc(String(t.clues))} 线索</span><button data-coverup="${esc(t.id)}">${Number(t.coverUpOffRound) === state.round ? '替代发现：关' : '替代发现：开'}</button>` : (t.noAction ? `<span style="font-size:11px;color:var(--dim)">${esc(t.noActionLabel || '轮末弃')}</span>` : (t.permanent ? '<span style="font-size:11px;color:var(--dim)">永久</span>' : `<button class="useAsset" data-threat="${t.id}" ${inv.actions >= (Number(t.cost) || 1) ? '' : 'disabled'}>${esc(t.actionLabel || '检定摆脱')}</button>`))}</span>`).join('')}</div>` : ''}
+      ${(inv.threats || []).length ? `<div class="assets">${inv.threats.map((t) => `<span class="asset off">${(t.type === 'dcPossession' || t.whispers) ? '隐藏手牌' : '威胁'} · ${esc(t.name)}
+        ${t.coverUp ? `<span style="font-size:11px;color:var(--dim)">${esc(String(t.clues))} 线索</span><button data-coverup="${esc(t.id)}">${Number(t.coverUpOffRound) === state.round ? '替代发现：关' : '替代发现：开'}</button>` : (t.noAction ? `<span style="font-size:11px;color:var(--dim)">${esc(t.noActionLabel || '轮末弃')}</span>` : (t.permanent ? '<span style="font-size:11px;color:var(--dim)">永久</span>' : `<button class="useAsset" data-threat="${t.id}" ${(inv.actions >= (Number(t.cost) || 1) && (!t.resourceCost || inv.resources >= Number(t.resourceCost))) ? '' : 'disabled'}>${esc(t.actionLabel || '检定摆脱')}</button>`))}</span>`).join('')}</div>` : ''}
       ${(state.pursuit || []).length ? `<div class="assets">${state.pursuit.map((e) => `<span class="asset off">追击区 · ${esc(e.name)} 战 ${e.fight} / 闪 ${e.evade} / 血 ${Math.max(0, Number(e.health) || 0)}</span>`).join('')}</div>` : ''}
       ${inv.ability === 'rolandP' && (inv.assetInstances || []).some((a) => String(a.id) === '90026' && !a.exhausted && !a.faceDown)
         ? `<div class="assets"><span class="asset off">繁文缛节</span><button data-rolandfast="1" style="font-size:12px">${inv.flags && inv.flags.rolandFastArmed ? '已预备：下一张洞察/策略快速' : '预备：下一张洞察/策略快速'}</button></div>` : ''}
@@ -2015,11 +2049,14 @@ button:disabled{cursor:not-allowed;opacity:.42}
         ${(() => {
           const here = state.locations[inv.location] || {};
           const locked = !!(inv.noCommitUnlessClue && (Number(here.clues) || 0) > 0 && !inv.discoveredClueThisRound);
+          const scCommit = E.SCENARIOS[state.scenario] || {};
           if (locked) commitPick = [];
           return `<span class="dim" style="display:${locked ? 'inline' : 'none'};color:#b04a3a">寻求真相：本轮尚未发现线索，不能投入卡牌</span>`
             + (inv.hand.map((id, i) => {
               const c = E.CARDS[id];
-              return `<button class="commitChip ${commitPick.indexOf(i) >= 0 ? 'sel' : ''}" data-commit="${i}" ${locked ? 'disabled' : ''}>${esc(c.name)}</button>`;
+              if (!c || c.hidden) return '';
+              const whisperBlock = typeof scCommit.commitBlocked === 'function' && scCommit.commitBlocked(state, inv, c);
+              return `<button class="commitChip ${commitPick.indexOf(i) >= 0 ? 'sel' : ''}" data-commit="${i}" ${(locked || whisperBlock) ? 'disabled' : ''}>${esc(c.name)}</button>`;
             }).join('') || '<span class="dim">手牌为空</span>');
         })()}
       </div>
@@ -2028,11 +2065,13 @@ button:disabled{cursor:not-allowed;opacity:.42}
         <div class="hand">
           ${inv.hand.map((id, i) => {
             const c = E.CARDS[id];
+            if (c && c.hidden) return '';
             const scNow = E.SCENARIOS[state.scenario] || {};
             const extraCost = typeof scNow.cardCostModifier === 'function' ? (Number(scNow.cardCostModifier(state, inv, c, inv.location)) || 0) : 0;
             const cardCost = Math.max(0, (Number(c.cost) || 0) + extraCost);
             const costLabel = c.costText != null ? c.costText : (c.cost != null ? String(cardCost) : '-');
-            return `<button class="card ${c.type === 'event' ? 'event' : ''}" data-play="${i}" ${(c.type === 'skill' || inv.resources < cardCost || inv.actions < 1) ? 'disabled' : ''}>
+            const playBlocked = typeof scNow.playBlocked === 'function' && scNow.playBlocked(state, inv, c);
+            return `<button class="card ${c.type === 'event' ? 'event' : ''}" data-play="${i}" ${(c.type === 'skill' || playBlocked || inv.resources < cardCost || inv.actions < 1) ? 'disabled' : ''}>
               <span class="cost">${esc(costLabel)}</span>
               <div class="cn">${esc(c.name)}</div>
               <div class="ct">${c.type === 'asset' ? '资产' : (c.type === 'skill' ? '技能 · 投入用' : (c.type === 'treachery' ? '弱点' : '事件'))}</div>
@@ -2040,6 +2079,26 @@ button:disabled{cursor:not-allowed;opacity:.42}
             </button>`;
           }).join('') || '<span style="font-size:11px;color:var(--dim)">手牌空了</span>'}
         </div>
+        ${(() => {
+          const hidden = inv.hand.map((id, i) => ({ id, i, c: E.CARDS[id] })).filter((x) => x.c && x.c.hidden);
+          if (!hidden.length) return '';
+          return `<div class="handHead" style="margin-top:8px"><span>隐藏手牌 <b>${hidden.length}</b></span><span>秘密持有 · 不能常规打出</span></div>
+            <div class="assets">${hidden.map((x) => {
+              if (x.c.hiddenMode === 'traitorous') {
+                return `<span class="asset off">隐藏 · ${esc(x.c.name)}
+                  <span style="font-size:11px;color:var(--dim)">${esc(plainText(x.c.text)).slice(0, 90)}</span>
+                  <span style="font-size:11px;color:#8b6a3a">技能检定开始时投入</span>
+                </span>`;
+              }
+              const needA = Number(x.c.hiddenActionActions) || 0;
+              const needR = Number(x.c.hiddenActionResources) || 0;
+              const dis = inv.actions < needA || inv.resources < needR;
+              return `<span class="asset off">隐藏 · ${esc(x.c.name)}
+                <span style="font-size:11px;color:var(--dim)">${esc(plainText(x.c.text)).slice(0, 90)}</span>
+                <button class="useAsset" data-hidden-action="${x.i}" ${dis ? 'disabled' : ''}>${esc(x.c.hiddenActionLabel || '从手牌弃掉')}</button>
+              </span>`;
+            }).join('')}</div>`;
+        })()}
         ${(() => {
           const playable = (inv.discard || []).map((id, i) => ({ id, i })).filter((x) => {
             const c = E.CARDS[x.id];
@@ -2684,6 +2743,16 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const lc = ev.target.closest('[data-lcard]');
     if (lc) { showLocationCard(lc.dataset.lcard); return; }
   });
+  $('#actSideEnemies').addEventListener('click', (ev) => {
+    const ec = ev.target.closest('[data-ecard]');
+    if (ec) {
+      const e = (state.enemies || []).find((x) => x.id === ec.dataset.ecard);
+      if (e) showEnemyCard(e);
+      return;
+    }
+    const ea = ev.target.closest('[data-enemy-ability]');
+    if (ea) { doAct({ type: 'enemyAbility', enemy: ea.dataset.enemyAbility }); return; }
+  });
   $('#epicTabs').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-epic-group]');
     if (b) switchEpicGroup(b.dataset.epicGroup);
@@ -2729,6 +2798,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
       }
       return;
     }
+    const ha = ev.target.closest('[data-hidden-action]');
+    if (ha) { doAct({ type: 'hiddenAction', index: Number(ha.dataset.hiddenAction) }); return; }
     const th = ev.target.closest('[data-threat]');
     if (th) { doAct({ type: 'resolveThreat', index: Number(th.dataset.threat) }); return; }
     const gk = ev.target.closest('[data-givekey]');

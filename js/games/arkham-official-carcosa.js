@@ -11,6 +11,18 @@
 
   const living = (state) => (state.players || state.investigators || []).filter((p) => !p.defeated && !p.resigned);
 
+  /* 03316 隐藏弱点：真实进入手牌，但仍以“隐藏手牌”显示，不能当普通卡打出。 */
+  Object.assign(E.CARDS, {
+    '03340': { name: '恶灵附身（叛变）', type: 'treachery', hidden: true, hiddenMode: 'traitorous', hiddenActionLabel: '投入下一次检定（自动失败）', hiddenActionActions: 0, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。可投入你所在地点的一次技能检定：该检定自动失败。' },
+    '03341': { name: '恶灵附身（折磨）', type: 'treachery', hidden: true, hiddenMode: 'torturous', hiddenActionLabel: '花费 5 资源弃掉', hiddenActionActions: 1, hiddenActionResources: 5, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。行动：花费 5 资源，从手牌弃掉。' },
+    '03342': { name: '恶灵附身（凶杀）', type: 'treachery', hidden: true, hiddenMode: 'murderous', hiddenActionLabel: '对同地点调查员造成 2 伤害', hiddenActionActions: 1, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。行动：对同地点的一名调查员造成 2 伤害，从手牌弃掉。' },
+    '03084a': { name: '脑海低语（沮丧）', type: 'treachery', hidden: true, hiddenMode: 'dismay', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能将技能卡投入技能检定。行动×2：从手牌弃掉。' },
+    '03084b': { name: '脑海低语（恐惧）', type: 'treachery', hidden: true, hiddenMode: 'dread', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你每回合不能移动超过一次。行动×2：从手牌弃掉。' },
+    '03084c': { name: '脑海低语（焦虑）', type: 'treachery', hidden: true, hiddenMode: 'anxiety', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能触发快速能力。行动×2：从手牌弃掉。' },
+    '03084d': { name: '脑海低语（怀疑）', type: 'treachery', hidden: true, hiddenMode: 'doubt', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能打出事件卡。行动×2：从手牌弃掉。' }
+  });
+
+
   /* ---------------- 03043 谢幕 Curtain Call ---------------- */
 
   const CC_PRIVATE = ['03053', '03054', '03055', '03056', '03057', '03058'];
@@ -1993,42 +2005,126 @@
 
 
 
-  const DC_LOCS = ['03325', '03326a', '03327a', '03328a', '03329a', '03330', '03331'];
-  const DC_FLIP = {
-    '03325': '03325b',
-    '03326a': '03326b', '03326c': '03326d',
-    '03327a': '03327b', '03327c': '03327d', '03327e': '03327f',
-    '03328a': '03328b', '03328c': '03328d', '03328e': '03328f',
-    '03329a': '03329b', '03329c': '03329d',
-    '03330': '03330b', '03331': '03331b'
+  const DC_GROUPS = {
+    plains: ['03326a', '03326b', '03326c', '03326d'],
+    ruins: ['03327a', '03327b', '03327c', '03327d', '03327e', '03327f'],
+    streets: ['03328a', '03328b', '03328c', '03328d', '03328e', '03328f'],
+    depths: ['03329a', '03329b', '03329c', '03329d'],
+    shores: ['03325', '03325b'],
+    spires: ['03330', '03330b'],
+    palace: ['03331', '03331b']
+  };
+  const DC_GROUP_OF = {
+    '03325': 'shores', '03330': 'spires', '03331': 'palace',
+    '03326a': 'plains', '03326c': 'plains',
+    '03327a': 'ruins', '03327c': 'ruins', '03327e': 'ruins',
+    '03328a': 'streets', '03328c': 'streets', '03328e': 'streets',
+    '03329a': 'depths', '03329c': 'depths'
   };
   const DC_STORY = {
-    '03325b': { back: '03325', lock: true, kind: 'hastur1' },
-    '03326b': { replace: '03326c', refill: true, kind: 'heal4' },
-    '03326d': { back: '03326c', lock: true, kind: 'hastur2' },
-    '03327b': { replace: '03327c', refill: true, kind: 'heal3' },
-    '03327d': { replace: '03327c', refill: true, kind: 'choice27d' },
-    '03327f': { back: '03327e', lock: true, kind: 'hastur1' },
-    '03328b': { back: '03328c', lock: true, kind: 'maps' },
-    '03328d': { replace: '03328c', refill: true, kind: 'parade' },
-    '03328f': { replace: '03328e', refill: true, kind: 'archway' },
-    '03329b': { replace: '03329c', refill: true, kind: 'heal5' },
-    '03329d': { back: '03329c', lock: true, kind: 'hastur1exhaust' },
-    '03330b': { back: '03330', lock: true, kind: 'choice30b' },
-    '03331b': { back: '03331', lock: true, kind: 'secret' }
+    '03325b': { kind: 'hastur1exhaust', back: true, lock: true },
+    '03326b': { kind: 'heal4', replace: 'plains' },
+    '03326d': { kind: 'hastur2', back: true, lock: true },
+    '03327b': { kind: 'heal3', replace: 'ruins' },
+    '03327d': { kind: 'choice27d', replace: 'ruins' },
+    '03327f': { kind: 'hastur1', back: true, lock: true },
+    '03328b': { kind: 'maps', back: true, lock: true },
+    '03328d': { kind: 'parade', replace: 'streets' },
+    '03328f': { kind: 'archway', replace: 'streets' },
+    '03329b': { kind: 'heal5', replace: 'depths' },
+    '03329d': { kind: 'hastur1exhaust', back: true, lock: true },
+    '03330b': { kind: 'choice30b', back: true },
+    '03331b': { kind: 'secret', back: true, lock: true }
   };
 
-  function dcHastur(state) {
-    return (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') === 0);
+  const DC_BASE_CHAOS = ['+1', '0', '0', '-1', '-1', '-1', '-2', '-2', '-3', '-3', '-4', '-5',
+    'skull', 'skull', 'skull', 'cultist', 'cultist', 'tablet', 'elder_thing'];
+
+  function dcLiving(state) {
+    return living(state).filter((p) => !p.defeated);
   }
 
-  function dcDamageHastur(state, amount) {
+  function dcHastur(state) {
+    return (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') === 0 && e.health > 0);
+  }
+
+  function dcAddDoom(state, n) {
+    if (typeof E.helpers.addDoom === 'function') E.helpers.addDoom(state, Math.max(0, Number(n) || 0));
+    else state.agenda.doom = (Number(state.agenda.doom) || 0) + Math.max(0, Number(n) || 0);
+  }
+
+  function dcGameRemove(state, cardId) {
+    state.gameRemoved = state.gameRemoved || [];
+    if (cardId && state.gameRemoved.indexOf(cardId) < 0) state.gameRemoved.push(cardId);
+  }
+
+  function dcRemoveMask(state) {
+    const mask = (state.enemies || []).find((e) => e.key === 'dcMask');
+    if (!mask) return null;
+    state.enemies = (state.enemies || []).filter((e) => e !== mask);
+    (state.players || []).forEach((p) => {
+      p.engagedWith = (p.engagedWith || []).filter((x) => x !== mask.id && x !== mask.key);
+    });
+    dcGameRemove(state, '03059');
+    return mask;
+  }
+
+  function dcConfigureHastur(state, e, version) {
+    if (!e) return;
+    const per = Math.max(1, dcLiving(state).length);
+    e.elite = true;
+    e.ancient = true;
+    e.horrorOverflowDamage = true;
+    e.cannotDefeat = true;
+    e.healthPerInvestigator = Number(e.health) || 0;
+    e.maxHealth = (Number(e.health) || 0) * per;
+    e.health = e.maxHealth;
+    e.damageTaken = 0;
+    e.preyMostSanity = true;
+    e.engagedWith = [];
+    (state.players || []).forEach((p) => {
+      p.engagedWith = (p.engagedWith || []).filter((x) => x !== e.id && x !== e.key);
+    });
+    if (version === 1) {
+      e.cardId = '03334';
+      e.noSanityAutoFail = true;
+      e.hunter = true;
+    } else if (version === 2) {
+      e.cardId = '03332';
+      e.notAtAnyLocation = true;
+      e.anywhereAbility = true;
+      e.attackAllAnywhere = true;
+      e.immuneDamage = true;
+      e.actionAbility = { label: '行动：意志(4)检定，成功横置哈斯塔', type: 'willExhaust', difficulty: 4 };
+    } else {
+      e.cardId = '03333';
+      e.noSanityAutoFail = true;
+      e.hunter = true;
+      e.massive = true;
+      e.preyMostSanity = true;
+    }
+    e.health = e.maxHealth;
+  }
+
+  function dcSpawnHastur(state, version, locId) {
+    const key = ['dcHastur1', 'dcHastur2', 'dcHastur3'][version - 1];
+    const e = E.helpers.spawnEnemy(state, key, locId || '03331');
+    dcConfigureHastur(state, e, version);
+    state.flags.dcHasturSpawned = true;
+    state.flags.dcHasturVersion = version;
+    return e;
+  }
+
+  function dcDamageHastur(state, n) {
     const h = dcHastur(state);
-    const n = Math.max(0, Number(amount) || 0);
-    if (!h || !n) return;
-    h.damageTaken = (Number(h.damageTaken) || 0) + n;
-    h.health = Math.max(1, (Number(h.health) || 1) - n);
-    logAdd(state, '剧情效果对哈斯塔造成 ' + n + ' 点伤害。');
+    const amount = Math.max(0, Number(n) || 0);
+    if (!h || !amount) return;
+    h.damageTaken = (Number(h.damageTaken) || 0) + amount;
+    const canDie = !!(state.flags.dcSecret && state.agenda && Number(state.agenda.stage) >= 3);
+    h.health = canDie ? Math.max(0, h.maxHealth - h.damageTaken) : Math.max(1, h.maxHealth - h.damageTaken);
+    logAdd(state, '哈斯塔受到 ' + amount + ' 点剧情伤害（累计 ' + h.damageTaken + '/' + h.maxHealth + '）。');
+    if (canDie && h.health <= 0) dcDefeatHastur(state);
+    else dcCheckHastur(state);
   }
 
   function dcExhaustHastur(state) {
@@ -2036,90 +2132,620 @@
     if (!h) return;
     h.exhausted = true;
     h.engagedWith = [];
-    living(state).forEach((p) => { p.engagedWith = (p.engagedWith || []).filter((x) => x !== h.id && x !== h.key); });
+    (state.players || []).forEach((p) => {
+      p.engagedWith = (p.engagedWith || []).filter((x) => x !== h.id && x !== h.key);
+    });
     logAdd(state, '哈斯塔被横置并解除与所有调查员的交战。');
   }
 
-  function dcRefill(state, loc) {
-    if (!loc) return;
-    loc.clues = Number(loc.dcClues) || 0;
+  function dcDefeatHastur(state) {
+    const h = dcHastur(state);
+    if (!h) return false;
+    if (!state.flags.dcSecret) {
+      h.health = 1;
+      logAdd(state, '不知道秘密：哈斯塔不能被击败。');
+      return false;
+    }
+    h.cannotDefeat = false;
+    h.immuneDamage = false;
+    h.immuneDamageUnlessFlag = null;
+    h.health = 0;
+    E.helpers.defeatEnemy(state, h);
+    return true;
+  }
+
+  function dcCheckHastur(state) {
+    const h = dcHastur(state);
+    if (!h || state.phase === 'ended') return;
+    const dmg = Number(h.damageTaken) || 0;
+    const per = Math.max(1, dcLiving(state).length);
+    const stage = Number(state.agenda && state.agenda.stage) || 1;
+    if (stage === 1 && dmg >= 3 * per) dcOpenAgenda1Back(state);
+    else if (stage === 2 && dmg >= 5 * per && !state.flags.dcAgenda2Triggered) {
+      state.flags.dcAgenda2Triggered = true;
+      state.flags.blockAgendaAdvance = false;
+      logAdd(state, '哈斯塔已受伤 ' + dmg + ' 点（≥5×人数）：第二幕强制推进。');
+      if (typeof E.helpers.advanceAgenda === 'function') E.helpers.advanceAgenda(state);
+    }
+  }
+
+  function dcCluesToState(state, inv, loc, amount) {
+    const n = Math.max(0, Math.min(Number(amount) || 0, Number(loc.clues) || 0));
+    if (!n) return 0;
+    loc.clues -= n;
+    inv.clues = (Number(inv.clues) || 0) + n;
+    return n;
+  }
+
+  function dcPickLocationWithMostClues(state, revealedOnly) {
+    const locs = Object.keys(state.locations || {}).map((id) => state.locations[id]).filter((l) => l && l.inPlay !== false);
+    const pool = locs.filter((l) => !revealedOnly || l.revealed);
+    return pool.sort((a, b) => (Number(b.clues) || 0) - (Number(a.clues) || 0))[0] || null;
+  }
+
+  function dcMoveClueToEnemy(state, e, loc) {
+    if (!e || !loc || !(Number(loc.clues) > 0)) return 0;
+    loc.clues -= 1;
+    e.clues = (Number(e.clues) || 0) + 1;
+    return 1;
+  }
+
+  function dcTakeEnemyClues(state, inv, e) {
+    const n = Number(e && e.clues) || 0;
+    if (!n || !inv) return;
+    inv.clues = (Number(inv.clues) || 0) + n;
+    e.clues = 0;
+    logAdd(state, inv.name + ' 击败' + e.name + '并控制其线索 ' + n + ' 个。');
+  }
+
+  function dcConviction(state) {
+    const f = state.flags || {};
+    if (typeof f.dcConviction === 'number') return f.dcConviction;
+    if (typeof f.conviction === 'number') return f.conviction;
+    return (f.pmConviction ? 1 : 0) + (Number(f.dcConvictionCount) || 0);
+  }
+
+  function dcDoubt(state) {
+    const f = state.flags || {};
+    if (typeof f.dcDoubt === 'number') return f.dcDoubt;
+    if (typeof f.doubt === 'number') return f.doubt;
+    return (f.pmDoubt ? 1 : 0) + (Number(f.dcDoubtCount) || 0);
+  }
+
+  function dcVersionFromCampaign(state) {
+    const raw = Number(state.flags && (state.flags.dcVersion || state.flags.dcVariant)) || 0;
+    if (raw >= 1 && raw <= 3) return raw;
+    const conv = dcConviction(state);
+    const doubt = dcDoubt(state);
+    const total = conv + doubt;
+    if (total <= 5) return 1;
+    if (doubt > conv) return 2;
+    if (conv > doubt) return 3;
+    return 0;
+  }
+
+  function dcVersionLabel(v) {
+    return v === 1 ? '版本一 · 褴褛之王（03334）' : v === 2 ? '版本二 · 黄衣之王（03332）' : '版本三 · 卡尔克萨之主（03333）';
+  }
+
+  function dcOpenVersionChoice(state) {
+    if (state.pendingChoice) return;
+    state.flags.dcVersion = 2;
+    state.pendingChoice = {
+      id: 'dc-version', inv: state.inv && state.inv.id, invName: state.inv && state.inv.name,
+      q: '信念与疑虑相等：选择哈斯塔版本', options: [
+        { key: '2', label: '版本二 · 黄衣之王' },
+        { key: '3', label: '版本三 · 卡尔克萨之主' }
+      ]
+    };
+  }
+
+  function dcOpenAgenda1Back(state) {
+    if (state.flags.dcAgenda1Back) return;
+    state.flags.dcAgenda1Back = true;
+    state.flags.blockAgendaAdvance = true;
+    const opts = [];
+    dcLiving(state).forEach((p) => {
+      if (!state.flags.dcA1WillTried) opts.push({ key: 'will:' + p.id, label: p.name + '：意志(4)' });
+      if (!state.flags.dcA1IntTried) opts.push({ key: 'int:' + p.id, label: p.name + '：智力(4)' });
+    });
+    opts.push({ key: 'horror', label: '全员承受 2 点恐惧' });
+    opts.push({ key: 'faint', label: '全员昏厥，推进后放 1 毁灭' });
+    state.pendingChoice = {
+      id: 'dc-a1', inv: state.inv && state.inv.id, invName: state.inv && state.inv.name,
+      q: '疯狂漩涡：选择一项结算', options: opts
+    };
+    logAdd(state, '议程一背面：调查员必须选择一项。');
+  }
+
+  function dcAdvanceAgenda1(state, extraDoom) {
+    state.flags.blockAgendaAdvance = false;
+    state.flags.dcAgenda1Back = false;
+    state.pendingChoice = null;
+    if (typeof E.helpers.advanceAgenda === 'function') E.helpers.advanceAgenda(state);
+    if (extraDoom) dcAddDoom(state, extraDoom);
+    dcCheckHastur(state);
+  }
+
+  function dcEnterAct3(state, version) {
+    if (state.flags.dcAct3Started) return;
+    state.flags.dcAct3Started = true;
+    state.act.stage = 3;
+    state.act.cardId = '03324';
+    state.act.label = '第三幕 · 褴褛之王';
+    state.act.clues = 0;
+    dcLiving(state).forEach((p) => { p.clueLock = false; });
+    const mask = dcRemoveMask(state);
+    const maskLoc = (mask && mask.location) || '03331';
+    if (version === 1) {
+      const lead = dcLiving(state)[0] || state.inv;
+      state.storyAssets = state.storyAssets || [];
+      state.storyAssets.push({
+        key: 'dcPallidMask', cardId: '03321b', name: '苍白面具', location: lead.location,
+        controller: lead.id, cannotLeave: true
+      });
+      lead.sanityPenalty = (Number(lead.sanityPenalty) || 0) + 2;
+      dcSpawnHastur(state, 1, '03331');
+      logAdd(state, '版本一：队长获得苍白面具，哈斯塔（褴褛之王）在王之宫殿现身。');
+    } else if (version === 2) {
+      dcSpawnHastur(state, 2, '03331');
+      logAdd(state, '版本二：哈斯塔（黄衣之王）被放在第三幕旁，视为在场但不在任何地点。');
+    } else {
+      dcSpawnHastur(state, 3, maskLoc);
+      logAdd(state, '版本三：哈斯塔（卡尔克萨之主）在面具男子死亡的地点现身。');
+    }
+    logAdd(state, '第三幕开始：翻转地点，找出秘密并击败哈斯塔。');
+  }
+
+  function dcAct2Action() {
+    return {
+      label: '第二幕：搜寻陌生人', cost: 3,
+      use(state, inv) {
+        const version = Number(state.flags.dcVersion) || 1;
+        if (version !== 1) return { ok: false, msg: '本版本要通过苍白面具男子的能力/伤害推进，而不是花 3 行动。' };
+        const lead = dcLiving(state)[0];
+        if (!lead || lead.id !== inv.id) return { ok: false, msg: '只有队长能花 3 行动推进。' };
+        const mask = (state.enemies || []).find((e) => e.key === 'dcMask');
+        if (!mask || mask.location !== inv.location) return { ok: false, msg: '队长必须与苍白面具下的男子同地点。' };
+        dcEnterAct3(state, 1);
+        return { text: '第二幕完成：面具落下，褴褛之王现身。' };
+      }
+    };
+  }
+
+  function dcAct3Action() {
+    return {
+      label: '快速：翻面你所在地点并结算另一面', cost: 0,
+      use(state, inv) {
+        const loc = state.locations[inv.location];
+        if (!loc) return { ok: false, msg: '不在地点上。' };
+        if (Number(loc.clues) > 0) return { ok: false, msg: '这里还有线索，不能翻面。' };
+        if (loc.dcLocked) return { ok: false, msg: loc.name + ' 已经翻回并锁定。' };
+        const card = loc.cardId || loc.id;
+        const idx = (loc.dcChain || []).indexOf(card);
+        const storyId = idx >= 0 ? loc.dcChain[idx + 1] : null;
+        if (!storyId || !DC_STORY[storyId]) return { ok: false, msg: loc.name + ' 没有可结算的剧情面。' };
+        if (loc.id === '03331') {
+          const h = dcHastur(state);
+          const need = 5 * Math.max(1, dcLiving(state).length);
+          if (!h || (Number(h.damageTaken) || 0) < need) return { ok: false, msg: '哈斯塔至少要有 ' + need + ' 点伤害才能翻面王之宫殿。' };
+        }
+        (state.players || []).forEach((p) => { if (!p.defeated) p.clues = 0; });
+        if (idx < 0 || !loc.dcChain[idx + 1]) return { ok: false, msg: '没有下一张剧情卡。' };
+        loc.dcFace = idx + 1;
+        loc.cardId = storyId;
+        loc.flipSide = storyId;
+        logAdd(state, '翻面' + loc.name + '，结算剧情卡 ' + storyId + '。');
+        const r = dcApplyStory(state, loc, storyId);
+        return { text: '翻面' + loc.name + '：' + r };
+      }
+    };
+  }
+
+  function dcNextReplacement(state, loc, group) {
+    const chain = DC_GROUPS[group] || [];
+    const used = loc.dcUsed || [];
+    for (let i = 0; i < chain.length; i += 2) {
+      const id = chain[i];
+      if (!used.includes(i) && id !== loc.cardId) {
+        used.push(i);
+        loc.dcUsed = used;
+        return id;
+      }
+    }
+    return '';
+  }
+
+  function dcFinalizeStory(state, loc, storyId) {
+    const s = DC_STORY[storyId] || {};
+    state.dcPendingStory = null;
+    if (loc) {
+      if (s.replace) {
+        const next = dcNextReplacement(state, loc, s.replace);
+        if (next) {
+          loc.cardId = next;
+          loc.dcFace = (DC_GROUPS[s.replace] || []).indexOf(next);
+          loc.flipSide = null;
+          loc.clues = Math.max(Number(loc.clues) || 0, Number(loc.dcClueValue) || 0);
+          loc.revealed = true;
+          logAdd(state, loc.name + ' 替换为另一张同名地点（' + next + '），补满线索。');
+        } else {
+          loc.dcLocked = true;
+          logAdd(state, loc.name + ' 已无可用副本，锁定在剧情面。');
+        }
+      } else if (s.back) {
+        const prev = (DC_GROUPS[DC_GROUP_OF[loc.id]] || []).indexOf(loc.cardId || loc.id);
+        const baseIdx = prev > 0 ? prev - 1 : 0;
+        const baseId = (DC_GROUPS[DC_GROUP_OF[loc.id]] || [])[baseIdx] || loc.id;
+        loc.cardId = baseId;
+        loc.dcFace = baseIdx;
+        loc.flipSide = null;
+        loc.revealed = true;
+        if (s.lock) loc.dcLocked = true;
+        logAdd(state, loc.name + ' 翻回正面' + (s.lock ? '并锁定。' : '。'));
+      }
+      dcGameRemove(state, storyId);
+    }
+    if (loc) dcAfterFlip(state, loc);
   }
 
   function dcApplyStory(state, loc, storyId) {
     const s = DC_STORY[storyId];
     if (!s) return '没有对应的剧情结算。';
-    if (s.kind === 'hastur1') dcDamageHastur(state, living(state).length);
-    if (s.kind === 'hastur2') dcDamageHastur(state, 2 * living(state).length);
-    if (s.kind === 'hastur1exhaust') { dcDamageHastur(state, living(state).length); dcExhaustHastur(state); }
-    if (s.kind === 'heal3') living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 3); });
+    const per = Math.max(1, dcLiving(state).length);
+    if (s.kind === 'hastur1') dcDamageHastur(state, per);
+    if (s.kind === 'hastur2') dcDamageHastur(state, 2 * per);
+    if (s.kind === 'hastur1exhaust') { dcDamageHastur(state, per); dcExhaustHastur(state); }
+    if (s.kind === 'heal3') dcLiving(state).forEach((p) => { p.horror = Math.max(0, (Number(p.horror) || 0) - 3); });
     if (s.kind === 'heal4') {
-      living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 3); });
-      const other = (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') !== 0);
-      if (other) other.health = Math.max(0, (Number(other.health) || 0) - 4);
+      dcLiving(state).forEach((p) => { p.horror = Math.max(0, (Number(p.horror) || 0) - 3); });
+      const other = (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') !== 0 && e.health > 0);
+      if (other) {
+        other.health = Math.max(0, (Number(other.health) || 0) - 4);
+        other.damageTaken = (Number(other.damageTaken) || 0) + 4;
+        if (other.health <= 0) E.helpers.defeatEnemy(state, other);
+        logAdd(state, '剧情对' + other.name + '造成 4 点伤害。');
+      }
     }
-    if (s.kind === 'heal5') living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 5); });
+    if (s.kind === 'heal5') dcLiving(state).forEach((p) => { p.horror = Math.max(0, (Number(p.horror) || 0) - 5); });
     if (s.kind === 'maps') {
-      E.helpers.runTestThen(state, 'int', 3, Math.random, {}, (ok) => {
-        if (!ok) living(state).forEach((p) => { p.horror = (p.horror || 0) + Math.max(0, 3 - (Number(state.lastTest.total) || 0)); });
-        dcDamageHastur(state, living(state).length);
+      return E.helpers.runTestThen(state, 'int', 3, Math.random, {}, (ok) => {
+        if (!ok) {
+          const failBy = Math.max(0, 3 - (Number(state.lastTest && state.lastTest.total) || 0));
+          dcLiving(state).forEach((p) => { p.horror = (Number(p.horror) || 0) + failBy; });
+        }
+        dcDamageHastur(state, per);
+        dcFinalizeStory(state, loc, storyId);
       });
     }
     if (s.kind === 'parade') {
-      E.helpers.runTestThen(state, 'combat', 2, Math.random, {}, (ok) => {
+      return E.helpers.runTestThen(state, 'combat', 2, Math.random, {}, (ok) => {
         if (ok) dcExhaustHastur(state);
+        dcFinalizeStory(state, loc, storyId);
       });
     }
     if (s.kind === 'archway') {
-      E.helpers.runTestThen(state, 'will', 1, Math.random, {}, (ok) => {
-        if (ok) living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - Math.max(0, (Number(state.lastTest.total) || 0) - 1)); });
+      return E.helpers.runTestThen(state, 'will', 1, Math.random, {}, (ok) => {
+        if (ok) {
+          const margin = Math.max(0, (Number(state.lastTest && state.lastTest.total) || 0) - 1);
+          dcLiving(state).forEach((p) => { p.horror = Math.max(0, (Number(p.horror) || 0) - margin); });
+        }
+        dcFinalizeStory(state, loc, storyId);
       });
     }
     if (s.kind === 'secret') {
       state.flags.dcSecret = true;
-      logAdd(state, '你记住了“知道了秘密”。');
+      const h = dcHastur(state);
+      if (h) { h.cannotDefeat = false; h.immuneDamageUnlessFlag = null; h.immuneHint = ''; }
+      logAdd(state, '你记住了“知道了秘密”，哈斯塔现在可以被击败。');
     }
-    if (s.kind === 'choice27d' || s.kind === 'choice30b') {
-      state.flags.dcStoryLoc = loc.id;
-      state.pendingChoice = s.kind === 'choice27d'
-        ? { id: 'dc-27d', inv: state.inv.id, invName: state.inv.name, q: '短暂休憩：选择一项', options: [
-          { key: 'exhaust', label: '横置一个敌人并解除交战' },
-          { key: 'heal', label: '治愈 5 点恐惧' }
-        ] }
-        : { id: 'dc-30b', inv: state.inv.id, invName: state.inv.name, q: '坠落：选择一项', options: [
-          { key: 'refuse', label: '下不了狠心，直接翻回' },
-          { key: 'push', label: '推她下去：受 2 恐惧，对哈斯塔造成 2×人数伤害' }
-        ] };
+    if (s.kind === 'choice27d') {
+      const enemies = (state.enemies || []).filter((e) => e.health > 0);
+      const opts = enemies.map((e) => ({ key: 'exhaust:' + e.id, label: '横置' + e.name + '并解除交战' }));
+      opts.push({ key: 'heal', label: '治愈 5 点恐惧' });
+      state.dcPendingStory = { locId: loc.id, storyId: storyId };
+      state.pendingChoice = { id: 'dc-27d', inv: state.inv && state.inv.id, invName: state.inv && state.inv.name, q: '短暂休憩：选择一项', options: opts };
       return '剧情卡要求选择。';
     }
-    if (s.replace) {
-      loc.cardId = s.replace;
-      if (s.refill) dcRefill(state, loc);
-    } else if (s.back) {
-      loc.cardId = s.back;
+    if (s.kind === 'choice30b') {
+      state.dcPendingStory = { locId: loc.id, storyId: storyId };
+      state.pendingChoice = { id: 'dc-30b', inv: state.inv && state.inv.id, invName: state.inv && state.inv.name, q: '坠落：选择一项', options: [
+        { key: 'refuse', label: '下不了狠心，直接翻回' },
+        { key: 'push', label: '推她下去：受 2 恐惧，对哈斯塔造成 2×人数伤害，然后翻面锁定' }
+      ] };
+      return '剧情卡要求选择。';
     }
-    loc.dcFlipLock = !!s.lock;
+    dcFinalizeStory(state, loc, storyId);
     return '剧情卡结算完成。';
   }
 
   function dcAfterFlip(state, loc) {
     if (!loc) return;
+    const locId = loc.id;
     (state.enemies || []).forEach((e) => {
-      if (e.key === 'dcDemon' && !e.exhausted
-        && (e.location === loc.id || (loc.links || []).indexOf(e.location) >= 0)) {
-        living(state).filter((p) => p.location === loc.id).forEach((p) => {
-          E.helpers.takeDamage(state, p, Number(e.damage) || 1);
-          E.helpers.takeHorror(state, p, Number(e.horror) || 1);
+      if ((e.key === 'dcDemon' || e.key === 'dcDemonE') && !e.exhausted && e.health > 0
+        && (e.location === locId || (loc.links || []).indexOf(e.location) >= 0)) {
+        dcLiving(state).filter((p) => p.location === locId).forEach((p) => {
+          e.attacksThisRound = (Number(e.attacksThisRound) || 0) + 1;
+          E.helpers.enemyAttackNow(state, e, p, Number(e.damage) || 1, Number(e.horror) || 1);
         });
-        logAdd(state, '迪蒙生物在翻面地点或连接地点，攻击了当地每位调查员。');
+        logAdd(state, '迪蒙生物攻击翻面地点上的每位调查员。');
       }
-      if (e.key === 'dcWing' && !e.exhausted && !(e.engagedWith || []).length) {
-        const links = state.locations[e.location] && state.locations[e.location].links || [];
-        if (links.indexOf(loc.id) >= 0) {
-          E.helpers.enterEnemyLocation(state, e, loc.id);
+      if ((e.key === 'dcWing' || e.key === 'dcWingE') && !e.exhausted && !(e.engagedWith || []).length && e.health > 0) {
+        const links = (state.locations[e.location] && state.locations[e.location].links) || [];
+        if (links.indexOf(locId) >= 0) {
+          E.helpers.enterEnemyLocation(state, e, locId);
           logAdd(state, '长翼者朝翻面地点移动一次。');
         }
       }
     });
+  }
+
+  function dcSpawnMask(state, version) {
+    const mask = E.helpers.spawnEnemy(state, 'dcMask', '03331');
+    if (!mask) return null;
+    mask.health = 3;
+    mask.maxHealth = 3;
+    mask.elite = true;
+    mask.aloof = true;
+    mask.cannotDefeat = version === 1;
+    mask.immuneDamage = version === 2;
+    mask.actionDefeatBlocked = version === 3;
+    mask.actionDefeatFlag = version === 2 ? 'dcMaskByAction' : null;
+    mask.actionAbility = {
+      label: '行动：调查（地点隐蔽值 +2）', type: 'custom',
+      custom(state, inv, e, action, rng) {
+        const loc = state.locations[inv.location];
+        if (!loc) return { ok: false, msg: '不在地点上。' };
+        return E.helpers.runTestThen(state, 'int', (Number(loc.shroud) || 0) + 2, rng || Math.random, { commit: action.commit }, (ok) => {
+          if (!ok) { logAdd(state, '面具男子的行动能力失败。'); return { ok: true, state: state }; }
+          if (e.actionDefeatBlocked) {
+            logAdd(state, '这个版本的面具男子只能被伤害击败，行动能力不会击败他。');
+            return { ok: true, state: state };
+          }
+          if (e.actionDefeatFlag) state.flags[e.actionDefeatFlag] = true;
+          E.helpers.defeatEnemy(state, e);
+          return { ok: true, state: state };
+        });
+      }
+    };
+    return mask;
+  }
+
+  function dcEncounterDismalCurse(state, card, rng, inv) {
+    const max = Math.max(1, (Number(inv.maxSanity) || 1) - (Number(inv.sanityPenalty) || 0));
+    const remain = max - (Number(inv.horror) || 0);
+    const diff = remain <= 0 ? 5 : 3;
+    return E.helpers.runTestThen(state, 'will', diff, rng || Math.random, {}, (ok) => {
+      if (!ok) {
+        const dmg = (Number(inv.horror) || 0) > 2 * max ? 4 : 2;
+        E.helpers.takeDamage(state, inv, dmg);
+        logAdd(state, '阴郁诅咒失败：' + inv.name + ' 受到 ' + dmg + ' 点伤害。');
+      }
+      return { ok: true, state: state };
+    });
+  }
+
+  function dcEncounterRealm(state, card, rng, inv) {
+    const x = Math.max(0, Number(inv.horror) || 0);
+    state.flags.dcRealm = { invId: inv.id, remaining: x, discarded: 0 };
+    dcRealmStep(state);
+    return { ok: true, state: state };
+  }
+
+  function dcPrintedCost(card) {
+    if (!card) return 0;
+    const n = Number(card.cost);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function dcRealmStep(state) {
+    const info = state.flags.dcRealm;
+    if (!info) return;
+    const inv = (state.players || []).find((p) => p.id === info.invId);
+    if (!inv) { state.flags.dcRealm = null; return; }
+    if (info.remaining <= 0) {
+      if (!info.discarded) {
+        E.helpers.takeHorror(state, inv, 2);
+        logAdd(state, '疯狂领域：没有弃掉任何卡牌，' + inv.name + ' 受到 2 点恐惧。');
+      } else {
+        logAdd(state, '疯狂领域：已弃掉足够总费用的卡牌。');
+      }
+      state.flags.dcRealm = null;
+      return;
+    }
+    if (!(inv.hand || []).length && !(inv.assets || []).length) {
+      if (!info.discarded) {
+        E.helpers.takeHorror(state, inv, 2);
+        logAdd(state, '疯狂领域：没有弃掉任何卡牌，' + inv.name + ' 受到 2 点恐惧。');
+      } else {
+        logAdd(state, '疯狂领域：已弃掉卡牌但总费用不足，不再受到恐惧。');
+      }
+      state.flags.dcRealm = null;
+      return;
+    }
+    state.pendingChoice = {
+      id: 'dc-realm', inv: inv.id, invName: inv.name,
+      q: '疯狂领域：弃掉总印刷费用至少 ' + info.remaining + ' 的卡牌',
+      options: (inv.hand || []).map((id, i) => {
+        const c = E.CARDS[id] || {};
+        const cost = dcPrintedCost(c);
+        return { key: 'h:' + i, label: '手牌 · ' + (c.name || id) + '（费用 ' + cost + '）' };
+      }).concat((inv.assets || []).map((id, i) => {
+        const c = E.CARDS[id] || {};
+        const cost = dcPrintedCost(c);
+        return { key: 'a:' + i, label: '在场 · ' + (c.name || id) + '（费用 ' + cost + '）' };
+      }))
+    };
+  }
+
+  function dcEncounterFinalAct(state, card, rng, inv) {
+    const max = Math.max(1, (Number(inv.maxSanity) || 1) - (Number(inv.sanityPenalty) || 0));
+    if (max - (Number(inv.horror) || 0) <= 0) dcAddDoom(state, 2);
+    return { ok: true, state: state };
+  }
+
+  function dcPossessionMode(card) {
+    const id = String((card && (card.key || card.id || card.cardId)) || '');
+    if (id === '03340') return 'traitorous';
+    if (id === '03341') return 'torturous';
+    if (id === '03342') return 'murderous';
+    return '';
+  }
+
+  function dcHiddenCards(inv) {
+    return (inv.hand || []).map((id) => E.CARDS[id]).filter((c) => c && c.hidden);
+  }
+
+  function dcHiddenModes(inv) {
+    return dcHiddenCards(inv).map((c) => c.hiddenMode);
+  }
+
+  function dcHandIndexOf(inv, cardId) {
+    return (inv.hand || []).map((id) => String(id)).indexOf(String(cardId));
+  }
+
+  function dcDiscardHidden(state, inv, cardId) {
+    const idx = dcHandIndexOf(inv, cardId);
+    if (idx < 0) return false;
+    const id = inv.hand.splice(idx, 1)[0];
+    inv.discard.push(id);
+    logAdd(state, inv.name + ' 从手牌弃掉 ' + ((E.CARDS[id] && E.CARDS[id].name) || id) + '。');
+    return true;
+  }
+
+  function dcPossessionKillCheck(state, inv) {
+    const max = Math.max(1, (Number(inv.maxSanity) || 1) - (Number(inv.sanityPenalty) || 0));
+    if ((Number(inv.horror) || 0) <= 2 * max) return;
+    if (!(inv.hand || []).some((id) => ['03340', '03341', '03342'].indexOf(String(id)) >= 0)) return;
+    if (state.phase === 'ended' || inv.defeated) return;
+    logAdd(state, '恶灵附身：' + inv.name + ' 的恐惧超过神智两倍，立即淘汰并死亡。');
+    E.helpers.defeatInvestigator(state, inv, 'horror');
+    inv.killed = true;
+  }
+
+  function dcEncounterPossession(state, card, rng, inv) {
+    inv.hand = inv.hand || [];
+    const cardId = String(card.key || card.id || '');
+    inv.hand.push(cardId);
+    logAdd(state, inv.name + ' 秘密将 ' + ((E.CARDS[cardId] && E.CARDS[cardId].name) || cardId) + ' 加入手牌。');
+    dcPossessionKillCheck(state, inv);
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterWhispers(state, card, rng, inv) {
+    inv.hand = inv.hand || [];
+    const cardId = String(card.key || card.id || '');
+    inv.hand.push(cardId);
+    logAdd(state, inv.name + ' 秘密将 ' + ((E.CARDS[cardId] && E.CARDS[cardId].name) || cardId) + ' 加入手牌。');
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterDescent(state, card, rng, inv) {
+    if ((Number(inv.horror) || 0) >= 3) {
+      inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+      logAdd(state, '坠入疯狂：' + inv.name + ' 已受 3 点以上恐惧，失去 1 行动。');
+    }
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterByakhee(state, card, rng, inv) {
+    const e = E.helpers.spawnEnemy(state, 'dcByakhee', inv.location);
+    if (e) e.engagedWith = [inv.id];
+    if (e) inv.engagedWith = (inv.engagedWith || []).concat([e.id]);
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterSpawnHali(state, card, rng, inv) {
+    const e = E.helpers.spawnEnemy(state, 'dcSpawnHali', inv.location);
+    if (e) { e.engagedWith = [inv.id]; inv.engagedWith = (inv.engagedWith || []).concat([e.id]); }
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterFanatic(state, card, rng, inv) {
+    const loc = dcPickLocationWithMostClues(state, true) || state.locations[inv.location];
+    const e = E.helpers.spawnEnemy(state, 'dcFanatic', loc.id);
+    if (e) {
+      dcMoveClueToEnemy(state, e, loc);
+      e.engagedWith = [inv.id];
+      inv.engagedWith = (inv.engagedWith || []).concat([e.id]);
+    }
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterAgent(state, card, rng, inv) {
+    const e = E.helpers.spawnEnemy(state, 'dcAgent', inv.location);
+    if (e) { e.engagedWith = [inv.id]; inv.engagedWith = (inv.engagedWith || []).concat([e.id]); }
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterEdict(state, card, rng, inv) {
+    const cultists = (state.enemies || []).filter((e) => e.cultist && e.health > 0);
+    let moved = 0;
+    cultists.forEach((e) => {
+      const loc = state.locations[e.location];
+      if (loc) moved += dcMoveClueToEnemy(state, e, loc);
+    });
+    if (!moved) {
+      state.flags.dcEdictSurge = true;
+      logAdd(state, '国王的敕令：没有线索可移动，获得涌动。');
+    } else {
+      cultists.forEach((e) => {
+        e.fight = (Number(e.fight) || 0) + (Number(e.clues) || 0) + (Number(e.doom) || 0);
+        e.dcEdictBuff = true;
+      });
+      state.flags.dcEdictRound = Number(state.round) || 1;
+    }
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterYellowSign(state, card, rng, inv) {
+    return E.helpers.runTestThen(state, 'will', 4, rng || Math.random, {}, (ok) => {
+      if (!ok) {
+        E.helpers.takeHorror(state, inv, 2);
+        const weakness = (state.cards || []).find((c) => c.type === 'weakness' && /疯狂|Madness/i.test(String(c.text || '')))
+          || (state.cards || []).find((c) => c.type === 'weakness');
+        if (weakness && inv.deck) {
+          inv.deck.push(Object.assign({}, weakness));
+          inv.deck.sort(() => Math.random() - 0.5);
+          logAdd(state, '黄印：' + inv.name + ' 受到 2 点恐惧，并将一张疯狂弱点洗入牌库。');
+        }
+      }
+      return { ok: true, state: state };
+    });
+  }
+
+  function dcEncounterRotting(state, card, rng, inv) {
+    return E.helpers.runTestThen(state, 'will', 3, rng || Math.random, {}, (ok) => {
+      if (!ok) {
+        const failBy = Math.max(1, 3 - (Number(state.lastTest && state.lastTest.total) || 0));
+        E.helpers.takeHorror(state, inv, failBy);
+      }
+      return { ok: true, state: state };
+    });
+  }
+
+  function dcEncounterFrozen(state, card, rng, inv) {
+    inv.threats = inv.threats || [];
+    inv.threats.push({ key: card.key, cardId: card.key, name: card.name, type: 'test', testStat: 'will', testDifficulty: 3, cost: 1, discardOnResolve: true, failLoseAction: true, extraActionFirst: true });
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterDissonant(state, card, rng, inv) {
+    inv.threats = inv.threats || [];
+    inv.threats.push({ key: card.key, cardId: card.key, name: card.name, type: 'roundEndDiscard', noAssetsEvents: true, text: '不能打出资产或事件。回合结束时弃掉。' });
+    inv.noPlay = true;
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterDemon(state, card, rng, inv) {
+    const e = E.helpers.spawnEnemy(state, 'dcDemon', '03329a');
+    return { ok: true, state: state };
+  }
+
+  function dcEncounterWing(state, card, rng, inv) {
+    const e = E.helpers.spawnEnemy(state, 'dcWing', '03326a');
+    return { ok: true, state: state };
   }
 
   E.defineScenario({
@@ -2130,168 +2756,225 @@
     order: 30008, xp: 5,
     start: '03325', startLabel: '哈利湖滨',
     intro: '哈利湖的水面倒映着那座本不该存在的城市。你听见黑星在唱歌。',
-    how: '官方流程：第一幕在卡尔克萨搜集 2 线索；第二幕是三种“搜寻陌生人”版本之一，找到苍白面具下的男子并按其版本条件推进；第三幕褴褛之王要求击败哈斯塔。哈斯塔按剧本版本使用 03332/03333/03334 三种卡面之一。',
+    how: '官方流程：随机选择四组同名地点各一张；第一幕收集 2 线索；第二幕按战役的信念/疑虑选择三种“搜寻陌生人”版本；第三幕翻转地点、记住秘密并击败对应版本的哈斯塔。',
     map: '03325>03326a,03330;03326a>03325,03327a,03328a;03327a>03326a,03328a,03329a;03328a>03326a,03327a,03330;03329a>03327a,03330;03330>03325,03328a,03329a,03331;03331>03330',
     locations: {
-      '03325': { clues: 2, shroud: 3 },
-      '03326a': { clues: 1, shroud: 4, variants: ['03326a', '03326c'], noAllies: true, text: '位于荒凉平原时不能打出盟友支援。' },
-      '03327a': { clues: 1, shroud: 2, variants: ['03327a', '03327c', '03327e'], onLastClue: [{ damage: 1 }, { log: '卡尔克萨废墟：发现最后线索后受 1 伤害。' }] },
-      '03328a': { clues: 1, shroud: 2, variants: ['03328a', '03328c', '03328e'], onLastClue: [{ action: -1 }, { log: '幽暗街道：发现最后线索后失去 1 行动。' }] },
-      '03329a': { clues: 1, shroud: 4, variants: ['03329a', '03329c'], noEvents: true, text: '位于迪蒙深渊时不能打出快速卡牌。' },
-      '03330': { clues: 2, shroud: 3 },
-      '03331': { clues: 3, shroud: 2, text: '除非哈斯塔至少有 5×调查员数伤害，王之宫殿不能翻面。' }
+      '03325': { clues: 2, shroud: 3, text: '哈利湖滨。' },
+      '03326a': { clues: 1, shroud: 4, noAllies: true, text: '位于荒凉平原时不能打出盟友支援。' },
+      '03327a': { clues: 1, shroud: 2, onLastClue: [{ damage: 1 }, { log: '卡尔克萨废墟：发现最后线索后受 1 伤害。' }] },
+      '03328a': { clues: 1, shroud: 2, onLastClue: [{ action: -1 }, { log: '幽暗街道：发现最后线索后失去 1 行动。' }] },
+      '03329a': { clues: 1, shroud: 4, text: '位于迪蒙深渊时不能打出快速卡牌。' },
+      '03330': { clues: 2, shroud: 3, text: '黑暗尖塔。' },
+      '03331': { clues: 3, shroud: 2, text: '除非哈斯塔至少受到 5×调查员数伤害，王之宫殿不能翻面。' }
     },
     encounters: [
-      { id: '03337', cardId: '03337', name: '阴郁诅咒', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [{ damage: 2 }] } }] },
-      { id: '03338', cardId: '03338', name: '疯狂领域', ops: [{ discard: 1 }, { horror: 2 }] },
-      { id: '03339', cardId: '03339', name: '最后一幕', surge: true, ops: [{ log: '如果你没有剩余神智值，在当前密谋上放置 2 毁灭。' }] },
-      { id: '03340', cardId: '03340', name: '恶灵附身（背叛）', ops: [{ log: '恶灵附身（背叛）秘密加入手牌。' }] },
-      { id: '03341', cardId: '03341', name: '恶灵附身（折磨）', ops: [{ log: '恶灵附身（折磨）秘密加入手牌。' }] },
-      { id: '03342', cardId: '03342', name: '恶灵附身（谋杀）', ops: [{ log: '恶灵附身（谋杀）秘密加入手牌。' }] }
+      { id: '03337', quantity: 3, effect: 'dcDismalCurse' },
+      { id: '03338', quantity: 2, effect: 'dcRealm' },
+      { id: '03339', quantity: 1, effect: 'dcFinalAct' },
+      { id: '03340', quantity: 1, effect: 'dcPossession', peril: true },
+      { id: '03341', quantity: 1, effect: 'dcPossession', peril: true },
+      { id: '03342', quantity: 1, effect: 'dcPossession', peril: true },
+      { id: '03084a', quantity: 1, effect: 'dcWhispers', peril: true },
+      { id: '03084b', quantity: 1, effect: 'dcWhispers', peril: true },
+      { id: '03084c', quantity: 1, effect: 'dcWhispers', peril: true },
+      { id: '03084d', quantity: 1, effect: 'dcWhispers', peril: true },
+      { id: '03085', quantity: 2, effect: 'dcDescent' },
+      { id: '03098', quantity: 3, effect: 'dcFanatic' },
+      { id: '03099', quantity: 1, effect: 'dcAgent' },
+      { id: '03100', quantity: 2, effect: 'dcEdict' },
+      { id: '03089', quantity: 2, effect: 'dcSpawnHali' },
+      { id: '01175', quantity: 2, effect: 'dcByakhee' },
+      { id: '01176', quantity: 2, effect: 'dcYellowSign' },
+      { id: '01163', quantity: 3, effect: 'dcRotting' },
+      { id: '01164', quantity: 2, effect: 'dcFrozen' },
+      { id: '01165', quantity: 2, effect: 'dcDissonant' }
     ],
     enemies: {
-      dcHastur1: { card: '03332', name: '哈斯塔', fight: 4, evade: 2, health: 7, damage: 0, horror: 2, elite: true, attackAllAnywhere: true, cannotDefeat: true, horrorOverflowDamage: true, spawnAt: '03331', traits: '上古支配者. 精英' }, /* spawn: { enemy: 'dcHastur1', at: '03331' } */
-      dcHastur2: { card: '03333', name: '哈斯塔', fight: 3, evade: 3, health: 9, damage: 0, horror: 2, hunter: true, elite: true, cannotDefeat: true, horrorOverflowDamage: true, noSanityAutoFail: true, spawnAt: '03331', traits: '上古支配者. 精英' }, /* spawn: { enemy: 'dcHastur2', at: '03331' } */
-      dcHastur3: { card: '03334', name: '哈斯塔', fight: 3, evade: 2, health: 8, damage: 0, horror: 4, hunter: true, elite: true, cannotDefeat: true, horrorOverflowDamage: true, noSanityAutoFail: true, spawnAt: '03331', traits: '上古支配者. 精英' }, /* spawn: { enemy: 'dcHastur3', at: '03331' } */
-      dcDemon: { card: '03335', name: '迪蒙生物', fight: 5, evade: 2, health: 4, damage: 1, horror: 1, massive: true, spawnAt: '03329a', traits: '怪物. 远古恶魔' }, /* spawn: { enemy: 'dcDemon', at: '03329a' } */
-      dcWing: { card: '03336', name: '长翼者', fight: 3, evade: 4, health: 3, damage: 3, horror: 1, retaliate: true, spawnAt: '03326a', traits: '怪物' }, /* spawn: { enemy: 'dcWing', at: '03326a' } */
-      dcMask: { card: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 4, damage: 2, horror: 2, elite: true, aloof: true, traits: '类人. 化身. 精英', actionAbility: { label: '行动能力：调查', type: 'investigate', shroudBonus: 2 }, actionDefeatFlag: 'dcMaskByAction' }
+      dcHastur1: { card: '03334', name: '哈斯塔（褴褛之王）', fight: 3, evade: 2, health: 8, damage: 0, horror: 4, elite: true, hunter: true, preyMostSanity: true, noSanityAutoFail: true, horrorOverflowDamage: true, cannotDefeat: true, spawnAt: '03331', traits: '古神. 精英' },
+      dcHastur2: { card: '03332', name: '哈斯塔（黄衣之王）', fight: 4, evade: 2, health: 7, damage: 0, horror: 2, elite: true, attackAllAnywhere: true, notAtAnyLocation: true, anywhereAbility: true, immuneDamage: true, horrorOverflowDamage: true, cannotDefeat: true, spawnAt: '03331', traits: '古神. 精英' },
+      dcHastur3: { card: '03333', name: '哈斯塔（卡尔克萨之主）', fight: 3, evade: 3, health: 9, damage: 0, horror: 2, elite: true, hunter: true, massive: true, preyMostSanity: true, noSanityAutoFail: true, horrorOverflowDamage: true, cannotDefeat: true, spawnAt: '03331', traits: '古神. 精英' },
+      dcMask: { card: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 3, damage: 0, horror: 1, elite: true, aloof: true, traits: '类人. 化身. 精英', actionAbility: { label: '行动：调查', type: 'investigate', shroudBonus: 2 } },
+      dcDemon: { card: '03335', name: '迪蒙生物', fight: 5, evade: 2, health: 4, damage: 1, horror: 1, massive: true, spawnAt: '03329a', traits: '怪物. 古神' },
+      dcWing: { card: '03336', name: '长翼者', fight: 3, evade: 4, health: 3, damage: 3, horror: 1, retaliate: true, spawnAt: '03326a', traits: '怪物' },
+      dcByakhee: { card: '01175', name: '尖啸拜亚基', fight: 3, evade: 3, health: 4, damage: 1, horror: 1, hunter: true, preyLowestSanity: true, victory: 1, traits: '怪物. 拜亚基' },
+      dcSpawnHali: { card: '03089', name: '哈利的子嗣', fight: 4, evade: 2, health: 4, damage: 1, horror: 1, retaliate: true, preyMostHorror: true, traits: '怪物. 古神' },
+      dcFanatic: { card: '03098', name: '狂信徒', fight: 3, evade: 3, health: 2, damage: 1, horror: 0, cultist: true, traits: '类人. 邪教徒' },
+      dcAgent: { card: '03099', name: '国王的代理人', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, hunter: true, cultist: true, preyMostClues: true, victory: 1, traits: '类人. 邪教徒' },
+      dcBeast: { card: '03088', name: '阿尔德巴兰之兽', fight: 3, evade: 5, health: 7, damage: 2, horror: 1, massive: true, victory: 1, traits: '怪物. 古神' }
     },
     agenda: [
-      { id: '03317', name: '疯狂漩涡', doom: 7 },
-      { id: '03318', name: '疯狂沉溺', doom: 7 },
-      { id: '03319', name: '疯狂灭亡', doom: 9, resolution: 'R2' }
+      { id: '03317', name: '疯狂漩涡', doom: 7, frontText: '哈斯塔受到 3×调查员数伤害时，翻到背面。', backText: '选择：任一调查员意志(4)；任一调查员智力(4)；全员 2 恐惧；全员昏厥并推进后在下一议程放 1 毁灭。' },
+      { id: '03318', name: '疯狂沉溺', doom: 7, frontText: '哈斯塔受到 5×调查员数伤害时推进。', backText: '在王之宫殿生成阿尔德巴兰之兽，将遭遇弃牌堆洗回遭遇牌库。' },
+      { id: '03319', name: '疯狂灭亡', doom: 9, terminal: true, frontText: '这是最后一张议程。', backText: '信念≥疑虑：R4；否则 R5。' }
     ],
     act: [
       { id: '03320', name: '失落的卡尔克萨', label: '第一幕 · 失落的卡尔克萨', clues: 2 },
-      {
-        id: '03321a', name: '搜寻陌生人（版本一）', label: '第二幕 · 搜寻陌生人（版本一）', clues: 0,
-        action: {
-          label: '队长在苍白面具男子所在地点花 3 行动', cost: 3,
-          use(state, inv) {
-            const mask = (state.enemies || []).find((e) => e.key === 'dcMask');
-            if (!mask || mask.location !== inv.location) return { ok: false, msg: '必须与苍白面具下的男子同地点' };
-            state.act.stage = 5;
-            state.act.cardId = '03324';
-            state.flags.dcSecret = true;
-            logAdd(state, '队长花了 3 行动：陌生人摘下面具，褴褛之王现身。');
-            return { text: '搜寻陌生人（版本一）完成' };
-          }
-        }
-      },
-      {
-        id: '03322a', name: '搜寻陌生人（版本二）', label: '第二幕 · 搜寻陌生人（版本二）', clues: 0,
-        action: {
-          label: '用苍白面具男子的行动能力击败他', cost: 1,
-          use(state, inv) {
-            const mask = (state.enemies || []).find((e) => e.key === 'dcMask');
-            if (!mask || mask.location !== inv.location) return { ok: false, msg: '必须与苍白面具下的男子同地点' };
-            state.flags.dcMaskByAction = true;
-            state.enemies = (state.enemies || []).filter((e) => e !== mask);
-            state.act.stage = 5;
-            state.act.cardId = '03324';
-            state.flags.dcSecret = true;
-            logAdd(state, '你启动了陌生人的行动能力：他摘下面具，褴褛之王现身。');
-            return { text: '搜寻陌生人（版本二）完成' };
-          }
-        }
-      },
-      {
-        id: '03323a', name: '搜寻陌生人（版本三）', label: '第二幕 · 搜寻陌生人（版本三）', clues: 0,
-        action: { label: '必须以伤害击败苍白面具下的男子', cost: 1, use() { return { ok: false, msg: '这个版本只能通过伤害击败苍白面具下的男子' }; } }
-      },
-      {
-        id: '03324', name: '褴褛之王', label: '第三幕 · 褴褛之王', clues: 0,
-        action: {
-          label: '快速：翻面你所在地点，并结算另一面', cost: 0,
-          use(state, inv) {
-            const loc = state.locations[inv.location];
-            if (!loc) return { ok: false, msg: '不在地点上' };
-            if (Number(loc.clues) > 0) return { ok: false, msg: '这里还有线索，不能翻面' };
-            if (loc.id === '03331') {
-              if (typeof E.locationFlipAllowed === 'function' && !E.locationFlipAllowed(state, loc.id)) {
-                return { ok: false, msg: '哈斯塔的生命值仍高于 2/人，王之宫殿不能翻面' };
-              }
-              const h = (state.enemies || []).find((e) => String(e.key).indexOf('dcHastur') === 0);
-              const need = 5 * Math.max(1, living(state).length);
-              if (!h || (Number(h.damageTaken) || 0) < need) return { ok: false, msg: '哈斯塔至少要受到 ' + need + ' 点伤害才能翻面王之宫殿' };
-            }
-            (state.players || []).forEach((p) => { if (!p.defeated) p.clues = 0; });
-            const card = loc.cardId || loc.id;
-            const story = DC_FLIP[card];
-            if (!story || loc.dcFlipLock) return { ok: false, msg: loc.name + '没有可结算的剧情面' };
-            loc.cardId = story;
-            loc.flipSide = story;
-            logAdd(state, '褴褛之王：翻面' + loc.name + '，结算剧情卡 ' + story + '。');
-            const result = dcApplyStory(state, loc, story);
-            dcAfterFlip(state, loc);
-            return { text: '翻面' + loc.name + '：' + result };
-          }
-        }
-      }
+      { id: '03321a', name: '搜寻陌生人', label: '第二幕 · 搜寻陌生人', clues: 0, action: dcAct2Action() },
+      { id: '03324', name: '褴褛之王', label: '第三幕 · 褴褛之王', clues: 0, action: dcAct3Action(), resolutionByFlag: { dcHasturV1: 'R1', dcHasturV2: 'R2', dcHasturV3: 'R3' } }
     ],
-    resolutions: [
-      { id: 'R1', win: true, text: '哈斯塔倒下，卡城像梦一样褪色。你们在哈利湖的岸边醒来。' },
-      { id: 'R2', win: false, text: '疯狂淹没了一切。你们成了卡城的一部分。' }
-    ]
+    resolutions: {
+      R1: { id: 'R1', win: true, text: '哈斯塔倒下，卡城像梦一样褪色。你们在哈利湖的岸边醒来，面具仍在手中。', trauma: { physical: 2, mental: 2 }, xp: 5, flags: { dcHasturEscaped: false } },
+      R2: { id: 'R2', win: true, text: '黄衣之王在最后一声笛音中崩解，但你们知道这场梦还没有真正结束。', trauma: { mental: 2 }, xp: 5, flags: { dcHasturEscaped: false } },
+      R3: { id: 'R3', win: true, text: '卡尔克萨之主倒在王座前，黑星熄灭，你们带着秘密回到现实。', trauma: { physical: 2 }, xp: 5, flags: { dcHasturEscaped: false } },
+      R4: { id: 'R4', win: false, text: '你们没能阻止哈斯塔。卡城吞噬了所有人，疯狂成为唯一的王。', madnessWeakness: true, flags: { dcHasturEscaped: true } },
+      R5: { id: 'R5', win: false, text: '面具落下，哈斯塔走进现实。所有调查员陷入永恒的疯狂。', madnessWeakness: true, flags: { dcHasturEscaped: true } }
+    }
   });
 
   const dc = E.SCENARIOS.oa_03316;
+  dc.chaosBag = DC_BASE_CHAOS.slice();
+  dc.noHorrorDefeat = true;
+  dc.clueLocked = (state) => Number(state.act && state.act.stage) === 2;
+  dc.tokenRules = {
+    skull(state, inv) {
+      const max = Math.max(1, (Number(inv.maxSanity) || 1) - (Number(inv.sanityPenalty) || 0));
+      return max - (Number(inv.horror) || 0) <= 0 ? -4 : -2;
+    },
+    cultist() { return 0; },
+    tablet(state, inv, difficulty) { return Number(difficulty) >= 4 ? -5 : -3; },
+    elder_thing(state, inv, difficulty) { return Number(difficulty) >= 4 ? -5 : -3; }
+  };
+  dc.revealAnotherToken = (state, token) => token === 'cultist';
+  dc.actionCost = (state, inv, kind) => {
+    if (!inv) return 0;
+    const frozen = (inv.threats || []).some((t) => t && t.extraActionFirst);
+    if (!frozen) return 0;
+    inv.dcFrozenUsed = inv.dcFrozenUsed || {};
+    return inv.dcFrozenUsed[kind] ? 0 : 1;
+  };
+  dc.actionCostPaid = (state, inv, kind) => {
+    if (!inv) return;
+    if ((inv.threats || []).some((t) => t && t.extraActionFirst)) {
+      inv.dcFrozenUsed = inv.dcFrozenUsed || {};
+      inv.dcFrozenUsed[kind] = true;
+    }
+  };
+  dc.playBlocked = (state, inv, card) => {
+    if (!card) return false;
+    if (card.hidden) return true;
+    const modes = dcHiddenModes(inv);
+    if (modes.indexOf('doubt') >= 0 && card.type === 'event') return true;
+    if (modes.indexOf('anxiety') >= 0 && card.fast) return true;
+    return false;
+  };
+  dc.hooks.threatDiscarded = (state, payload) => {
+    const t = payload && payload.threat;
+    const inv = payload && payload.inv;
+    if (!t || !inv) return;
+    if (t.noAssetsEvents) inv.noPlay = false;
+  };
+  dc.encounterSurge = (state, inv, card) => {
+    if (!card) return false;
+    if (card.key === '03339' || card.key === '03085') return true;
+    if (card.key === '03100' && state.flags.dcEdictSurge) { state.flags.dcEdictSurge = false; return true; }
+    return false;
+  };
+  dc.agendaDoomGuard = (state) => {
+    if (state.agenda.stage === 1 && !state.flags.dcAgenda1Back) { dcOpenAgenda1Back(state); return true; }
+    return false;
+  };
+
+  E.registerEncounterEffect('dcDismalCurse', dcEncounterDismalCurse);
+  E.registerEncounterEffect('dcRealm', dcEncounterRealm);
+  E.registerEncounterEffect('dcFinalAct', dcEncounterFinalAct);
+  E.registerEncounterEffect('dcPossession', dcEncounterPossession);
+  E.registerEncounterEffect('dcWhispers', dcEncounterWhispers);
+  E.registerEncounterEffect('dcDescent', dcEncounterDescent);
+  E.registerEncounterEffect('dcByakhee', dcEncounterByakhee);
+  E.registerEncounterEffect('dcSpawnHali', dcEncounterSpawnHali);
+  E.registerEncounterEffect('dcFanatic', dcEncounterFanatic);
+  E.registerEncounterEffect('dcAgent', dcEncounterAgent);
+  E.registerEncounterEffect('dcEdict', dcEncounterEdict);
+  E.registerEncounterEffect('dcYellowSign', dcEncounterYellowSign);
+  E.registerEncounterEffect('dcRotting', dcEncounterRotting);
+  E.registerEncounterEffect('dcFrozen', dcEncounterFrozen);
+  E.registerEncounterEffect('dcDissonant', dcEncounterDissonant);
+  E.registerEncounterEffect('dcDemon', dcEncounterDemon);
+  E.registerEncounterEffect('dcWing', dcEncounterWing);
+
   dc.hooks.setup = (state) => {
-    const variant = Number(state.flags.dcVariant) || 1;
-    state.flags.dcVariant = variant;
-    state.flags.dcHasturKey = ['dcHastur1', 'dcHastur2', 'dcHastur3'][variant - 1] || 'dcHastur1';
-    E.helpers.spawnEnemy(state, state.flags.dcHasturKey, '03331');
-    const mask = E.helpers.spawnEnemy(state, 'dcMask', '03327a');
-    if (mask && variant < 3) mask.immuneDamage = true;
-    if (mask && variant !== 2) mask.actionAbilityDisabled = true;
+    const version = dcVersionFromCampaign(state);
+    state.flags.dcVersion = version || 2;
+    if (!version) dcOpenVersionChoice(state);
+    state.flags.dcSetAside = ['03059', '03332', '03333', '03334', '03088'];
+    const rng = state.rng || Math.random;
+    const pick = (group, pool) => {
+      const chain = DC_GROUPS[group];
+      const id = pool[Math.floor(rng() * pool.length)];
+      const idx = chain.indexOf(id);
+      return { id, idx };
+    };
+    const assign = (logical, group, pool) => {
+      const loc = state.locations[logical];
+      if (!loc) return;
+      const p = pick(group, pool);
+      loc.cardId = p.id;
+      loc.dcGroup = group;
+      loc.dcChain = DC_GROUPS[group].slice();
+      loc.dcFace = p.idx;
+      loc.dcUsed = [p.idx];
+      loc.dcClueValue = Number(loc.clues) || 0;
+      loc.dcLocked = false;
+      loc.flipSide = null;
+      loc.revealed = true;
+      loc.inPlay = true;
+    };
+    assign('03326a', 'plains', ['03326a', '03326c']);
+    assign('03327a', 'ruins', ['03327a', '03327c', '03327e']);
+    assign('03328a', 'streets', ['03328a', '03328c', '03328e']);
+    assign('03329a', 'depths', ['03329a', '03329c']);
+    assign('03325', 'shores', ['03325']);
+    assign('03330', 'spires', ['03330']);
+    assign('03331', 'palace', ['03331']);
+    Object.keys(state.locations || {}).forEach((id) => {
+      const loc = state.locations[id];
+      if (loc) { loc.revealed = true; loc.inPlay = true; }
+    });
+    if (state.locations['03329a']) state.locations['03329a'].noFast = true;
+    const startUpper = !!(state.flags.dcUpperPath || state.flags.upperPath || state.flags.dcStartUpper);
+    const start = startUpper ? '03330' : '03325';
+    state.start = start;
+    state.startLabel = startUpper ? '黑暗尖塔' : '哈利湖滨';
+    (state.players || []).forEach((p) => { if (!p.defeated) p.location = start; });
+    dcLiving(state).forEach((p) => {
+      const max = Math.max(1, (Number(p.maxSanity) || 1) - (Number(p.sanityPenalty) || 0));
+      E.helpers.takeHorror(state, p, Math.floor(max / 2), { direct: true });
+    });
+    const hunt = Number(state.flags.dcHuntingForStranger != null ? state.flags.dcHuntingForStranger
+      : (state.flags.huntingForStranger != null ? state.flags.huntingForStranger : (state.flags.dcStrangerHunt || 3)));
+    let startDoom = 3;
+    if (hunt >= 9) startDoom = 0;
+    else if (hunt >= 6) startDoom = 1;
+    else if (hunt >= 3) startDoom = 2;
+    state.agenda.stage = 1;
+    state.agenda.cardId = '03317';
+    state.agenda.max = 7;
+    state.agenda.doom = startDoom;
     state.act.stage = 1;
     state.act.cardId = '03320';
-    state.agenda.stage = 1;
-    state.agenda.max = 7;
-    Object.keys(state.locations).forEach((id) => {
-      const loc = state.locations[id];
-      if (loc) { loc.dcClues = Number(loc.clues) || 0; loc.cardId = loc.cardId || id; }
-    });
-    logAdd(state, '哈斯塔版本 ' + variant + '；面具下的男子' + (variant < 3 ? '不能因伤害被击败。' : '可以被伤害击败。'));
+    state.act.clues = 2;
+    state.act.label = '第一幕 · 失落的卡尔克萨';
+    state.chaos = DC_BASE_CHAOS.slice();
+    state.chaos.push(startUpper ? 'cultist' : 'tablet');
+    state.chaos.push(startUpper ? 'cultist' : 'tablet');
+    state.flags.dcStartPath = startUpper ? 'upper' : 'lower';
+    state.flags.dcHasturSpawned = false;
+    state.flags.dcSecret = false;
+    logAdd(state, '卡城幽影：哈斯塔' + dcVersionLabel(state.flags.dcVersion) + '；起点' + (startUpper ? '黑暗尖塔' : '哈利湖滨') + '；开局毁灭 ' + startDoom + '。');
   };
 
   dc.hooks.actAdvanced = (state, payload) => {
     if (!payload) return;
     if (payload.stage === 2) {
-      const variant = Number(state.flags.dcVariant) || 1;
-      state.act.stage = 1 + variant;
-      state.act.cardId = ['03321a', '03322a', '03323a'][variant - 1];
-    }
-  };
-
-  dc.hooks.choiceResolved = (state, payload) => {
-    if (!payload) return;
-    const loc = state.locations[state.flags.dcStoryLoc];
-    if (payload.id === 'dc-27d') {
-      if (payload.choice === 'exhaust') {
-        const target = (state.enemies || [])[0];
-        if (target) {
-          target.exhausted = true;
-          target.engagedWith = [];
-          living(state).forEach((p) => { p.engagedWith = (p.engagedWith || []).filter((x) => x !== target.id && x !== target.key); });
-          logAdd(state, '短暂休憩：横置' + target.name + '并解除交战。');
-        }
-      } else {
-        living(state).forEach((p) => { p.horror = Math.max(0, (p.horror || 0) - 5); });
-        logAdd(state, '短暂休憩：每位调查员治愈 5 点恐惧。');
-      }
-      if (loc) { loc.cardId = '03327c'; dcRefill(state, loc); loc.dcFlipLock = true; }
-    }
-    if (payload.id === 'dc-30b') {
-      if (payload.choice === 'push') {
-        living(state).forEach((p) => { p.horror = (p.horror || 0) + 2; });
-        dcDamageHastur(state, 2 * living(state).length);
-        logAdd(state, '坠落：你推她下去，受到 2 点恐惧，哈斯塔受到 2×人数伤害。');
-      } else {
-        logAdd(state, '坠落：你下不了狠心，剧情卡直接翻回。');
-      }
-      if (loc) { loc.cardId = '03330'; loc.dcFlipLock = true; }
+      const version = Number(state.flags.dcVersion) || 2;
+      if (!(state.enemies || []).some((e) => e.key === 'dcMask')) dcSpawnMask(state, version);
+      state.act.stage = 2;
+      state.act.cardId = ['03321a', '03322a', '03323a'][version - 1];
+      state.act.label = '第二幕 · 搜寻陌生人（' + dcVersionLabel(version) + '）';
+      state.act.clues = 0;
+      dcLiving(state).forEach((p) => { p.clueLock = true; });
+      state.flags.dcActVariant = version;
+      logAdd(state, '第二幕：' + dcVersionLabel(version) + '。');
     }
   };
 
@@ -2300,61 +2983,327 @@
     if (payload.stage === 2) {
       state.agenda.cardId = '03318';
       state.agenda.max = 7;
+      state.agenda.doom = 0;
+      const h = dcHastur(state);
+      if (h && !state.flags.dcAgenda2Buff) {
+        state.flags.dcAgenda2Buff = true;
+        h.fight = (Number(h.fight) || 0) + 1;
+        h.agendaFightBonus = 1;
+      }
+      logAdd(state, '议程二：哈斯塔战斗 +1，伤害达到 5×人数时进入议程三。');
     }
     if (payload.stage === 3) {
       state.agenda.cardId = '03319';
       state.agenda.max = 9;
-      const h = state.enemies.find((e) => String(e.key).indexOf('dcHastur') === 0);
-      if (h) { h.immuneDamageUnlessFlag = 'dcSecret'; h.immuneHint = '调查员知道了秘密'; h.cannotDefeat = false; }
+      state.agenda.doom = 0;
+      const h = dcHastur(state);
+      if (h) {
+        h.cannotDefeat = !state.flags.dcSecret;
+        h.immuneDamageUnlessFlag = state.flags.dcSecret ? null : 'dcSecret';
+        h.immuneHint = '调查员知道了秘密';
+      }
+      logAdd(state, '议程三：哈斯塔'+ (state.flags.dcSecret ? '可以被击败。' : '仍不能被击败，直到秘密被记住。'));
+    }
+    if (payload.from === 2 && !payload.terminal) {
+      const beast = E.helpers.spawnEnemy(state, 'dcBeast', '03331');
+      if (beast) logAdd(state, '议程二背面：阿尔德巴兰之兽在王之宫殿生成。');
+      dcGameRemove(state, '03088');
+      const discard = (state.encounter && state.encounter.discard) || [];
+      state.encounter = state.encounter || {};
+      state.encounter.deck = (state.encounter.deck || []).concat(discard);
+      state.encounter.discard = [];
+      state.encounter.deck.sort(() => Math.random() - 0.5);
+      logAdd(state, '议程二背面：遭遇弃牌堆洗回遭遇牌库。');
+    }
+    if (payload.terminal) {
+      const conv = dcConviction(state);
+      const doubt = dcDoubt(state);
+      state.pendingResolution = { id: 'dc-agenda3', title: '疯狂灭亡', text: '', choices: [conv >= doubt ? 'R4' : 'R5'] };
+      logAdd(state, '议程三终点：进入 ' + (conv >= doubt ? 'R4' : 'R5') + '。');
     }
   };
 
+  dc.hooks.doomPlaced = (state) => {
+    if (state.agenda && state.agenda.stage === 1 && (Number(state.agenda.doom) || 0) >= Number(state.agenda.max || 7)) {
+      dcOpenAgenda1Back(state);
+    }
+  };
+
+  dc.hooks.enemyDamaged = (state) => { dcCheckHastur(state); };
+
   dc.hooks.enemyDefeated = (state, payload) => {
     if (!payload || !payload.enemy) return;
-    if (payload.enemy.key === 'dcMask') {
-      if (Number(state.flags.dcVariant) === 1) return;
-      if (Number(state.flags.dcVariant) === 2 && !state.flags.dcMaskByAction) return;
-      state.act.cardId = '03324';
-      state.act.stage = 5;
-      state.flags.dcSecret = true;
-      logAdd(state, '陌生人摘下面具：褴褛之王就在王座前。');
+    const e = payload.enemy;
+    if (e.key === 'dcMask') {
+      const version = Number(state.flags.dcVersion) || 1;
+      if (version === 2 && !state.flags.dcMaskByAction) return;
+      if (version === 1) return;
+      state.flags.dcMaskDefeated = true;
+      state.flags.dcMaskDefeatedAt = e.location;
+      logAdd(state, '面具男子被击败：');
+      dcEnterAct3(state, version);
       return;
     }
-    if (String(payload.enemy.key).indexOf('dcHastur') === 0) {
-      if (!state.flags.dcSecret) {
-        payload.enemy.health = 1;
-        logAdd(state, '哈斯塔：除非调查员知道了秘密，否则不能被击败。');
-        return;
-      }
+    if (String(e.key).indexOf('dcHastur') === 0) {
+      if (!state.flags.dcSecret) { e.health = 1; return; }
       state.flags.dcHasturDead = true;
-      state.pendingResolution = { id: 'dc-r1', title: '褴褛之王', text: '', choices: ['R1'] };
+      state.flags['dcHasturV' + (Number(state.flags.dcVersion) || 1)] = true;
+      state.flags.dcSecretHeld = true;
+      logAdd(state, '哈斯塔被击败：第三幕完成。');
+      if (typeof E.helpers.advanceAct === 'function') E.helpers.advanceAct(state);
+      return;
+    }
+    if (e.cultist) {
+      const inv = state.inv;
+      if (inv) dcTakeEnemyClues(state, inv, e);
+    }
+  };
+
+  dc.hooks.enemyAttacked = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'dcAgent') {
+      const loc = state.locations[e.location];
+      if (loc) dcMoveClueToEnemy(state, e, loc);
+    }
+  };
+
+  dc.hooks.evaded = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'dcSpawnHali') {
+      const margin = Number(payload.margin);
+      if (margin >= 0 && margin <= 2) E.helpers.takeHorror(state, payload.inv, 1);
+    }
+  };
+
+  dc.fastBlocked = (state, inv) => !!(inv && dcHiddenModes(inv).indexOf('anxiety') >= 0);
+
+  dc.commitBlocked = (state, inv, card) => (!!(card && card.hidden))
+    || (!!(inv && dcHiddenModes(inv).indexOf('dismay') >= 0) && !!(card && card.type === 'skill'));
+
+  dc.moveLimit = (state, inv) => (inv && dcHiddenModes(inv).indexOf('dread') >= 0 ? 1 : 0);
+
+  dc.hiddenAction = (state, inv, action) => {
+    const idx = Number(action && action.index);
+    const cardId = (inv.hand || [])[idx];
+    const c = cardId && E.CARDS[cardId];
+    if (!c || !c.hidden) return { ok: false, msg: '这张隐藏卡不在手牌' };
+    if (c.hiddenMode === 'traitorous') {
+      return { ok: false, msg: '恶灵附身（叛变）只能在技能检定开始时投入' };
+    }
+    if (c.hiddenMode === 'torturous') {
+      if ((Number(inv.actions) || 0) < 1) return { ok: false, msg: '行动点不够' };
+      if ((Number(inv.resources) || 0) < 5) return { ok: false, msg: '资源不够 5 点' };
+      inv.actions -= 1;
+      inv.resources -= 5;
+      dcDiscardHidden(state, inv, cardId);
+      return { ok: true, state: state };
+    }
+    if (c.hiddenMode === 'murderous') {
+      if ((Number(inv.actions) || 0) < 1) return { ok: false, msg: '行动点不够' };
+      const targets = dcLiving(state).filter((p) => p.location === inv.location);
+      if (!targets.length) return { ok: false, msg: '同地点没有调查员' };
+      inv.actions -= 1;
+      if (targets.length === 1) {
+        E.helpers.takeDamage(state, targets[0], 2);
+        dcDiscardHidden(state, inv, cardId);
+        logAdd(state, inv.name + ' 对 ' + targets[0].name + ' 造成 2 点伤害。');
+        return { ok: true, state: state };
+      }
+      state.pendingChoice = {
+        id: 'dc-possess-target', inv: inv.id, invName: inv.name, cardId: cardId,
+        data: { cardId: cardId, invId: inv.id },
+        q: '恶灵附身（凶杀）：选择一名同地点调查员承受 2 点伤害',
+        options: targets.map((p) => ({ key: String(p.id), label: p.name }))
+      };
+      return { ok: true, state: state };
+    }
+    if ((Number(inv.actions) || 0) < 2) return { ok: false, msg: '行动点不够（需要 2 行动）' };
+    inv.actions -= 2;
+    dcDiscardHidden(state, inv, cardId);
+    return { ok: true, state: state };
+  };
+
+  dc.testStartOptions = (state, flow, inv) => {
+    const here = String((inv && inv.location) || '');
+    const owners = (state.players || []).filter((p) => p && String(p.location) === here && !p.defeated
+      && (p.hand || []).some((id) => String(id) === '03340'));
+    return owners.map((p) => ({
+      key: 'dc:possess:' + p.id,
+      label: p.name + '：投入恶灵附身（叛变），本次检定自动失败'
+    }));
+  };
+
+  dc.hooks.horrorChanged = (state, payload) => {
+    if (payload && payload.inv) dcPossessionKillCheck(state, payload.inv);
+  };
+
+  dc.hooks.testResolved = (state, payload) => {
+    if (!payload) return;
+    const token = payload.token;
+    const inv = payload.inv;
+    if (!inv) return;
+    if (token === 'cultist' && !payload.success) {
+      E.helpers.takeHorror(state, inv, Number(state.flags.dcDifficulty === 'hard' ? 2 : 1));
+    }
+    if (token === 'tablet' && !payload.success) {
+      const h = dcHastur(state);
+      const loc = state.locations[inv.location];
+      if (h && loc && Number(loc.clues) >= 0) {
+        loc.clues = (Number(loc.clues) || 0) + 1;
+        logAdd(state, '石板：哈斯塔在场，所在地点获得 1 个线索。');
+      }
+    }
+    if (token === 'elder_thing' && state.lastTest && (state.lastTest.actionKind === 'fight' || state.lastTest.actionKind === 'evade')) {
+      const traits = String(state.lastTest.enemyTraits || '');
+      if (/怪物|古神|Monster|Ancient/i.test(traits)) {
+        inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+        logAdd(state, '古神印记：攻击/闪避怪物或古神后失去 1 行动。');
+      }
+    }
+  };
+
+  dc.hooks.choiceResolved = (state, payload) => {
+    if (!payload) return;
+    if (payload.id === 'dc-possess-target') {
+      state.pendingChoice = null;
+      const inv = (state.players || []).find((p) => String(p.id) === String(payload.inv));
+      const target = (state.players || []).find((p) => String(p.id) === String(payload.choice));
+      if (inv && target) {
+        const hiddenCardId = payload.cardId || (payload.data && payload.data.cardId);
+        dcDiscardHidden(state, inv, hiddenCardId);
+        E.helpers.takeDamage(state, target, 2);
+        logAdd(state, inv.name + ' 对 ' + target.name + ' 造成 2 点伤害。');
+      }
+      return;
+    }
+    if (payload.id === 'dc-version') {
+      state.flags.dcVersion = Number(payload.choice) === 3 ? 3 : 2;
+      state.pendingChoice = null;
+      if (state.act && state.act.stage === 2) state.act.cardId = ['03321a', '03322a', '03323a'][state.flags.dcVersion - 1];
+      logAdd(state, '哈斯塔版本确定为 ' + dcVersionLabel(state.flags.dcVersion) + '。');
+      return;
+    }
+    if (payload.id === 'dc-a1') {
+      const choice = String(payload.choice || '');
+      if (choice.indexOf('will:') === 0 || choice.indexOf('int:') === 0) {
+        const stat = choice.indexOf('will:') === 0 ? 'will' : 'int';
+        const id = choice.split(':')[1];
+        if (stat === 'will') state.flags.dcA1WillTried = true;
+        else state.flags.dcA1IntTried = true;
+        const p = (state.players || []).find((x) => String(x.id) === id) || state.inv;
+        return E.helpers.runTestThen(state, stat, 4, Math.random, { inv: p }, (ok) => {
+          state.pendingChoice = null;
+          if (ok) dcAdvanceAgenda1(state, 0);
+          else { logAdd(state, '议程一背面的检定失败，必须重新选择另一项。'); dcOpenAgenda1Back(state); }
+          return { ok: true, state: state };
+        });
+      }
+      state.pendingChoice = null;
+      if (choice === 'horror') {
+        dcLiving(state).forEach((p) => E.helpers.takeHorror(state, p, 2));
+        dcAdvanceAgenda1(state, 0);
+      } else if (choice === 'faint') {
+        dcAdvanceAgenda1(state, 1);
+      }
+      return;
+    }
+    if (payload.id === 'dc-realm') {
+      const info = state.flags.dcRealm;
+      const inv = (state.players || []).find((p) => p.id === (info && info.invId));
+      if (!info || !inv) { state.flags.dcRealm = null; return; }
+      const key = String(payload.choice || '');
+      if (key.indexOf('a:') === 0) {
+        const idx = Number(key.slice(2));
+        if ((inv.assets || [])[idx]) {
+          const id = inv.assets.splice(idx, 1)[0];
+          inv.discard.push(id);
+          info.discarded = (Number(info.discarded) || 0) + 1;
+          info.remaining -= dcPrintedCost(E.CARDS[id]);
+        }
+      }
+      if (key.indexOf('h:') === 0) {
+        const idx = Number(key.slice(2));
+        if ((inv.hand || [])[idx]) {
+          const id = inv.hand.splice(idx, 1)[0];
+          inv.discard.push(id);
+          info.discarded = (Number(info.discarded) || 0) + 1;
+          info.remaining -= dcPrintedCost(E.CARDS[id]);
+        }
+      }
+      state.pendingChoice = null;
+      dcRealmStep(state);
+      return;
+    }
+    if (payload.id === 'dc-27d' || payload.id === 'dc-30b') {
+      const pending = state.dcPendingStory;
+      state.pendingChoice = null;
+      if (!pending) return;
+      const loc = state.locations[pending.locId];
+      if (payload.id === 'dc-27d') {
+        if (String(payload.choice).indexOf('exhaust:') === 0) {
+          const id = String(payload.choice).split(':')[1];
+          const e = (state.enemies || []).find((x) => String(x.id) === id || String(x.key) === id);
+          if (e) {
+            e.exhausted = true;
+            e.engagedWith = [];
+            (state.players || []).forEach((p) => { p.engagedWith = (p.engagedWith || []).filter((x) => x !== e.id && x !== e.key); });
+          }
+        } else {
+          dcLiving(state).forEach((p) => { p.horror = Math.max(0, (Number(p.horror) || 0) - 5); });
+        }
+        dcFinalizeStory(state, loc, pending.storyId);
+      } else {
+        if (payload.choice === 'push') {
+          dcLiving(state).forEach((p) => E.helpers.takeHorror(state, p, 2));
+          dcDamageHastur(state, 2 * Math.max(1, dcLiving(state).length));
+          dcFinalizeStory(state, loc, pending.storyId);
+          if (loc) loc.dcLocked = true;
+        } else {
+          dcFinalizeStory(state, loc, pending.storyId);
+        }
+      }
+      return;
+    }
+    if (payload.id === 'dc-26b-target') {
+      const pending = state.dcPendingStory;
+      state.pendingChoice = null;
+      if (!pending) return;
+      const e = (state.enemies || []).find((x) => String(x.id) === String(payload.choice));
+      if (e) {
+        e.health = Math.max(0, (Number(e.health) || 0) - 4);
+        e.damageTaken = (Number(e.damageTaken) || 0) + 4;
+        if (e.health <= 0) E.helpers.defeatEnemy(state, e);
+      }
+      dcFinalizeStory(state, state.locations[pending.locId], pending.storyId);
     }
   };
 
   dc.hooks.roundEnd = (state) => {
-    const hastur = state.enemies.find((e) => String(e.key).indexOf('dcHastur') === 0);
-    if (!hastur) return;
-    const dmg = Number(hastur.damageTaken) || 0;
-    const per = Math.max(1, living(state).length);
-    const stage = state.agenda.stage || 1;
-    if (stage === 1 && dmg >= 3 * per) {
-      state.agenda.stage = 2;
-      state.agenda.cardId = '03318';
-      state.agenda.doom = 0;
-      state.agenda.max = 7;
-      logAdd(state, '哈斯塔受伤 ' + dmg + ' 点（≥3×人数）：疯狂沉溺。');
-    } else if (stage === 2 && dmg >= 5 * per) {
-      state.agenda.stage = 3;
-      state.agenda.cardId = '03319';
-      state.agenda.doom = 0;
-      state.agenda.max = 9;
-      hastur.immuneDamageUnlessFlag = 'dcSecret';
-      hastur.immuneHint = '调查员知道了秘密';
-      hastur.cannotDefeat = false;
-      logAdd(state, '哈斯塔受伤 ' + dmg + ' 点（≥5×人数）：疯狂灭亡。');
-    }
+    (state.players || []).forEach((p) => {
+      if (!p.defeated) dcPossessionKillCheck(state, p);
+    });
+    (state.players || []).forEach((p) => {
+      if (p.defeated) return;
+      p.threats = (p.threats || []).filter((t) => {
+        if (t && t.type === 'roundEndDiscard') {
+          logAdd(state, p.name + ' 回合结束弃掉' + t.name + '。');
+          if (t.noAssetsEvents) p.noPlay = false;
+          return false;
+        }
+        return true;
+      });
+      if (p.dcMoveThisRound != null) delete p.dcMoveThisRound;
+      if (p.dcFrozenUsed) delete p.dcFrozenUsed;
+    });
+    (state.enemies || []).forEach((e) => {
+      if (e.dcEdictBuff && Number(state.flags.dcEdictRound) !== (Number(state.round) || 1)) {
+        e.fight = Math.max(0, (Number(e.fight) || 0) - (Number(e.clues) || 0) - (Number(e.doom) || 0));
+        e.dcEdictBuff = false;
+      }
+    });
   };
-
   /* ----------------------------------------------------------------
    * 03240 苍白面具 The Pallid Mask
    * ---------------------------------------------------------------- */

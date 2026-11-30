@@ -10,6 +10,7 @@ window.ArkhamEngine = (function () {
   const CHAOS = ['+1', '0', '-1', '-1', '-1', '-2', '-2', '-3', '-4', 'skull', 'cultist', 'tablet', 'auto', 'elder'];
   const TOKEN_LABEL = {
     'skull': '骷髅', 'cultist': '信徒', 'tablet': '石碑', 'auto': '自动失败', 'elder': '古神印记',
+    'elder_thing': '古神印记',
     'chain': '锁链', 'hunter_horror': '追猎恐魔'
   };
   const TOKEN_MOD = { 'skull': -2, 'cultist': -2, 'tablet': -3, 'auto': -99, 'elder': 1, 'chain': -1, 'hunter_horror': 0 };
@@ -778,6 +779,10 @@ window.ArkhamEngine = (function () {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(b.horror) || 0) - (Number(a.horror) || 0))[0];
       engagedWith = prey ? [prey.id] : [];
+    } else if (base.preyMostSanity) {
+      const prey = playerList(state).filter((p) => !p.defeated)
+        .sort((a, b) => (b.maxSanity - (b.sanityPenalty || 0) - b.horror) - (a.maxSanity - (a.sanityPenalty || 0) - a.horror))[0];
+      engagedWith = prey ? [prey.id] : [];
     } else if (base.preyStat) {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(totalStat(state, b, base.preyStat)) || 0) - (Number(totalStat(state, a, base.preyStat)) || 0))[0];
@@ -840,6 +845,11 @@ window.ArkhamEngine = (function () {
       noAoO: !!base.noAoO, holdMove: !!base.holdMove, cannotMove: !!base.cannotMove,
       patrolTarget: base.patrolTarget || null, patrolChoice: !!base.patrolChoice,
       cannotDefeat: !!base.cannotDefeat, attackAllAnywhere: !!base.attackAllAnywhere,
+      immuneDamage: !!base.immuneDamage,
+      immuneDamageUnlessFlag: base.immuneDamageUnlessFlag || null,
+      immuneHint: base.immuneHint || '',
+      notAtAnyLocation: !!base.notAtAnyLocation,
+      anywhereAbility: !!base.anywhereAbility,
       hideHealth: !!base.hideHealth,
       horrorOverflowDamage: !!base.horrorOverflowDamage,
       noSanityAutoFail: !!base.noSanityAutoFail,
@@ -859,7 +869,7 @@ window.ArkhamEngine = (function () {
       defeatDiscoverAnyClue: !!base.defeatDiscoverAnyClue,
       onAttackDiscard10: !!base.onAttackDiscard10,
       padma: !!base.padma, serpent: !!base.serpent, handOfBrotherhood: !!base.handOfBrotherhood,
-      preyPoisoned: !!base.preyPoisoned, ancientPreferred: !!base.ancientPreferred,
+      preyPoisoned: !!base.preyPoisoned, preyMostSanity: !!base.preyMostSanity, ancientPreferred: !!base.ancientPreferred,
       elite: !!base.elite, unique: !!base.unique,
       traits: base.traits || '', monster: !!base.monster || /怪物|食尸鬼|古神/.test(String(base.traits || '')),
       cardId: base.cardId || base.card || null
@@ -1035,7 +1045,11 @@ window.ArkhamEngine = (function () {
     if ((inv.flags && inv.flags.playerCardEffect) && !soakOpts.direct) soakOpts.playerCard = true;
     if (!direct) left = soakWithAssets(state, inv, 'sanity', left, soakOpts);
     if (left > 0) inv.horror += left;
-    const lethalNow = inv.horror >= inv.maxSanity - (Number(inv.sanityPenalty) || 0);
+    if (left > 0 && state.phase !== 'ended' && !inv.defeated) {
+      runScenarioHook(state, 'horrorChanged', { inv: inv, amount: left });
+    }
+    const lethalNow = !scHorror.noHorrorDefeat && !(opts && opts.noDefeat)
+      && inv.horror >= inv.maxSanity - (Number(inv.sanityPenalty) || 0);
     const windowOpen = left > 0 && openDamageWindow(state, inv, 0, opts);
     if (lethalNow && !windowOpen) applyInvestigatorDefeat(state, inv, 'horror');
     if (left > 0 && inv.ability === 'agnes' && state.phase !== 'ended') {
@@ -1262,14 +1276,20 @@ window.ArkhamEngine = (function () {
     const inv = playerById(state, flow.invId);
     const peril = !!(flow.opts && flow.opts.peril);
     const list = testReactionCards(state, inv, 'testStart', { atLocation: true, ownerOnly: peril });
-    if (!list.length) return false;
+    const scStart = SCENARIOS[state.scenario] || {};
+    const extra = typeof scStart.testStartOptions === 'function'
+      ? (scStart.testStartOptions(state, flow, inv) || [])
+      : [];
+    if (!list.length && !extra.length) return false;
+    const skipLabel = list.length ? '不打出，揭示标记' : '不投入，揭示标记';
     state.pendingChoice = {
       id: 'test-start-' + state.testSeq,
       inv: peril ? inv.id : null, invName: peril ? inv.name : '检定开始反应',
       title: '检定开始时',
       text: inv.name + ' 的 ' + flow.statKey + ' 检定开始，是否打出反应？',
       options: list.map((x) => ({ key: 'tst:start:' + x.ownerId + ':' + x.ix, label: '打出 ' + x.def.name }))
-        .concat([{ key: 'tst:start-skip', label: '不打出，揭示标记' }]),
+        .concat(extra)
+        .concat([{ key: 'tst:start-skip', label: skipLabel }]),
       data: { cardId: 'testWindow', phase: 'start' }, kind: 'testWindow'
     };
     flow.step = 'start';
@@ -1443,6 +1463,8 @@ window.ArkhamEngine = (function () {
       commit: flow.committedEntries.map((c) => c.name),
       total: total, difficulty: flow.difficulty, success: success,
       by: success ? 0 : Math.max(0, flow.difficulty - total),
+      actionKind: state.testAction || null,
+      enemyTraits: state.lastTestEnemyTraits || '',
       evade: !!(flow.opts && flow.opts.evade), evadeEnemyId: (flow.opts && flow.opts.evadeEnemyId) || null
     };
     state.flags = state.flags || {};
@@ -1462,6 +1484,7 @@ window.ArkhamEngine = (function () {
     }
     runScenarioHook(state, 'testFlowFinished', flow);
     runHooks('testFlowFinished', state, flow);
+    state.testAction = null;
     return doneResult;
   }
 
@@ -1605,6 +1628,20 @@ window.ArkhamEngine = (function () {
     state.pendingChoice = null;
     const inv = playerById(state, flow.invId);
     if (phase === 'start') {
+      if (/^dc:possess:/.test(choice)) {
+        const owner = playerById(state, String(choice).split(':')[2]);
+        if (owner && (!actorId || String(actorId) === String(owner.id))) {
+          const hi = (owner.hand || []).indexOf('03340');
+          if (hi >= 0) {
+            owner.hand.splice(hi, 1);
+            owner.discard.push('03340');
+            flow.beginAutoFail = true;
+            log(state, owner.name + ' 将《恶灵附身（叛变）》投入本次检定：本次检定自动失败。');
+          }
+        }
+        flow.step = 'reveal';
+        return advanceTestFlow(state, flow);
+      }
       if (/^tst:start:/.test(choice)) {
         const m = /^tst:start:(.+):(\d+)$/.exec(choice);
         const owner = m && playerById(state, m[1]);
@@ -2651,7 +2688,7 @@ window.ArkhamEngine = (function () {
       });
     }
     if (e.horrorOverflowDamage && state.phase !== 'ended'
-      && (Number(target.horror) || 0) >= (Number(target.maxSanity) || 0)) {
+      && (Number(target.horror) || 0) > (Number(target.maxSanity) || 0) - (Number(target.sanityPenalty) || 0)) {
       takeDamage(state, target, 1);
       log(state, e.name + '：恐惧超出' + target.name + '的神智值，额外造成 1 点伤害');
     }
@@ -2742,11 +2779,13 @@ window.ArkhamEngine = (function () {
 
   function resolveDeferredDefeat(state, inv) {
     if (!inv || inv.defeated) return;
+    const sc = SCENARIOS[state.scenario] || {};
     if ((Number(inv.damage) || 0) >= (Number(inv.maxHealth) || 0)) {
       applyInvestigatorDefeat(state, inv, 'damage');
       return;
     }
-    if ((Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0)) {
+    if (!sc.noHorrorDefeat
+      && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0)) {
       applyInvestigatorDefeat(state, inv, 'horror');
     }
   }
@@ -3207,7 +3246,7 @@ window.ArkhamEngine = (function () {
       living.forEach((p) => {
         log(state, e.name + ' 隔着空间攻击' + p.name);
         takeHorror(state, p, e.horror + enemyLocBonus(state, e, 'enemyHorrorBonus'));
-        if (state.phase !== 'ended' && (Number(p.horror) || 0) >= p.maxSanity) takeDamage(state, p, 1);
+        if (state.phase !== 'ended' && (Number(p.horror) || 0) > (Number(p.maxSanity) || 0) - (Number(p.sanityPenalty) || 0)) takeDamage(state, p, 1);
       });
       return;
     }
@@ -3717,6 +3756,11 @@ window.ArkhamEngine = (function () {
     }
     const fastPlay = /快速|Fast/i.test(String(c.text || ''))
       || !!(c.fastIf && c.fastIf(state, inv, c));
+    if (fastPlay && at.noFast) return { ok: false, msg: at.name + '里不能打出快速卡牌' };
+    const scFast = SCENARIOS[state.scenario] || {};
+    if (fastPlay && typeof scFast.fastBlocked === 'function' && scFast.fastBlocked(state, inv)) {
+      return { ok: false, msg: '当前效果禁止触发快速能力' };
+    }
     const extraActionCost = /额外费用[^。]{0,12}花费一个行动|花费一个行动作为[^。]{0,12}额外费用/.test(String(c.text || ''));
     const actionCost = (fastPlay ? 0 : 1) + (extraActionCost ? 1 : 0);
     if (actionCost > 0 && !spendAction(inv, actionCost)) return { ok: false, msg: '行动点用完了' };
@@ -4757,12 +4801,26 @@ window.ArkhamEngine = (function () {
       return advanceActCore(state);
     }
 
+    if (action.type === 'hiddenAction') {
+      const inv = state.inv;
+      if (!inv || inv.defeated) return { ok: false, msg: '没有可行动的调查员' };
+      const scHidden = SCENARIOS[state.scenario] || {};
+      if (typeof scHidden.hiddenAction !== 'function') return { ok: false, msg: '这一章没有隐藏手牌行动' };
+      const hiddenRes = scHidden.hiddenAction(state, inv, action, rng || Math.random);
+      return hiddenRes || { ok: true, state: state };
+    }
+
     if (action.type === 'resolveThreat') {
       const inv = state.inv;
       if (!inv || inv.defeated) return { ok: false, msg: '没有可行动的调查员' };
       const idx = (inv.threats || []).findIndex((t) => Number(t.id) === Number(action.index));
       if (idx < 0) return { ok: false, msg: '没有这个威胁' };
       const threat = inv.threats[idx];
+      const scThreat = SCENARIOS[state.scenario] || {};
+      if (typeof scThreat.threatAction === 'function') {
+        const custom = scThreat.threatAction(state, inv, threat, idx, rng || Math.random);
+        if (custom) return custom;
+      }
       if (typeof threat.resolve === 'function') {
         const r = threat.resolve(state, inv, threat, rng || Math.random);
         if (r && r.ok === false) return r;
@@ -5124,8 +5182,13 @@ window.ArkhamEngine = (function () {
       if (inv.moveLock && inv.moveLock.loc === inv.location && inv.moveLock.round === state.round) {
         return { ok: false, msg: '本轮不能离开' + (state.locations[inv.location] ? state.locations[inv.location].name : '这里') };
       }
-      if (inv.maxMovesPerRound && (Number(inv.movesThisRound) || 0) >= Number(inv.maxMovesPerRound)) {
-        return { ok: false, msg: '毫无疑问：你每轮不能移动超过 ' + inv.maxMovesPerRound + ' 次' };
+      const scMoveLimit = (typeof scMove.moveLimit === 'function') ? Number(scMove.moveLimit(state, inv) || 0) : 0;
+      const maxMove = Math.min(
+        inv.maxMovesPerRound ? Number(inv.maxMovesPerRound) : Infinity,
+        scMoveLimit > 0 ? scMoveLimit : Infinity
+      );
+      if (maxMove !== Infinity && (Number(inv.movesThisRound) || 0) >= maxMove) {
+        return { ok: false, msg: '你每轮不能移动超过 ' + maxMove + ' 次' };
       }
       const moveExtra = (typeof scMove.moveActionCost === 'function')
         ? Math.max(0, Number(scMove.moveActionCost(state, inv, cur, toLoc)) || 0)
@@ -5358,7 +5421,7 @@ window.ArkhamEngine = (function () {
 
     if (action.type === 'enemyAbility') {
       const e = (state.enemies || []).find((x) => x.id === action.enemy && x.health > 0);
-      if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
+      if (!e || (!e.anywhereAbility && e.location !== inv.location)) return { ok: false, msg: '这里没有这个敌人' };
       if (!e.actionAbility) return { ok: false, msg: '这个敌人没有行动能力' };
       if (e.actionAbilityDisabled) return { ok: false, msg: e.name + ' 现在不能使用这个行动能力' };
       if (typeof e.actionAbility.canUse === 'function' && !e.actionAbility.canUse(state, inv, e)) {
@@ -5436,6 +5499,21 @@ window.ArkhamEngine = (function () {
         });
         state.testAction = null;
         return negotiateResult;
+      }
+      if (ab.type === 'willExhaust') {
+        return testThen(state, 'will', Number(ab.difficulty) || 4, rng, { commit: action.commit }, (ok) => {
+          if (ok) {
+            e.exhausted = true;
+            e.engagedWith = [];
+            livingPlayers(state).forEach((p) => {
+              p.engagedWith = (p.engagedWith || []).filter((x) => x !== e.id && x !== e.key);
+            });
+            log(state, inv.name + ' 以意志压制了' + e.name + '：横置并解除交战。');
+          } else {
+            log(state, inv.name + ' 未能压制' + e.name + '。');
+          }
+          return { ok: true, state: state };
+        });
       }
       if (ab.type === 'investigate') {
         const loc = locationOf(state, inv);
@@ -5533,6 +5611,7 @@ window.ArkhamEngine = (function () {
 
     if (action.type === 'fight') {
       const e = (state.enemies || []).find((x) => x.id === action.enemy && x.health > 0);
+      if (e && e.notAtAnyLocation) return { ok: false, msg: e.name + ' 不在任何地点，不能以攻击或闪避接触' };
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
       if (!enemyAttackAllowed(state, inv, e)) return { ok: false, msg: '此地点不能攻击' + e.name };
       if (e.immuneExcept === 'arcane' && !(Number(inv.arcaneSpells) || 0)) {
@@ -5575,7 +5654,10 @@ window.ArkhamEngine = (function () {
       if (e.monster && (state.storyAssets || []).some((sa) => sa.key === 'lita' && sa.location === inv.location)) {
         attackDmg += 1;
       }
-      return testThen(state, 'combat', enemyStats.fight + enemyLowSanityBonus(state, e), rng, { commit: action.commit, bonus: attackMods.bonus, attackEnemyId: e.id, doubleNegativeToken: !!e.doubleFightPenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) }, (success) => {
+      state.testAction = 'fight';
+      state.lastTestEnemyTraits = e.traits || '';
+      state.lastTestEnemyElite = !!e.elite;
+      return testThen(state, 'combat', enemyStats.fight + enemyLowSanityBonus(state, e), rng, { commit: action.commit, bonus: attackMods.bonus, attackEnemyId: e.id, doubleNegativeToken: !!e.doubleFightPenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0) }, (success) => {
         if (success) {
         if (e.immuneDamageActBelow && state.act.stage < e.immuneDamageActBelow) {
           log(state, e.name + '：场景 1/2 期间不能受到伤害。');
@@ -5627,6 +5709,7 @@ window.ArkhamEngine = (function () {
 
     if (action.type === 'evade') {
       const e = (state.enemies || []).find((x) => x.id === action.enemy && x.health > 0);
+      if (e && e.notAtAnyLocation) return { ok: false, msg: e.name + ' 不在任何地点，不能以攻击或闪避接触' };
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
       if (e.noEvade) return { ok: false, msg: (e.name || '这个敌人') + ' 不能闪避' };
       if (inv.entombed) return { ok: false, msg: '你被半身入土困住，不能脱离敌人' };
@@ -5642,7 +5725,10 @@ window.ArkhamEngine = (function () {
         : 0;
       if (!spendAction(inv, 1 + evadeCardExtra)) return { ok: false, msg: '行动点不够' };
       if (typeof scEvade.actionCostPaid === 'function') scEvade.actionCostPaid(state, inv, 'evade');
-      return testThen(state, 'agi', enemyStats.evade + enemyLocBonus(state, e, 'enemyEvadeBonus') + enemyLowSanityBonus(state, e), rng, { commit: action.commit, evade: true, evadeEnemyId: e.id, doubleNegativeToken: !!e.doubleEvadePenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) }, (success) => {
+      state.testAction = 'evade';
+      state.lastTestEnemyTraits = e.traits || '';
+      state.lastTestEnemyElite = !!e.elite;
+      return testThen(state, 'agi', enemyStats.evade + enemyLocBonus(state, e, 'enemyEvadeBonus') + enemyLowSanityBonus(state, e), rng, { commit: action.commit, evade: true, evadeEnemyId: e.id, doubleNegativeToken: !!e.doubleEvadePenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0) }, (success) => {
         if (success) {
         e.exhausted = true;
         e.engaged = false;
@@ -5900,7 +5986,7 @@ window.ArkhamEngine = (function () {
     searchEncounterEnemy: searchEncounterEnemy,
     registerEncounterEffect: registerEncounterEffect, registerAssetEffect: registerAssetEffect,
     attachmentsFor: attachmentsFor, discardAttachment: discardAttachment, detachEnemyAttachments: detachEnemyAttachments, runHooks: runHooks,
-    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: n }); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
+    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; e.damageTaken = (Number(e.damageTaken) || 0) + n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: n }); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,

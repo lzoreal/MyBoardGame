@@ -64,7 +64,7 @@ for (const [key, next] of [['oa_50011', 'oa_50025'], ['oa_50025', 'oa_50032a'], 
 }
 
 const dim = E.SCENARIOS.oa_52059;
-ok('52059 继承卡城幽影五幕', dim.act.length === 5, dim.act.length);
+ok('52059 继承卡城幽影三幕', dim.act.length === 3, dim.act.length);
 ok('52059 重返宫殿接入', !!dim.locations[dim.returnToAddedLocations[0]], Object.keys(dim.locations).length);
 ok('52059 重返宫殿与基点相连', (dim.locations[dim.returnToAddedLocations[0]].links || []).length >= 1);
 
