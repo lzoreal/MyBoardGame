@@ -25,6 +25,7 @@ window.Net = (function () {
   let statusListener = null;
   let heartbeat = null;
   let pollTimer = null;
+  let pollState = 'ok';
   let identity = readIdentity();
   let token = '';
   let privateSecret = null;
@@ -169,7 +170,8 @@ window.Net = (function () {
     throw new Error('邀请码生成失败，请重试');
   }
 
-  async function joinRoom(code) {
+  async function joinRoom(code, opts) {
+    const o = opts || {};
     if (!PRIVATE) {
       const row = await fetchRoom(code);
       roomCode = code;
@@ -179,12 +181,13 @@ window.Net = (function () {
 
     const tk = ensureToken(code);
     const client = makeClient(tk);
-    const res = await client.rpc('cabin_join_room', {
+    const params = Object.assign({
       p_code: code,
       p_pid: identity.id,
       p_token: tk,
       p_name: identity.name || ''
-    });
+    }, o.params || {});
+    const res = await client.rpc(o.rpcName || 'cabin_join_room', params);
     if (res.error) throw new Error(res.error.message || '加入失败');
     setRoom(code, tk);
     version = Number(res.data.version) || 0;
@@ -196,7 +199,8 @@ window.Net = (function () {
   /* 读 → 改 → 受控 RPC 写回
      私有模式下客户端不能直接 UPDATE rooms；服务端会校验成员令牌、
      版本号、当前行动者和不可变身份字段。 */
-  async function mutate(fn, actionType) {
+  async function mutate(fn, actionType, opts) {
+    const o = opts || {};
     if (!roomCode) throw new Error('还没进入房间');
     if (busy) return null;
     busy = true;
@@ -211,14 +215,18 @@ window.Net = (function () {
 
         let res;
         if (PRIVATE) {
-          res = await sb.rpc('cabin_push_state', {
+          const params = Object.assign({
             p_code: roomCode,
             p_pid: identity.id,
             p_token: token,
             p_version: row.version,
             p_state: next,
             p_action: actionType || ''
-          });
+          }, o.params || {});
+          const rpcName = o.rpcName || 'cabin_push_state';
+          res = rpcName === 'cabin_push_state'
+            ? await sb.rpc('cabin_push_state', params)
+            : await sb.rpc(rpcName, params);
         } else {
           res = await sb.from('rooms')
             .update({
@@ -292,15 +300,25 @@ window.Net = (function () {
 
   /* 私有模式下 Realtime 的 RLS 不认自定义请求头，必须带令牌轮询兜底 */
   function startPolling(code) {
+    pollState = 'ok';
     pollTimer = setInterval(async () => {
       if (busy) return;
       try {
         const row = await fetchRoom(code);
+        if (pollState !== 'ok') {
+          pollState = 'ok';
+          if (statusListener) statusListener('POLL_OK');
+        }
         if (row.version > version) {
           version = row.version;
           if (listener) listener(row.state, row.version);
         }
-      } catch (e) { /* 轮询失败不弹错，下一轮继续 */ }
+      } catch (e) {
+        if (pollState !== 'error') {
+          pollState = 'error';
+          if (statusListener) statusListener('POLL_ERROR');
+        }
+      }
     }, 2500);
   }
 
@@ -365,6 +383,7 @@ window.Net = (function () {
     statusListener = null;
     busy = false;
     privateSecret = null;
+    pollState = 'ok';
   }
 
   return {
@@ -384,6 +403,7 @@ window.Net = (function () {
     isOnline: isOnline,
     onlinePids: onlinePids,
     presenceActive: presenceActive,
+    pollState: () => pollState,
     getCode: () => roomCode,
     getToken: () => token
   };

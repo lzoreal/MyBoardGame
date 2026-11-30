@@ -246,6 +246,19 @@ function bossParley(s, p, stat, resources) {
   const ab4 = abilities(s4, TILL, p4).find((a) => /异星语言/.test(a.label));
   ok('蒂林哈斯特可共同花费1/人线索记录异星语言', ab4 && ab4.use(s4, p4).ok && s4.flags.lastJobAlienLanguage === true);
   ok('异星语言每场仅一次', ab4.can(s4, p4) !== '');
+
+  const s5 = fresh();
+  s5.flags.gang = 'obannion';
+  H.runScenarioHook(s5, 'end', { result: 'win' });
+  ok('选择欧巴尼恩帮并胜利：记下“内奥米罩着”', s5.flags.lastJobNaomiBack === true);
+  const s6 = fresh();
+  s6.flags.gang = 'obannion';
+  H.runScenarioHook(s6, 'end', { result: 'lose' });
+  ok('失败不记“内奥米罩着”', !s6.flags.lastJobNaomiBack);
+  const s7 = fresh();
+  s7.flags.gang = 'bella';
+  H.runScenarioHook(s7, 'end', { result: 'win' });
+  ok('其他帮派胜利也不记“内奥米罩着”', !s7.flags.lastJobNaomiBack);
 }
 
 console.log('\n11501: ' + pass + ' pass, ' + fail + ' fail');

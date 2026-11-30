@@ -21,6 +21,7 @@ global.window = {};
 ].forEach((f) => require(path.join(root, 'js', 'games', f)));
 const E = global.window.ArkhamEngine;
 const SC = E.SCENARIOS.oa_04344;
+ok('04344 fidelity = manual', SC.fidelity === 'manual', SC.fidelity);
 const RET = E.SCENARIOS.oa_53066;
 const init = (id) => E.createInitial([], () => 0.1, { scenario: id, investigators: ['detective'] });
 

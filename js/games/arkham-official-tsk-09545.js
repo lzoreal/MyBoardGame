@@ -12,6 +12,8 @@
     var sc = SC.oa_09545;
     if (!sc) return;
     sc.hooks = {};
+    sc.fidelity = 'manual';
+    sc.how = '《血色阴影》手工实现：七地点随机移除一处，六个标的分布在其余地点；红衣女郎 Concealed 5；第1幕收集标的推进，第2幕交战或谈判后进入 The Getaway，幕间 Cast a Light，见红追加场景，按分裂精魂与最终选择进入 R1/R2/R3。';
 
     var P = function(x) { return 'oa_09545_' + x; };
     var MAYO = P('09549'), CASA = P('09550'), CATH = P('09551'), CEM = P('09552');

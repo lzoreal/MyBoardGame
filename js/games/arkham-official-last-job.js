@@ -396,6 +396,16 @@
   });
 
   s.fidelity = 'manual';
+  s.campaignFlags = (s.campaignFlags || []).concat(['gang', 'gangOBannion', 'lastJobNaomiBack']);
+  var oldEnd = s.hooks && s.hooks.end;
+  s.hooks = s.hooks || {};
+  s.hooks.end = function (state, info) {
+    if (oldEnd) oldEnd(state, info);
+    if (!info || info.result !== 'win') return;
+    if (!state.flags || state.flags.gang !== 'obannion') return;
+    state.flags.lastJobNaomiBack = true;
+    H.log(state, '剧本日志：调查员有内奥米罩着。');
+  };
   s.chaosBag = ['+1', '0', '0', '-1', '-1', '-2', '-2', '-3', '-4', 'skull', 'skull', 'cultist', 'tablet', 'elder_thing', 'auto', 'elder_sign'];
   s.tokenRules = {
     skull: function (state) { return -Math.min(4, criminals(state).length); },

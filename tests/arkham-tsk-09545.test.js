@@ -23,6 +23,7 @@ global.window = {};
 const E = global.window.ArkhamEngine;
 const H = E.helpers;
 const S = E.SCENARIOS.oa_09545;
+ok('09545 fidelity = manual', S.fidelity === 'manual', S.fidelity);
 const P = (x) => 'oa_09545_' + x;
 const MAYO = P('09549'), CASA = P('09550'), CATH = P('09551'), CEM = P('09552');
 const PAL = P('09553'), CAB = P('09554'), BAN = P('09555'), TEA = P('09556');

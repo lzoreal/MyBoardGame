@@ -247,10 +247,13 @@ const init = (ids, flags) => E.createInitial([], () => 0.1, { scenario: 'oa_9001
   const count = (k) => s.encounter.deck.filter((c) => c.key === k).length;
   ok('重返组：遭遇池 28 张，作弊被抓×2、提高赌注×2',
     s.encounter.deck.length === 28 && count('51018') === 2 && count('51019') === 2);
-  ok('重返组：新版俱乐部大厅与舞台入场',
+  ok('重返组：新版俱乐部大厅入场，舞台放在一边',
     s.locations['oa_90011_02071'].cardId === '51016'
-    && s.locations['oa_90011_51017'].inPlay === true
+    && s.locations['oa_90011_51017'].inPlay === false
     && s.locations['oa_90011_51017'].shroud === 1);
+  E.helpers.runScenarioHook(s, 'enterLocation', { inv: s.players[0], location: s.locations['oa_90011_02071'] });
+  ok('重返组：俱乐部大厅被揭示后舞台入场',
+    s.locations['oa_90011_51017'].inPlay === true);
   ok('重返组：斯基德斯记为已作弊', s.players[0].flags.aonCheated === true && s.flags.aonCheated === true);
 
   const s2 = init(['skids'], { aonReturnTo: true });

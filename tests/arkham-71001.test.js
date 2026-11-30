@@ -1,0 +1,433 @@
+const path = require('path');
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n); } };
+const eq = (n, a, b) => ok(n + ' (' + JSON.stringify(a) + ')', JSON.stringify(a) === JSON.stringify(b));
+global.window = {};
+['arkham.js','arkham-pilot-pack.js','arkham-official-cards.js','arkham-official-scenario-cards.js','arkham-scenario-dsl.js','arkham-official-all.js','arkham-official-71001.js'].forEach(f => require(path.join(__dirname, '..', 'js', 'games', f)));
+const E = global.window.ArkhamEngine, S = E.SCENARIOS.oa_71001, H = E.helpers;
+const L = { lobby: 'oa_71001_71007', lantern: 'oa_71001_71008', gallery: 'oa_71001_71009', ballroom: 'oa_71001_71010', bar: 'oa_71001_71011', bedroom: 'oa_71001_71012', library: 'oa_71001_71013', parlor: 'oa_71001_71014' };
+const mk = (faction = 'foundation') => {
+  const st = E.createInitial([], () => 0.2, { scenario: 'oa_71001' });
+  S.hooks.choiceResolved(st, { id: 'tmgFaction', choice: faction });
+  st.pendingChoice = null;
+  return st;
+};
+
+console.log('\n== Setup ==');
+let st = mk();
+eq('fidelity', S.fidelity, 'manual');
+eq('start', st.start, L.lobby);
+eq('8 locations', Object.keys(st.locations).length, 8);
+eq('5 in play', Object.keys(st.locations).filter(id => st.locations[id].inPlay).length, 5);
+eq('7 guests in play', st.storyAssets.filter(a => a.guest).length, 7);
+eq('guest deck 9', st.flags.tmgGuestDeck.length, 9);
+eq('leader controlled', st.storyAssets.filter(a => a.guest && a.leader && a.controller === st.players[0].id).length, 1);
+eq('bloodless at lantern', st.enemies.some(e => e.key === 'oa_71001_e_71045' && e.location === L.lantern), true);
+ok('pale lantern attached', st.storyAssets.some(a => a.key === 'tmgPaleLantern' && a.attachedTo));
+eq('faction story set aside', st.storyAssets.find(a => a.key === 'tmgStory').global, false);
+eq('rival story set aside', st.storyAssets.find(a => a.key === 'tmgRivalStory').global, false);
+eq('encounter deck built = 23', st.encounter.deck.length, 23);
+const encCount = st.encounter.deck.reduce((m, c) => { m[c.code] = (m[c.code] || 0) + 1; return m; }, {});
+eq('official encounter composition', encCount, { '71053': 4, '71054': 2, '71055': 3, '71056': 1, '71057': 3, '71058': 1, '71059': 1, '71060': 2, '71061': 4, '71062': 2 });
+
+console.log('\n== Guest parley and transfer ==');
+st = mk();
+const g = st.storyAssets.find(a => a.guest && !a.controller && a.location === L.gallery);
+ok('uncontrolled guest in gallery', !!g);
+let ab = S.storyAbilityFor(st, g, st.players[0]);
+ok('parley ability offered', !!ab);
+st.players[0].location = L.gallery;
+st.players[0].stats.int = 8;
+st.pendingChoice = null;
+ab.use(st, st.players[0]);
+eq('icon prompt', st.pendingChoice && st.pendingChoice.id, 'tmgGuestIcon');
+st.players[0].clues = 0;
+st.flags.tmgParleyGuest = g.key;
+st.pendingChoice = null;
+S.hooks.choiceResolved(st, { id: 'tmgGuestIcon', inv: st.players[0].id, choice: g.icons[0] });
+eq('guest controlled', g.controller, st.players[0].id);
+let tab = S.storyAbilityFor(st, g, st.players[0]);
+ok('transfer offered', !!tab);
+S.locationAbilitiesFor(st, st.locations[L.gallery], st.players[0]).some(x => /谈判/.test(x.label));
+
+console.log('\n== Guest actives ==');
+const vGuest = st.storyAssets.find(a => a.guest && a !== g);
+g.code = '71016'; g.exhausted = false; g.controller = st.players[0].id;
+vGuest.exhausted = true; vGuest.controller = st.players[0].id; vGuest.location = g.location;
+let vab = S.storyAbilityFor(st, g, st.players[0]);
+ok('valeriya ability offered', !!vab);
+vab.use(st, st.players[0]);
+ok('ready another guest', vGuest.exhausted === false && vGuest.ready === true);
+eq('next test bonus equals guests', st.players[0].flags.tmgNextBonus, 2);
+
+g.code = '71031'; g.exhausted = false;
+st.enemies.push({ id: 'novae', name: '测试敌人', location: g.location, health: 4, fight: 3, damage: 1, horror: 1, engaged: false });
+st.players[0].resources = 5;
+let nab = S.storyAbilityFor(st, g, st.players[0]);
+ok('nova fight offered', !!nab);
+nab.use(st, st.players[0]);
+ok('nova combat test resolved', st.lastTest && st.lastTest.stat === 'combat', st.lastTest && st.lastTest.stat);
+
+console.log('\n== Guest passives ==');
+const cald = st.storyAssets.find(a => a.code === '71022') || st.storyAssets.find(a => a.guest);
+cald.code = '71022'; cald.controller = st.players[0].id; cald.exhausted = false;
+const hand0 = st.players[0].hand.length;
+S.hooks.clueGained(st, { inv: st.players[0], amount: 2, location: st.locations[L.lobby] });
+ok('caldwell draws clues count (max3)', st.players[0].hand.length === hand0 + 2 && cald.exhausted === true, st.players[0].hand.length - hand0);
+
+const claire = st.storyAssets.find(a => a.code === '71043') || st.storyAssets.find(a => a.guest);
+claire.code = '71043'; claire.controller = st.players[0].id; claire.exhausted = false; claire.location = st.players[0].location;
+const flow = { commitBonus: 0 };
+S.afterCommit(st, st.players[0], flow, [{ id: 'x' }]);
+ok('claire adds +1 to test', flow.commitBonus === 1 && claire.exhausted === true, flow.commitBonus);
+
+const bain = st.storyAssets.find(a => a.code === '71040') || st.storyAssets.find(a => a.guest);
+bain.code = '71040'; bain.controller = st.players[0].id; bain.exhausted = false; bain.location = st.players[0].location;
+st.players[0].resources = 3; const deck0 = st.flags.tmgGuestDeck.length;
+S.afterCommit(st, st.players[0], { commitBonus: 0 }, [{ id: 'y' }]);
+ok('bain spends resource and reveals guest', st.players[0].resources === 2 && st.flags.tmgGuestDeck.length === deck0 - 1, st.flags.tmgGuestDeck.length);
+
+const lucas = st.storyAssets.find(a => a.code === '71024') || st.storyAssets.find(a => a.guest);
+lucas.code = '71024'; lucas.controller = st.players[0].id; lucas.exhausted = false; lucas.location = st.players[0].location;
+const itemId = Object.keys(E.CARDS).find(id => E.CARDS[id].type === 'asset' && /Item|物品/.test(String(E.CARDS[id].traits || '')));
+if (itemId) { st.players[0].deck.unshift(itemId); st.locations[L.lobby].clues = 0; }
+const lhand = st.players[0].hand.length;
+S.hooks.clueGained(st, { inv: st.players[0], amount: 1, location: st.locations[L.lobby] });
+ok('lucas searches item after last clue', !itemId || st.players[0].hand.length === lhand + 1, st.players[0].hand.length - lhand);
+
+const hor = st.storyAssets.find(a => a.code === '71019') || st.storyAssets.find(a => a.guest);
+hor.code = '71019'; hor.controller = st.players[0].id; hor.exhausted = false; hor.location = st.players[0].location;
+const atk = { id: 'h1', name: '攻击者', location: st.players[0].location, health: 3, damage: 1, horror: 0, engaged: true };
+st.enemies.push(atk); st.pendingChoice = null;
+S.hooks.enemyAttacked(st, { enemy: atk, target: st.players[0] });
+ok('horacio reaction prompt', st.pendingChoice && st.pendingChoice.id === 'tmgHoracio', st.pendingChoice && st.pendingChoice.id);
+S.hooks.choiceResolved(st, { id: 'tmgHoracio', inv: st.players[0].id, choice: 'yes', data: { enemyId: 'h1' } });
+ok('horacio exhausts attacker', atk.exhausted === true && hor.exhausted === true);
+
+console.log('\n== Raymond and Carl ==');
+st = mk();
+const ray = st.storyAssets.find(a => a.code === '71037') || st.storyAssets.find(a => a.guest);
+ray.code = '71037'; ray.truths = 4; ray.controller = st.players[0].id; ray.exhausted = false; ray.location = st.players[0].location;
+const carl = st.storyAssets.find(a => a.code === '71034') || st.storyAssets.find(a => a.guest && a !== ray);
+carl.code = '71034'; carl.controller = st.players[0].id; carl.exhausted = false; carl.location = st.players[0].location;
+st.pendingChoice = null; st.pendingEncounter = { stage: 'post', invId: st.players[0].id, card: { code: '71060', name: '考验', type: 'treachery' } };
+st.pendingChoice = { id: 'encounter-test', kind: 'encounterWindow', inv: null, invName: '遭遇反应', title: '遭遇反应', options: [{ key: 'enc:guest:' + ray.key, label: '使用雷蒙德' }, { key: 'enc:skip', label: '不打出' }] };
+st.players[0].horror = 0;
+const sanityUsed = (p, s) => p.horror + (s.storyAssets || []).filter(a => a.controller === p.id).reduce((n, a) => n + (Number(a.maxSanity || a.sanityMax) > 0 ? Number(a.maxSanity || a.sanityMax) - Number(a.sanity) : 0), 0);
+const h0 = sanityUsed(st.players[0], st), handR = st.players[0].hand.length;
+const rres = E.act(st, { type: 'choose', choice: 'enc:guest:' + ray.key }, st.players[0].id, () => 0.2);
+ok('raymond cancel choice succeeds', rres && rres.ok, rres && rres.msg);
+eq('raymond spends one truth', ray.truths, 3);
+ok('raymond takes one horror', sanityUsed(st.players[0], st) === h0 + 1);
+ok('cancelled treachery discarded', st.encounter.discard.some(c => c.code === '71060'));
+ok('carl adds cancelled card to victory display', st.victoryDisplay.some(c => c.cardId === '71060'));
+ok('carl draws one card', st.players[0].hand.length === handR + 1, st.players[0].hand.length - handR);
+
+console.log('\n== Spellbound ==');
+st = mk();
+const gs = st.storyAssets.find(a => a.guest && !a.leader);
+S.hooks.storyAssetLeftPlay(st, { asset: gs });
+eq('guest spellbound', gs.spellbound, true);
+eq('lost control', gs.controller, null);
+eq('healed', gs.health, gs.maxHealth);
+
+console.log('\n== Act 1 and interlude ==');
+st = mk();
+st.agenda.stage = 2; st.agenda.max = 6; st.agenda.cardId = '71003'; st.act.stage = 1; st.act.clues = 0;
+st.players[0].clues = 3;
+st.players[0].location = L.lobby;
+const leadGuest = st.storyAssets.find(a => a.guest && a.leader);
+leadGuest.controller = st.players[0].id;
+H.checkAct(st);
+eq('act 2', st.act.stage, 2);
+eq('clues spent', st.players[0].clues, 0);
+eq('second floor all in play', [L.bedroom, L.library, L.parlor].filter(id => st.locations[id].inPlay).length, 3);
+eq('story card in play', st.storyAssets.find(a => a.key === 'tmgStory').global, true);
+eq('rival story in play', st.storyAssets.find(a => a.key === 'tmgRivalStory').global, true);
+ok('jewel in play', !!st.storyAssets.find(a => a.key === 'tmgJewel'));
+
+console.log('\n== Agenda ==');
+st = mk();
+st.agenda.doom = 3;
+H.addDoom(st, 1);
+eq('agenda 2', st.agenda.stage, 2);
+ok('monster added to encounter', st.encounter.deck.some(c => c.code === '71047'));
+ok('ambush added', st.encounter.deck.some(c => c.code === '71050'));
+st.agenda.doom = 5;
+H.addDoom(st, 1);
+eq('agenda 3', st.agenda.stage, 3);
+ok('bloodless unleashed', st.enemies.some(e => e.key === 'oa_71001_e_71045b'));
+st.agenda.doom = 5;
+H.addDoom(st, 1);
+eq('terminal resolution', st.phase, 'ended');
+eq('R7', st.pendingResolution.choices[0], 'R7');
+
+console.log('\n== Faction objective ==');
+st = mk('miskatonic');
+st.act.stage = 2;
+let j = { key: 'tmgJewel', cardId: '71052', name: '萨尔纳特宝石', controller: st.players[0].id, location: L.library, tokens: 0 };
+st.storyAssets.push(j);
+st.players[0].clues = 6;
+S.hooks.roundEnd(st);
+eq('act2 prompt', st.pendingChoice && st.pendingChoice.id, 'tmgAct2Advance');
+S.hooks.choiceResolved(st, { id: 'tmgAct2Advance', choice: 'yes' });
+eq('ended', st.phase, 'ended');
+ok('score numeric', typeof S.score(st) === 'number');
+
+console.log('\n== Encounter effects ==');
+st = mk(); st.players[0].clues = 2; st.players[0].location = L.gallery;
+const before = st.locations[L.gallery].clues;
+H.runEncounterEffect('tmgConfusion', st, st.encounter.deck[0] || {}, () => 0.2, st.players[0]);
+eq('clues moved to location', st.locations[L.gallery].clues, before + 2);
+eq('clues spent', st.players[0].clues, 0);
+
+st = mk();
+const pc = st.players[0]; pc.damage = 0;
+H.runEncounterEffect('tmgCommands', st, {}, () => 0.2, pc);
+ok('violent commands enters threat area', (pc.threats || []).some(t => t.cardId === '71062'));
+const vc = (pc.threats || []).find(t => t.cardId === '71062');
+if (vc) vc.resolve(st, pc, vc);
+eq('violent commands prompts target', st.pendingChoice && st.pendingChoice.id, 'tmgCommandsTarget');
+const dmgIn = (state, p) => p.damage + (p.soakAssets || []).reduce((n, a) => n + (Number(a.healthMax) > 0 ? Number(a.healthMax) - Number(a.health) : 0), 0)
+  + (state.storyAssets || []).filter(a => a.controller === p.id).reduce((n, a) => n + Math.max(0, (Number(a.maxHealth) || Number(a.healthMax) || 0) - Number(a.health || 0)), 0);
+const horrorIn = (state, p) => (p.horror || 0) + (state.storyAssets || []).filter(a => a.controller === p.id).reduce((n, a) => n + Math.max(0, (Number(a.maxSanity) || Number(a.sanityMax) || 0) - Number(a.sanity || 0)), 0);
+st.pendingChoice = null;
+S.hooks.choiceResolved(st, { id: 'tmgCommandsTarget', inv: pc.id, choice: pc.id });
+if (st.pendingChoice && st.pendingChoice.kind === 'damageWindow') E.act(st, { type: 'choose', choice: 'dmg:skip' }, pc.id);
+eq('violent commands deals 2 damage', dmgIn(st, pc), 2);
+ok('violent commands discarded after resolve', !(pc.threats || []).some(t => t.cardId === '71062'));
+
+const gateState = (faction) => {
+  const s = E.createInitial([], () => 0.2, { scenario: 'oa_71001' });
+  S.hooks.choiceResolved(s, { id: 'tmgFaction', choice: faction });
+  s.pendingChoice = null;
+  return s;
+};
+const gateFail = (faction) => {
+  const s = gateState(faction), p = s.players[0];
+  const orig = H.runTestThen;
+  H.runTestThen = (state, stat, diff, rng, opts, cb) => cb(false);
+  try { H.runEncounterEffect('tmgGate', s, { code: '71061' }, () => 0.2, p); } finally { H.runTestThen = orig; }
+  return { s, p };
+};
+
+let gateCase = gateFail('foundation');
+eq('gate foundation damage', dmgIn(gateCase.s, gateCase.p), 2);
+gateCase = gateFail('miskatonic');
+eq('gate miskatonic hand -2', (gateCase.p.hand || []).length, 3);
+eq('gate miskatonic discard +2', (gateCase.p.discard || []).length, 2);
+gateCase = gateFail('syndicate');
+eq('gate syndicate resources 2', gateCase.p.resources, 2);
+gateCase = gateFail('silver');
+eq('gate silver horror', horrorIn(gateCase.s, gateCase.p), 2);
+gateCase = gateFail('kingsport');
+eq('gate kingsport actions -1', gateCase.p.actions, 2);
+const gDiff = [];
+const gateDiff = (withRival) => {
+  const s = gateState('foundation'), p = s.players[0];
+  if (withRival) s.enemies.push({ key: 'gateProbeRival', name: '对手测试', health: 2, location: p.location, traits: '类人. 对手.', engaged: true });
+  const orig = H.runTestThen;
+  H.runTestThen = (state, stat, diff, rng, opts, cb) => { gDiff.push(diff); cb(true); };
+  try { H.runEncounterEffect('tmgGate', s, { code: '71061' }, () => 0.2, p); } finally { H.runTestThen = orig; }
+};
+gateDiff(false); gateDiff(true);
+eq('gate difficulty 2 without rival', gDiff[0], 2);
+eq('gate difficulty 4 with rival', gDiff[1], 4);
+
+st = mk();
+const tp = st.players[0]; tp.damage = 0;
+tp.threats = (tp.threats || []).concat([{ cardId: '71062', name: '暴力指令', treachery: true, resolve: () => ({ keep: true }) }]);
+const origTurnTest = H.runTestThen;
+H.runTestThen = (state, stat, diff, rng, opts, cb) => cb(false);
+try { S.hooks.playerTurnEnd(st, { inv: tp }); } finally { H.runTestThen = origTurnTest; }
+if (st.pendingChoice && st.pendingChoice.kind === 'damageWindow') E.act(st, { type: 'choose', choice: 'dmg:skip' }, tp.id);
+eq('violent commands turn end force will(3) horror', horrorIn(st, tp), 1);
+tp.threats = (tp.threats || []).filter(t => t.cardId !== '71062');
+const hBefore = horrorIn(st, tp);
+S.hooks.playerTurnEnd(st, { inv: tp });
+eq('violent commands no threat no test', horrorIn(st, tp), hBefore);
+
+let gs23 = mk('miskatonic'); let p23 = gs23.players[0];
+const mya = gs23.storyAssets.find(a => a.code === '71023'); if (mya) mya.controller = p23.id;
+eq('Mya increases hand limit by 2', S.handLimitFor(gs23, p23), 10);
+let gs28 = mk('syndicate'); let p28 = gs28.players[0];
+const johnny = gs28.storyAssets.find(a => a.code === '71028'); if (johnny) johnny.controller = p28.id;
+const h28 = (p28.hand || []).length, r28 = p28.resources;
+S.hooks.resourceGained(gs28, { inv: p28, amount: 1 });
+eq('Johnny draws after resource gain', (p28.hand || []).length, h28 + 1);
+eq('Johnny gains extra resource', p28.resources, r28 + 1);
+eq('Johnny exhausted', !!johnny.exhausted, true);
+let gs29 = mk('syndicate'); let p29 = gs29.players[0];
+const miranda = gs29.storyAssets.find(a => a.code === '71029'); if (miranda) miranda.controller = p29.id;
+gs29.locations[p29.location].antiquity = 1;
+const r29 = p29.resources;
+S.hooks.testFinished(gs29, { inv: p29.id, success: true, successBy: 3 });
+eq('Miranda removes antiquity on success by 2', gs29.locations[p29.location].antiquity, 0);
+eq('Miranda gains 2 resources', p29.resources, r29 + 2);
+let gs42 = mk('kingsport'); let p42 = gs42.players[0];
+const thomas = { key: 'tmgThomasTest', cardId: '71042', code: '71042', guest: true, name: '托马斯·奥尔尼', controller: p42.id, location: p42.location, exhausted: false };
+gs42.storyAssets.push(thomas);
+gs42.encounter.deck.unshift({ key: 'thomasTop', code: 'probe42', name: '测试遭遇', type: 'treachery', traits: '类人. 怪物.' });
+const r42 = p42.resources;
+const thAct = S.storyAbilityFor(gs42, thomas, p42);
+thAct.use(gs42, p42);
+eq('Thomas prompts trait choice', gs42.pendingChoice && gs42.pendingChoice.id, 'tmgThomasTrait');
+gs42.pendingChoice = null;
+S.hooks.choiceResolved(gs42, { id: 'tmgThomasTrait', inv: p42.id, choice: '怪物' });
+eq('Thomas named trait hit gains 2 resources', p42.resources, r42 + 2);
+eq('Thomas exhausted after use', !!thomas.exhausted, true);
+let gs42b = mk('kingsport'); let p42b = gs42b.players[0];
+const thomas2 = { key: 'tmgThomasTest2', cardId: '71042', code: '71042', guest: true, name: '托马斯·奥尔尼', controller: p42b.id, location: p42b.location, exhausted: false };
+gs42b.storyAssets.push(thomas2);
+const eventId = Object.keys(E.CARDS).find(id => E.CARDS[id] && E.CARDS[id].type === 'event');
+p42b.deck.unshift(eventId);
+const flow42 = { statKey: 'will', committedEntries: [], commitBonus: 0 };
+const opts42 = S.testTokenOptions(gs42b, flow42, p42b);
+eq('Thomas offers test commit option', opts42.length, 1);
+S.testTokenChoice(gs42b, flow42, p42b, opts42[0].key);
+eq('Thomas deck top consumed', p42b.deck.indexOf(eventId), -1);
+eq('Thomas test option exhausts', !!thomas2.exhausted, true);
+ok('Thomas committed top card or discarded it', (flow42.committedEntries.length === 1) || (p42b.discard.indexOf(eventId) >= 0));
+
+let gs35 = mk('silver'); let p35 = gs35.players[0];
+const prudence = { key: 'tmgPrudenceTest', cardId: '71035', code: '71035', guest: true, name: '普鲁登斯·道格拉斯', controller: p35.id, location: p35.location, portents: 3, exhausted: false };
+gs35.storyAssets.push(prudence);
+gs35.encounter.deck = [{ name: '甲', type: 'treachery' }, { name: '乙', type: 'enemy', elite: true }, { name: '丙', type: 'treachery' }, { name: '丁', type: 'treachery' }, { name: '尾', type: 'treachery' }];
+const pAct = S.storyAbilityFor(gs35, prudence, p35);
+pAct.use(gs35, p35);
+eq('Prudence prompts discard choice', gs35.pendingChoice && gs35.pendingChoice.id, 'tmgPrudenceDiscard');
+ok('Prudence excludes elite from discard options', !gs35.pendingChoice.options.some(o => o.label.indexOf('乙') >= 0));
+gs35.pendingChoice = null;
+S.hooks.choiceResolved(gs35, { id: 'tmgPrudenceDiscard', choice: '0' });
+eq('Prudence second discard prompt', gs35.pendingChoice && gs35.pendingChoice.id, 'tmgPrudenceDiscard');
+gs35.pendingChoice = null;
+S.hooks.choiceResolved(gs35, { id: 'tmgPrudenceDiscard', choice: 'skip' });
+eq('Prudence prompts return order', gs35.pendingChoice && gs35.pendingChoice.id, 'tmgPrudenceOrder');
+gs35.pendingChoice = null;
+S.hooks.choiceResolved(gs35, { id: 'tmgPrudenceOrder', choice: '2' });
+gs35.pendingChoice = null;
+S.hooks.choiceResolved(gs35, { id: 'tmgPrudenceOrder', choice: '1' });
+gs35.pendingChoice = null;
+S.hooks.choiceResolved(gs35, { id: 'tmgPrudenceOrder', choice: '0' });
+eq('Prudence ordered deck top', gs35.encounter.deck.slice(0, 3).map(c => c.name).join(''), '丁丙乙');
+eq('Prudence discard one card', gs35.encounter.discard.length, 1);
+
+let gs18 = mk('foundation'); let p18 = gs18.players[0];
+const callahan = { key: 'tmgCallahanTest', cardId: '71018', code: '71018', guest: true, name: '特别探员卡拉汉', controller: p18.id, location: p18.location, exhausted: false };
+gs18.storyAssets.push(callahan);
+const ce = { id: 'callahanProbe', key: 'probeEnemy', name: '武器测试敌人', health: 3, location: p18.location, traits: '类人.', engaged: true, damage: 1, horror: 0 };
+gs18.enemies.push(ce);
+S.hooks.assetActionUsed(gs18, { inv: p18, card: { type: 'asset', traits: '武器' }, inst: {} });
+eq('Callahan prompts after weapon action', gs18.pendingChoice && gs18.pendingChoice.id, 'tmgCallahanTarget');
+gs18.pendingChoice = null;
+S.hooks.choiceResolved(gs18, { id: 'tmgCallahanTarget', inv: p18.id, choice: 'callahanProbe' });
+eq('Callahan deals 1 damage', ce.health, 2);
+eq('Callahan exhausted', !!callahan.exhausted, true);
+let gs17 = mk('foundation'); let p17 = gs17.players[0];
+const arch = { key: 'tmgArchTest', cardId: '71017', code: '71017', guest: true, name: '阿奇博尔德·哈德森', controller: p17.id, location: p17.location, exhausted: false };
+const hurtGuest = { key: 'tmgHurtTest', cardId: '71016', code: '71016', guest: true, name: '受伤宾客', controller: p17.id, location: p17.location, health: 1, maxHealth: 2 };
+gs17.storyAssets.push(arch, hurtGuest);
+gs17.encounter.deck.unshift({ key: 'archEnemy', code: 'probeEnemy', name: '遭遇敌人', type: 'enemy' });
+const archTarget = { id: 'archTarget', key: 'probeEnemy', name: '同地点敌人', health: 3, location: p17.location, traits: '类人.', engaged: true, damage: 1, horror: 0 };
+gs17.enemies.push(archTarget);
+const r17 = p17.resources;
+const archAct = S.storyAbilityFor(gs17, arch, p17);
+archAct.use(gs17, p17);
+eq('Archibald prompts mode choice', gs17.pendingChoice && gs17.pendingChoice.id, 'tmgArchibaldMode');
+gs17.pendingChoice = null;
+S.hooks.choiceResolved(gs17, { id: 'tmgArchibaldMode', inv: p17.id, choice: 'move' });
+eq('Archibald move costs 1 resource', p17.resources, r17 - 1);
+eq('Archibald heals damaged guest', hurtGuest.health, 2);
+eq('Archibald damages enemy', archTarget.health, 2);
+eq('Archibald action does not exhaust', !!arch.exhausted, false);
+let gs30 = mk('syndicate'); let p30 = gs30.players[0];
+const arsene = { key: 'tmgArseneTest', cardId: '71030', code: '71030', guest: true, name: '阿尔塞纳·勒纳尔', controller: p30.id, location: p30.location, exhausted: false };
+gs30.storyAssets.push(arsene);
+gs30.locations[p30.location].antiquity = 1;
+const exhaustedEnemy = { id: 'arsTarget', key: 'probeEnemy', name: '横置敌人', health: 3, location: p30.location, traits: '类人.', exhausted: true, ready: false, damage: 1, horror: 0 };
+gs30.enemies.push(exhaustedEnemy);
+const r30 = p30.resources;
+const arseneAct = S.storyAbilityFor(gs30, arsene, p30);
+arseneAct.use(gs30, p30);
+eq('Arsene prompts mode choice', gs30.pendingChoice && gs30.pendingChoice.id, 'tmgArseneMode');
+gs30.pendingChoice = null;
+S.hooks.choiceResolved(gs30, { id: 'tmgArseneMode', inv: p30.id, choice: 'resource' });
+eq('Arsene spends a antiquity', gs30.locations[p30.location].antiquity, 0);
+eq('Arsene gains 2 resources', p30.resources, r30 + 2);
+eq('Arsene does not exhaust', !!arsene.exhausted, false);
+let gs29b = mk('syndicate'); let p29b = gs29b.players[0];
+const miranda2 = { key: 'tmgMirandaTest', cardId: '71029', code: '71029', guest: true, name: '米兰达·基珀', controller: p29b.id, location: p29b.location, supplies: 3, exhausted: false };
+gs29b.storyAssets.push(miranda2);
+const mAct = S.storyAbilityFor(gs29b, miranda2, p29b);
+mAct.use(gs29b, p29b);
+eq('Miranda supply ability does not exhaust', !!miranda2.exhausted, false);
+eq('Miranda next test +2', Number(p29b.flags.tmgNextBonus), 2);
+S.hooks.roundEnd(gs29b);
+eq('Miranda bonus expires at round end', Number(p29b.flags.tmgNextBonus), 0);
+let gs31 = mk('syndicate'); let p31 = gs31.players[0];
+const nova = { key: 'tmgNovaTest', cardId: '71031', code: '71031', guest: true, name: '诺娃·马龙', controller: p31.id, location: p31.location, exhausted: false };
+gs31.storyAssets.push(nova);
+gs31.inv = p31; gs31.round = 3; gs31.flags.tmgNovaRound = null; p31.resources = 0;
+S.hooks.enemyDefeated(gs31, { enemy: { key: 'probeDead', name: '死亡敌人' } });
+S.hooks.enemyDefeated(gs31, { enemy: { key: 'probeDead2', name: '另一个死亡敌人' } });
+eq('Nova limit once per round', p31.resources, 1);
+let gs19 = E.createInitial([], () => 0.2, { scenario: 'oa_71001', investigators: ['detective', 'scholar'] });
+S.hooks.choiceResolved(gs19, { id: 'tmgFaction', choice: 'foundation' }); gs19.pendingChoice = null;
+let p19a = gs19.players[0], p19b = gs19.players[1];
+p19b.location = p19a.location;
+const horacio = { key: 'tmgHoracioTest', cardId: '71019', code: '71019', guest: true, name: '奥拉西奥·马丁内斯', controller: p19b.id, location: p19b.location, health: 3, maxHealth: 4, exhausted: false };
+gs19.storyAssets.push(horacio);
+p19a.damage = 0; p19a.soakAssets = [];
+if (p19b.id !== p19a.id) {
+  H.takeDamage(gs19, p19a, 2, { direct: true });
+  const moveOpt = gs19.pendingChoice && gs19.pendingChoice.options.find(o => /^dmg:sc:/.test(o.key));
+  ok('Horacio non-attack damage assignment offered', !!moveOpt);
+  eq('damage placed before choice', p19a.damage, 2);
+  if (moveOpt) {
+    E.act(gs19, { type: 'choose', choice: moveOpt.key }, p19a.id);
+    eq('Horacio redirects damage from other investigator', p19a.damage, 0);
+    eq('Horacio health drops by 2', horacio.health, 1);
+  }
+}
+
+let gsAtk = E.createInitial([], () => 0.2, { scenario: 'oa_71001', investigators: ['detective', 'scholar'] });
+S.hooks.choiceResolved(gsAtk, { id: 'tmgFaction', choice: 'foundation' }); gsAtk.pendingChoice = null;
+let pa = gsAtk.players[0], pb = gsAtk.players[1];
+pb.location = pa.location;
+const hAtk = { key: 'tmgHoracioAtk', cardId: '71019', code: '71019', guest: true, name: '奥拉西奥·马丁内斯', controller: pb.id, location: pb.location, health: 4, maxHealth: 4, exhausted: false };
+gsAtk.storyAssets.push(hAtk);
+const atkEnemy = { id: 'hAtk', key: 'hAtk', name: '攻击者', location: pa.location, health: 5, damage: 2, horror: 0, engaged: true, engagedWith: [pa.id], exhausted: false };
+gsAtk.enemies.push(atkEnemy);
+gsAtk.pendingAttack = { stage: 'before', enemyId: atkEnemy.id, targetId: pa.id, dmg: 2, hor: 0 };
+gsAtk.pendingChoice = null;
+H.openAttackWindow(gsAtk, 'enemyAttackBefore');
+const assignOpt = gsAtk.pendingChoice && gsAtk.pendingChoice.options.find(o => /^atk:scassign:/.test(o.key));
+ok('Horacio attack assignment offered', !!assignOpt);
+if (assignOpt) {
+  E.act(gsAtk, { type: 'choose', choice: assignOpt.key }, pa.id);
+  eq('attack damage assigned to Horacio', hAtk.health, 2);
+  eq('target takes no attack damage', pa.damage, 0);
+}
+
+const aooState = mk('kingsport');
+const gp = aooState.players[0];
+const delores = aooState.storyAssets.find(a => a.code === '71041');
+if (delores) delores.controller = gp.id;
+const humanoid = { key: 'aooProbe', name: '类人测试', health: 2, location: gp.location, traits: '类人.', engaged: true, damage: 1, horror: 0 };
+const eliteHumanoid = { key: 'aooElite', name: '精英类人', health: 2, location: gp.location, traits: '类人. 精英.', elite: true, engaged: true, damage: 1, horror: 0 };
+eq('Delores ignores humanoid AoO', S.ignoreAttackOfOpportunity(aooState, gp, humanoid), true);
+eq('Delores does not ignore elite AoO', S.ignoreAttackOfOpportunity(aooState, gp, eliteHumanoid), false);
+aooState.enemies.push(humanoid, eliteHumanoid);
+aooState.testFlow = null; aooState.testAction = null;
+const dbase = H.totalStat(aooState, gp, 'int');
+aooState.testFlow = { opts: { investigate: true } };
+eq('Delores bonus while investigating counts both humanoids', H.totalStat(aooState, gp, 'int') - dbase, 2);
+aooState.testFlow = { opts: {} }; aooState.testAction = 'parley';
+eq('Delores bonus while parleying', H.totalStat(aooState, gp, 'int') - dbase, 2);
+aooState.testFlow = { opts: {} }; aooState.testAction = null;
+eq('Delores no bonus on ordinary intellect test', H.totalStat(aooState, gp, 'int') - dbase, 0);
+
+console.log(`\nRESULT ${pass} pass / ${fail} fail`);
+process.exit(fail ? 1 : 0);
+
+

@@ -170,6 +170,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .card .cx{font-size:10px;line-height:1.4;color:#4a3d2b;margin-top:5px;max-height:44px;overflow:hidden}
 .card.event .cost{background:#6d2b24}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.actions.netLocked{opacity:.45;pointer-events:none;filter:grayscale(.35)}
 .actBtn{padding:11px 10px;border-radius:11px;border:1px solid var(--line);background:#1b1814;
   font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;
   transition:transform .12s ease,border-color .15s ease,background .15s ease,color .15s ease}
@@ -402,6 +403,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
   <div class="titleWrap"><h1>诡镇奇谈</h1><p id="gSub">第一章 · 集结号</p></div>
   <span class="chip" id="chipRound">第 <b>1</b> 回合</span>
   <button class="iconBtn" id="btnRestart" title="重开本章">↻</button>
+  <button class="iconBtn" id="btnNet" title="跨设备联机">⇄</button>
   <button class="iconBtn" id="btnRules" title="规则">?</button>
   <button class="iconBtn" id="btnLog" title="日志">≡</button>
 </header>
@@ -453,6 +455,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <div class="toast" id="toast"></div>
 
 <script src="../assets/arkham/cards/manifest.js?v=20261121s"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script>
+<script src="../js/net.js"></script>
+<script src="../js/arkham-net.js?v=20261128a"></script>
 <script src="../js/games/arkham.js?v=20261128f"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
@@ -513,6 +519,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-tsk-09700.js?v=20261127b"></script>
 <script src="../js/games/arkham-official-73001.js?v=20261127c"></script>
 <script src="../js/games/arkham-official-10549.js?v=20261127f"></script>
+<script src="../js/games/arkham-official-71001.js?v=20261128a"></script>
+<script src="../js/games/arkham-official-86001.js?v=20261128c"></script>
+<script src="../js/games/arkham-official-86001-epic.js?v=20261128b"></script>
+<script src="../js/games/arkham-official-86001-assets.js?v=20261128c"></script>
 <script>
 (function(){
   const E = window.ArkhamEngine;
@@ -558,6 +568,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
   let endShown = false;
   let againHandler = null;
   let started = false;
+  let netOn = false;
+  let netBusy = false;
+  let netCode = '';
+  let netSeat = -1;
+  let netSpec = false;
+  let netStatus = '';
   let interKey = '';
   let resKey = '';
   let choiceKey = '';
@@ -1487,12 +1503,14 @@ button:disabled{cursor:not-allowed;opacity:.42}
     if (epicTabs) {
       if (state.epic && state.epic.groups) {
         epicTabs.style.display = 'flex';
-        epicTabs.innerHTML = ['A','B','C'].map((g) => {
+        epicTabs.innerHTML = Object.keys(state.epic.groups).map((g) => {
           const gs = state.epic.groups[g];
-          const on = g === (state.flags && state.flags.lolGroup);
+          const myGroup = (state.flags && (state.flags.lolGroup || state.flags.wogEpicGroup)) || state.epic.active;
+          const on = g === myGroup;
           const ended = gs.phase === 'ended';
           const ready = state.epic.roundReady && state.epic.roundReady[g];
-          return `<button data-epic-group="${g}" style="flex:1;padding:5px 6px;font-size:12px;border-radius:7px;border:1px solid ${on ? '#8b6a3a' : '#cbbd9d'};background:${on ? '#f3e6c9' : '#fffdf7'};color:#3a2a18;${ended ? 'opacity:.55' : ''}">${g} 组 · ${ended ? '已结束' : '第' + gs.act.stage + '幕'}${ready ? ' · 轮末✓' : ''}</button>`;
+          const stageText = gs.act && gs.act.stage === 99 ? '决战' : '第' + ((gs.act && gs.act.stage) || 1) + '幕';
+          return `<button data-epic-group="${g}" style="flex:1;padding:5px 6px;font-size:12px;border-radius:7px;border:1px solid ${on ? '#8b6a3a' : '#cbbd9d'};background:${on ? '#f3e6c9' : '#fffdf7'};color:#3a2a18;${ended ? 'opacity:.55' : ''}">${g} 组 · ${ended ? '已结束' : stageText}${ready ? ' · 轮末✓' : ''}</button>`;
         }).join('');
       } else {
         epicTabs.style.display = 'none';
@@ -1878,11 +1896,20 @@ button:disabled{cursor:not-allowed;opacity:.42}
         return `<div class="assets">${inPlay.map((x) => `<span class="asset off">在场 · ${esc(x.name)}${sealed.length ? ' · 封印 ' + sealed.length : ''}</span>`).join('')}</div>`;
       })()}
       ${(() => {
-        const hereStory = (state.storyAssets || []).filter((sa) => (sa.global || sa.location === inv.location) && !sa.controller);
+        const hereStory = (state.storyAssets || []).filter((sa) => (sa.global || sa.location === inv.location) && String(sa.controller || '') !== String(inv.id));
         if (!hereStory.length) return '';
-        return `<div class="assets">${hereStory.map((sa) => `<span class="asset">剧情 · ${esc(sa.name)}
-          ${sa.actionLabel ? `<button class="useAsset" data-story-ability="${esc(sa.key)}" ${inv.actions >= (Number(sa.actionCost == null ? 1 : sa.actionCost)) ? '' : 'disabled'}>${esc(sa.actionLabel)}</button>` : '<span style="font-size:11px;color:var(--dim)">在此处</span>'}
-        </span>`).join('')}</div>`;
+        const sc = E.SCENARIOS[state.scenario] || {};
+        return `<div class="assets">${hereStory.map((sa) => {
+          const ab = (typeof sc.storyAbilityFor === 'function') ? sc.storyAbilityFor(state, sa, inv) : null;
+          const legacy = (!ab && sa.actionLabel) ? { label: sa.actionLabel, cost: sa.actionCost } : null;
+          const use = ab || legacy;
+          if (!use) return `<span class="asset">剧情 · ${esc(sa.name)}<span style="font-size:11px;color:var(--dim)">在此处</span></span>`;
+          const why = typeof use.can === 'function' ? (use.can(state, inv, sa) || null) : null;
+          const cost = Number(use.cost == null ? 1 : use.cost) || 0;
+          return `<span class="asset">剧情 · ${esc(sa.name)}
+            <button class="useAsset" data-story-ability="${esc(sa.key)}" ${(!why && inv.actions >= cost) ? '' : 'disabled'} title="${esc(why || '')}">${esc(use.label)}</button>
+          </span>`;
+        }).join('')}</div>`;
       })()}
       ${(inv.threats || []).length ? `<div class="assets">${inv.threats.map((t) => `<span class="asset off">威胁 · ${esc(t.name)}
         ${t.coverUp ? `<span style="font-size:11px;color:var(--dim)">${esc(String(t.clues))} 线索</span><button data-coverup="${esc(t.id)}">${Number(t.coverUpOffRound) === state.round ? '替代发现：关' : '替代发现：开'}</button>` : (t.noAction ? `<span style="font-size:11px;color:var(--dim)">${esc(t.noActionLabel || '轮末弃')}</span>` : (t.permanent ? '<span style="font-size:11px;color:var(--dim)">永久</span>' : `<button class="useAsset" data-threat="${t.id}" ${inv.actions >= (Number(t.cost) || 1) ? '' : 'disabled'}>${esc(t.actionLabel || '检定摆脱')}</button>`))}</span>`).join('')}</div>` : ''}
@@ -1981,6 +2008,12 @@ button:disabled{cursor:not-allowed;opacity:.42}
     $('#btnEnd').disabled = state.phase === 'ended';
     $('#btnEnd').textContent = state.phase === 'ended' ? '本章结束'
       : (state.players.length > 1 ? '结束 ' + inv.name + ' 回合' : '结束回合');
+    const actionBar = $('.actions');
+    if (actionBar) {
+      const locked = netLockedNow();
+      actionBar.classList.toggle('netLocked', locked);
+      if (locked) $('#phaseText').textContent = '另一台设备操作中';
+    }
 
     $('#logBox').innerHTML = state.logs.slice(-8).reverse().map((l) => '<p>' + esc(l) + '</p>').join('');
     lastGauge = { res: inv.resources, clues: inv.clues, actions: inv.actions, damage: inv.damage, horror: inv.horror };
@@ -2054,8 +2087,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
   function showChoice(){
     const p = state.pendingChoice;
     if (!p) return;
-    const options = (p.options || []).map((o) => `<button class="sheetBtn" data-choice="${esc(o.key)}" style="margin-top:8px">${esc(o.label || o.key)}</button>`).join('');
-    const groupSwitch = (state.epic && state.epic.groups) ? `<div style="display:flex;gap:6px;margin-top:12px">${['A','B','C'].map((g) => `<button class="sheetBtn" data-epic-switch="${g}" style="margin-top:0;flex:1;${g === (state.flags && state.flags.lolGroup) ? 'opacity:.55' : ''}">${g} 组</button>`).join('')}</div>` : '';
+    const multi = p.multi;
+    const options = (p.options || []).map((o) => `<button class="sheetBtn" ${multi ? `data-multi-choice="${esc(o.key)}"` : `data-choice="${esc(o.key)}"`} style="margin-top:8px">${esc(o.label || o.key)}</button>`).join('');
+    const multiGo = multi ? `<button id="choiceMultiGo" class="sheetBtn" style="margin-top:12px;opacity:.55">确定已选</button>` : '';
+    const groupSwitch = (state.epic && state.epic.groups) ? `<div style="display:flex;gap:6px;margin-top:12px">${Object.keys(state.epic.groups).map((g) => `<button class="sheetBtn" data-epic-switch="${g}" style="margin-top:0;flex:1;${g === ((state.flags && (state.flags.lolGroup || state.flags.wogEpicGroup)) || state.epic.active) ? 'opacity:.55' : ''}">${g} 组</button>`).join('')}</div>` : '';
     const num = p.data && p.data.input;
     const custom = num ? `<div style="display:flex;gap:8px;margin-top:10px">
       <input id="choiceNumber" type="number" inputmode="numeric" min="${Number(num.min) || 1}" max="${Number(num.max) || 99}" value="${Number(num.min) || 1}" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt)">
@@ -2063,7 +2098,34 @@ button:disabled{cursor:not-allowed;opacity:.42}
     </div>` : '';
     openSheet(`
       <div class="sheetHead"><div><h2>${esc(p.title || '选择')}</h2><p>${esc(p.text || '')}</p></div></div>
-      <div class="sheetBody">${options}${custom}${groupSwitch}</div>`);
+      <div class="sheetBody">${options}${multiGo}${custom}${groupSwitch}</div>`);
+    if (multi) {
+      const picked = new Set();
+      const refreshMulti = () => {
+        $('#sheet').querySelectorAll('[data-multi-choice]').forEach((b) => {
+          b.style.opacity = picked.has(b.dataset.multiChoice) ? '1' : '.55';
+        });
+        const go = $('#choiceMultiGo');
+        if (go) {
+          go.style.opacity = picked.size >= (Number(multi.min == null ? 1 : multi.min)) ? '1' : '.55';
+          go.textContent = '确定已选（' + picked.size + '）';
+        }
+      };
+      $('#sheet').querySelectorAll('[data-multi-choice]').forEach((b) => {
+        b.onclick = () => {
+          const k = b.dataset.multiChoice;
+          if (picked.has(k)) picked.delete(k); else picked.add(k);
+          refreshMulti();
+        };
+      });
+      refreshMulti();
+      const go = $('#choiceMultiGo');
+      if (go) go.onclick = () => {
+        choiceKey = '';
+        doAct({ type: 'choose', choices: [...picked] });
+        closeSheet();
+      };
+    }
     $('#sheet').querySelectorAll('[data-choice]').forEach((b) => {
       b.onclick = () => {
         choiceKey = '';
@@ -2271,13 +2333,222 @@ button:disabled{cursor:not-allowed;opacity:.42}
     $('#sheet').querySelectorAll('[data-close]').forEach((b) => { b.onclick = closeSheet; });
   }
 
+  /* ---------------- 联机 ---------------- */
+  function netReady(){
+    return !!(window.ArkhamNet && window.ArkhamNet.connected());
+  }
+  function netSeatText(){
+    if (!netOn) return '未联机';
+    if (!state) return '房间 ' + netCode + (netSpec ? ' · 观战' : ' · 等待状态');
+    if (netSpec || netSeat < 0) return '房间 ' + netCode + ' · 观战';
+    const p = (state.players || [])[netSeat];
+    return '房间 ' + netCode + ' · 你控制 ' + (p ? p.name : '调查员');
+  }
+  function netStatusText(){
+    if (!netOn) return '';
+    if (netStatus === 'POLL_ERROR' || netStatus === 'CHANNEL_ERROR' || netStatus === 'TIMED_OUT') {
+      return '网络异常，正在自动重连；轮询仍在尝试同步。';
+    }
+    if (netStatus === 'POLL_OK' || netStatus === 'SUBSCRIBED') return '实时同步已连接。';
+    return '正在建立实时连接…';
+  }
+  function onNetStatus(s){
+    const bad = netStatus === 'POLL_ERROR' || netStatus === 'CHANNEL_ERROR' || netStatus === 'TIMED_OUT';
+    if (s === 'SUBSCRIBED' && bad) {
+      const n = $('#netStatus');
+      if (n) n.textContent = netStatusText();
+      return;
+    }
+    netStatus = s || '';
+    const n = $('#netStatus');
+    if (n) n.textContent = netStatusText();
+  }
+  function onNetState(st){
+    if (!netOn || !st) return;
+    state = st;
+    started = true;
+    render();
+  }
+  function netLockedNow(){
+    if (!netOn || !state || !window.ArkhamNet) return false;
+    if (netSpec) return true;
+    const actorId = state.pendingChoice && state.pendingChoice.inv
+      ? state.pendingChoice.inv
+      : (state.inv && state.inv.id);
+    return !window.ArkhamNet.canControl(state, window.ArkhamNet.pid(), actorId);
+  }
+  function netAdopt(r, code, spectate){
+    state = r.state;
+    netOn = true; netCode = code; netSpec = !!spectate;
+    netSeat = spectate ? -1 : ArkhamNet.seatOf(state, ArkhamNet.pid());
+    netStatus = '';
+    started = true;
+    window.Net.setName((state.inv && state.inv.name) || '调查员');
+    ArkhamNet.subscribe(code, onNetState, onNetStatus);
+  }
+  async function restoreSavedRoom(){
+    if (netOn || !netReady()) return null;
+    const last = ArkhamNet.lastRoom();
+    if (!last) return null;
+    try {
+      const r = last.mode === 'spectate'
+        ? await ArkhamNet.spectateRoom(last.code, ArkhamNet.pid())
+        : await ArkhamNet.joinRoom(last.code, ArkhamNet.pid());
+      netAdopt(r, last.code, last.mode === 'spectate');
+      closeSheet(); render();
+      toast('已恢复联机房间 ' + last.code);
+      return last.code;
+    } catch (err) {
+      console.warn('恢复联机失败：' + (err.message || err));
+      return null;
+    }
+  }
+  function scheduleRestoreRoom(attempt){
+    if (netOn) return;
+    if (!netReady()) {
+      if (attempt < 20) setTimeout(() => scheduleRestoreRoom(attempt + 1), 500);
+      return;
+    }
+    restoreSavedRoom();
+  }
+  function openNetSheet(){
+    if (!netReady()) {
+      openSheet(`<div class="sheetHead"><div><h2>跨设备联机</h2><p>Supabase 配置不可用</p></div><button class="x" data-close="1">✕</button></div>
+        <div class="sheetBody"><p style="color:#a89a84;font-size:13px">请确认 js/config.js 的 url 与 anonKey 已填写，且页面能访问 Supabase。</p></div>`);
+      bindClose();
+      return;
+    }
+    if (state && state.epic) {
+      toast('Epic 多组暂不支持联机，请用单组剧本');
+      return;
+    }
+    const saved = ArkhamNet.lastRoom();
+    const hasState = !!state;
+    openSheet(`
+      <div class="sheetHead"><div><h2>跨设备联机</h2><p>${netOn ? esc(netSeatText()) : '创建房间后把邀请码发到另一台设备'}</p></div><button class="x" data-close="1">✕</button></div>
+      <div class="sheetBody">
+        <div id="netInfo" style="font-size:12px;color:#a89a84;line-height:1.7;margin-bottom:10px">
+          ${netOn ? '已联机，另一台设备改动会自动同步。' : (hasState ? '每台设备控制一名调查员；创建者默认拿当前行动者。' : '没有开局也可以输入邀请码加入或观战。')}
+        </div>
+        ${netOn ? `
+          <div id="netStatus" style="font-size:12px;color:#8d7f68;margin-bottom:10px">${esc(netStatusText())}</div>
+          <button class="actBtn primary" id="netLeave" style="width:100%">断开联机</button>` : `
+          ${saved ? `<button class="actBtn primary" id="netResume" style="width:100%">恢复上次房间 ${esc(saved.code)}${saved.mode === 'spectate' ? ' · 观战' : ''}</button>` : ''}
+          ${hasState ? `<button class="actBtn ${saved ? '' : 'primary'}" id="netCreate" style="width:100%;margin-top:${saved ? '8px' : '0'}">创建联机房间</button>` : ''}
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input id="netCode" placeholder="输入邀请码" maxlength="6" style="flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid #3a3229;background:#12100d;color:#e9e0cf;font:inherit;letter-spacing:.14em;text-transform:uppercase">
+            <button class="actBtn" id="netJoin" style="width:76px;margin:0">加入</button>
+            <button class="actBtn" id="netWatch" style="width:76px;margin:0">观战</button>
+          </div>`}
+        <p id="netMsg" style="margin-top:10px;font-size:12px;color:#c9a45c;min-height:18px"></p>
+      </div>`);
+    bindClose();
+    const msg = (t) => { const n = $('#netMsg'); if (n) n.textContent = t; };
+    if (netOn) {
+      $('#netLeave').onclick = () => {
+        ArkhamNet.leave();
+        netOn = false; netCode = ''; netSeat = -1; netSpec = false; netStatus = '';
+        closeSheet(); toast('已断开联机'); render();
+      };
+      return;
+    }
+    const enter = async (code, spectate) => {
+      const btn = spectate ? $('#netWatch') : $('#netJoin');
+      if (btn) btn.disabled = true;
+      msg(spectate ? '正在加入观战…' : '正在加入…');
+      try {
+        const r = spectate
+          ? await ArkhamNet.spectateRoom(code, ArkhamNet.pid())
+          : await ArkhamNet.joinRoom(code, ArkhamNet.pid());
+        netAdopt(r, code, spectate);
+        closeSheet(); render();
+        toast(spectate ? '已观战：' + code : (netSeat >= 0 ? '已加入，你控制 ' + state.players[netSeat].name : '已加入，等待分配座位'));
+      } catch (err) {
+        msg('加入失败：' + (err.message || err));
+        if (btn) btn.disabled = false;
+      }
+    };
+    if (saved) {
+      $('#netResume').onclick = async () => {
+        $('#netResume').disabled = true;
+        msg('正在恢复房间…');
+        try {
+          const r = saved.mode === 'spectate'
+            ? await ArkhamNet.spectateRoom(saved.code, ArkhamNet.pid())
+            : await ArkhamNet.joinRoom(saved.code, ArkhamNet.pid());
+          netAdopt(r, saved.code, saved.mode === 'spectate');
+          closeSheet(); render();
+          toast('已恢复联机房间 ' + saved.code);
+        } catch (err) {
+          msg('恢复失败：' + (err.message || err));
+          $('#netResume').disabled = false;
+        }
+      };
+    }
+    if (hasState) {
+      $('#netCreate').onclick = async () => {
+        $('#netCreate').disabled = true;
+        msg('正在创建…');
+        try {
+          window.Net.setName(state.inv && state.inv.name || '调查员');
+          const r = await ArkhamNet.createRoom(state, ArkhamNet.pid());
+          netOn = true; netCode = r.code; netSpec = false;
+          state.netSeats = r.seats.slice();
+          state.hostId = ArkhamNet.pid();
+          netSeat = ArkhamNet.seatOf(state, ArkhamNet.pid());
+          ArkhamNet.subscribe(netCode, onNetState, onNetStatus);
+          msg('房间已创建：' + r.code + '，把邀请码发给另一台设备。');
+          toast('联机房间 ' + r.code);
+          closeSheet(); render();
+        } catch (err) {
+          msg('创建失败：' + (err.message || err));
+          $('#netCreate').disabled = false;
+        }
+      };
+    }
+    $('#netJoin').onclick = () => {
+      const code = ($('#netCode').value || '').trim().toUpperCase();
+      if (code.length < 4) { msg('邀请码太短'); return; }
+      enter(code, false);
+    };
+    $('#netWatch').onclick = () => {
+      const code = ($('#netCode').value || '').trim().toUpperCase();
+      if (code.length < 4) { msg('邀请码太短'); return; }
+      enter(code, true);
+    };
+  }
+
   /* ---------------- 操作 ---------------- */
-  function doAct(action){
+  async function doAct(action){
     if (!state) return;
     if (commitPick.length && ['investigate', 'fight', 'evade', 'breakSigil'].indexOf(action.type) >= 0) {
       action.commit = commitPick.slice();
     }
-    const r = E.act(state, action, action.type === 'choose' && state.pendingChoice && state.pendingChoice.inv ? state.pendingChoice.inv : state.inv.id, Math.random);
+    const actorId = action.type === 'choose' && state.pendingChoice && state.pendingChoice.inv ? state.pendingChoice.inv : state.inv.id;
+    if (netOn) {
+      if (netBusy) return;
+      if (netSpec) {
+        toast('观战中不能操作，只能同步查看');
+        return;
+      }
+      if (!window.ArkhamNet.canControl(state, window.ArkhamNet.pid(), actorId)) {
+        toast('现在由另一名调查员的设备操作');
+        return;
+      }
+      netBusy = true;
+      try {
+        const next = await window.ArkhamNet.push(state, action, actorId, Math.random);
+        if (next) state = next;
+        commitPick = [];
+      } catch (err) {
+        toast('同步失败：' + (err.message || err));
+      } finally {
+        netBusy = false;
+        render();
+      }
+      return;
+    }
+    const r = E.act(state, action, actorId, Math.random);
     if (r.state) state = r.state;
     if (!r.ok && r.msg) toast(r.msg);
     if (r.ok) commitPick = [];
@@ -2443,9 +2714,13 @@ button:disabled{cursor:not-allowed;opacity:.42}
   $('#btnLocAction').onclick = () => doAct({ type: 'locationAbility', slot: 0 });
   $('#btnLocAction2').onclick = () => doAct({ type: 'locationAbility', slot: 1 });
   $('#btnActAction').onclick = () => doAct({ type: 'actAbility' });
-  $('#btnBack').onclick = () => { location.href = '../index.html'; };
+  $('#btnBack').onclick = () => {
+    if (netOn && window.ArkhamNet) window.ArkhamNet.leave();
+    location.href = '../index.html';
+  };
   $('#btnRestart').onclick = () => {
     if (!state) return;
+    if (netOn) { toast('联机中请先断开，再由房主重开'); return; }
     state = E.createInitial([], Math.random, {
       investigators: state.players.map((p) => p.id),
       decks: customDecksFor(state.players.map((p) => p.id)),
@@ -2460,6 +2735,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     closeSheet(); render(); toast('本章已重新开始');
   };
 
+  $('#btnNet').onclick = () => openNetSheet();
   $('#btnRules').onclick = () => {
     const sc = (state && E.SCENARIOS[state.scenario]) || E.SCENARIOS.gathering;
     const isMid = sc.id === 'midnight';
@@ -2540,12 +2816,13 @@ button:disabled{cursor:not-allowed;opacity:.42}
       },
       render: () => render()
     };
+    window.__arkhamTest.net = () => ({ on: netOn, code: netCode, seat: netSeat, spec: netSpec, status: netStatus, last: window.ArkhamNet && window.ArkhamNet.lastRoom ? window.ArkhamNet.lastRoom() : null });
   }
 
   // 初始化
   showStart();
+  if (!/[?&]norestore=1(?:&|$)/.test(location.search)) scheduleRestoreRoom(0);
 })();
 </script>
 </body>
 </html>
-

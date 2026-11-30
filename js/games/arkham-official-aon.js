@@ -436,9 +436,9 @@
           st.flags.aonStageCash = true;
           var n = (st.players || []).length;
           location.aonStageChips = 0;
-          E.helpers.gainClues(st, iv, n, loc);
-          E.helpers.log(st, '俱乐部舞台：取走筹码，获得 ' + n + ' 线索。');
-          return { text: '获得 ' + n + ' 线索' };
+          (st.players || []).forEach(function (pl) { E.helpers.gainClues(st, pl, 1, loc); });
+          E.helpers.log(st, '俱乐部舞台：取走筹码，每位调查员各获得 1 线索。');
+          return { text: '每位调查员获得 1 线索' };
         }
       });
     }
@@ -561,7 +561,7 @@
         });
       }
       var stage = state.locations[L.stage];
-      if (stage) stage.inPlay = true;
+      if (stage) { stage.inPlay = false; stage.revealed = false; }
       if (skids) {
         skids.flags = skids.flags || {};
         skids.flags.aonCheated = true;
@@ -704,6 +704,15 @@
     enterLocation: function (state, p) {
       refreshRaiseAloof(state);
       if (p && p.inv) applyRaiseAt(state, p.inv);
+      if (state.flags && state.flags.aonReturnTo) {
+        var hall = (p && p.location) || state.locations[(p && p.to && (p.to.id || p.to)) || ''];
+        if (hall && String(hall.cardId) === '51016') {
+          hall.revealed = true;
+          var rtStage = state.locations[L.stage];
+          if (rtStage) { rtStage.inPlay = true; rtStage.revealed = true; }
+          E.helpers.log(state, '俱乐部大厅被揭示：放在一边的俱乐部舞台入场。');
+        }
+      }
       if (!p || !p.to || p.to.cardId !== '02074' || state.flags.aonBackdoors) return;
       state.flags.aonBackdoors = true;
       [L.gallery, L.vip, L.alley].forEach(function (id) {
