@@ -626,6 +626,41 @@
     state.agendaTracks.c = Object.assign(bsTrackInfo('c', c), { lead: !aLead });
   }
 
+  function bsPlaceDoom(state, side, n) {
+    const s = side === 'c' ? 'c' : 'a';
+    const count = Math.max(1, Number(n) || 1);
+    state.flags['bs' + (s === 'c' ? 'C' : 'A')] = (Number(state.flags['bs' + (s === 'c' ? 'C' : 'A')]) || 0) + count;
+    if (s === 'a') {
+      living(state).forEach((p) => {
+        if (p.location === '03285') E.helpers.takeDamage(state, p, count);
+      });
+      logAdd(state, '有毁灭标记放置到 a 密谋：外城墙的调查员受到 ' + count + ' 点伤害。');
+    } else {
+      living(state).forEach((p) => {
+        if (p.location === '03287') E.helpers.takeHorror(state, p, count);
+      });
+      logAdd(state, '有毁灭标记放置到 c 密谋：北部塔楼的调查员受到 ' + count + ' 点恐惧。');
+    }
+    bsAdvance(state);
+  }
+
+  function bsDoomToMost(state, inv) {
+    const a = Number(state.flags.bsA) || 0;
+    const c = Number(state.flags.bsC) || 0;
+    if (a === c) {
+      state.pendingChoice = {
+        id: 'bs-doom', inv: inv && inv.id, invName: (inv && inv.name) || '',
+        q: '两条密谋毁灭相同，选择在哪一条放置这 1 个毁灭？',
+        options: [
+          { key: 'a', label: '放在 a 密谋' },
+          { key: 'c', label: '放在 c 密谋' }
+        ]
+      };
+      return;
+    }
+    bsPlaceDoom(state, a > c ? 'a' : 'c');
+  }
+
   function bsAdvance(state) {
     const a = Number(state.flags.bsA) || 0;
     const c = Number(state.flags.bsC) || 0;
@@ -674,6 +709,52 @@
     }
   }
 
+  bs.hooks.investigate = (state, payload) => {
+    const loc = (payload && payload.location) || {};
+    if (loc.id !== '03284' || !payload || !payload.success) return;
+    if ((Number(state.flags.lastTestMargin) || 0) > 1) return;
+    logAdd(state, '环山大道：检定成功且至多超过难度 1 点，在毁灭最多的密谋上放 1 毁灭。');
+    bsDoomToMost(state, payload.inv);
+  };
+
+  bs.afterCommit = (state, inv, flow, entries, commit) => {
+    if (!inv || inv.location !== '03286') return;
+    const a = Number(state.flags.bsA) || 0;
+    const c = Number(state.flags.bsC) || 0;
+    if (c <= a) return;
+    flow.commitBonus *= 2;
+    logAdd(state, '外城墙：c 密谋毁灭多于 a，投入卡牌技能图标翻倍。');
+  };
+
+  bs.testDifficultyModifier = (state, inv, stat, ctx) => {
+    if (!inv || inv.location !== '03288') return 0;
+    return (Number(state.flags.bsA) || 0) > (Number(state.flags.bsC) || 0) ? -1 : 0;
+  };
+
+  bs.shroudModifier = (state, inv, loc, base) => {
+    if (!loc || loc.id !== '03291') return base;
+    const t = state.agendaTracks || {};
+    if (t.a && t.c && String(t.a.cardId) !== String(t.c.cardId)) return base + 2;
+    return base;
+  };
+
+  function bsChoirAbility(side, healKey, heal) {
+    return (state, inv) => {
+      if (!inv) return { ok: false, msg: '没有调查员' };
+      if (state.flags[healKey]) return { ok: false, msg: '本场游戏已经使用过' };
+      state.flags[healKey] = true;
+      bsPlaceDoom(state, side, 1);
+      const done = Math.min(2, Number(inv[heal]) || 0);
+      inv[heal] = Math.max(0, (Number(inv[heal]) || 0) - done);
+      logAdd(state, '哥特式唱诗台：在当前 ' + side + ' 密谋上放 1 毁灭，治愈 ' + done + ' 点' + (heal === 'damage' ? '伤害' : '恐惧') + '。');
+      return { text: '哥特式唱诗台已使用（每场一次）' };
+    };
+  }
+  bs.locationAbilities['03292'] = bs.locationAbilities['03292'] || {};
+  bs.locationAbilities['03292'].use = bsChoirAbility('a', 'bsChoirHeal', 'damage');
+  bs.locationAbilities['03293'] = bs.locationAbilities['03293'] || {};
+  bs.locationAbilities['03293'].use = bsChoirAbility('c', 'bsChoirFear', 'horror');
+
   bs.hooks.roundEnd = (state) => {
     if (state.pendingResolution || state.pendingChoice) return;
     const inv = living(state)[0];
@@ -704,10 +785,9 @@
   bs.hooks.choiceResolved = (state, payload) => {
     if (!payload) return;
     if (payload.id === 'bs-doom') {
-      if (payload.choice === 'c') state.flags.bsC = (state.flags.bsC || 0) + 1;
-      else state.flags.bsA = (state.flags.bsA || 0) + 1;
-      logAdd(state, '回合结束：1 个毁灭放在 ' + (payload.choice === 'c' ? 'c' : 'a') + ' 密谋。');
-      bsAdvance(state);
+      const side = payload.choice === 'c' ? 'c' : 'a';
+      logAdd(state, '回合结束：1 个毁灭放在 ' + side + ' 密谋。');
+      bsPlaceDoom(state, side, 1);
       return;
     }
     if (payload.id === 'bs-shift') {
