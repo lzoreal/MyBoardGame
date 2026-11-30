@@ -9,6 +9,7 @@
  */
 (function () {
   var E = window.ArkhamEngine;
+  var H = E.helpers;
   if (!E || !E.SCENARIOS || !E.registerContent) return;
 
   var RETURN_TO_BASE = {
@@ -592,10 +593,11 @@
         }
       };
     };
+    sc.fidelity = 'manual';
   }
   install04344Chapter(E.SCENARIOS.oa_04344);
 
-  function mergeReturnLocations(base, ret, key) {
+  function mergeReturnLocations(base, ret, key, forceAdd) {
     var locs = {};
     Object.keys(base.locations || {}).forEach(function (id) {
       locs[id] = cloneLocation(base.locations[id]);
@@ -609,28 +611,35 @@
     var replaced = [];
     var added = [];
     var idMap = {};
-    Object.keys(ret.locations || {}).forEach(function (id) {
-      if (PLACEHOLDER_NAMES[ret.locations[id].name]) return;
-      var same = baseByName[ret.locations[id].name];
-      if (same && !usedBase[same]) {
-        var target = locs[same];
-        var src = ret.locations[id];
-        var cardCode = String(src.cardId || id).split('_').pop();
-        target.cardId = cardCode;
-        target.name = src.name;
-        target.text = src.text || target.text;
-        target.shroud = src.shroud != null ? src.shroud : target.shroud;
-        target.clues = src.clues != null ? src.clues : target.clues;
-        target.traits = src.traits || target.traits;
-        if (Number.isFinite(Number(src.x))) target.x = Number(src.x);
-        if (Number.isFinite(Number(src.y))) target.y = Number(src.y);
-        target.returnToCardId = cardCode;
-        usedBase[same] = true;
-        replaced.push({ id: same, cardId: cardCode, name: src.name });
-        return;
-      }
-      idMap[id] = key + '_rt_' + id;
-    });
+    if (!forceAdd) {
+      Object.keys(ret.locations || {}).forEach(function (id) {
+        if (PLACEHOLDER_NAMES[ret.locations[id].name]) return;
+        var same = baseByName[ret.locations[id].name];
+        if (same && !usedBase[same]) {
+          var target = locs[same];
+          var src = ret.locations[id];
+          var cardCode = String(src.cardId || id).split('_').pop();
+          target.cardId = cardCode;
+          target.name = src.name;
+          target.text = src.text || target.text;
+          target.shroud = src.shroud != null ? src.shroud : target.shroud;
+          target.clues = src.clues != null ? src.clues : target.clues;
+          target.traits = src.traits || target.traits;
+          if (Number.isFinite(Number(src.x))) target.x = Number(src.x);
+          if (Number.isFinite(Number(src.y))) target.y = Number(src.y);
+          target.returnToCardId = cardCode;
+          usedBase[same] = true;
+          replaced.push({ id: same, cardId: cardCode, name: src.name });
+          return;
+        }
+        idMap[id] = key + '_rt_' + id;
+      });
+    } else {
+      Object.keys(ret.locations || {}).forEach(function (id) {
+        if (PLACEHOLDER_NAMES[ret.locations[id].name]) return;
+        idMap[id] = key + '_rt_' + id;
+      });
+    }
     Object.keys(ret.locations || {}).forEach(function (id) {
       if (!idMap[id]) return;
       var loc = cloneLocation(ret.locations[id]);
@@ -658,6 +667,1112 @@
     base.locations = locs;
     base.returnToReplacedLocations = replaced;
     return added;
+  }
+
+  /* 51020 重返博物馆之夜：官方设置是在原 5 张普通展厅上加入 2 张新展厅，
+   * 把“展厅(禁止入内)”放在一边，再从 7 张中随机移除 2 张，最后用剩余 5 张建展厅牌库。 */
+  function install51020ReturnSetup(sc) {
+    var hallCards = ['02132', '02133', '02134', '02135', '02136', '51021', '51022'];
+    var ids = [];
+    Object.keys(sc.locations || {}).forEach(function (id) {
+      var card = locCard(sc.locations[id]);
+      if (hallCards.indexOf(card) >= 0 && ids.indexOf(id) < 0) ids.push(id);
+    });
+    ids.forEach(function (id) {
+      sc.locations[id].inPlay = false;
+      sc.locations[id].revealed = false;
+    });
+    sc.setup = [
+      { op: 'variant', cards: ['02128', '02129'], pick: 1 },
+      { op: 'variant', cards: ['02130', '02131'], pick: 1 },
+      { op: 'inPlay', cards: ids.concat(['02137']), value: false },
+      { op: 'locationDeck', cards: ids, barrier: '02137', top: 3, randomRemove: 2 },
+      { op: 'setAside', cards: ['02141', '02142', '02144'] }
+    ];
+    sc.how = '重返版官方设置：原 5 张展厅 + 2 张新展厅洗混，展厅(禁止入内)放在一边，随机移除 2 张展厅，剩余 5 张组成展厅牌库；'
+      + '大厅仍以每人 1 线索翻开牌库顶；调查展厅失败按各卡面结算（51021 受 1 伤害，51022 可 2 行动取 2 线索并召出追猎恐魔）。';
+    var oldAgenda = sc.hooks && sc.hooks.agendaAdvanced;
+    sc.hooks.agendaAdvanced = function (state, p) {
+      if (oldAgenda) oldAgenda(state, p);
+      if (!state || !p || (p.from !== 1 && p.from !== 2)) return;
+      var next = sc.agenda && sc.agenda[p.from];
+      if (!next || !next.onAdvance || !next.onAdvance.length) return;
+      E.runOps(state, state.inv || (state.players && state.players[0]), next.onAdvance, { source: 'oa_51020-agenda-forced' });
+      H.log(state, '重返博物馆之夜：下一张议程的强制能力提前触发。');
+    };
+  }
+
+  /* 51025 重返疯狂列车：官方设置替换议程、10 车厢抽 6、4 车头抽 1，
+   * 51028/51029/51030 作为独立地点，51031 火车机修工与 51026b 列车主宰另行接入。 */
+  function install51025ReturnSetup(sc) {
+    function idsFor(cards) {
+      var out = [];
+      Object.keys(sc.locations || {}).forEach(function (id) {
+        var card = locCard(sc.locations[id]);
+        if (cards.indexOf(card) >= 0 && out.indexOf(id) < 0) out.push(id);
+      });
+      return out;
+    }
+    var carIds = idsFor(['02167', '02168', '02169', '02170', '02171', '02172', '02173', '02174', '51029', '51030']);
+    var engineIds = idsFor(['02175', '02176', '02177', '51028']);
+    sc.agenda = [
+      { id: '51026', name: '烟雾缭绕', label: '0a · 烟雾缭绕', doom: 2 },
+      { id: '51027', name: '现实的裂口(版本二)', label: '1a · 现实的裂口(版本二)', doom: 2, onAdvance: [{ removeLeftmost: { count: 1 } }] }
+    ].concat((sc.agenda || []).filter(function (a) { return a.id !== '02160'; }));
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      return !String((e && e.key) || '').startsWith('oa_g_51025');
+    });
+    if (!sc.encounters.some(function (e) { return e.name === '列车主宰'; })) {
+      sc.encounters.push({ id: '51026b', name: '列车主宰', traits: '怪物. 精英', ops: [{ spawnLeftmost: 'theConductor' }] });
+    }
+    sc.enemies = Object.assign({}, sc.enemies || {});
+    sc.enemies.theConductor = {
+      card: '51026b', name: '列车主宰', fight: 3, health: 4, evade: 3,
+      damage: 2, horror: 1, hunter: true, massive: true, elite: true,
+      traits: '怪物. 精英', moveRightWhenLocationLeaves: true
+    };
+    if (E.registerContent) E.registerContent({ enemies: { theConductor: sc.enemies.theConductor } });
+    sc.storyAbilityFor = function (state, sa, inv) {
+      if (!sa || String(sa.code) !== '51031') return null;
+      if (sa.location !== inv.location) return null;
+      if (sa.exhausted) return { label: '火车机修工已横置', cost: 0, can: function () { return '火车机修工已横置'; } };
+      return {
+        label: sa.controller ? '谈判：发现 1 线索' : '谈判：取得火车机修工',
+        cost: 1,
+        can: function () { return (inv.actions || 0) >= 1 ? null : '行动点不够'; },
+        use: function (state2, inv2, sa2) {
+          if (state2.pendingChoice) return { ok: false, msg: '请先完成当前选择' };
+          state2.pendingChoice = {
+            id: 'rt51031Stat', kind: 'rt51031Stat', inv: inv2.id, invName: inv2.name,
+            title: '火车机修工：选择谈判检定技能',
+            options: [{ key: 'will', label: '意志(4)' }, { key: 'int', label: '智力(4)' }],
+            data: { key: sa2.key }
+          };
+          return { text: '选择意志或智力进行谈判（难度 4）' };
+        }
+      };
+    };
+    var oldChoice51031 = sc.hooks && sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, p) {
+      if (oldChoice51031) oldChoice51031(state, p);
+      if (!p || p.id !== 'rt51031Stat') return;
+      var inv2 = (state.players || []).find(function (x) { return x.id === p.inv; }) || state.inv;
+      var sa2 = (state.storyAssets || []).find(function (a) { return a && a.key === (p.data && p.data.key || 'rt51031'); });
+      if (!inv2 || !sa2) return;
+      var stat = p.choice === 'int' ? 'int' : 'will';
+      H.runTestThen(state, stat, 4, Math.random, { inv: inv2 }, function (ok) {
+        if (!ok) { H.log(state, '谈判失败，火车机修工仍留在车头。'); return; }
+        if (!sa2.controller) {
+          sa2.controller = inv2.id;
+          sa2.location = inv2.location;
+          H.log(state, inv2.name + ' 取得了火车机修工的控制权。');
+        } else {
+          H.gainClues(state, inv2, 1, state.locations[inv2.location]);
+          H.log(state, '火车机修工协助发现 1 个线索。');
+        }
+      });
+    };
+    sc.hooks.setup = function (state) {
+      var cars = carIds.slice();
+      for (var i = cars.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = cars[i]; cars[i] = cars[j]; cars[j] = t;
+      }
+      var selected = cars.slice(0, 6);
+      var engine = engineIds[Math.floor(Math.random() * engineIds.length)] || engineIds[0];
+      var order = selected.concat([engine]).filter(function (id) { return state.locations[id]; });
+      Object.keys(state.locations || {}).forEach(function (id) { state.locations[id].inPlay = false; state.locations[id].revealed = false; });
+      order.forEach(function (id, i2) {
+        var L = state.locations[id];
+        L.inPlay = true;
+        L.clearLeft = true;
+        L.links = [order[i2 - 1], order[i2 + 1]].filter(Boolean);
+        L.x = [15, 50, 85][i2 % 3];
+        L.y = 14 + Math.floor(i2 / 3) * 22;
+      });
+      state.trainOrder = order;
+      (state.players || []).forEach(function (p) { if (!p.defeated) p.location = order[0]; });
+      if (state.locations[order[0]]) state.locations[order[0]].revealed = true;
+      state.storyAssets = state.storyAssets || [];
+      if (!state.storyAssets.some(function (a) { return a.key === 'rt51031'; })) {
+        state.storyAssets.push({
+          key: 'rt51031', code: '51031', name: '火车机修工', location: null,
+          controller: null, exhausted: false, setAside: true,
+          health: 2, maxHealth: 2, sanity: 2, maxSanity: 2
+        });
+      }
+    };
+    var oldDefeat = sc.hooks.enemyDefeated;
+    sc.hooks.enemyDefeated = function (state, p) {
+      if (oldDefeat) oldDefeat(state, p);
+      var e = p && p.enemy;
+      if (!e || e.name !== '列车主宰') return;
+      state.flags = state.flags || {};
+      state.flags.conductorAttached = true;
+      state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+      H.log(state, '列车主宰被击败：附属到当前议程，推进后再次出现。');
+    };
+    var oldAgenda51025 = sc.hooks.agendaAdvanced;
+    sc.hooks.agendaAdvanced = function (state, p) {
+      if (oldAgenda51025) oldAgenda51025(state, p);
+      if (!state.flags || !state.flags.conductorAttached) return;
+      state.flags.conductorAttached = false;
+      E.runOps(state, state.inv, [{ spawnLeftmost: 'theConductor' }], { source: '51025-conductor-return' });
+      H.log(state, '议程推进：列车主宰再次从最左边车厢出现。');
+    };
+    var oldLeft = sc.hooks.storyAssetLeftPlay;
+    sc.hooks.storyAssetLeftPlay = function (state, p) {
+      if (oldLeft) oldLeft(state, p);
+      var sa = p && p.asset;
+      if (!sa || String(sa.code) !== '51031') return;
+      sa.controller = null;
+      sa.exhausted = true;
+      sa.health = sa.maxHealth;
+      sa.sanity = sa.maxSanity;
+      state.storyAssets = state.storyAssets || [];
+      if (!state.storyAssets.some(function (a) { return a.key === sa.key; })) state.storyAssets.push(sa);
+      H.log(state, '火车机修工将被弃掉：改为治愈、失去控制并横置。');
+    };
+  }
+
+  /* 51052 内奥米·欧巴尼恩：+1 智力/战斗；所在地点调查员的智力或战斗检定揭示非自动失败标记时横置取消并重抽。 */
+  function installNaomiAsset(sc) {
+    if (E.CARDS && E.CARDS['51052']) {
+      E.CARDS['51052'].intellect = 1;
+      E.CARDS['51052'].int = 1;
+      E.CARDS['51052'].combat = 1;
+    }
+    var oldOptions = sc.testTokenOptions;
+    var oldChoice = sc.testTokenChoice;
+    function naomiOwner(state, inv) {
+      if (!state || !inv || (state.testFlow && state.testFlow.statKey !== 'int' && state.testFlow.statKey !== 'combat')) return null;
+      return H.livingPlayers(state).find(function (p) {
+        return String(p.location) === String(inv.location)
+          && (p.assetInstances || []).some(function (a) { return String(a && a.id) === '51052' && !a.exhausted; });
+      }) || null;
+    }
+    sc.testTokenOptions = function (state, flow, inv) {
+      var out = oldOptions ? (oldOptions(state, flow, inv) || []) : [];
+      if (!flow || flow.token === 'auto' || flow.token === 'none') return out;
+      if (flow.statKey !== 'int' && flow.statKey !== 'combat') return out;
+      if (naomiOwner(state, inv)) out.push({ key: 'scn:naomi', label: '内奥米·欧巴尼恩：取消并重抽（横置）' });
+      return out;
+    };
+    sc.testTokenChoice = function (state, flow, inv, choice) {
+      if (oldChoice) oldChoice(state, flow, inv, choice);
+      if (choice !== 'scn:naomi' || !flow) return;
+      var owner = naomiOwner(state, inv);
+      if (!owner) return;
+      var inst = (owner.assetInstances || []).find(function (a) { return String(a && a.id) === '51052'; });
+      if (!inst) return;
+      inst.exhausted = true;
+      var canceled = flow.token;
+      flow.canceledToken = canceled;
+      var next = H.pickToken(state, flow.rng || Math.random);
+      while (next === canceled) next = H.pickToken(state, flow.rng || Math.random);
+      flow.token = next;
+      flow.mod = H.tokenSkillMod(state, next, inv);
+      flow.tokenSymbol = H.tokenSymbol(next);
+      if (flow.scNow && typeof flow.scNow.tokenModifier === 'function') {
+        flow.mod += Number(flow.scNow.tokenModifier(state, next, inv, flow.statKey, flow.atNow)) || 0;
+      }
+      if (flow.opts && flow.opts.doubleNegativeToken && flow.mod < 0 && next !== 'auto') flow.mod *= 2;
+      H.log(state, '内奥米·欧巴尼恩横置：取消 ' + H.tokenText(canceled) + '，重抽为 ' + H.tokenText(next) + '。');
+    };
+  }
+
+  /* 51047 重返毁灭之地：官方设置把 51050 加入分岔路池、51051 加入迷幻小路池；
+   * 每种地点在常规设置基础上再多移除 1 张，最终各保留 3 张放在一边。 */
+  function install51047ReturnSetup(sc) {
+    var BRANCH = ['02285', '02286', '02287', '02288', '51050'];
+    var PATH = ['02289', '02290', '02291', '02292', '51051'];
+    function idsFor(cards) {
+      var out = [];
+      Object.keys(sc.locations || {}).forEach(function (id) {
+        var card = locCard(sc.locations[id]);
+        if (cards.indexOf(card) >= 0 && out.indexOf(id) < 0) out.push(id);
+      });
+      return out;
+    }
+    function removeRandom(state, ids, count) {
+      var pool = ids.slice();
+      for (var i = 0; i < count && pool.length; i++) {
+        var idx = Math.floor(Math.random() * pool.length);
+        var id = pool.splice(idx, 1)[0];
+        if (state.locations[id]) delete state.locations[id];
+        state.storyAssets = (state.storyAssets || []).filter(function (a) { return a && a.key !== id; });
+        Object.keys(state.locations || {}).forEach(function (bid) {
+          var l = state.locations[bid];
+          l.links = (l.links || []).filter(function (x) { return x !== id; });
+        });
+      }
+    }
+    sc.setup = (sc.setup || []).slice();
+    sc.setup.push({ op: 'setAside', cards: ['51050', '51051'] });
+    sc.setup.push({ op: 'inPlay', cards: ['51050', '51051'], value: false });
+    ['02282', '02283'].forEach(function (id) {
+      if (sc.locations[id]) delete sc.locations[id].ability;
+      if (sc.locationAbilities) delete sc.locationAbilities[id];
+    });
+    var oldSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (oldSetup) oldSetup(state, payload);
+      ['51050', '51051'].forEach(function (cardId) {
+        var id = idsFor([cardId])[0];
+        if (!id || !state.locations[id]) return;
+        state.locations[id].inPlay = false;
+        state.locations[id].revealed = false;
+        state.storyAssets = state.storyAssets || [];
+        if (!state.storyAssets.some(function (a) { return a && a.key === id; })) {
+          state.storyAssets.push({ key: id, name: state.locations[id].name, location: 'setAside' });
+        }
+      });
+      var branchIds = idsFor(BRANCH);
+      var pathIds = idsFor(PATH);
+      removeRandom(state, branchIds, 2);
+      removeRandom(state, pathIds, 2);
+      var naomi = (state.storyAssets || []).find(function (a) { return a && String(a.code) === '51052'; });
+      if (!naomi) {
+        state.storyAssets = state.storyAssets || [];
+        state.storyAssets.push({
+          key: 'rt51047naomi', code: '51052', name: '内奥米·欧巴尼恩',
+          location: null, setAside: true, controller: null
+        });
+      }
+      var lead = state.inv || (state.players || [])[0];
+      var part1Clues = (state.players || []).length >= 3 ? 2 : 1;
+      if (lead && state.flags && state.flags.naomiBack && !state.pendingChoice) {
+        state.pendingChoice = {
+          id: 'rt51047-naomi-join', inv: lead.id, invName: lead.name,
+          title: '内奥米罩着你',
+          text: '队长可选择一位调查员，把放在一边的内奥米·欧巴尼恩加入其牌组（不计入牌组张数）。若如此做，队长不获得第 1 部分从线索池获得的 ' + part1Clues + ' 个线索。',
+          options: (state.players || []).map(function (p) {
+            return { key: 'join:' + p.id, label: '加入 ' + p.name + ' 的牌组（放弃 ' + part1Clues + ' 线索）' };
+          }).concat([{ key: 'skip', label: '不加入（队长获得 ' + part1Clues + ' 线索）' }]),
+          data: { step: 'naomiJoin', part1Clues: part1Clues }
+        };
+      } else if (lead && state.flags && state.flags.naomiBack) {
+        lead.clues = (Number(lead.clues) || 0) + part1Clues;
+        H.log(state, '第 1 部分：队长 ' + lead.name + ' 从线索池获得 ' + part1Clues + ' 个线索。');
+      }
+    };
+    installNaomiAsset(sc);
+    var oldChoice51047 = sc.hooks && sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, p) {
+      if (oldChoice51047) oldChoice51047(state, p);
+      if (!p || p.id !== 'rt51047-naomi-join') return;
+      var who = (state.players || []).find(function (x) { return 'join:' + x.id === p.choice; });
+      var naomi = (state.storyAssets || []).find(function (a) { return a && String(a.code) === '51052'; });
+      if (!who) {
+        var lead = state.inv || (state.players || [])[0];
+        var part1Clues = Number(p.data && p.data.part1Clues) || ((state.players || []).length >= 3 ? 2 : 1);
+        if (lead) {
+          lead.clues = (Number(lead.clues) || 0) + part1Clues;
+          H.log(state, '内奥米继续放在一边；队长 ' + lead.name + ' 从线索池获得第 1 部分的 ' + part1Clues + ' 个线索。');
+        }
+        return;
+      }
+      if (naomi) state.storyAssets = state.storyAssets.filter(function (a) { return a !== naomi; });
+      who.deck = who.deck || [];
+      var at = Math.floor(Math.random() * (who.deck.length + 1));
+      who.deck.splice(at, 0, '51052');
+      H.log(state, '内奥米·欧巴尼恩加入 ' + who.name + ' 的牌组，不计入牌组张数；队长放弃第 1 部分的线索。');
+    };
+    var oldEnter51047 = sc.hooks && sc.hooks.enterLocation;
+    sc.hooks.enterLocation = function (state, p) {
+      if (oldEnter51047) oldEnter51047(state, p);
+      var inv = p && p.inv, loc = p && p.location;
+      if (!inv || !loc) return;
+      var card = locCard(loc);
+      if (card === '51050' && !state.flags.rt51050) {
+        state.flags.rt51050 = true;
+        var acts = Math.max(0, Number(inv.actionsUsedTurn) || 0);
+        var pay = Math.min(Number(inv.resources) || 0, acts * 2);
+        inv.resources = (Number(inv.resources) || 0) - pay;
+        H.log(state, '废弃营地揭示：本轮已执行 ' + acts + ' 个行动，失去 ' + pay + ' 资源');
+      }
+      if (card === '51051' && !state.flags.rt51051) {
+        state.flags.rt51051 = true;
+        if ((Number(inv.actions) || 0) >= 2) {
+          H.addDoom(state, 1);
+          H.log(state, '无底湖泊揭示：剩余至少 2 个行动，当前密谋放置 1 个毁灭标记');
+        } else {
+          H.log(state, '无底湖泊揭示：剩余行动不足 2 个，不放置毁灭标记');
+        }
+      }
+    };
+    sc.how = '重返版官方设置：用 51048/51049 替换原山脚/上山道路；51050 加入分岔路池、51051 加入迷幻小路池；'
+      + '每种地点在常规设置基础上再多移除 1 张（随机移除 2 张），最终各保留 3 张放在一边；内奥米·欧巴尼恩放在一边。';
+  }
+
+  /* 51041 重返无人知晓：4 张新的犹格·索托斯之子替换原版，并在每次放置时随机选择。 */
+  function install51041ReturnSetup(sc) {
+    var variants = [
+      { card: '51042', fight: 5, evade: 4, health: 1, per: 1, damage: 2, horror: 1, doubleMove: true },
+      { card: '51043', fight: 6, evade: 2, health: 2, per: 2, damage: 1, horror: 2 },
+      { card: '51044', fight: 7, evade: 3, health: 1, per: 1, damage: 2, horror: 1, retaliate: true },
+      { card: '51045', fight: 6, evade: 3, health: 1, per: 1, damage: 1, horror: 2, enterTest: true }
+    ];
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      return !String((e && e.key) || '').startsWith('oa_g_51041');
+    });
+    (sc.encounters || []).forEach(function (e) {
+      if (!e || e.name !== '不可察觉的生物') return;
+      delete e.test;
+      e.surge = true;
+      e.ops = [{ attachImperceptible: true }];
+    });
+    var oldSpawn = sc.hooks && sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, p) {
+      if (oldSpawn) oldSpawn(state, p);
+      var e = p && p.enemy;
+      if (!e || e.name !== '犹格·索托斯之子' || e.broodVariant) return;
+      if (!state._51041BroodPool) {
+        state._51041BroodPool = variants.map(function (v) { return v.card; });
+        for (var i = state._51041BroodPool.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = state._51041BroodPool[i];
+          state._51041BroodPool[i] = state._51041BroodPool[j];
+          state._51041BroodPool[j] = t;
+        }
+      }
+      var pool = state._51041BroodPool;
+      var v = layoutVariant(pool.length ? pool.shift() : variants[Math.floor(Math.random() * variants.length)].card);
+      var n = Math.max(1, (state.players || []).length);
+      e.cardId = v.card;
+      e.fight = v.fight;
+      e.evade = v.evade;
+      e.damage = v.damage;
+      e.horror = v.horror;
+      e.maxHealth = v.health + v.per * n;
+      e.health = e.maxHealth;
+      e.healthBonusPerInvestigator = v.per;
+      e.retaliate = !!v.retaliate;
+      e.broodVariant = v.card;
+      H.log(state, '犹格·索托斯之子使用重返版本 ' + v.card + '（' + e.fight + '/' + e.maxHealth + '/' + e.evade + '）');
+      if (v.enterTest) test51045Here(state, e);
+    };
+    function layoutVariant(card) {
+      for (var i = 0; i < variants.length; i++) if (variants[i].card === card) return variants[i];
+      return variants[0];
+    }
+    function test51045Here(state, e, onlyInv) {
+      var here = H.livingPlayers(state).filter(function (x) { return x.location === e.location; });
+      if (onlyInv) here = here.filter(function (x) { return x.id === onlyInv.id; });
+      here.forEach(function (inv) {
+        H.runTestThen(state, 'will', 3, Math.random, { inv: inv }, function (ok) {
+          if (!ok) H.takeHorror(state, inv, 1);
+        });
+      });
+    }
+    var oldMove = sc.hooks && sc.hooks.enemyMoved;
+    sc.hooks.enemyMoved = function (state, p) {
+      if (oldMove) oldMove(state, p);
+      var e = p && p.enemy;
+      if (!e || !e.broodVariant) return;
+      if (e.broodVariant === '51042' && !e.engaged && !e._doubleMoved) {
+        e._doubleMoved = true;
+        var pool = Object.keys(state.locations || {}).filter(function (id) {
+          return state.locations[id].inPlay !== false && id !== e.location;
+        });
+        if (pool.length) H.enterEnemyLocation(state, e, pool[Math.floor(Math.random() * pool.length)]);
+        H.log(state, '51042：首次移动后未交战，再次随机移动');
+      }
+      if (e.broodVariant === '51045') test51045Here(state, e);
+    };
+    var oldEnter = sc.hooks && sc.hooks.enterLocation;
+    sc.hooks.enterLocation = function (state, p) {
+      if (oldEnter) oldEnter(state, p);
+      var inv = p && p.inv;
+      if (!inv || !p.location) return;
+      (state.enemies || []).forEach(function (e) {
+        if (e.broodVariant === '51045' && e.location === p.location && e.health > 0) test51045Here(state, e, inv);
+      });
+    };
+    sc.how = (sc.how || '') + ' 重返版本：4 张新的犹格·索托斯之子替换原版，'
+      + '放置时从放一边的 4 张中无重复随机选择；'
+      + '51042 首次移动后未交战会再次随机移动，51043 生命+2/人，51044 反击，'
+      + '51045 敌人进入你所在地点或你进入其地点时意志(3)失败受 1 恐惧；'
+      + '51046 不可察觉的生物附属并移除目标 1 线索、赋予精英。';
+  }
+
+  /* 51015 重返百赌百胜：完全沿用基础剧本，替换大厅并接入舞台与污点组。 */
+  function install51015ReturnSetup(sc) {
+    sc.encounters = [
+      { key: '02081', name: '酒里有毒', effect: 'aonBooze' },
+      { key: '02081', name: '酒里有毒', effect: 'aonBooze' },
+      { key: '02082', name: '引起怀疑', effect: 'aonSuspicion' },
+      { key: '02082', name: '引起怀疑', effect: 'aonSuspicion' },
+      { key: '02092', name: '厄运缠身', effect: 'aonCursedLuck' },
+      { key: '02092', name: '厄运缠身', effect: 'aonCursedLuck' },
+      { key: '02092', name: '厄运缠身', effect: 'aonCursedLuck' },
+      { key: '02093', name: '扭转命运', effect: 'aonTwistFate' },
+      { key: '02093', name: '扭转命运', effect: 'aonTwistFate' },
+      { key: '02093', name: '扭转命运', effect: 'aonTwistFate' },
+      { key: '02097', name: '欧巴尼恩暴徒', enemy: 'aonThug' },
+      { key: '02097', name: '欧巴尼恩暴徒', enemy: 'aonThug' },
+      { key: '02098', name: '匪徒', enemy: 'aonMobster' },
+      { key: '02098', name: '匪徒', enemy: 'aonMobster' },
+      { key: '02099', name: '紧追不舍', effect: 'aonHotPursuit' },
+      { key: '02099', name: '紧追不舍', effect: 'aonHotPursuit' },
+      { key: '01135', name: '追猎鬼影', effect: 'aonHuntingShadow' },
+      { key: '01135', name: '追猎鬼影', effect: 'aonHuntingShadow' },
+      { key: '01135', name: '追猎鬼影', effect: 'aonHuntingShadow' },
+      { key: '01136', name: '错误指示', effect: 'aonFalseLead' },
+      { key: '01136', name: '错误指示', effect: 'aonFalseLead' },
+      { key: '01159', name: '鼠群', enemy: 'aonRats' },
+      { key: '01159', name: '鼠群', enemy: 'aonRats' },
+      { key: '01159', name: '鼠群', enemy: 'aonRats' },
+      { key: '51018', name: '骗术穿帮', effect: 'aonCaughtCheating' },
+      { key: '51018', name: '骗术穿帮', effect: 'aonCaughtCheating' },
+      { key: '51019', name: '提高赌注', effect: 'aonRaiseStakes' },
+      { key: '51019', name: '提高赌注', effect: 'aonRaiseStakes' }
+    ];
+    var base = E.SCENARIOS.oa_90011;
+    var manual = !!(base && Array.isArray(base.act) && Array.isArray(base.agenda) && Array.isArray(base.setup));
+    if (manual) {
+    var canonical = {
+      '02070': 'oa_90011_02070', '02071': 'oa_90011_02071',
+      '02072': 'oa_90011_02072', '02073': 'oa_90011_02073',
+      '02074': 'oa_90011_02074', '02075': 'oa_90011_02075',
+      '02076': 'oa_90011_02076', '02077': 'oa_90011_02077',
+      '51016': 'oa_90011_02071', '51017': 'oa_90011_51017'
+    };
+    var map = {
+      '02070': { x: 12, y: 74, links: ['oa_90011_02071'] },
+      '51016': { x: 34, y: 74, links: ['oa_90011_02070', 'oa_90011_02072'] },
+      '02072': { x: 34, y: 49, links: ['oa_90011_02071', 'oa_90011_02073', 'oa_90011_51017'] },
+      '02073': { x: 34, y: 24, links: ['oa_90011_02072', 'oa_90011_02074'] },
+      '02074': { x: 60, y: 10, links: ['oa_90011_02073', 'oa_90011_02075', 'oa_90011_02076', 'oa_90011_02077'] },
+      '02075': { x: 84, y: 6, links: ['oa_90011_02074'] },
+      '02076': { x: 84, y: 36, links: ['oa_90011_02074'] },
+      '02077': { x: 84, y: 66, links: ['oa_90011_02074'] },
+      '51017': { x: 12, y: 49, links: ['oa_90011_02072'] }
+    };
+    var locs = {};
+    Object.keys(sc.locations || {}).forEach(function (k) {
+      var loc = sc.locations[k], id = canonical[String(loc.cardId)];
+      if (!id || locs[id]) return;
+      loc.id = id;
+      var m = map[String(loc.cardId)];
+      if (m) { loc.x = m.x; loc.y = m.y; loc.links = m.links.slice(); }
+      if (String(loc.cardId) === '51016') {
+        loc.name = '俱乐部大厅'; loc.shroud = 4; loc.clues = 0;
+        loc.text = '揭示后：把放在一边的俱乐部舞台放置入场。场景1时获得：“[action]查看你的牌库顶。如果是盟友支援，你可以将它放置入场；否则抽到手中。（每轮限一次）”';
+      }
+      if (String(loc.cardId) === '51017') {
+        loc.name = '俱乐部舞台'; loc.inPlay = false; loc.revealed = false; loc.aonStageChips = 0;
+        loc.text = '俱乐部酒吧与俱乐部舞台相连。场景1时获得：“[action]花费1资源：把该资源放在俱乐部舞台上。[fast]如果舞台上有每位调查员各1个资源：从供应堆获得每位调查员各1个线索。（团队每场游戏限一次）”';
+      }
+      locs[id] = loc;
+    });
+    sc.locations = locs;
+    sc.start = 'oa_90011_02070';
+    sc.returnToLocationCards = { '51016': 'oa_90011_02071', '51017': 'oa_90011_51017' };
+    sc.returnToAddedLocations = ['oa_90011_02071', 'oa_90011_51017'];
+    }
+    if (base && Array.isArray(base.act) && Array.isArray(base.agenda) && Array.isArray(base.setup)) {
+      sc.act = JSON.parse(JSON.stringify(base.act));
+      sc.agenda = JSON.parse(JSON.stringify(base.agenda));
+      sc.setup = JSON.parse(JSON.stringify(base.setup));
+      sc.campaignAfter = base.campaignAfter;
+      if (typeof base.locationAbilitiesFor === 'function') sc.locationAbilitiesFor = base.locationAbilitiesFor;
+      sc.hooks = Object.assign({}, base.hooks || {});
+      var baseSetup = sc.hooks.setup;
+      sc.hooks.setup = function (state, p) {
+        if (baseSetup) baseSetup(state, p);
+        Object.keys(state.locations || {}).forEach(function (k) {
+          var loc = state.locations[k];
+          if (String(loc.cardId) === '51017') { loc.inPlay = false; loc.revealed = false; loc.aonStageChips = 0; }
+        });
+      };
+      var baseEnter = sc.hooks.enterLocation;
+      sc.hooks.enterLocation = function (state, p) {
+        if (baseEnter) baseEnter(state, p);
+        var hall = (p && p.location) || state.locations[(p && p.to && (p.to.id || p.to)) || ''];
+        if (!hall || String(hall.cardId) !== '51016') return;
+        hall.revealed = true;
+        Object.keys(state.locations || {}).forEach(function (k) {
+          var loc = state.locations[k];
+          if (String(loc.cardId) === '51017') { loc.inPlay = true; loc.revealed = true; }
+        });
+        H.log(state, '俱乐部大厅被揭示：放在一边的俱乐部舞台入场。');
+      };
+    }
+    sc.encounterSurge = function (state, inv, card) {
+      return !!(card && String(card.key || card.id) === '51018');
+    };
+    sc.how = '重返版：完全沿用基础《百赌百胜》的 2 幕、1 议程、设置与结局；'
+      + '51016 俱乐部大厅替换 02071，揭示后把 51017 俱乐部舞台从一边放入；'
+      + '舞台可花 1 资源押筹码，团队每人 1 筹码后各取 1 线索（每场一次）；'
+      + '遭遇牌库为基础 24 张 + 污点组 51018 骗术穿帮×2、51019 提高赌注×2，共 28 张。';
+  }
+
+  /* 51012 重返课外活动：51013 沃伦天文台与 51014 被奴役的保安。 */
+  function install51012ReturnSetup(sc) {
+    var guard = {
+      key: 'rt51014', cardId: '51014', name: '被奴役的保安',
+      fight: 2, evade: 4, health: 3, damage: 1, horror: 0,
+      traits: '类人. 异形', hunter: true, retaliate: true,
+      text: '猎手。反击。强制 - 攻击你后：弃掉你牌库顶2张卡牌。强制 - 被躲避后：其被击败。'
+    };
+    if (E.registerContent) E.registerContent({ enemies: { rt51014: guard } });
+    sc.enemies = Object.assign({}, sc.enemies || {}, { rt51014: guard });
+    Object.keys(sc.locations || {}).forEach(function (k) {
+      var loc = sc.locations[k];
+      if (String(loc.cardId) === '51013') { loc.x = 34; loc.y = 14; loc.links = ['02048']; }
+    });
+    /* 官方 51012 背面：在奥恩图书馆(02050)与沃伦天文台(51013)之间随机留 1 张入场，另一张移出游戏。 */
+    var warrenKey = Object.keys(sc.locations || {}).find(function (k) { return String(sc.locations[k].cardId) === '51013'; });
+    sc.setup = (sc.setup || []).concat([{ op: 'variant', cards: ['02050', warrenKey], pick: 1 }]);
+    var oldSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks.setup = function (state, ctx) {
+      if (oldSetup) oldSetup(state, ctx);
+      /* 合并后的 setup hook 仍闭包在基础剧本，返回版追加的 variant 需在此自行结算。 */
+      var pool = ['02050', warrenKey].filter(function (id) { return !!state.locations[id]; });
+      if (pool.length > 1) {
+        var keepId = pool[Math.floor(Math.random() * pool.length)];
+        pool.forEach(function (id) {
+          if (id === keepId) return;
+          delete state.locations[id];
+          Object.values(state.locations).forEach(function (l) { l.links = (l.links || []).filter(function (x) { return x !== id; }); });
+        });
+        H.log(state, '重返课外活动：保留' + (keepId === '02050' ? '奥恩图书馆' : '沃伦天文台') + '，另一处移出游戏。');
+      }
+      if (!state.flags || !state.flags['completed:oa_51015']) return;
+      var deck = (state.encounter && state.encounter.deck) || [];
+      var idx = deck.findIndex(function (c) { return String(c && c.key) === 'rt51014'; });
+      if (idx < 0) return;
+      deck.splice(idx, 1);
+      H.spawnEnemy(state, 'rt51014', '02053');
+      H.log(state, '已完成重返百赌百胜：被奴役的保安生成在管理大楼。');
+    };
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      return !/^oa_g_51012/.test(String(e.key || e.id || ''));
+    }).concat([
+      { key: 'rt51014', id: '51014', name: guard.name, text: guard.text, traits: guard.traits },
+      { key: 'rt51014', id: '51014', name: guard.name, text: guard.text, traits: guard.traits }
+    ]);
+    var oldAttacked = sc.hooks && sc.hooks.enemyAttacked;
+    sc.hooks.enemyAttacked = function (state, p) {
+      if (oldAttacked) oldAttacked(state, p);
+      var e = p && p.enemy;
+      if (!e || String(e.cardId) !== '51014') return;
+      var target = p.target || (e.engagedWith && H.livingPlayers(state).find(function (x) { return x.id === e.engagedWith[0]; }));
+      if (!target) return;
+      for (var i = 0; i < 2 && (target.deck || []).length; i++) target.discard.push(target.deck.pop());
+      H.log(state, '被奴役的保安：' + target.name + ' 弃掉牌库顶 2 张卡牌。');
+    };
+    var oldEvaded = sc.hooks && sc.hooks.enemyEvaded;
+    sc.hooks.enemyEvaded = function (state, p) {
+      if (oldEvaded) oldEvaded(state, p);
+      var e = p && p.enemy;
+      if (!e || String(e.cardId) !== '51014') return;
+      state.enemies = (state.enemies || []).filter(function (x) { return x.id !== e.id; });
+      H.log(state, '被奴役的保安被躲避后击败。');
+    };
+  }
+
+  /* 51032 重返血色祭坛：官方 7 张新地点固定替换基础 6 处村庄与起点，
+   * 不再沿用基础剧本“每处两个版本随机留一个”的设置。 */
+  function install51032ReturnSetup(sc) {
+    var hired = {
+      key: 'rt51040', cardId: '51040', name: '受雇枪手',
+      fight: 3, evade: 1, health: 4, damage: 1, horror: 1,
+      traits: '类人. 罪犯. 犯罪团伙', hunter: true, preyResources: true,
+      text: '每位[[罪犯]]敌人(包括受雇枪手)获得：“猎手。猎物 - 资源最多。”每张紧追不舍诡计获得险境和涌动。'
+    };
+    if (E.registerContent) E.registerContent({ enemies: { rt51040: hired } });
+    sc.enemies = Object.assign({}, sc.enemies || {}, { rt51040: hired });
+    function chase02099(state, card, rng, inv) {
+      var criminals = (state.enemies || []).filter(function (e) {
+        return e && e.health > 0 && /罪犯/.test(String(e.traits || '')) && !e.engaged;
+      });
+      if (!criminals.length) {
+        H.log(state, '紧追不舍：没有未交战的罪犯敌人，获得涌动。');
+        return;
+      }
+      criminals.forEach(function (e) {
+        var before = e.location;
+        if (before !== inv.location) {
+          var step = H.nextStepToward(state, before, inv.location);
+          if (step) H.enterEnemyLocation(state, e, step.step || step);
+        }
+        if (e.location === inv.location && !e.engaged && e.health > 0) {
+          e.engaged = true;
+          e.engagedWith = [inv.id];
+          inv.engagedWith = inv.engagedWith || [];
+          if (inv.engagedWith.indexOf(e.id) < 0) inv.engagedWith.push(e.id);
+          H.enemyAttackNow(state, e, inv, Number(e.damage) || 0, Number(e.horror) || 0);
+        }
+      });
+    }
+    if (E.registerEncounterEffect) E.registerEncounterEffect('rt51032Chase', chase02099);
+    sc.encounterSurge = function (state, inv, card) {
+      return !!(card && (String(card.id) === '02099' || String(card.name) === '紧追不舍'));
+    };
+    sc.encounters = (sc.encounters || []).concat([
+      { key: '02099', id: '02099', name: '紧追不舍', effect: 'rt51032Chase', peril: true, traits: '策略',
+        text: '显现 - 如果场上没有未与调查员交战的[[罪犯]]敌人，紧追不舍获得涌动。如果场上有未与调查员交战的[[罪犯]]敌人，这些敌人各朝你移动1个地点。每个以此效果与你交战的[[罪犯]]敌人立刻进行一次攻击。' },
+      { key: '02099', id: '02099', name: '紧追不舍', effect: 'rt51032Chase', peril: true, traits: '策略',
+        text: '显现 - 如果场上没有未与调查员交战的[[罪犯]]敌人，紧追不舍获得涌动。如果场上有未与调查员交战的[[罪犯]]敌人，这些敌人各朝你移动1个地点。每个以此效果与你交战的[[罪犯]]敌人立刻进行一次攻击。' },
+      { key: 'rt51040', id: '51040', name: hired.name, text: hired.text, traits: hired.traits },
+      { key: 'rt51040', id: '51040', name: hired.name, text: hired.text, traits: hired.traits }
+    ]);
+    sc.setup = [];
+    var oldSetup = sc.hooks && sc.hooks.setup;
+    var oldSpawned = sc.hooks && sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, p) {
+      if (oldSpawned) oldSpawned(state, p);
+      var e = p && p.enemy;
+      if (e && /罪犯/.test(String(e.traits || ''))) {
+        e.hunter = true;
+        e.preyResources = true;
+      }
+    };
+    sc.hooks.setup = function (state, p) {
+      if (oldSetup) oldSetup(state, p);
+      var village = ['02202', '02204', '02206', '02208', '02210', '02212'];
+      var drop = ['02203', '02205', '02207', '02209', '02211', '02213'];
+      village.concat(['02201']).forEach(function (id) {
+        if (!state.locations[id] && sc.locations[id]) {
+          state.locations[id] = JSON.parse(JSON.stringify(sc.locations[id]));
+        }
+      });
+      drop.forEach(function (id) {
+        delete state.locations[id];
+      });
+      village.concat(['02201', '02214']).forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.inPlay = true;
+      });
+      var commons = state.locations['02201'];
+      if (commons) {
+        commons.revealed = true;
+        commons.inPlay = true;
+        commons.links = village.concat(['02214']);
+        state.start = '02201';
+      }
+      village.forEach(function (id) {
+        if (state.locations[id]) state.locations[id].links = ['02201', '02214'];
+      });
+      if (state.locations['02214']) state.locations['02214'].links = ['02201'].concat(village);
+    };
+    sc.how = '重返版：固定使用 51033 公共空地、51034 毕晓普河、51035 火灾废墟、51036 奥斯本杂货店、'
+      + '51037 自治教堂、51038 芦苇屋、51039 学校替换基础村庄与起点；不再随机保留基础版本。'
+      + '基础章节机制、结局与地点能力继续沿用。';
+  }
+
+  /* 51053 重返迷失时空：按官方卡面替换场景 2a/密谋 3a，加入赛斯·毕晓普与 4 张新地点。 */
+  function install51053ReturnSetup(sc) {
+    var edge = '02321';
+    var other = '02320';
+    var cracks = '02324';
+    var locByCard = {};
+    Object.keys(sc.locations || {}).forEach(function (id) {
+      var cid = String(sc.locations[id].cardId || '');
+      if (cid && !locByCard[cid]) locByCard[cid] = id;
+    });
+    var l57 = locByCard['51057'];
+    var l58 = locByCard['51058'];
+    var l59 = locByCard['51059'];
+    var l60 = locByCard['51060'];
+    if (!l57 || !l58 || !l59 || !l60) return;
+
+    E.registerContent({
+      enemies: {
+        rt51053Seth: {
+          card: '51056', name: '赛斯·毕晓普', fight: 5, evade: 5, health: 4,
+          damage: 1, horror: 1, retaliate: true, elite: true,
+          traits: '类人. 怪物. 异形. 精英'
+        }
+      }
+    });
+
+    [l57, l58, l59, l60].forEach(function (id) {
+      var l = sc.locations[id];
+      l.returnToCardId = String(l.cardId || '');
+      if (id === l57) {
+        l.shroud = 9; l.clues = 0; l.cluesFixed = true;
+        l.inPlay = true; l.revealed = true;
+        l.links = [edge, other];
+        l.traits = '异界';
+      } else {
+        l.inPlay = false; l.revealed = false;
+        l.links = [l57].concat((l.links || []).filter(function (x) { return x !== l57; }));
+        if (id === l58) { l.shroud = 3; l.clues = 1; }
+        if (id === l59) { l.shroud = 3; l.clues = 4; }
+        if (id === l60) { l.shroud = 3; l.clues = 1; }
+      }
+    });
+
+    sc.setup = (sc.setup || []).slice();
+    sc.setup.push({ op: 'inPlay', cards: [l58, l59, l60], value: false });
+    sc.setup.push({ op: 'spawnEnemy', enemy: 'yog', loc: l57 });
+
+    sc._actSpec = (sc._actSpec || sc.act || []).slice();
+    var baseAct2 = sc._actSpec[1] || sc.act[1];
+    sc.act = (sc.act || []).slice();
+    sc.act[1] = {
+      id: '51055', cardId: '51055', name: '超越领域(版本二)', label: '超越领域(版本二)', clues: 0,
+      autoAdvance: { enter: edge },
+      action: {
+        label: '行动：弃遭遇牌库顶 3 张，选择其中一张地点并结算其显现',
+        can: function () { return null; },
+        use: function (state, inv) {
+          var drawn = [];
+          for (var i = 0; i < 3; i++) {
+            if (!(state.encounter.deck || []).length) break;
+            drawn.push(state.encounter.deck.shift());
+          }
+          drawn.forEach(function (c) { state.encounter.discard.push(c); });
+          var locs = drawn.filter(function (c) {
+            return c && String(c.type || '') === 'location' && (c.id === '51058' || c.id === '51059' || c.id === '51060');
+          });
+          if (!locs.length) { H.log(state, '弃掉的 3 张里没有新地点。'); return; }
+          state.pendingChoice = {
+            id: 'rt51053-act2-location', inv: inv.id, invName: inv.name,
+            title: '选择一张地点结算显现', text: '从弃掉的牌里选择一张地点放置入场。',
+            options: locs.map(function (c) { return { key: String(c.id), label: c.name || c.id }; })
+          };
+        }
+      },
+      onAdvance: [{ if: { flag: 'ritualCompleted' }, then: [{ spawn: { enemy: 'rt51053Seth', at: edge } }, { log: '赛斯·毕晓普在宇宙的边缘等着你们。' }] }]
+    };
+    sc._actSpec[1] = sc.act[1];
+
+    sc._agendaSpec = (sc._agendaSpec || sc.agenda || []).slice();
+    sc.agenda = (sc.agenda || []).slice();
+    var v2Agenda = {
+      id: '51054', cardId: '51054', name: '突破(版本二)', label: '突破(版本二)', stage: 3, doom: 6,
+      text: '强制：你因遭遇卡效果移动到一个地点后，受到 1 点恐惧。',
+      onAdvance: []
+    };
+    sc._agendaSpec[2] = v2Agenda;
+    sc.agenda[2] = v2Agenda;
+
+    var oldGate = sc.moveGate;
+    sc.moveGate = function (state, inv, from, to, how) {
+      if (oldGate) {
+        var gate = oldGate(state, inv, from, to, how);
+        if (gate === false || gate === 'blocked' || typeof gate === 'string') return gate;
+      }
+      if (!from || !to || !inv || state.phase === 'ended') return;
+      var dims = ['02320', '02321', '02322', '02324', '02325', '02326', '02327', '02328'];
+      if (state.locations[l57] && how === 'effect' && dims.indexOf(to.id) >= 0 && !state.flags.rt51053ForcedBypass) {
+        if (from.id === l57) { H.log(state, '彼端领域：强制移动改为留在彼端领域。'); return false; }
+        state.flags.rt51053ForcedBypass = true;
+        H.moveInvestigator(state, inv, l57, { via: 'effect' });
+        state.flags.rt51053ForcedBypass = false;
+        return false;
+      }
+      if (from.id === l57 && !state.flags.rt51053LeaveBypass) {
+        if (state.pendingChoice) return false;
+        offer(state, inv, 'rt51053-51057-leave', '离开彼端领域', '额外费用：检定意志(3)或敏捷(3)。失败则取消移动。',
+          [{ key: 'will', label: '意志(3)' }, { key: 'agi', label: '敏捷(3)' }], { toId: to.id });
+        return false;
+      }
+    };
+
+    var oldSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks.setup = function (state, p) {
+      if (oldSetup) oldSetup(state, p);
+      state.flags = state.flags || {};
+      [l58, l59, l60].forEach(function (id) {
+        if (state.locations[id]) { state.locations[id].inPlay = false; state.locations[id].revealed = false; }
+      });
+      if (state.locations[l57]) { state.locations[l57].inPlay = true; state.locations[l57].revealed = true; }
+      if (state.agenda && state.agenda.stages && state.agenda.stages.length >= 3) {
+        state.agenda.stages[2] = Object.assign({}, v2Agenda);
+      }
+      state.actDefs = (sc.act || []).slice();
+      if (!state.flags.ritualCompleted) {
+        state.actDefs[1] = Object.assign({}, baseAct2 || {});
+        state.howExtra = '仪式未完成：场景 2a 使用基础版《超越领域》，不放置赛斯·毕晓普。';
+      } else {
+        state.howExtra = '仪式已完成：场景 2a 使用 51055《超越领域(版本二)》，进入宇宙的边缘后生成赛斯·毕晓普。';
+      }
+    };
+
+    function livingHere(state, id) {
+      return H.livingPlayers(state).filter(function (p) { return p.location === id; });
+    }
+    function shuffle(list) {
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = list[i]; list[i] = list[j]; list[j] = t;
+      }
+      return list;
+    }
+    function offer(state, inv, id, title, text, options, data) {
+      if (state.pendingChoice) return;
+      state.pendingChoice = {
+        id: id, inv: inv && inv.id, invName: inv ? inv.name : '',
+        title: title, text: text, options: options, data: data || null
+      };
+    }
+    function purgeEncounter(state, cardId) {
+      ['deck', 'discard', 'hand'].forEach(function (k) {
+        if (!state.encounter || !Array.isArray(state.encounter[k])) return;
+        state.encounter[k] = state.encounter[k].filter(function (c) { return String(c && (c.id || c.cardId || c)) !== String(cardId); });
+      });
+    }
+    function revealNewLocation(state, inv, id, card) {
+      var l = state.locations[id];
+      if (!l) return;
+      purgeEncounter(state, card && (card.id || card.cardId));
+      l.inPlay = true; l.revealed = true;
+      H.log(state, '显现：' + l.name + ' 放置入场。');
+      if (id === l58) {
+        for (var i = 0; i < 3 && inv && inv.deck && inv.deck.length; i++) inv.discard.push(inv.deck.pop());
+        H.log(state, inv.name + ' 弃掉牌库顶 3 张。');
+      } else if (id === l59) {
+        offer(state, inv, 'rt51053-51059-reveal', '高耸辉地：放置毁灭或受伤',
+          '在高耸辉地上放置 1 个毁灭标记，或受到 2 点伤害。',
+          [{ key: 'doom', label: '放置 1 个毁灭标记' }, { key: 'damage', label: '受到 2 点伤害' }], { loc: id });
+      } else if (id === l60) {
+        var crackLoc = state.locations[cracks];
+        if (crackLoc) discardReturnLocation(state, cracks, '02324');
+        else purgeEncounter(state, cracks);
+        H.log(state, '不稳定的漩涡：若可能，已弃掉一张「空间裂缝」。');
+      }
+    }
+
+    function discardReturnLocation(state, id, cardId) {
+      var l = state.locations[id];
+      if (!l) return;
+      l.inPlay = false;
+      l.revealed = false;
+      l.clues = Number(l.clues0) || 0;
+      l.doom = 0;
+      Object.keys(state.locations || {}).forEach(function (k) {
+        state.locations[k].links = (state.locations[k].links || []).filter(function (x) { return x !== id; });
+      });
+      state.encounter = state.encounter || {};
+      state.encounter.discard = state.encounter.discard || [];
+      if (!state.encounter.discard.some(function (c) { return String(c && (c.id || c.cardId || c)) === String(cardId); })) {
+        state.encounter.discard.push({
+          key: 'rt51053_' + cardId, id: cardId, name: l.name,
+          type: 'location', traits: '异界. 异次元', effect: 'rt51053_' + cardId
+        });
+      }
+      H.log(state, l.name + ' 被弃掉，进入遭遇弃牌堆。');
+    }
+
+    [['51058', l58], ['51059', l59], ['51060', l60]].forEach(function (pair) {
+      var cardId = pair[0];
+      var effect = 'rt51053_' + cardId;
+      E.registerEncounterEffect(effect, function (state, c, rng, inv) {
+        revealNewLocation(state, inv || state.inv, pair[1], c);
+      });
+      var item = {
+        key: 'rt51053_' + cardId, id: cardId,
+        name: (sc.locations[pair[1]] && sc.locations[pair[1]].name) || cardId,
+        type: 'location', traits: '异界. 异次元', effect: effect
+      };
+      sc.encounters = (sc.encounters || []).filter(function (e) {
+        return !(e && (String(e.id) === cardId || String(e.key) === item.key));
+      });
+      sc.encounters.push(item);
+    });
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      return !(e && (e.name === '低语' || e.name === '阴影中的手'));
+    });
+
+    var oldTest = sc.hooks && sc.hooks.testResolved;
+    sc.hooks.testResolved = function (state, p) {
+      if (oldTest) oldTest(state, p);
+      if (!p || p.success || !p.inv || p.inv.location !== l59) return;
+      if (state.pendingChoice) return;
+      offer(state, p.inv, 'rt51053-51059-fail', '高耸辉地：检定失败',
+        '将高耸辉地的一个线索翻至毁灭标记面，或弃掉高耸辉地。',
+        [{ key: 'doom', label: '翻 1 个线索为毁灭' }, { key: 'discard', label: '弃掉高耸辉地' }], { loc: l59 });
+    };
+
+    var oldEnter = sc.hooks && sc.hooks.enterLocation;
+    sc.hooks.enterLocation = function (state, p) {
+      if (oldEnter) oldEnter(state, p);
+      if (!p || !p.inv || p.via !== 'effect') return;
+      if (state.agenda && state.agenda.stage === 3) H.takeHorror(state, p.inv, 1);
+    };
+    var oldLeave = sc.hooks && sc.hooks.leaveLocation;
+    sc.hooks.leaveLocation = function (state, p) {
+      if (oldLeave) oldLeave(state, p);
+      var inv = p && p.inv, from = p && p.from;
+      if (!inv || !from || from.id !== l58 || state.flags.rt51053LeaveBypass || state.pendingChoice) return;
+      offer(state, inv, 'rt51053-51058-leave', '离开难以理解的阶梯', '受到 2 点恐惧，或弃掉难以理解的阶梯。',
+        [{ key: 'horror', label: '受到 2 点恐惧' }, { key: 'discard', label: '弃掉该地点' }],
+        { toId: p.to && p.to.id });
+    };
+    sc.hooks.encounterMoved = function (state, p) {
+      if (!p || !p.inv) return;
+      if (state.agenda && state.agenda.stage === 3) H.takeHorror(state, p.inv, 1);
+    };
+
+    var oldAttack = sc.hooks && sc.hooks.enemyAttacked;
+    sc.hooks.enemyAttacked = function (state, p) {
+      if (oldAttack) oldAttack(state, p);
+      var e = p && p.enemy;
+      if (!e || e.name !== '赛斯·毕晓普' || !p.target || state.phase !== 'enemy' || state.pendingChoice) return;
+      offer(state, p.target, 'rt51053-seth-attack', '赛斯·毕晓普攻击后',
+        '本次攻击后移动到另一个次元，或本次攻击额外造成 2 点伤害。',
+        [{ key: 'move', label: '移动到另一个次元' }, { key: 'damage', label: '额外受到 2 点伤害' }],
+        { targetId: p.target.id });
+    };
+
+    function devour(state) {
+      var seth = (state.enemies || []).find(function (e) { return e && e.name === '赛斯·毕晓普' && e.health > 0; });
+      var yog = (state.enemies || []).find(function (e) { return e && e.name === '犹格·索托斯' && e.health > 0; });
+      if (!seth || !yog || seth.location !== yog.location) return;
+      state.enemies = state.enemies.filter(function (e) { return e !== seth; });
+      yog.health = Math.min(Number(yog.maxHealth) || 999, (Number(yog.health) || 0) + 6);
+      H.log(state, '赛斯·毕晓普被犹格·索托斯完全吞噬，移除赛斯并治愈犹格 6 点伤害。');
+    }
+    var oldEnemyMoved = sc.hooks && sc.hooks.enemyMoved;
+    sc.hooks.enemyMoved = function (state, p) {
+      if (oldEnemyMoved) oldEnemyMoved(state, p);
+      devour(state);
+    };
+    var oldAgendaAdv = sc.hooks && sc.hooks.agendaAdvanced;
+    sc.hooks.agendaAdvanced = function (state, p) {
+      if (oldAgendaAdv && !(p && p.from === 3 && p.stage === 4)) oldAgendaAdv(state, p);
+      if (!p || p.from !== 3 || p.stage !== 4) return;
+      var yog = (state.enemies || []).find(function (e) { return e.name === '犹格·索托斯' && e.health > 0; });
+      var target = state.locations[edge] && state.locations[edge].inPlay !== false ? edge : other;
+      if (yog) { yog.location = target; H.log(state, '犹格·索托斯移动到' + state.locations[target].name + '。'); }
+      if (state.locations[l57]) {
+        state.gameRemoved = state.gameRemoved || [];
+        if (state.gameRemoved.indexOf('51057') < 0) state.gameRemoved.push('51057');
+        delete state.locations[l57];
+        H.log(state, '彼端领域从游戏中移除。');
+      }
+      Object.keys(state.locations || {}).forEach(function (id) {
+        state.locations[id].links = (state.locations[id].links || []).filter(function (x) { return x !== l57; });
+      });
+      devour(state);
+    };
+    var oldActAdv = sc.hooks && sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, p) {
+      if (oldActAdv) oldActAdv(state, p);
+      if (!p || p.from !== 2 || p.stage !== 3 || !state.flags || !state.flags.ritualCompleted) return;
+      if ((state.enemies || []).some(function (e) { return e.name === '赛斯·毕晓普'; })) return;
+      var edgeOn = state.locations[edge] && state.locations[edge].inPlay !== false;
+      E.runOps(state, state.inv, [{ spawn: { enemy: 'rt51053Seth', at: edgeOn ? edge : other } }, { log: '赛斯·毕晓普在宇宙的边缘等着你们。' }], { location: state.locations[edge] || state.locations[other] });
+    };
+
+    var oldBlock = sc.hooks && sc.hooks.enemyDamageBlocked;
+    sc.hooks.enemyDamageBlocked = function (state, p) {
+      if (oldBlock) oldBlock(state, p);
+      var e = p && p.enemy;
+      if (e && e.name === '犹格·索托斯') {
+        p.blocked = true;
+        H.log(state, '犹格·索托斯不能受到伤害。');
+      }
+    };
+    E.registerHook('enemyWouldMove', function (state, p) {
+      if (!state || state.scenario !== 'oa_51053') return;
+      var e = p && p.enemy;
+      if (e && e.name === '犹格·索托斯' && e.location === l57 && state.locations[l57]) {
+        p.blocked = true;
+        H.log(state, '犹格·索托斯不能离开彼端领域。');
+        return;
+      }
+      if (e && p.to === other && e.location !== l57 && state.locations[l57]
+        && !(state.flags && state.flags.rt51053ForcedBypass)) {
+        p.to = l57;
+        H.log(state, '彼端领域：强制移动改为移动到彼端领域。');
+      }
+    });
+
+    var oldTurnEnd = sc.hooks && sc.hooks.playerTurnEnd;    sc.hooks.playerTurnEnd = function (state, p) {
+      if (oldTurnEnd) oldTurnEnd(state, p);
+      var inv = p && p.inv;
+      if (!inv || inv.location !== l60 || state.pendingChoice) return;
+      offer(state, inv, 'rt51053-51060-end', '不稳定的漩涡：回合结束',
+        '抽取遭遇牌库顶的牌，或将不稳定的漩涡洗入遭遇牌库。',
+        [{ key: 'draw', label: '抽取遭遇牌库顶' }, { key: 'shuffle', label: '洗回遭遇牌库' }], { loc: l60 });
+    };
+
+    var oldChoice = sc.hooks && sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, p) {
+      if (oldChoice) oldChoice(state, p);
+      if (!p) return;
+      var id = p.id;
+      var choice = p.choice;
+      if (id === 'rt51053-act2-location') {
+        var pick = String(choice);
+        var pickId = Object.keys(state.locations).find(function (k) {
+          return String(state.locations[k].cardId) === pick;
+        });
+        if (pickId) revealNewLocation(state, H.livingPlayers(state)[0] || state.inv, pickId, { id: pick });
+      } else if (id === 'rt51053-51059-reveal') {
+        var loc59 = state.locations[l59];
+        var owner59 = H.livingPlayers(state).find(function (x) { return x.id === p.invId; }) || state.inv;
+        if (!loc59) return;
+        if (choice === 'doom') { loc59.doom = (Number(loc59.doom) || 0) + 1; H.log(state, '高耸辉地放置 1 个毁灭。'); }
+        else H.takeDamage(state, owner59, 2);
+      } else if (id === 'rt51053-51059-fail') {
+        var l59b = state.locations[l59];
+        if (!l59b) return;
+        if (choice === 'doom') {
+          l59b.clues = Math.max(0, (Number(l59b.clues) || 0) - 1);
+          l59b.doom = (Number(l59b.doom) || 0) + 1;
+          H.log(state, '高耸辉地：1 个线索翻为毁灭。');
+        } else {
+          discardReturnLocation(state, l59, '51059');
+        }
+      } else if (id === 'rt51053-51057-leave' || id === 'rt51053-51058-leave') {
+        var mover = H.livingPlayers(state).find(function (x) { return x.id === (p.invId || (state.pendingChoice && state.pendingChoice.inv)); }) || state.inv;
+        var toId = p.data && p.data.toId;
+        if (!mover || !toId) return;
+        if (id === 'rt51053-51058-leave') {
+          if (choice === 'horror') H.takeHorror(state, mover, 2);
+          else discardReturnLocation(state, l58, '51058');
+        } else {
+          H.runTestThen(state, choice === 'agi' ? 'agi' : 'will', 3, Math.random, { inv: mover }, function (ok) {
+            if (!ok) { H.log(state, '彼端领域：检定失败，移动取消。'); return; }
+            state.flags.rt51053LeaveBypass = true;
+            state.flags.rt51053ForcedBypass = true;
+            H.moveInvestigator(state, mover, toId, { via: 'effect' });
+            state.flags.rt51053LeaveBypass = false;
+            state.flags.rt51053ForcedBypass = false;
+          });
+        }
+      } else if (id === 'rt51053-seth-attack') {
+        var target = H.livingPlayers(state).find(function (x) { return x.id === (p.data && p.data.targetId); });
+        if (!target) return;
+        if (choice === 'damage') { H.takeDamage(state, target, 2); H.log(state, '赛斯·毕晓普的攻击额外造成 2 点伤害。'); }
+        else {
+          target.location = state.locations[l57] && state.locations[l57].inPlay !== false ? l57 : other;
+          H.log(state, target.name + ' 被赛斯·毕晓普推到' + state.locations[target.location].name + '。');
+        }
+      } else if (id === 'rt51053-51060-end') {
+        var l60b = state.locations[l60];
+        if (!l60b) return;
+        if (choice === 'draw') H.drawEncounter(state, Math.random, H.livingPlayers(state).find(function (x) { return x.id === p.invId; }) || state.inv);
+        else {
+          var card = { key: 'rt51053_51060', id: '51060', name: l60b.name, type: 'location', effect: 'rt51053_51060' };
+          state.encounter.deck = state.encounter.deck || [];
+          state.encounter.deck.push(card);
+          shuffle(state.encounter.deck);
+          var l60c = state.locations[l60];
+          if (l60c) {
+            l60c.inPlay = false;
+            l60c.revealed = false;
+            l60c.clues = 1;
+            l60c.doom = 0;
+          }
+          H.log(state, '不稳定的漩涡洗回遭遇牌库。');
+        }
+      }
+    };
+
+    installNaomiAsset(sc);
+    sc.how = (sc.how || '') + ' 51053 重返版本：密谋 3a 替换为 51054《突破(版本二)》，'
+      + '场景 2a 在仪式完成时替换为 51055《超越领域(版本二)》并在进入宇宙的边缘后生成赛斯·毕晓普；'
+      + '51057《彼端领域》设置时入场并生成犹格·索托斯，犹格在此不能受伤/离开；'
+      + '51058–51060 为显现地点，分别弃牌库顶 3 张、放毁灭或受伤、弃空间裂缝。';
   }
 
   function install(key) {
@@ -694,8 +1809,11 @@
     merged.returnToInherited = true;
     merged.fidelity = 'manual';
 
-    var added = mergeReturnLocations(merged, ret, key);
+    merged.hooks = Object.assign({}, merged.hooks || {});
+    merged.locationAbilities = Object.assign({}, merged.locationAbilities || {});
+    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025');
     if (added.length) merged.returnToAddedLocations = added;
+    if (key === 'oa_51020') install51020ReturnSetup(merged);
     merged.returnToLocationCards = {};
     (merged.returnToReplacedLocations || []).forEach(function (x) {
       merged.returnToLocationCards[String(x.cardId)] = x.id;
@@ -704,13 +1822,30 @@
       var cardId = String(merged.locations[id].cardId || '');
       if (cardId) merged.returnToLocationCards[cardId] = id;
     });
-    if (ret.encounters && ret.encounters.length) merged.encounters = ret.encounters;
+    if (ret.encounters && ret.encounters.length) {
+      var baseEnc = (merged.encounters || []).slice();
+      var seenEnc = {};
+      baseEnc.forEach(function (e) { seenEnc[String(e.id || e.name)] = true; });
+      (ret.encounters || []).forEach(function (e) {
+        var ek = String(e.id || e.name);
+        if (!seenEnc[ek]) { baseEnc.push(e); seenEnc[ek] = true; }
+      });
+      merged.encounters = baseEnc;
+    }
+    if (key === 'oa_51025') install51025ReturnSetup(merged);
+    if (key === 'oa_51015') install51015ReturnSetup(merged);
+    if (key === 'oa_51012') install51012ReturnSetup(merged);
+    if (key === 'oa_51032') install51032ReturnSetup(merged);
+    if (key === 'oa_51041') install51041ReturnSetup(merged);
+    if (key === 'oa_51047') install51047ReturnSetup(merged);
+    if (key === 'oa_51053') install51053ReturnSetup(merged);
     merged.official = ret.official || merged.official;
     merged.officialLocationCards = ret.officialLocationCards || merged.officialLocationCards;
     merged.next = null;
     if (base.next && BASE_TO_RETURN[base.next] && BASE_TO_RETURN[base.next] !== key) {
       merged.next = BASE_TO_RETURN[base.next];
     }
+    if (ret && merged.setup) ret.setup = merged.setup;
     E.SCENARIOS[key] = merged;
     return merged;
   }

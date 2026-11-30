@@ -18,6 +18,34 @@
       || (state.flags && state.flags['supply_' + key]));
   }
   function addRes(inv, n) { inv.resources = (Number(inv.resources) || 0) + n; }
+  function searchDrawCard(state, inv, matchName) {
+    var pool = state.encounter;
+    if (!pool || !H || !H.resolveEncounterCard) return null;
+    var card = null;
+    ['deck', 'discard'].some(function (k) {
+      var list = pool[k] || [];
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (String(list[i].name || '').indexOf(matchName) >= 0
+          || String(list[i].key || '') === String(matchName)) {
+          card = list.splice(i, 1)[0];
+          return true;
+        }
+      }
+      return false;
+    });
+    if (!card) { H.log(state, '遭遇牌库和弃牌堆里没有' + matchName); return null; }
+    pool.discard = pool.discard || [];
+    pool.discard.push(card);
+    state.encounterCurrent = card;
+    state.encounterCurrentFrom = 'standard';
+    H.log(state, inv.name + ' 遭遇：' + card.name + '（检索）');
+    for (var i = (pool.deck || []).length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool.deck[i]; pool.deck[i] = pool.deck[j]; pool.deck[j] = t;
+    }
+    H.resolveEncounterCard(state, card, Math.random, inv);
+    return card;
+  }
   function spendRes(inv, n) { inv.resources = Math.max(0, (Number(inv.resources) || 0) - n); }
   function addClue(inv, n, loc) { H.gainClues(null, null, 0); }
   function clue(state, inv, n) {
@@ -50,6 +78,22 @@
       var l = state.locations[id];
       if (l && names.indexOf(l.name) >= 0) { l.inPlay = true; l.revealed = true; }
     });
+  }
+  function placePool(state, loc, cards) {
+    var pool = (state.storyAssets || []).filter(function (a) {
+      var l = a && state.locations[a.key];
+      var card = String((l && (l.cardId || l.returnToCardId)) || (a && a.cardId) || '').split('_').pop();
+      return l && l.inPlay === false && cards.indexOf(card) >= 0;
+    });
+    if (!pool.length) return null;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    state.storyAssets = (state.storyAssets || []).filter(function (a) { return a !== pick; });
+    var l = state.locations[pick.key];
+    if (!l) return null;
+    l.inPlay = true;
+    l.revealed = true;
+    link(state, loc.id, l.id);
+    return l;
   }
   function revealOneUnrevealed(state, loc) {
     var ids = Object.keys(state.locations).filter(function (id) {
@@ -145,16 +189,28 @@
     '51022': { kind: 'action', label: '展厅：2 行动取 2 线索并召出追猎恐魔', cost: 2,
       use: function (state, inv) {
         clue(state, inv, 2);
-        if (!enemyInPlay(state, /追猎恐魔/)) {
+        if (enemyInPlay(state, /追猎恐魔/)) {
+          if (H.shadowSpawned) H.shadowSpawned(state, 1);
+        } else {
           var loc = Object.keys(state.locations).find(function (id) { return /博物馆大厅/.test(state.locations[id].name); }) || inv.location;
-          spawn(state, 'e02141', loc);
+          spawn(state, 'dwlHuntingHorror', loc);
           H.log(state, '追猎恐魔在博物馆大厅生成');
         }
-        return { text: '获得 2 线索；追猎恐魔已入场' };
+        return { text: '获得 2 线索；追猎恐魔已入场或暗影之子获得 1 资源' };
       } },
-    '51028': { kind: 'enter', note: '车头不能被调查；机修工未在敌人库注册', enter: function (state, inv, loc) {
-      loc.investigateNoClues = true;
-      if (once(state, 'rt51028')) H.log(state, '车头揭示：火车机修工应入场（该敌人卡未注册，暂无实体）');
+    '51028': { kind: 'enter', note: '车头不能被调查；揭示时火车机修工入场', enter: function (state, inv, loc) {
+      loc.noInvestigate = true;
+      var sa = (state.storyAssets || []).find(function (a) { return a && String(a.code) === '51031'; });
+      if (!sa) {
+        sa = { key: 'rt51031', code: '51031', name: '火车机修工', controller: null, exhausted: false, health: 2, maxHealth: 2, sanity: 2, maxSanity: 2 };
+        state.storyAssets = state.storyAssets || [];
+        state.storyAssets.push(sa);
+      }
+      sa.location = loc.id;
+      sa.setAside = false;
+      sa.controller = null;
+      sa.exhausted = false;
+      if (once(state, 'rt51028')) H.log(state, '车头揭示：火车机修工入场到车头。');
     } },
     '51029': { kind: 'on', on: { roundEnd: function (state, p, loc) {
       H.livingPlayers(state).filter(function (x) { return x.location === loc.id; }).forEach(function (x) {
@@ -167,6 +223,7 @@
       });
     } } },
     '51030': { kind: 'action', label: '行李车厢：弃 1 手牌，发现 1 线索', cost: 1,
+      enter: function (state, inv, loc) { loc.noInvestigate = true; },
       can: function (state, inv) { return (inv.hand || []).length ? null : '没有手牌'; },
       use: function (state, inv) { inv.discard.push(inv.hand.pop()); clue(state, inv, 1); return { text: '弃 1 张手牌并发现 1 个线索' }; } },
     '51033': { kind: 'static', note: '不能抽取/拿资源；可撤退',
@@ -187,7 +244,7 @@
         can: function (state, inv, loc) { return (Number(loc.clues) || 0) === 0 && !state.flags.rt51036 ? null : '此处仍有线索或已用过'; },
         use: function (state, inv) { state.flags.rt51036 = true; H.drawEncounter(state, Math.random, inv); return { text: '抽取奥斯本杂货店底下的遭遇卡' }; } } },
     '51037': { kind: 'enter', note: '揭示抽绑架！诡计', enter: function (state, inv) {
-      H.drawEncounter(state, Math.random, inv); H.log(state, '自治教堂：检索绑架！诡计并抽取');
+      searchDrawCard(state, inv, '绑架！'); H.log(state, '自治教堂：检索绑架！诡计并抽取');
       state.flags.rt51037 = true;
     }, action: { label: '自治教堂：无线索时抽底下遭遇（每场一次）', cost: 0,
       can: function (state, inv, loc) { return (Number(loc.clues) || 0) === 0 && !state.flags.rt51037b ? null : '此处仍有线索或已用过'; },
@@ -199,19 +256,21 @@
         can: function (state, inv, loc) { return (Number(loc.clues) || 0) === 0 && !state.flags.rt51038c ? null : '此处仍有线索或已用过'; },
         use: function (state, inv) { state.flags.rt51038c = true; H.drawEncounter(state, Math.random, inv); return { text: '抽取芦苇屋底下的遭遇卡' }; } } },
     '51039': { kind: 'on', on: { clueGained: function (state, p) {
-      H.drawEncounter(state, Math.random, p.inv); H.log(state, '学校：发现线索后抽取百口之物的仆人');
+      searchDrawCard(state, p.inv, '百口之物的仆人'); H.log(state, '学校：发现线索后检索百口之物的仆人');
     } }, action: { label: '学校：无线索时抽底下遭遇（每场一次）', cost: 0,
       can: function (state, inv, loc) { return (Number(loc.clues) || 0) === 0 && !state.flags.rt51039 ? null : '此处仍有线索或已用过'; },
       use: function (state, inv) { state.flags.rt51039 = true; H.drawEncounter(state, Math.random, inv); return { text: '抽取学校底下的遭遇卡' }; } } },
     '51048': { kind: 'on', on: { clueGained: function (state, p, loc) {
       var n = Math.max(1, Number(p.amount) || 1);
-      for (var i = 0; i < n; i++) revealOneUnrevealed(state, loc);
+      p.inv.clues = Math.max(0, (Number(p.inv.clues) || 0) - n);
+      for (var i = 0; i < n; i++) placePool(state, loc, ['02285', '02286', '02287', '02288', '51050']);
       H.log(state, '山脚：花费 ' + n + ' 个线索，随机放置 ' + n + ' 个分岔路地点');
     } }, resign: true },
     '51049': { kind: 'on', on: { clueGained: function (state, p, loc) {
       var n = Math.max(1, Number(p.amount) || 1);
-      for (var i = 0; i < n; i++) revealOneUnrevealed(state, loc);
-      H.log(state, '上山道路：随机放置 ' + n + ' 个迷幻小路地点');
+      p.inv.clues = Math.max(0, (Number(p.inv.clues) || 0) - n);
+      for (var i = 0; i < n; i++) placePool(state, loc, ['02289', '02290', '02291', '02292', '51051']);
+      H.log(state, '上山道路：花费 ' + n + ' 个线索，随机放置 ' + n + ' 个迷幻小路地点');
     } } },
     '51050': { kind: 'enterTest', note: '揭示废弃营地后按已用行动失去资源', test: function (state, inv) {
       var used = Math.max(0, 3 - (Number(inv.actions) || 0));
@@ -220,14 +279,10 @@
     '51051': { kind: 'enter', note: '揭示时仍有至少 2 行动则议程放 1 毁灭', enter: function (state, inv) {
       if ((Number(inv.actions) || 0) >= 2) H.addDoom(state, 1);
     } },
-    '51057': { kind: 'static', note: '彼端领域：离开前检定意志/敏捷(3)，失败取消移动',
-      leaveTest: true },
-    '51058': { kind: 'leave', note: '离开后受 2 恐惧，或弃掉本地点', fn: function (state, inv) { H.takeHorror(state, inv, 2); } },
-    '51059': { kind: 'testAnyFail', note: '本地检定失败：翻 1 线索为毁灭，或弃掉地点', fn: function (state, inv, loc) {
-      if ((Number(loc.clues) || 0) > 0) { loc.clues -= 1; loc.doom = (Number(loc.doom) || 0) + 1; H.log(state, '高耸辉地：1 个线索翻成毁灭'); }
-      else { loc.inPlay = false; H.log(state, '高耸辉地没有线索，被弃掉'); }
-    } },
-    '51060': { kind: 'on', on: { playerTurnEnd: function (state, p) { H.drawEncounter(state, Math.random, p.inv); H.log(state, '不稳定的漩涡：回合结束必须抽取遭遇'); } } },
+    '51057': { kind: 'static', note: '彼端领域：离开检定与犹格限制由 51053 安装函数处理' },
+    '51058': { kind: 'static', note: '离开后的恐惧/弃地点选择由 51053 安装函数处理' },
+    '51059': { kind: 'static', note: '本地检定失败后的选择由 51053 安装函数处理' },
+    '51060': { kind: 'static', note: '回合结束的抽牌/洗回选择由 51053 安装函数处理' },
 
     /* ---------------- 卡城 ---------------- */
     '52018': { kind: 'enter', note: '揭示：洗回遭遇弃牌堆，秘密加入 2 张隐私卡', enter: function (state, inv) {
@@ -672,7 +727,7 @@
     sc.hooks.leaveLocation = function (state, p) {
       if (oldH) oldH(state, p);
       var loc = state.locations[p.from], spec = specFor(loc);
-      if (spec && (spec.kind === 'static' && spec.leaveTest || loc && loc.returnToCardId === '51057')) {
+      if (spec && spec.kind === 'static' && spec.leaveTest) {
         test(state, p.inv, 'will', 3, function (ok) { if (ok) return; test(state, p.inv, 'agi', 3, function (ok2) { if (!ok2) { H.moveInvestigator(state, p.inv, p.from); H.log(state, '彼端领域：检定失败，移动取消'); } }); });
       }
     };

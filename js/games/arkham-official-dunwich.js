@@ -317,9 +317,9 @@
       { id: 'dwl_beyond', name: '彼岸', test: { stat: 'int', difficulty: 3, fail: { damage: 1, horror: 1 } } }
     ],
     resolutions: {
-      R1: { label: 'R1 · 独自逃生', text: '你们逃出了俱乐部，但没能带走任何人。', result: 'win' },
-      R2: { label: 'R2 · 救出摩尔根', text: '摩尔根博士被你们从后巷带走。', result: 'win', flags: { morganRescued: true } },
-      R3: { label: 'R3 · 救出彼得', text: '你们救出了俱乐部老板彼得·克劳佛。', result: 'win', flags: { peterRescued: true } },
+      R1: { label: 'R1 · 独自逃生', text: '你们逃出了俱乐部，但没能带走任何人。', result: 'win', flags: { gangBone: true, morganKidnapped: true } },
+      R2: { label: 'R2 · 救出摩尔根', text: '摩尔根博士被你们从后巷带走。', result: 'win', flags: { gangBone: true, morganRescued: true } },
+      R3: { label: 'R3 · 救出彼得', text: '你们救出了俱乐部老板彼得·克劳佛。', result: 'win', flags: { peterRescued: true, gangBone: true, morganKidnapped: true, naomiBack: true } },
       R4: { label: 'R4 · 俱乐部崩塌', text: '俱乐部在尖叫声中坍塌。', result: 'lose' }
     },
     winText: '你们从后巷离开四叶草俱乐部，摩尔根博士在夜风里终于清醒过来。',
@@ -442,7 +442,7 @@
       dwlHuntingHorror: { card: '02141', name: '追猎恐魔', fight: 2, evade: 2, health: 3, damage: 1, horror: 1, hunter: true, retaliate: true, noAutoReady: true, leaveToChaos: true, traits: '怪物. 精英' }
     },
     encounters: [
-      { id: '02142', name: '暗影之子', ops: [{ log: '暗影之子附属到追猎恐魔上。' }] },
+      { id: '02142', name: '暗影之子', ops: [{ shadowSpawned: 0 }, { log: '暗影之子附属到追猎恐魔上。' }] },
       {
         id: '02143', name: '暗影潜随',
         ops: [{ if: { enemyPresent: 'dwlHuntingHorror' }, then: [{ readyEnemy: 'dwlHuntingHorror' }, { attackAll: { enemy: 'dwlHuntingHorror' } }], else: [{ log: '暗影潜随获得涌动。' }] }]
@@ -937,7 +937,7 @@
     ],
     resolutions: {
       R1: { label: 'R1 · 打开大门', text: '你们先一步打开了大门，敦威治还活着。', result: 'win' },
-      R2: { label: 'R2 · 仪式完成', text: '远古之神被唤醒了。', result: 'lose' }
+      R2: { label: 'R2 · 仪式完成', text: '远古之神被唤醒了。', result: 'lose', flags: { ritualCompleted: true } }
     },
     winText: '山风把咒文吹散了。',
     loseText: '哨兵峰上的光吞掉了整个天空。'
@@ -1055,6 +1055,48 @@
     },
     winText: '虚空在你们身后合上了。',
     loseText: '犹格·索托斯穿过你们，走向了世界。'
+  });
+  /* 02142 暗影之子：始终附属在追猎恐魔上；每个资源给追猎恐魔 +1 战斗/生命/闪避，
+   * 3 个资源时额外获得群体攻击。追猎恐魔进入混沌后附属与资源保留。 */
+  function applyShadowSpawned(enemy, res) {
+    if (!enemy) return;
+    var old = Number(enemy.shadowSpawnedRes) || 0;
+    var delta = res - old;
+    if (delta) {
+      enemy.fight = (Number(enemy.fight) || 0) + delta;
+      enemy.evade = (Number(enemy.evade) || 0) + delta;
+      enemy.maxHealth = (Number(enemy.maxHealth) || 0) + delta;
+      enemy.health = (Number(enemy.health) || 0) + delta;
+    }
+    enemy.shadowSpawnedRes = res;
+    if (res >= 3) enemy.massive = true;
+  }
+
+  function attachShadowSpawned(state, add) {
+    state.flags = state.flags || {};
+    var attached = !!state.flags.shadowSpawnedAttached;
+    var res = Number(state.flags.shadowSpawnedRes) || 0;
+    if (!attached) {
+      attached = true;
+      res = Math.max(0, Number(add) || 0);
+    } else if (add === null || add === undefined) {
+      res += 1;
+    } else {
+      res += Math.max(0, Number(add) || 0);
+    }
+    state.flags.shadowSpawnedAttached = true;
+    state.flags.shadowSpawnedRes = res;
+    var enemy = (state.enemies || []).find(function (e) { return e && e.name === '追猎恐魔'; });
+    applyShadowSpawned(enemy, res);
+    return res;
+  }
+
+  E.helpers.shadowSpawned = attachShadowSpawned;
+  if (E.registerHook) E.registerHook('enemySpawned', function (state, payload) {
+    if (!state || !/^oa_(02118|51020)$/.test(state.scenario || '')) return;
+    var e = payload && payload.enemy;
+    if (!e || e.name !== '追猎恐魔') return;
+    attachShadowSpawned(state, null);
   });
 })();
 

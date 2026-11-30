@@ -35,7 +35,8 @@ for (const key of Object.keys(E.returnToBaseMap)) {
       const s = E.createInitial([], () => 0.2, { scenario: key, investigators: players });
       const started = s.locations[s.players[0].location];
       const okBoot = s.players.length === players.length && started && s.act && s.agenda
-        && s.act.stage === 1 && s.agenda.stage === 1;
+        && s.act.stage === 1
+        && (key === 'oa_53066' ? s.agenda.stage === 0 : s.agenda.stage === 1);
       if (okBoot) booted++;
       else ok(key + ' 开局结构', false, players.length + '人');
     } catch (e) {
@@ -43,7 +44,8 @@ for (const key of Object.keys(E.returnToBaseMap)) {
     }
   }
   ok(key + ' 幕数继承', sc.act.length === base.act.length, sc.act.length + '/' + base.act.length);
-  ok(key + ' 议程数继承', sc.agenda.length === base.agenda.length, sc.agenda.length + '/' + base.agenda.length);
+  const agendaWant = key === 'oa_51025' ? base.agenda.length + 1 : base.agenda.length;
+  ok(key + ' 议程数继承', sc.agenda.length === agendaWant, sc.agenda.length + '/' + agendaWant);
   ok(key + ' 起点继承', sc.start === base.start, sc.start);
   const added = sc.returnToAddedLocations || [];
   ok(key + ' 重返新增地点全部接入', added.every((id) => sc.locations[id] && (sc.locations[id].links || []).length >= 1), added.length);

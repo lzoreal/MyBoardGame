@@ -196,6 +196,7 @@
       if (typeof loc === 'string') loc = state.locations[loc];
       var spec = specFor(loc);
       if (!spec) return;
+      if (spec._extra) return; // 第二批规格由 extra 模块统一分发，避免重复结算
       try { fn(spec, state, loc, payload); } catch (e) {
         if (H && H.log) H.log(state, '重返地点被动执行失败：' + loc.name);
       }

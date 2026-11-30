@@ -334,6 +334,10 @@
     }
     if (c.enemyPresent) return !!findEnemy(state, c.enemyPresent);
     if (c.noEnemy) return !findEnemy(state, c.noEnemy);
+    if (c.locationInPlay) {
+      const l = state.locations[c.locationInPlay];
+      return !!l && l.inPlay !== false;
+    }
     return true;
   }
 
@@ -537,6 +541,12 @@
       inv.hand.splice(0, 1);
       inv.resources = (Number(inv.resources) || 0) + num(op.discardHandGainResources, 2);
       log(state, inv.name + ' 弃掉 1 张手牌换资源');
+      return;
+    }
+    if (op.spawnLeftmost) {
+      const order = state.trainOrder || [];
+      const target = order[0] || Object.keys(state.locations)[0];
+      spawnAt(state, op.spawnLeftmost.enemy || op.spawnLeftmost, target, { location: { id: target } });
       return;
     }
     if (op.spawnRight) {
@@ -971,13 +981,36 @@
         if (spec.defeat !== false) {
           living(state).filter((p) => p.location === id).forEach((p) => { p.defeated = true; p.defeatReason = '车厢被裂缝吞没'; });
         }
+        if (spec.discardAssets !== false) {
+          (state.players || []).filter((p) => p.location === id).forEach((p) => {
+            p.discard = p.discard || [];
+            (p.assets || []).forEach((a) => p.discard.push(a));
+            p.assets = [];
+          });
+        }
         if (spec.discardEnemies !== false) {
+          const nextId = state.trainOrder[0] || null;
+          state.enemies.forEach((e) => {
+            if (!e || e.location !== id || e.health <= 0) return;
+            if ((e.moveRightWhenLocationLeaves || e.name === '列车主宰') && nextId) {
+              e.location = nextId;
+              e.engaged = false;
+              log(state, e.name + ' 随车厢离场：向右移动到下一个地点。');
+            }
+          });
           state.enemies = (state.enemies || []).filter((e) => e.location !== id || e.health <= 0);
         }
         if (spec.discardClues !== false) {
-          living(state).forEach((p) => { p.clues = 0; });
+          (state.players || []).forEach((p) => { p.clues = 0; });
         }
-        if ((Number(loc.clues) || 0) === 0 && loc.victory) state.flags.trainVictory = true;
+        if ((Number(loc.clues) || 0) === 0 && loc.victory) {
+          state.victoryDisplay = state.victoryDisplay || [];
+          var vId = loc.cardId || loc.id;
+          if (!state.victoryDisplay.some((v) => v.id === vId && v.source === 'location')) {
+            state.victoryDisplay.push({ id: vId, name: loc.name, victory: Number(loc.victory) || 0, source: 'location' });
+          }
+          state.flags.trainVictory = true;
+        }
         delete state.locations[id];
         Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== id); });
         log(state, loc.name + ' 被裂缝吞没，从游戏中移除。');
@@ -1125,6 +1158,16 @@
       if (inv && e.location === inv.location && spec.hitDamage) E.helpers.takeDamage(state, inv, num(spec.hitDamage, 1));
       return;
     }
+    if (op.attachImperceptible) {
+      const e = (state.enemies || []).find((x) => x.key === 'brood' && x.health > 0 && !x.imperceptible);
+      if (!e) { log(state, '场上没有可附属的犹格·索托斯之子'); return; }
+      e.imperceptible = true;
+      e.elite = true;
+      e.clues = Math.max(0, (Number(e.clues) || 0) - 1);
+      e.attached = (e.attached || []).concat(['不可察觉的生物']);
+      log(state, '不可察觉的生物附属到' + e.name + '，移除 1 线索并获得精英');
+      return;
+    }
     if (op.testAndAttack) {
       const spec = op.testAndAttack;
       const here = (ctx.location && ctx.location.id) || (inv && inv.location);
@@ -1267,8 +1310,10 @@
       if (pick && inv) {
         const l = state.locations[pick];
         l.revealed = true;
+        const from = inv.location;
         inv.location = pick;
         log(state, '虫洞把 ' + inv.name + ' 卷到 ' + l.name);
+        if (typeof runScenarioHook === 'function') runScenarioHook(state, 'encounterMoved', { inv: inv, from: from, to: pick, location: l, card: state.encounterCurrent });
       }
       return;
     }
@@ -1304,8 +1349,10 @@
     }
     if (op.teleport) {
       if (inv && state.locations[op.teleport]) {
+        const from = inv.location;
         inv.location = op.teleport;
         log(state, inv.name + ' 被移到' + state.locations[op.teleport].name);
+        if (typeof runScenarioHook === 'function') runScenarioHook(state, 'encounterMoved', { inv: inv, from: from, to: op.teleport, location: state.locations[op.teleport] });
       }
       return;
     }
@@ -1469,8 +1516,15 @@
           Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== id); });
         });
       }
+      if (op.op === 'shadowSpawned') {
+        if (E.helpers && E.helpers.shadowSpawned) E.helpers.shadowSpawned(state, Number(op.shadowSpawned) || 0);
+      }
       if (op.op === 'locationDeck') {
         const inner = (op.cards || []).slice();
+        const remove = Math.max(0, num(op.randomRemove, 0));
+        for (let i = 0; i < remove && inner.length; i++) {
+          inner.splice(Math.floor(Math.random() * inner.length), 1);
+        }
         const shuffled = [];
         while (inner.length) shuffled.push(inner.splice(Math.floor(Math.random() * inner.length), 1)[0]);
         const top = shuffled.slice(0, num(op.top, 3));
@@ -1497,9 +1551,11 @@
           const j = Math.floor(Math.random() * (i + 1));
           [cars[i], cars[j]] = [cars[j], cars[i]];
         }
+        const pick = op.pick == null ? cars.length : Math.max(1, Math.min(cars.length, num(op.pick, cars.length)));
+        const selected = cars.slice(0, pick);
         const engines = (op.engines || []).slice();
         const engine = engines[Math.floor(Math.random() * engines.length)] || engines[0];
-        const order = cars.concat([engine]).filter((id) => state.locations[id]);
+        const order = selected.concat([engine]).filter((id) => state.locations[id]);
         order.forEach((id, i) => {
           const L = state.locations[id];
           L.inPlay = true;
@@ -1509,7 +1565,9 @@
           L.y = 14 + Math.floor(i / 3) * 22;
         });
         engines.filter((x) => x !== engine).forEach((id) => {
-          delete state.locations[id];
+          if (!state.locations[id]) return;
+          if (op.keepUnused) state.locations[id].inPlay = false;
+          else delete state.locations[id];
           Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== id); });
         });
         Object.keys(state.locations).filter((id) => order.indexOf(id) < 0).forEach((id) => { state.locations[id].inPlay = false; });

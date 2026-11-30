@@ -453,7 +453,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <div class="toast" id="toast"></div>
 
 <script src="../assets/arkham/cards/manifest.js?v=20261121s"></script>
-<script src="../js/games/arkham.js?v=20261126q"></script>
+<script src="../js/games/arkham.js?v=20261128f"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-card-effects.js?v=20261126p14"></script>
@@ -1413,6 +1413,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const facts = E.SCENARIO_FACTS || {};
     if (ag.cardId && facts[ag.cardId]) return facts[ag.cardId];
     if (ag.id && facts[ag.id]) return facts[ag.id];
+    const known = ag.cardId || ag.id;
+    const imgList = window.ArkhamCardImages || [];
+    if (known && (imgList.indexOf(known + '.png') >= 0 || imgList.indexOf(known + 'b.png') >= 0)) {
+      return { id: known, name: ag.label || '当前议程' };
+    }
     const label = String(ag.label || '').replace(/^议程\s*·\s*/, '').trim();
     return Object.keys(facts).map((k) => facts[k])
       .find((f) => f && f.type === 'agenda' && String(f.name || '').trim() === label) || null;
@@ -1509,7 +1514,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
     }
     const actCardBtn = $('#btnActCard');
     if (actCardBtn) {
-      const hasCard = !!(E.SCENARIO_FACTS || {})[state.act.cardId] || !!(E.SCENARIO_FACTS || {})[((sc.act || [])[state.act.stage - 1] || {}).id];
+      const actId = state.act.cardId || ((sc.act || [])[state.act.stage - 1] || {}).id;
+      const imgList = window.ArkhamCardImages || [];
+      const hasCard = !!(E.SCENARIO_FACTS || {})[actId]
+        || imgList.indexOf(actId + '.png') >= 0 || imgList.indexOf(actId + 'b.png') >= 0;
       actCardBtn.style.display = hasCard ? 'inline' : 'none';
       actCardBtn.onclick = showActCard;
     }
@@ -1622,10 +1630,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
       $('#btnActWill').textContent = '意志检定 · 打断仪式（花 ' + (actSpec.clueCost || 0) + ' 线索）';
       $('#btnActAgi').textContent = '敏捷检定 · 打断仪式（花 ' + (actSpec.clueCost || 0) + ' 线索）';
     }
+    const hereLoc = state.locations[inv.location] || null;
     const locAbs = (typeof advSc.locationAbilitiesFor === 'function')
-      ? (advSc.locationAbilitiesFor(state, state.locations[inv.location], inv) || []).filter(Boolean)
+      ? (advSc.locationAbilitiesFor(state, hereLoc, inv) || []).filter(Boolean)
       : [typeof advSc.locationAbilityFor === 'function'
-        ? advSc.locationAbilityFor(state, state.locations[inv.location], inv)
+        ? advSc.locationAbilityFor(state, hereLoc, inv)
         : (advSc.locationAbilities || {})[inv.location]].filter(Boolean);
     ['#btnLocAction', '#btnLocAction2'].forEach((sel, slot) => {
       const btn = $(sel);
@@ -1633,7 +1642,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const ab = locAbs[slot];
       btn.style.display = ab ? 'block' : 'none';
       if (!ab) return;
-      const why = typeof ab.can === 'function' ? ab.can(state, inv, state.locations[inv.location]) : null;
+      const why = typeof ab.can === 'function' ? ab.can(state, inv, hereLoc) : null;
       const cost = ab.cost == null ? 1 : Number(ab.cost) || 0;
       btn.disabled = inv.actions < cost || !!why;
       btn.textContent = ab.label || ('地点行动' + (slot ? ' 2' : ''));
@@ -1714,7 +1723,8 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const L = state.locations[k];
       if (L.inPlay === false || L.shadow) return;
       const here = inv.location === k;
-      const reachable = state.locations[inv.location].links.indexOf(k) >= 0 && !(state.scenario === 'oa_11587' && !L.revealed);
+      const invLoc = state.locations[inv.location];
+      const reachable = !!(invLoc && (invLoc.links || []).indexOf(k) >= 0) && !(state.scenario === 'oa_11587' && !L.revealed);
       const el = document.createElement('div');
       el.className = 'loc' + (L.revealed ? '' : ' hidden') + (here ? ' here' : '');
       if (firstMap) { el.classList.add('intro'); el.style.animationDelay = (i * 40) + 'ms'; }
@@ -1956,6 +1966,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const concealedHere = (typeof sc.concealedMiniOptions === 'function')
       ? (sc.concealedMiniOptions(state, inv.location) || []).length : 0;
     $('#btnInvestigate').disabled = inv.actions < 1
+      || !state.locations[inv.location]
       || (state.locations[inv.location].clues <= 0 && !concealedHere)
       || state.phase === 'ended';
     $('#btnExplore').style.display = sc.explore ? 'block' : 'none';
