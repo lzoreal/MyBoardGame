@@ -107,5 +107,81 @@ console.log('== 哥特式唱诗台：放毁灭并治疗，每场一次 ==');
   ok('c 唱诗台本场只能一次', S.locationAbilities['03293'].use(st, p).ok === false);
 }
 
+console.log('== 垮塌的台阶：进入选择 ==');
+{
+  const st = game();
+  const p = st.players[0];
+  p.actions = 3;
+  S.hooks.enterLocation(st, { location: st.locations['03289'], inv: p });
+  ok('进入 03289 弹出选择', !!st.pendingChoice && st.pendingChoice.id === 'bs-stairs-omen',
+    st.pendingChoice && st.pendingChoice.id);
+  E.act(st, { type: 'choose', choice: 'action' }, p.id, () => 0.2);
+  ok('选择失去 1 个行动', p.actions === 2 && !st.pendingChoice, p.actions);
+
+  const st2 = game();
+  const q = st2.players[0];
+  st2.encounter = st2.encounter || { deck: [], discard: [] };
+  st2.encounter.discard = [{ id: '03302', name: '洪水肆虐', traits: '征兆' }];
+  S.hooks.enterLocation(st2, { location: st2.locations['03289'], inv: q });
+  E.act(st2, { type: 'choose', choice: 'omen' }, q.id, () => 0.2);
+  ok('选择抽征兆诡计并从弃牌堆移除',
+    st2.encounter.discard.length === 0 && st2.encounterCurrent && st2.encounterCurrent.id === '03302',
+    st2.encounterCurrent && st2.encounterCurrent.id);
+}
+
+console.log('== 垮塌的台阶：弃支援或抽异教徒 ==');
+{
+  const st = game();
+  const p = st.players[0];
+  p.assetInstances = [{ id: '01020', name: '大砍刀' }];
+  p.discard = [];
+  S.hooks.enterLocation(st, { location: st.locations['03290'], inv: p });
+  ok('进入 03290 列出可弃支援', !!st.pendingChoice && st.pendingChoice.id === 'bs-stairs-cultist'
+    && st.pendingChoice.options.some((o) => o.key === 'asset:0'), st.pendingChoice && st.pendingChoice.id);
+  E.act(st, { type: 'choose', choice: 'asset:0' }, p.id, () => 0.2);
+  ok('弃掉支援进入弃牌堆', p.assetInstances.length === 0 && p.discard.indexOf('01020') >= 0,
+    p.discard.join(','));
+
+  const st2 = game();
+  const q = st2.players[0];
+  q.assetInstances = [];
+  st2.encounter = st2.encounter || { deck: [], discard: [] };
+  st2.encounter.discard = [{ id: '03301', key: 'bsSeeker', name: '裂缝探求者', type: 'enemy', traits: '怪物. 异教徒' }];
+  S.hooks.enterLocation(st2, { location: st2.locations['03290'], inv: q });
+  ok('无支援时仍可抽异教徒', st2.pendingChoice.options.length === 1
+    && st2.pendingChoice.options[0].key === 'cultist');
+  E.act(st2, { type: 'choose', choice: 'cultist' }, q.id, () => 0.2);
+  ok('异教徒敌人从弃牌堆生成', st2.encounter.discard.length === 0
+    && st2.enemies.some((e) => e.name === '裂缝探求者'), st2.enemies.map((e) => e.name).join(','));
+}
+
+console.log('== 遭遇牌：洪水肆虐 / 世界融合按密谋阶段缩放 ==');
+{
+  const st = game();
+  const p = st.players[0];
+  st.agenda.stage = 2;
+  p.damage = 0;
+  p.actions = 3;
+  const old = H.runTestThen;
+  H.runTestThen = (s, stat, diff, rng, opts, cb) => cb(false);
+  try {
+    E.runOps(st, p, S.encounters[0].ops, { location: st.locations[p.location], rng: () => 0.2 });
+  } finally { H.runTestThen = old; }
+  ok('洪水肆虐 2a：受 2 伤害并失 2 行动', p.damage === 2 && p.actions === 1, p.damage + '/' + p.actions);
+
+  const st2 = game();
+  const q = st2.players[0];
+  st2.agenda.stage = 3;
+  q.horror = 0;
+  q.hand = ['01020', '01021', '01022', '01023'];
+  const old2 = H.runTestThen;
+  H.runTestThen = (s, stat, diff, rng, opts, cb) => cb(false);
+  try {
+    E.runOps(st2, q, S.encounters[1].ops, { location: st2.locations[q.location], rng: () => 0.2 });
+  } finally { H.runTestThen = old2; }
+  ok('世界融合 3c：受 3 恐惧并弃 3 张手牌', q.horror === 3 && q.hand.length === 1,
+    q.horror + '/' + q.hand.length);
+}
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

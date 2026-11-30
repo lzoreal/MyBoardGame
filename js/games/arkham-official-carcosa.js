@@ -561,8 +561,16 @@
       '03299': { clues: 2, shroud: 3 }
     },
     encounters: [
-      { id: '03302', cardId: '03302', name: '洪水肆虐', ops: [{ test: { stat: 'agi', difficulty: 3, onFail: [{ damage: 1 }, { log: '洪水肆虐：失去 1 行动。' }] } }] },
-      { id: '03303', cardId: '03303', name: '世界融合', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [{ horror: 1 }, { discard: 1 }] } }] }
+      { id: '03302', cardId: '03302', name: '洪水肆虐', ops: [{ test: { stat: 'agi', difficulty: 3, onFail: [
+        { if: { agendaStage: 3 }, then: [{ damage: 3 }, { action: -3 }, { log: '洪水肆虐：密谋 3a 在场，受 3 伤害并失去 3 行动。' }] },
+        { if: { agendaStage: 2 }, then: [{ damage: 2 }, { action: -2 }, { log: '洪水肆虐：密谋 2a 在场，受 2 伤害并失去 2 行动。' }] },
+        { if: { agendaStage: 1 }, then: [{ damage: 1 }, { action: -1 }, { log: '洪水肆虐：密谋 1a 在场，受 1 伤害并失去 1 行动。' }] }
+      ] } }] },
+      { id: '03303', cardId: '03303', name: '世界融合', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [
+        { if: { agendaStage: 3 }, then: [{ horror: 3 }, { discardHand: 3 }, { log: '世界融合：密谋 3c 在场，受 3 恐惧并弃 3 张手牌。' }] },
+        { if: { agendaStage: 2 }, then: [{ horror: 2 }, { discardHand: 2 }, { log: '世界融合：密谋 2c 在场，受 2 恐惧并弃 2 张手牌。' }] },
+        { if: { agendaStage: 1 }, then: [{ horror: 1 }, { discardHand: 1 }, { log: '世界融合：密谋 1c 在场，受 1 恐惧并弃 1 张手牌。' }] }
+      ] } }] }
     ],
     enemies: {
       bsTide: { card: '03300', name: '潮汐骇物', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, hunter: true, spawnAt: '03283', traits: '怪物. 远古恶魔' }, /* spawn: { enemy: 'bsTide', at: '03283' } */
@@ -604,7 +612,32 @@
 
   bs.hooks.enterLocation = (state, payload) => {
     const loc = payload && payload.location;
-    if (!loc || loc.id !== '03291') return;
+    if (!loc) return;
+    if (loc.id === '03289' && !state.pendingChoice) {
+      const inv = payload.inv || state.inv;
+      state.pendingChoice = {
+        id: 'bs-stairs-omen', inv: inv && inv.id, invName: (inv && inv.name) || '',
+        title: '垮塌的台阶', q: '进入垮塌的台阶：失去 1 个行动，或从遭遇弃牌堆顶抽 1 张「征兆」诡计。',
+        options: [
+          { key: 'action', label: '失去 1 个行动' },
+          { key: 'omen', label: '抽 1 张「征兆」诡计' }
+        ]
+      };
+      return;
+    }
+    if (loc.id === '03290' && !state.pendingChoice) {
+      const inv = payload.inv || state.inv;
+      const assets = ((inv && inv.assetInstances) || []).filter((a) => a && !a.faceDown);
+      const options = assets.map((a, ix) => ({ key: 'asset:' + ix, label: '弃掉 ' + (a.name || a.id) }));
+      options.push({ key: 'cultist', label: '抽 1 张「异教徒」敌人' });
+      state.pendingChoice = {
+        id: 'bs-stairs-cultist', inv: inv && inv.id, invName: (inv && inv.name) || '',
+        title: '垮塌的台阶', q: '进入垮塌的台阶：弃掉 1 个你控制的支援，或从遭遇弃牌堆顶抽 1 张「异教徒」敌人。',
+        options: options
+      };
+      return;
+    }
+    if (loc.id !== '03291') return;
     for (const id of BS_ASIDE) if (state.locations[id]) state.locations[id].inPlay = true;
     logAdd(state, '修道院教堂：5 个内院地点入场。');
   };
@@ -784,6 +817,30 @@
 
   bs.hooks.choiceResolved = (state, payload) => {
     if (!payload) return;
+    const owner = (state.players || []).find((p) => String(p.id) === String(payload.inv)) || state.inv;
+    if (payload.id === 'bs-stairs-omen') {
+      if (payload.choice === 'omen') {
+        E.runOps(state, owner, [{ encounterDiscardTrait: '征兆' }]);
+      } else if (owner) {
+        owner.actions = Math.max(0, (Number(owner.actions) || 0) - 1);
+        logAdd(state, owner.name + ' 在垮塌的台阶失去 1 个行动。');
+      }
+      return;
+    }
+    if (payload.id === 'bs-stairs-cultist') {
+      if (payload.choice === 'cultist') {
+        E.runOps(state, owner, [{ encounterDiscardTrait: '异教徒' }]);
+      } else if (owner && /^asset:/.test(String(payload.choice))) {
+        const ix = Number(String(payload.choice).split(':')[1]);
+        const asset = (owner.assetInstances || [])[ix];
+        if (asset && !asset.faceDown) {
+          owner.assetInstances.splice(ix, 1);
+          owner.discard.push(asset.id);
+          logAdd(state, owner.name + ' 在垮塌的台阶弃掉支援「' + (asset.name || asset.id) + '」。');
+        }
+      }
+      return;
+    }
     if (payload.id === 'bs-doom') {
       const side = payload.choice === 'c' ? 'c' : 'a';
       logAdd(state, '回合结束：1 个毁灭放在 ' + side + ' 密谋。');

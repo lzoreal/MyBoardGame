@@ -698,6 +698,8 @@
           const effect = card.effect;
           if (effect && E.helpers.runEncounterEffect) {
             E.helpers.runEncounterEffect(effect, state, card, Math.random, inv);
+          } else if ((typeof card === 'object') && (card.type === 'enemy' || card.enemy || card.key) && E.helpers.resolveEncounterCard) {
+            E.helpers.resolveEncounterCard(state, card, Math.random, inv);
           }
           return;
         }
