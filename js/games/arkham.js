@@ -652,9 +652,12 @@ window.ArkhamEngine = (function () {
         return false;
       }
     }
-    if (to.enterCostClues && (!to.enterCostFrom || to.enterCostFrom.indexOf(inv.location) >= 0)) {
+    const enterNeed = to.enterCostGroupClues
+      ? Number(to.enterCostGroupClues)
+      : Number(to.enterCostClues || 0) * Math.max(1, livingPlayers(state).length);
+    if (enterNeed > 0 && (!to.enterCostFrom || to.enterCostFrom.indexOf(inv.location) >= 0)) {
       const here = livingPlayers(state).filter((p) => p.location === inv.location);
-      const need = Number(to.enterCostClues) * Math.max(1, livingPlayers(state).length);
+      const need = enterNeed;
       const sum = here.reduce((n, p) => n + (Number(p.clues) || 0), 0);
       if (sum < need) {
         log(state, (to.name || locId) + '：进入需要共同花费 ' + need + ' 个线索。');
@@ -5018,9 +5021,12 @@ window.ArkhamEngine = (function () {
       if (toLoc.enterMinClues && (Number(inv.clues) || 0) < Number(toLoc.enterMinClues)) {
         return { ok: false, msg: '进入' + toLoc.name + '至少需要 ' + toLoc.enterMinClues + ' 个线索' };
       }
-      if (toLoc.enterCostClues && (!toLoc.enterCostFrom || toLoc.enterCostFrom.indexOf(cur.id) >= 0)) {
+      const enterNeed2 = toLoc.enterCostGroupClues
+        ? Number(toLoc.enterCostGroupClues)
+        : Number(toLoc.enterCostClues || 0) * Math.max(1, livingPlayers(state).length);
+      if (enterNeed2 > 0 && (!toLoc.enterCostFrom || toLoc.enterCostFrom.indexOf(cur.id) >= 0)) {
         const here = livingPlayers(state).filter((p) => p.location === cur.id);
-        const need = Number(toLoc.enterCostClues) * Math.max(1, livingPlayers(state).length);
+        const need = enterNeed2;
         const sum = here.reduce((n, p) => n + (Number(p.clues) || 0), 0);
         if (sum < need) return { ok: false, msg: '进入' + toLoc.name + '需要共同花费 ' + need + ' 个线索' };
         let due = need;

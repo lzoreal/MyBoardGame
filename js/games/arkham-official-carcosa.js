@@ -540,7 +540,7 @@
     start: '03283', startLabel: '抵达修道院',
     intro: '山上的修道院像一块被黑星压住的石头。钟声每响一次，海就更近一分。',
     how: '官方流程：a/c 两条密谋牌库各自从 5 点毁灭推进到 8 点；哪一条先走完都会触发结局 3。调查员可在晋升之门用行动在两条密谋间移动毁灭，或在修道院教堂揭示时带出 5 个内院地点。找到向导/塔楼钥匙后分别前往圣奥伯特礼拜堂或修道院塔楼收尾。',
-    map: '03283>03284,03291;03284>03283,03285,03289;03291>03283,03285,03292,03294;03285>03284,03286,03287,03291;03289>03284,03290;03287>03285,03288,03289;03286>03285;03288>03287;03290>03289;03292>03291,03294,03295;03294>03291,03292,03295;03295>03292,03294,03296;03296>03295,03298;03298>03296,03299;03297>03296;03299>03298',
+    map: '03283>03284;03284>03283,03285,03289;03291>03285,03292,03294,03289;03285>03284,03286,03287,03291;03289>03284,03290,03291;03287>03285,03288,03289;03286>03285;03288>03287;03290>03289;03292>03291,03294,03295;03294>03291,03292,03295;03295>03292,03294,03296;03296>03295,03298;03298>03296,03299;03297>03296;03299>03298',
     locations: {
       '03283': { clues: 1, shroud: 3, ability: { label: '[行动][行动]：在 a/c 密谋间移动 1 毁灭，然后在此放 2 线索', cost: 2, ops: [{ log: '晋升之门。' }] } },
       '03284': { clues: 1, shroud: 1, onInvestigate: [{ flag: 'bsRingRoad' }, { log: '环山大道：检定至多超过难度 1 时，在毁灭最多的密谋上放置 1 毁灭。' }] },
@@ -550,7 +550,7 @@
       '03288': { clues: 1, shroud: 4, onInvestigate: [{ log: '北部塔楼：a 密谋毁灭多于 c 时，检定难度 -1。' }] },
       '03289': { clues: 0, shroud: 4, onEnter: [{ log: '垮塌的台阶：失去 1 行动，或抽征兆诡计。' }] },
       '03290': { clues: 0, shroud: 3, onEnter: [{ log: '垮塌的台阶：弃 1 支援，或抽异教徒敌人。' }] },
-      '03291': { clues: 1, shroud: 3, onReveal: [{ log: '修道院教堂：把哥特式唱诗台、回廊、骑士大厅、圣奥伯特礼拜堂、修道院塔楼放入场。' }] },
+      '03291': { clues: 1, shroud: 3, enterCostGroupClues: 3, enterCostFrom: ['03289'], onReveal: [{ log: '修道院教堂：把哥特式唱诗台、回廊、骑士大厅、圣奥伯特礼拜堂、修道院塔楼放入场。' }] },
       '03292': { clues: 1, shroud: 3, ability: { label: '[行动]：a 密谋 +1 毁灭，治愈 2 伤害（每场一次）', once: 'bsChoirHeal', ops: [{ log: '哥特式唱诗台：a 密谋 +1 毁灭，治愈 2 伤害。' }] } },
       '03293': { clues: 1, shroud: 3, ability: { label: '[行动]：c 密谋 +1 毁灭，治愈 2 恐惧（每场一次）', once: 'bsChoirFear', ops: [{ log: '哥特式唱诗台：c 密谋 +1 毁灭，治愈 2 恐惧。' }] } },
       '03294': { clues: 1, shroud: 2, ability: { label: '[行动]：回廊无线索时，意志(3)找向导', ops: [{ test: { stat: 'will', difficulty: 3, onSuccess: [{ flag: 'bsGuide' }, { log: '你找到了一个向导。' }] } }] } },
@@ -561,20 +561,20 @@
       '03299': { clues: 2, shroud: 3 }
     },
     encounters: [
-      { id: '03302', cardId: '03302', name: '洪水肆虐', ops: [{ test: { stat: 'agi', difficulty: 3, onFail: [
-        { if: { agendaStage: 3 }, then: [{ damage: 3 }, { action: -3 }, { log: '洪水肆虐：密谋 3a 在场，受 3 伤害并失去 3 行动。' }] },
-        { if: { agendaStage: 2 }, then: [{ damage: 2 }, { action: -2 }, { log: '洪水肆虐：密谋 2a 在场，受 2 伤害并失去 2 行动。' }] },
-        { if: { agendaStage: 1 }, then: [{ damage: 1 }, { action: -1 }, { log: '洪水肆虐：密谋 1a 在场，受 1 伤害并失去 1 行动。' }] }
-      ] } }] },
-      { id: '03303', cardId: '03303', name: '世界融合', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [
-        { if: { agendaStage: 3 }, then: [{ horror: 3 }, { discardHand: 3 }, { log: '世界融合：密谋 3c 在场，受 3 恐惧并弃 3 张手牌。' }] },
-        { if: { agendaStage: 2 }, then: [{ horror: 2 }, { discardHand: 2 }, { log: '世界融合：密谋 2c 在场，受 2 恐惧并弃 2 张手牌。' }] },
-        { if: { agendaStage: 1 }, then: [{ horror: 1 }, { discardHand: 1 }, { log: '世界融合：密谋 1c 在场，受 1 恐惧并弃 1 张手牌。' }] }
-      ] } }] }
+      { id: '03302', cardId: '03302', name: '洪水肆虐', ops: [{ test: { stat: 'agi', difficulty: 3, onFail: [{ if: { any: [{ agendaStage: 3 }, { actStage: 3 }] },
+        then: [{ damage: 3 }, { action: -3 }, { log: '洪水肆虐：密谋 3a 或场景 3a 在场，受 3 伤害并失去 3 行动。' }],
+        else: [{ if: { agendaStage: 2 },
+          then: [{ damage: 2 }, { action: -2 }, { log: '洪水肆虐：密谋 2a 在场，受 2 伤害并失去 2 行动。' }],
+          else: [{ if: { agendaStage: 1 }, then: [{ damage: 1 }, { action: -1 }, { log: '洪水肆虐：密谋 1a 在场，受 1 伤害并失去 1 行动。' }] }] }] }] } }] },
+      { id: '03303', cardId: '03303', name: '世界融合', ops: [{ test: { stat: 'will', difficulty: 3, onFail: [{ if: { any: [{ agendaStage: 3 }, { actStage: 3 }] },
+        then: [{ horror: 3 }, { discardHand: 3 }, { log: '世界融合：密谋 3c 或场景 3c 在场，受 3 恐惧并弃 3 张手牌。' }],
+        else: [{ if: { agendaStage: 2 },
+          then: [{ horror: 2 }, { discardHand: 2 }, { log: '世界融合：密谋 2c 在场，受 2 恐惧并弃 2 张手牌。' }],
+          else: [{ if: { agendaStage: 1 }, then: [{ horror: 1 }, { discardHand: 1 }, { log: '世界融合：密谋 1c 在场，受 1 恐惧并弃 1 张手牌。' }] }] }] }] } }] }
     ],
     enemies: {
       bsTide: { card: '03300', name: '潮汐骇物', fight: 4, evade: 2, health: 4, damage: 1, horror: 2, hunter: true, spawnAt: '03283', traits: '怪物. 远古恶魔' }, /* spawn: { enemy: 'bsTide', at: '03283' } */
-      bsSeeker: { card: '03301', name: '裂缝探求者', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, spawnAny: true, traits: '怪物. 远古恶魔' },
+      bsSeeker: { card: '03301', name: '裂缝探求者', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, spawnAny: true, traits: '怪物. 拜亚基. 异教徒', parley: { custom: true, label: '谈判：在每个密谋放 1 毁灭并受 2 恐惧，弃掉裂缝探求者' } },
       bsBeast: { card: '03088', name: '毕宿五的野兽', fight: 3, evade: 5, health: 7, damage: 2, horror: 1, massive: true, elite: true, traits: '怪物. 精英' }
     },
     agenda: [
@@ -665,14 +665,14 @@
     state.flags['bs' + (s === 'c' ? 'C' : 'A')] = (Number(state.flags['bs' + (s === 'c' ? 'C' : 'A')]) || 0) + count;
     if (s === 'a') {
       living(state).forEach((p) => {
-        if (p.location === '03285') E.helpers.takeDamage(state, p, count);
+        if (p.location === '03285') E.helpers.takeDamage(state, p, 1);
       });
-      logAdd(state, '有毁灭标记放置到 a 密谋：外城墙的调查员受到 ' + count + ' 点伤害。');
+      logAdd(state, '有毁灭标记放置到 a 密谋：外城墙的调查员受到 1 点伤害。');
     } else {
       living(state).forEach((p) => {
-        if (p.location === '03287') E.helpers.takeHorror(state, p, count);
+        if (p.location === '03287') E.helpers.takeHorror(state, p, 1);
       });
-      logAdd(state, '有毁灭标记放置到 c 密谋：北部塔楼的调查员受到 ' + count + ' 点恐惧。');
+      logAdd(state, '有毁灭标记放置到 c 密谋：北部塔楼的调查员受到 1 点恐惧。');
     }
     bsAdvance(state);
   }
@@ -694,16 +694,27 @@
     bsPlaceDoom(state, a > c ? 'a' : 'c');
   }
 
+  function bsAddEncounter(state, key, cardId, name, extra) {
+    if (!state.encounter || !state.encounter.deck) return;
+    if (state.encounter.deck.some((c) => c && (c.key === key || c.cardId === cardId))) return;
+    const card = Object.assign({ key: key, cardId: cardId, name: name, type: 'enemy' }, extra || {});
+    const at = Math.floor(Math.random() * (state.encounter.deck.length + 1));
+    state.encounter.deck.splice(at, 0, card);
+    logAdd(state, '把「' + name + '」洗入遭遇牌堆。');
+  }
+
   function bsAdvance(state) {
     const a = Number(state.flags.bsA) || 0;
     const c = Number(state.flags.bsC) || 0;
     if (a >= 5 && !state.flags.bsA2) {
       state.flags.bsA2 = true;
       logAdd(state, 'a 密谋推进：风暴肆虐（毁灭上限 6）。');
+      bsAddEncounter(state, 'bsTide', '03300', '潮汐骇物');
     }
     if (c >= 5 && !state.flags.bsC2) {
       state.flags.bsC2 = true;
       logAdd(state, 'c 密谋推进：悬空之物（毁灭上限 6）。');
+      bsAddEncounter(state, 'bsSeeker', '03301', '裂缝探求者', { spawnAnyEmpty: true });
     }
     if (a >= 6 && !state.flags.bsA3) {
       state.flags.bsA3 = true;
@@ -764,6 +775,18 @@
     return (Number(state.flags.bsA) || 0) > (Number(state.flags.bsC) || 0) ? -1 : 0;
   };
 
+  bs.enemyFightBonus = (state, enemy) => {
+    if (!enemy || String(enemy.traits || '').indexOf('怪物') < 0) return 0;
+    return (Number(state.flags.bsA) || 0) >= 6 ? 1 : 0;
+  };
+
+  bs.encounterSurge = (state, inv, card) => {
+    if (!card || card.name !== '远古恶灵') return false;
+    if ((Number(state.flags.bsC) || 0) < 6) return false;
+    logAdd(state, '水漫金山：远古恶灵获得涌动。');
+    return true;
+  };
+
   bs.shroudModifier = (state, inv, loc, base) => {
     if (!loc || loc.id !== '03291') return base;
     const t = state.agendaTracks || {};
@@ -776,9 +799,9 @@
       if (!inv) return { ok: false, msg: '没有调查员' };
       if (state.flags[healKey]) return { ok: false, msg: '本场游戏已经使用过' };
       state.flags[healKey] = true;
-      bsPlaceDoom(state, side, 1);
       const done = Math.min(2, Number(inv[heal]) || 0);
       inv[heal] = Math.max(0, (Number(inv[heal]) || 0) - done);
+      bsPlaceDoom(state, side, 1);
       logAdd(state, '哥特式唱诗台：在当前 ' + side + ' 密谋上放 1 毁灭，治愈 ' + done + ' 点' + (heal === 'damage' ? '伤害' : '恐惧') + '。');
       return { text: '哥特式唱诗台已使用（每场一次）' };
     };
@@ -815,6 +838,48 @@
     return { text: '晋升之门：选择要移动的毁灭标记' };
   };
 
+  bs.encounterSpawnGuard = (state, card, inv) => {
+    if (!card || card.key !== 'bsTide') return false;
+    const pool = ['03283', '03296'].filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
+    if (pool.length <= 1) {
+      E.helpers.spawnEnemy(state, 'bsTide', pool[0] || '03283');
+      logAdd(state, '潮汐骇物出现在' + ((state.locations[pool[0]] || {}).name || '晋升之门') + '。');
+      return true;
+    }
+    if (!state.pendingChoice) {
+      state.pendingChoice = {
+        id: 'bs-tide-spawn', inv: inv && inv.id, invName: (inv && inv.name) || '',
+        title: '潮汐骇物', q: '潮汐骇物在晋升之门或圣奥伯特礼拜堂生成。选择生成地点：',
+        options: pool.map((id) => ({ key: id, label: state.locations[id].name }))
+      };
+    }
+    return true;
+  };
+
+  bs.parleyFor = (state, inv, enemy) => {
+    if (!enemy || enemy.key !== 'bsSeeker') return false;
+    bsPlaceDoom(state, 'a', 1);
+    bsPlaceDoom(state, 'c', 1);
+    E.helpers.takeHorror(state, inv, 2);
+    state.enemies = (state.enemies || []).filter((e) => e.id !== enemy.id);
+    logAdd(state, inv.name + ' 与裂缝探求者谈判：在每个密谋放 1 毁灭、受 2 恐惧，弃掉裂缝探求者。');
+    return { ok: true, state: state };
+  };
+
+  bs.hooks.enemyAttacked = (state, payload) => {
+    const enemy = payload && payload.enemy;
+    const target = payload && payload.target;
+    if (!enemy || enemy.key !== 'bsSeeker' || !target || target.defeated || state.pendingChoice) return;
+    state.pendingChoice = {
+      id: 'bs-rift', inv: target.id, invName: target.name, title: '裂缝探求者',
+      q: '裂缝探求者攻击后：额外受 1 伤害和 1 恐惧，还是在每个密谋上放 1 毁灭？',
+      options: [
+        { key: 'extra', label: '额外受 1 伤害和 1 恐惧' },
+        { key: 'doom', label: '在每个密谋上放 1 毁灭' }
+      ]
+    };
+  };
+
   bs.hooks.choiceResolved = (state, payload) => {
     if (!payload) return;
     const owner = (state.players || []).find((p) => String(p.id) === String(payload.inv)) || state.inv;
@@ -841,6 +906,24 @@
       }
       return;
     }
+    if (payload.id === 'bs-tide-spawn') {
+      const at = state.locations[payload.choice] ? payload.choice : '03283';
+      E.helpers.spawnEnemy(state, 'bsTide', at);
+      logAdd(state, '潮汐骇物出现在' + ((state.locations[at] || {}).name || at) + '。');
+      return;
+    }
+    if (payload.id === 'bs-rift') {
+      if (payload.choice === 'doom') {
+        bsPlaceDoom(state, 'a', 1);
+        bsPlaceDoom(state, 'c', 1);
+        logAdd(state, '裂缝探求者攻击后：在每个密谋上放 1 毁灭。');
+      } else if (owner) {
+        E.helpers.takeDamage(state, owner, 1);
+        E.helpers.takeHorror(state, owner, 1);
+        logAdd(state, '裂缝探求者攻击后：' + owner.name + ' 额外受 1 伤害和 1 恐惧。');
+      }
+      return;
+    }
     if (payload.id === 'bs-doom') {
       const side = payload.choice === 'c' ? 'c' : 'a';
       logAdd(state, '回合结束：1 个毁灭放在 ' + side + ' 密谋。');
@@ -850,15 +933,14 @@
     if (payload.id === 'bs-shift') {
       if (payload.choice === 'a2c') {
         state.flags.bsA = Math.max(0, (state.flags.bsA || 0) - 1);
-        state.flags.bsC = (state.flags.bsC || 0) + 1;
+        bsPlaceDoom(state, 'c', 1);
       } else {
         state.flags.bsC = Math.max(0, (state.flags.bsC || 0) - 1);
-        state.flags.bsA = (state.flags.bsA || 0) + 1;
+        bsPlaceDoom(state, 'a', 1);
       }
       const here = state.locations['03283'];
       if (here) here.clues = (Number(here.clues) || 0) + 2;
       logAdd(state, '晋升之门：移动 1 个毁灭，并放置 2 个线索。');
-      bsAdvance(state);
     }
   };
 

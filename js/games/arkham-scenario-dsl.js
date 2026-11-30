@@ -177,7 +177,7 @@
     'onEnter', 'onReveal', 'onInvestigateFail', 'onTestFail', 'onLeave', 'inPlay', 'traits', 'clearLeft',
     'exclusive', 'enemyHorrorBonus', 'enemyEvadeBonus', 'enemyDamageBonus', 'noEvents', 'noSkillCommit', 'noClueOutsideInvestigate',
     'void',
-    'enterCostClues', 'enterMinClues', 'noDrawOnUpkeep', 'doubleBase', 'doubleCommitIcons', 'investigateBonusFlat',
+    'enterCostClues', 'enterCostGroupClues', 'enterCostFrom', 'enterMinClues', 'noDrawOnUpkeep', 'doubleBase', 'doubleCommitIcons', 'investigateBonusFlat',
     'preMoveTest', 'revealDirs', 'investigateStat', 'noAllies', 'handSlotPenalty', 'symbol', 'connectionSymbols', 'clueValue', 'explore', 'noExplore', 'onExploreFail', 'vengeance', 'shroudPerVengeance', 'shroudPerDoom', 'investigateDoomAsClue', 'investigateNoClues', 'noEnter', 'noLeave', 'noEnterLeave', 'nobe'];
 
   function buildLocation(sc, id, graph, ov) {
@@ -292,6 +292,8 @@
     if (c == null) return true;
     if (typeof c === 'boolean') return c;
     if (typeof c === 'string') return !!state.flags[c];
+    if (Array.isArray(c.any)) return c.any.some((x) => cond(state, inv, x, ctx));
+    if (Array.isArray(c.all)) return c.all.every((x) => cond(state, inv, x, ctx));
     if (c.flag) return !!state.flags[c.flag];
     if (c.notFlag) return !state.flags[c.notFlag];
     if (c.actStage != null) return state.act.stage === c.actStage;
