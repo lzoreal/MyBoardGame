@@ -814,6 +814,10 @@ window.ArkhamEngine = (function () {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(totalStat(state, b, base.preyStat)) || 0) - (Number(totalStat(state, a, base.preyStat)) || 0))[0];
       engagedWith = prey ? [prey.id] : [];
+    } else if (base.preyMostClues) {
+      const prey = playerList(state).filter((p) => !p.defeated)
+        .sort((a, b) => (Number(b.clues) || 0) - (Number(a.clues) || 0))[0];
+      engagedWith = prey ? [prey.id] : [];
     } else if (base.preyResources) {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(b.resources) || 0) - (Number(a.resources) || 0))[0];
@@ -850,6 +854,7 @@ window.ArkhamEngine = (function () {
       onAttackHeal: Number(base.onAttackHeal) || 0, parley: base.parley || null,
       bystander: !!base.bystander,
       preyStat: base.preyStat || null,
+      preyMostClues: !!base.preyMostClues,
       preyLowestStat: base.preyLowestStat || null,
       preyMaxAlarm: !!base.preyMaxAlarm,
       ignoreAlarmBelow: Number(base.ignoreAlarmBelow) || 0,

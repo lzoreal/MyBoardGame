@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T22:38:13.507Z",
+  "generatedAt": "2026-12-01T23:35:49.372Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,25 +12,26 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 31,
+    "B-轻风险": 30,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 30,
-    "A-已深审(待实测确认)": 5,
+    "A-已深审(待实测确认)": 6,
     "A-自动无红旗": 4,
     "D-高风险": 77,
     "B-单红旗": 4
   },
   "totals": {
-    "flags": 1952,
-    "ruleGaps": 1468,
+    "flags": 1950,
+    "ruleGaps": 1467,
     "mismatch": 42,
-    "keyword": 442,
+    "keyword": 441,
     "process": 132,
     "missingVictory": 0,
     "victoryComparable": false
   },
   "deepAudited": [
+    "03043",
     "03316",
     "01120",
     "02195",
@@ -3425,20 +3426,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "03059",
-            "name": "苍白面具下的男子",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "03059",
-            "name": "苍白面具下的男子",
-            "kind": "enemy复杂文本未发现显式字段"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3458,9 +3447,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 29 张、10 个地点节点、四幕两议程与 R1/R2，专项 432/432，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03061",

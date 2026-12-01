@@ -16,50 +16,208 @@
     '03340': { name: '恶灵附身（叛变）', type: 'treachery', hidden: true, hiddenMode: 'traitorous', hiddenActionLabel: '投入下一次检定（自动失败）', hiddenActionActions: 0, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。可投入你所在地点的一次技能检定：该检定自动失败。' },
     '03341': { name: '恶灵附身（折磨）', type: 'treachery', hidden: true, hiddenMode: 'torturous', hiddenActionLabel: '花费 5 资源弃掉', hiddenActionActions: 1, hiddenActionResources: 5, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。行动：花费 5 资源，从手牌弃掉。' },
     '03342': { name: '恶灵附身（凶杀）', type: 'treachery', hidden: true, hiddenMode: 'murderous', hiddenActionLabel: '对同地点调查员造成 2 伤害', hiddenActionActions: 1, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。行动：对同地点的一名调查员造成 2 伤害，从手牌弃掉。' },
-    '03084a': { name: '脑海低语（沮丧）', type: 'treachery', hidden: true, hiddenMode: 'dismay', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能将技能卡投入技能检定。行动×2：从手牌弃掉。' },
-    '03084b': { name: '脑海低语（恐惧）', type: 'treachery', hidden: true, hiddenMode: 'dread', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你每回合不能移动超过一次。行动×2：从手牌弃掉。' },
-    '03084c': { name: '脑海低语（焦虑）', type: 'treachery', hidden: true, hiddenMode: 'anxiety', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能触发快速能力。行动×2：从手牌弃掉。' },
-    '03084d': { name: '脑海低语（怀疑）', type: 'treachery', hidden: true, hiddenMode: 'doubt', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能打出事件卡。行动×2：从手牌弃掉。' }
+    '03084a': { name: '脑海中的低语（沮丧）', type: 'treachery', hidden: true, hiddenMode: 'dismay', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能将技能卡投入技能检定。行动×2：从手牌弃掉。' },
+    '03084b': { name: '脑海中的低语（恐惧）', type: 'treachery', hidden: true, hiddenMode: 'dread', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你每回合不能移动超过一次。行动×2：从手牌弃掉。' },
+    '03084c': { name: '脑海中的低语（焦虑）', type: 'treachery', hidden: true, hiddenMode: 'anxiety', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能触发快速能力。行动×2：从手牌弃掉。' },
+    '03084d': { name: '脑海中的低语（怀疑）', type: 'treachery', hidden: true, hiddenMode: 'doubt', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能打出事件卡。行动×2：从手牌弃掉。' }
   });
 
 
-  /* ---------------- 03043 谢幕 Curtain Call ---------------- */
+    /* ---------------- 03043 谢幕 Curtain Call ---------------- */
 
-  const CC_PRIVATE = ['03053', '03054', '03055', '03056', '03057', '03058'];
-  const CC_LOBBY_POOL = ['03054', '03056', '03057'];
-  const CC_BACKSTAGE_POOL = ['03053', '03055', '03058'];
-  CC_PRIVATE.forEach((id) => { /* 由 location spec 声明 */ });
+  function logAdd(state, text) {
+    if (window.ArkhamEngine && window.ArkhamEngine.helpers && window.ArkhamEngine.helpers.log) {
+      window.ArkhamEngine.helpers.log(state, text);
+    } else {
+      state.logs = state.logs || [];
+      state.logs.push(text);
+    }
+  }
+
+  const CC_LOBBY_DOORWAYS = ['03053', '03054', '03055'];
+  const CC_BACKSTAGE_DOORWAYS = ['03056', '03057', '03058'];
+  const CC_PRIVATE = CC_LOBBY_DOORWAYS.concat(CC_BACKSTAGE_DOORWAYS);
+
+  function ccShuffle(list, rng) {
+    const r = rng || Math.random;
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const tmp = list[i];
+      list[i] = list[j];
+      list[j] = tmp;
+    }
+    return list;
+  }
+
+  function ccPick(list, n, rng) {
+    const pool = (list || []).slice();
+    const out = [];
+    while (pool.length && out.length < n) {
+      out.push(pool.splice(Math.floor((rng || Math.random)() * pool.length), 1)[0]);
+    }
+    return out;
+  }
+
+  function ccLocHorror(state, id, n) {
+    const loc = state.locations[id];
+    if (!loc) return;
+    loc.ccHorror = Math.max(0, (Number(loc.ccHorror) || 0) + (Number(n) || 0));
+  }
+
+  function ccHasHorror(loc) {
+    return !!(loc && (Number(loc.ccHorror) || 0) > 0);
+  }
+
+  function ccTotalDoom(state) {
+    let n = Number(state.agenda && state.agenda.doom) || 0;
+    Object.keys(state.locations || {}).forEach((id) => {
+      n += Number(state.locations[id].doom) || 0;
+    });
+    (state.enemies || []).forEach((e) => { n += Number(e.doom) || 0; });
+    return n;
+  }
+
+  function ccRemoveAllDoom(state) {
+    if (state.agenda) state.agenda.doom = 0;
+    Object.keys(state.locations || {}).forEach((id) => {
+      const loc = state.locations[id];
+      loc.doom = 0;
+      if (loc.ccSpire) loc.ccSpire = 0;
+    });
+    (state.enemies || []).forEach((e) => { e.doom = 0; });
+    state.encounterAttachments = (state.encounterAttachments || []).filter((a) => a && a.cardId !== '03091');
+  }
+
+  function ccAttachPrivate(state, id) {
+    const loc = state.locations[id];
+    if (!loc) return;
+    const parent = CC_LOBBY_DOORWAYS.indexOf(id) >= 0 ? '03050' : '03052';
+    const p = state.locations[parent];
+    if (!p) return;
+    if ((p.links || []).indexOf(id) < 0) p.links = (p.links || []).concat([id]);
+    if ((loc.links || []).indexOf(parent) < 0) loc.links = (loc.links || []).concat([parent]);
+  }
+
+  function ccPlaceDoorways(state, lobby, rng) {
+    const parentId = lobby ? '03050' : '03052';
+    const pool = lobby ? CC_LOBBY_DOORWAYS : CC_BACKSTAGE_DOORWAYS;
+    const alreadyInPlay = pool.filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
+    const available = pool.filter((id) => state.locations[id] && state.locations[id].inPlay === false);
+    const need = Math.max(0, 2 - alreadyInPlay.length);
+    const chosen = ccPick(available, need, rng);
+    chosen.forEach((id) => {
+      const loc = state.locations[id];
+      loc.inPlay = true;
+      loc.revealed = false;
+      ccAttachPrivate(state, id);
+      state.flags.ccSetAside = (state.flags.ccSetAside || []).filter((x) => x !== id);
+    });
+    state.flags.ccSetAside = (state.flags.ccSetAside || []).filter((x) => chosen.indexOf(x) < 0);
+    const p = state.locations[parentId];
+    if (p) p.ccDoorwaysDone = true;
+    logAdd(state, (lobby ? '前厅' : '后台') + '揭示：放置 ' + chosen.map((id) => state.locations[id].name).join('、') + '。');
+  }
+
+  function ccTriggerTrapRoom(state, loc, inv) {
+    if (!loc || loc.ccTrapDone) return;
+    loc.ccTrapDone = true;
+    const count = (state.players || []).length >= 3 ? 2 : 1;
+    let found = 0;
+    let searchedDeck = false;
+    for (let i = 0; i < count; i++) {
+      let picked = null;
+      const deck = (state.encounter && state.encounter.deck) || [];
+      const discard = (state.encounter && state.encounter.discard) || [];
+      const matcher = (c) => c && (String(c.cardId || c.id || '') === '01159' || c.enemy === 'ccRats');
+      const di = deck.findIndex(matcher);
+      if (di >= 0) { picked = deck.splice(di, 1)[0]; searchedDeck = true; }
+      if (!picked) {
+        const xi = discard.findIndex(matcher);
+        if (xi >= 0) picked = discard.splice(xi, 1)[0];
+      }
+      if (!picked) break;
+      found += 1;
+      E.helpers.spawnEnemy(state, 'ccRats', loc.id);
+    }
+    if (searchedDeck) ccShuffle((state.encounter && state.encounter.deck) || [], state.rng);
+    if (found) logAdd(state, '机关室：' + found + ' 张鼠群被找出并与你交战。');
+    else logAdd(state, '机关室：遭遇牌库和弃牌堆中没有鼠群。');
+  }
+
+  function ccHiddenModes(inv) {
+    return (inv && inv.hand || []).map((id) => E.CARDS[id]).filter((c) => c && c.hidden).map((c) => c.hiddenMode);
+  }
+
+  function ccDiscardHidden(state, inv, id) {
+    const i = (inv.hand || []).indexOf(id);
+    if (i >= 0) {
+      inv.hand.splice(i, 1);
+      inv.discard = inv.discard || [];
+      inv.discard.push(id);
+    }
+  }
 
   E.defineScenario({
     key: 'oa_03043', scenarioId: '03043',
     chapter: 'The Path to Carcosa · 第一章',
     campaign: 'The Path to Carcosa',
     name: '谢幕', subtitle: 'Curtain Call',
-    order: 30001, next: 'oa_03061', xp: 3,
+    order: 30001, next: 'oa_03061', xp: 0,
     start: '03049', startLabel: '在剧院醒来',
     intro: '中场休息时你睡着了。醒来时观众席只剩尸体，剧院的幕布被撕开，空气里有一股焦味。',
     how: '官方流程：剧院、前厅、楼座、后台先入场；前厅/后台揭示时各带出 2 处私密地点。第一幕凑 3 线索后在随机私密地点遭遇苍白面具下的男子，并随机进入三种第二幕之一；第二幕他逃脱时把恐惧/标记扩散到剧院，第三幕在燃烧的剧院里击败他或撤到前厅。',
-    map: '03049>03050,03051,03052;03050>03049,03051;03052>03049;03051>03049,03050;03054>03050;03056>03050;03057>03050;03053>03052;03055>03052;03058>03052',
+    map: '03049>03050,03051,03052;03050>03049,03051;03052>03049;03051>03049,03050',
     locations: {
-      '03049': {},
+      '03049': {
+        clues: 0, shroud: 2, revealed: true,
+        links: ['03050', '03051', '03052'],
+        text: '剧院。',
+        flavor: '用一团乱麻来形容剧院简直太保守了。之前擦得锃亮的墙壁和座椅现在严重开裂，沾满了泥土。'
+      },
       '03050': {
-        onReveal: [{ log: '前厅揭示：走廊门后传来动静。' }],
-        ability: { label: '行动×2：抽取 3 张卡牌', cost: 2, ops: [{ draw: 3 }] }
+        clues: 1, shroud: 4, revealed: false,
+        links: ['03049', '03051'],
+        text: '强制 - 在前厅揭示时：将放在一边的前厅走廊门口地点中的随机2张放置入场。\n[action][action]：抽取3张卡牌。'
       },
       '03051': {
-        onLeave: [{ if: { loc: '03051' }, then: [{ damage: 2 }, { log: '从楼座跳回剧院：受到 2 点伤害。' }] }]
+        clues: 1, shroud: 2, revealed: false, victory: 1,
+        links: ['03049', '03050'],
+        text: '强制 - 你执行移动行动从楼座移动到剧院后：受到2点伤害。'
       },
-      '03052': { onReveal: [{ log: '后台揭示：布景后面还有通道。' }] },
-      '03053': { ability: { label: '照明室：手牌费用 +2（被动）', ops: [{ log: '照明室：你每张手牌的费用提升 2 点。' }] } },
-      '03054': { ability: { label: '行动：从售票处偷 5 资源（每场一次）', once: 'ccBoxOffice', ops: [{ resource: 5 }, { flag: 'stoleBoxOffice' }] } },
-      '03055': { ability: { label: '调查（智力 8，之后弃 1 张手牌）', ops: [{ test: { stat: 'int', difficulty: 8, label: '演员休息室', onSuccess: [{ clue: 2 }, { discardHand: 1 }] } }] } },
-      '03056': { ability: { label: '行动×3：治愈 3 点恐惧', cost: 3, ops: [{ horror: -3 }] } },
-      '03057': { onInvestigateFail: [{ horror: 1 }] },
+      '03052': {
+        clues: 1, shroud: 3, revealed: false,
+        links: ['03049'],
+        text: '强制 - 在后台揭示时：将放在一边的后台走廊门口地点中的随机2张放置入场。\n你位于后台时，在计算你的手牌上限的时候，你手牌中每张隐私诡计改为视为3张卡牌而不是1张。'
+      },
+      '03053': {
+        clues: 1, shroud: 4, victory: 1, traits: '私密', inPlay: false, revealed: false,
+        links: ['03050'],
+        text: '你位于照明室时，你每张手牌的资源费用提升2点。'
+      },
+      '03054': {
+        clues: 0, shroud: 2, traits: '私密', inPlay: false, revealed: false,
+        links: ['03050'],
+        text: '[action]：获得5资源。记住你“从售票处偷窃”。(团队每场游戏仅限一次。)'
+      },
+      '03055': {
+        clues: 1, shroud: 5, victory: 1, traits: '私密', inPlay: false, revealed: false,
+        links: ['03050'],
+        text: '[action]调查。你本次调查得到+3[intellect]。本次技能检定结束后，弃掉你的每张手牌。'
+      },
+      '03056': {
+        clues: 0, shroud: 4, traits: '私密', inPlay: false, revealed: false,
+        links: ['03052'],
+        text: '[action][action][action]：治愈3点恐惧。'
+      },
+      '03057': {
+        clues: 1, shroud: 1, victory: 1, traits: '私密', inPlay: false, revealed: false,
+        links: ['03052'],
+        text: '强制 - 你调查排练厅时检定成功且超过难度至少2点后：受到1点恐惧。'
+      },
       '03058': {
-        onReveal: [
-          { if: { players: 1 }, then: [{ spawn: { enemy: 'ccRats', at: 'here' } }], else: [{ spawn: { enemy: 'ccRats', at: 'here' } }, { spawn: { enemy: 'ccRats', at: 'here' } }] },
-          { log: '机关室：鼠群从墙里涌出。' }
-        ]
+        clues: 1, shroud: 3, victory: 1, traits: '私密', inPlay: false, revealed: false,
+        links: ['03052'],
+        text: '强制 - 在你揭示机关室后：查找遭遇牌库和遭遇弃牌堆，找出1张鼠群并将其放置入场与你交战(如果游戏中有3或4位调查员，改为2张)。如果查找过遭遇牌库，将其混洗。'
       }
     },
     setup: [
@@ -67,160 +225,763 @@
     ],
     enemies: {
       ccMan: {
-        card: '03059', cardId: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 3,
-        damage: 1, horror: 1, aloof: true, elite: true, traits: '类人. 精英',
-        text: '生成：距离所有调查员最远的地点。冷漠。行动：调查，难度 +2；成功改为击败他。'
+        card: '03059', cardId: '03059', name: '苍白面具下的男子',
+        fight: 4, evade: 4, health: 3, damage: 1, horror: 1,
+        aloof: true, elite: true, spawnAt: 'farthest', traits: '类人. 精英',
+        actionAbility: { label: '[行动] 调查：地点隐蔽+2，成功改为击败', type: 'investigate', shroudBonus: 2 },
+        text: '生成 - 距离所有调查员最远的地点。冷漠。精英。[行动]：调查，当前地点隐蔽+2；成功不发现线索，改为击败他。'
       },
       ccEmissary: {
-        card: '03060', cardId: '03060', name: '皇家密使', fight: 4, evade: 2, health: 4,
-        damage: 2, horror: 1, massive: true, hunter: true, retaliate: true,
-        preyStat: 'will', traits: '怪物. 精英',
-        enemyPhaseEndHorror: 1
+        card: '03060', cardId: '03060', name: '皇家密使',
+        fight: 4, evade: 2, health: 4, damage: 2, horror: 0,
+        massive: true, hunter: true, retaliate: true, victory: 2,
+        preyLowestStat: 'will', traits: '怪物. 精英',
+        text: '猎物 - [意志]最低。庞大。猎手。反击。强制 - 当敌军阶段结束时：位于皇家密使所在地点或连接地点的每位调查员受到1点恐惧。'
       },
-      ccRats: { name: '鼠群', fight: 1, evade: 3, health: 2, damage: 1, horror: 0, traits: '生物' }
+      ccRats: {
+        card: '01159', cardId: '01159', name: '鼠群',
+        fight: 1, evade: 3, health: 1, damage: 1, horror: 0,
+        hunter: true, traits: '生物'
+      },
+      ccGeist: {
+        card: '03093', cardId: '03093', name: '骚灵',
+        fight: 3, evade: 4, health: 2, damage: 0, horror: 2, traits: '怪物. 灵怪',
+        actionAbility: {
+          label: '[行动] 谈判：智力3，成功造成1点伤害', cost: 1,
+          custom(state, inv, e, action, rng) {
+            return E.helpers.runTestThen(state, 'int', 3, rng || state.rng, { inv: inv, commit: action.commit }, (ok) => {
+              if (ok) {
+                e.health = Math.max(0, (Number(e.health) || 0) - 1);
+                logAdd(state, '骚灵：' + inv.name + ' 谈判成功，对其造成1点伤害。');
+                if (e.health <= 0) E.helpers.defeatEnemy(state, e);
+              } else {
+                logAdd(state, '骚灵：谈判失败。');
+              }
+              return { ok: true, state: state };
+            });
+          }
+        },
+        text: '除因[[法术]]、[[遗物]]和遭遇卡牌外不能受到伤害。[行动]谈判：检定[智力](3)；成功对其造成1点伤害。'
+      },
+      ccFanatic: {
+        card: '03098', cardId: '03098', name: '狂徒',
+        fight: 3, evade: 3, health: 2, damage: 1, horror: 0, cultist: true,
+        traits: '类人. 异教徒',
+        text: '生成 - 线索最多的已揭示地点。强制 - 入场后：将所在地点1个线索移到狂徒上。强制 - 被击败时：控制其所有线索。'
+      },
+      ccAgent: {
+        card: '03099', cardId: '03099', name: '王之特使',
+        fight: 4, evade: 2, health: 4, damage: 1, horror: 2,
+        hunter: true, cultist: true, victory: 1, preyMostClues: true,
+        traits: '类人. 异教徒',
+        text: '猎物 - 线索最多。猎手。强制 - 攻击你后：将你的1个线索移到王之特使上。强制 - 被击败时：控制其所有线索。'
+      }
     },
     agenda: [
-      {
-        id: '03044', doom: 6,
-        onAdvance: [
-          { spawn: { enemy: 'ccEmissary', at: '03049' } },
-          { log: '第一幕结束：皇家密使在剧院现身。' }
-        ]
-      },
-      {
-        id: '03045', doom: 6, resolution: 'R4'
-      }
+      { id: '03044', doom: 6 },
+      { id: '03045', doom: 6, terminal: true }
     ],
     act: [
-      {
-        id: '03046', clues: 3,
-        onAdvance: [{ log: '第一幕完成，第二幕开始。' }]
-      },
-      {
-        id: '03047a', cardIdsByFlag: { ccVariantB: '03047b', ccVariantC: '03047c' },
-        clues: 0, autoAdvance: { flag: 'ccManEscaped' }
-      },
+      { id: '03046', clues: 3 },
+      { id: '03047a', clues: 0 },
       {
         id: '03048', clues: 0, autoAdvance: { allResigned: true },
         resolutionChoices: ['R1', 'R2'],
         resolutionTitle: '谢幕之后'
       }
     ],
+    encounters: [
+      { id: '03090#1', cardId: '03090', name: '黑星升起', type: 'treachery', traits: '征兆', effect: 'ccStarRise', quantity: 2 },
+      { id: '03091#1', cardId: '03091', name: '卡尔克萨尖柱', type: 'treachery', traits: '征兆', effect: 'ccSpires', quantity: 2 },
+      { id: '03092#1', cardId: '03092', name: '邪念扭曲', type: 'treachery', traits: '契约', effect: 'ccTwisted', quantity: 2 },
+      { id: '03084a', cardId: '03084a', name: '脑海中的低语（沮丧）', type: 'treachery', traits: '恐怖', effect: 'ccDismay', peril: true, quantity: 1 },
+      { id: '03084b', cardId: '03084b', name: '脑海中的低语（恐惧）', type: 'treachery', traits: '恐怖', effect: 'ccDread', peril: true, quantity: 1 },
+      { id: '03084c', cardId: '03084c', name: '脑海中的低语（焦虑）', type: 'treachery', traits: '恐怖', effect: 'ccAnxiety', peril: true, quantity: 1 },
+      { id: '03084d', cardId: '03084d', name: '脑海中的低语（怀疑）', type: 'treachery', traits: '恐怖', effect: 'ccDoubt', peril: true, quantity: 1 },
+      { id: '03085#1', cardId: '03085', name: '深陷疯狂', type: 'treachery', traits: '恐怖', effect: 'ccDescent', quantity: 2 },
+      { id: '03093#1', cardId: '03093', name: '骚灵', type: 'enemy', traits: '怪物. 灵怪', enemy: 'ccGeist', quantity: 2 },
+      { id: '03094#1', cardId: '03094', name: '恶灵作祟', type: 'treachery', traits: '诅咒. 灵怪', effect: 'ccHaunt', quantity: 2 },
+      { id: '03098#1', cardId: '03098', name: '狂徒', type: 'enemy', traits: '类人. 异教徒', enemy: 'ccFanatic', effect: 'ccFanaticSpawn', quantity: 3 },
+      { id: '03099#1', cardId: '03099', name: '王之特使', type: 'enemy', traits: '类人. 异教徒', enemy: 'ccAgent', quantity: 1 },
+      { id: '03100#1', cardId: '03100', name: '王之法令', type: 'treachery', traits: '契约', effect: 'ccEdict', quantity: 2 },
+      { id: '01164#1', cardId: '01164', name: '呆若木鸡', type: 'treachery', traits: '恐怖', effect: 'ccFrozen', quantity: 2 },
+      { id: '01165#1', cardId: '01165', name: '刺耳之声', type: 'treachery', traits: '恐怖', effect: 'ccDissonant', quantity: 2 },
+      { id: '01159#1', cardId: '01159', name: '鼠群', type: 'enemy', traits: '生物', enemy: 'ccRats', quantity: 3 }
+    ],
     resolutions: {
-      R1: { label: 'R1 · 报警', text: '你们决定去警察局报案，但没人相信剧院里发生的事。', result: 'win', flags: { ccWarnPolice: true } },
-      R2: { label: 'R2 · 自己解决', text: '警察不会相信你们，你们决定自己继续调查。', result: 'win', flags: { ccOwnInvestigation: true } },
-      R4: { label: 'R4 · 加演曲目', text: '皇家密使的演出没有结束，你们全部被恐惧吞没。', result: 'lose' }
+      R1: {
+        label: 'R1 · 报警', result: 'win',
+        text: '你们去报警，但警察根本不信剧院里发生的事。每人获得胜利区中每张卡牌胜利 X 之和的经验。',
+        flags: { ccWarnPolice: true, ccConviction: true },
+        apply(state) {
+          const lead = (state.players || [])[0];
+          state.flags.ccStrangerOnToYou = true;
+          state.flags.ccLeadWeakness = 'The Man in the Pallid Mask';
+          state.flags.ccStrangerTally = 2 + (Number(state.flags.ccManDefeats) || 0);
+          if (state.flags.ccStoleBoxOffice) state.flags.ccPoliceSuspicious = true;
+          if (lead) {
+            lead.flags = lead.flags || {};
+            lead.flags.ccWeakness = 'The Man in the Pallid Mask';
+          }
+        }
+      },
+      R2: {
+        label: 'R2 · 自己解决', result: 'win',
+        text: '警察不会相信你们，你们决定自己继续调查。每人获得胜利区中每张卡牌胜利 X 之和的经验。',
+        flags: { ccOwnInvestigation: true, ccDoubt: true },
+        apply(state) {
+          const lead = (state.players || [])[0];
+          state.flags.ccStrangerOnToYou = true;
+          state.flags.ccLeadWeakness = 'The Man in the Pallid Mask';
+          state.flags.ccStrangerTally = 2 + (Number(state.flags.ccManDefeats) || 0);
+          if (lead) {
+            lead.flags = lead.flags || {};
+            lead.flags.ccWeakness = 'The Man in the Pallid Mask';
+          }
+        }
+      }
     },
     winText: '你们在燃烧的剧院里活了下来，带着那张写着派对地址的纸条离开。',
-    loseText: '剧院在火焰中坍塌，你们没能走出来。'
+    loseText: '剧院在火焰中坍塌，你们没能走出来。',
+    resignAt: ['03050'],
+    canResign: true,
+    resignMark: true,
+    resignGuard(state) {
+      return state.act.stage >= 3
+        && !(state.enemies || []).some((e) => e.key === 'ccMan' && (Number(e.health) || 0) > 0);
+    },
+    resignGuardText: '苍白面具下的男子还在场上，前厅不能撤退。'
   });
 
   const cc = E.SCENARIOS.oa_03043;
 
-  /* Setup：前厅/后台各带出 2 处私密地点；其余留作第一幕的随机地点。 */
-  const ccBaseSetup = cc.hooks.setup;
-  cc.hooks.setup = (state, payload) => {
-    ccBaseSetup(state, payload);
-    state.flags = state.flags || {};
-    const pick = (pool, n) => {
-      const copy = pool.slice();
-      const out = [];
-      while (copy.length && out.length < n) out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
-      return out;
-    };
-    const lobby = pick(CC_LOBBY_POOL, 2);
-    const backstage = pick(CC_BACKSTAGE_POOL, 2);
-    [...lobby, ...backstage].forEach((id) => {
-      const l = state.locations[id];
-      if (!l) return;
-      l.inPlay = true;
-      l.revealed = true;
-    });
-    state.ccSetAside = CC_PRIVATE.filter((id) => !lobby.includes(id) && !backstage.includes(id));
-    // 官方：楼座在剧院内；前厅与后台各自连着私密房间。
-    state.locations['03050'].revealed = true;
-    state.locations['03052'].revealed = true;
-    state.locations['03051'].revealed = true;
-    state.locations['03049'].revealed = true;
-    logAdd(state, '前厅带出 ' + lobby.map((id) => state.locations[id].name).join('、') + '；后台带出 ' + backstage.map((id) => state.locations[id].name).join('、'));
+  cc.locationAbilities = {
+    '03050': {
+      label: '[行动][行动]：抽取3张卡牌', cost: 2, provokesAoO: true,
+      use(state, inv) {
+        E.runOps(state, inv, [{ draw: 3 }]);
+        return { text: '前厅：抽取3张卡牌。' };
+      }
+    },
+    '03054': {
+      label: '[行动]：获得5资源，并记住“从售票处偷窃”（每场一次）', cost: 1, provokesAoO: true,
+      can(state) {
+        if (state.flags.ccBoxOfficeUsed) return '本场游戏已经从售票处偷窃过了';
+        return '';
+      },
+      use(state, inv) {
+        state.flags.ccBoxOfficeUsed = true;
+        state.flags.ccStoleBoxOffice = true;
+        E.runOps(state, inv, [{ resource: 5 }]);
+        return { text: '售票处：获得5资源，记住“从售票处偷窃”。' };
+      }
+    },
+    '03056': {
+      label: '[行动][行动][行动]：治愈3点恐惧', cost: 3, provokesAoO: true,
+      use(state, inv) {
+        inv.horror = Math.max(0, (Number(inv.horror) || 0) - 3);
+        return { text: '化妆室：治愈3点恐惧。' };
+      }
+    }
   };
 
-  function logAdd(state, text) {
-    state.logs = state.logs || [];
-    state.logs.push(text);
-  }
+  cc.locationAbilitiesFor = function (state, loc) {
+    if (!loc || loc.inPlay === false || !loc.revealed) return [];
+    const out = [];
+    const base = cc.locationAbilities[loc.id];
+    if (base) out.push(base);
+    if ((Number(loc.ccSpire) || 0) > 0 && (Number(loc.doom) || 0) > 0) {
+      out.push({
+        label: '[行动] 调查：成功则移除尖柱上的1个毁灭', cost: 1, provokesAoO: false,
+        use(state2, inv) {
+          return E.helpers.runTestThen(state2, 'int', Number(loc.shroud) || 0, Math.random, { inv: inv, investigate: true }, (ok) => {
+            if (ok) {
+              loc.doom = Math.max(0, (Number(loc.doom) || 0) - 1);
+              logAdd(state2, '卡尔克萨尖柱：' + inv.name + ' 移除了1个毁灭标记。');
+              if ((Number(loc.doom) || 0) <= 0) {
+                loc.ccSpire = 0;
+                state2.encounterAttachments = (state2.encounterAttachments || []).filter((a) => !(a && a.cardId === '03091' && a.location === loc.id));
+                logAdd(state2, '卡尔克萨尖柱上没有毁灭标记，被弃掉。');
+              }
+            }
+            return { ok: true, state: state2 };
+          });
+        }
+      });
+    }
+    if ((Number(loc.ccSpirit) || 0) > 0) {
+      out.push({
+        label: '[行动] 将你的1个线索放到此地点，弃掉恶灵作祟', cost: 1, provokesAoO: true,
+        can(state2, inv) { return (Number(inv.clues) || 0) > 0 ? '' : '你没有线索'; },
+        use(state2, inv) {
+          inv.clues -= 1;
+          loc.clues = (Number(loc.clues) || 0) + 1;
+          loc.ccSpirit = Math.max(0, (Number(loc.ccSpirit) || 0) - 1);
+          logAdd(state2, '恶灵作祟：' + inv.name + ' 将1个线索放到' + loc.name + '，弃掉1张恶灵作祟。');
+          return { text: '恶灵作祟被弃掉。' };
+        }
+      });
+    }
+    return out;
+  };
 
-  /* 第一幕推进：随机选择一处仍放在一边的私密地点，放男子；再随机选第二幕版本。 */
-  cc.hooks.actAdvanced = (state, payload) => {
-    if (!payload || payload.stage !== 2) return;
-    const pool = (state.ccSetAside || []).filter((id) => state.locations[id] && !state.locations[id].inPlay);
-    let target = null;
-    if (pool.length) {
-      target = pool[Math.floor(Math.random() * pool.length)];
-      state.locations[target].inPlay = true;
-      state.locations[target].revealed = true;
-      state.ccSetAside = pool.filter((id) => id !== target);
-    } else {
-      target = Object.keys(state.locations).find((id) => state.locations[id].inPlay);
+  cc.investigateBonus = function (state, inv, loc) {
+    return loc && loc.id === '03055' ? 3 : 0;
+  };
+
+  cc.tokenRules = {
+    skull(state, inv) {
+      const hard = state.difficulty === 'hard' || state.difficulty === 'expert';
+      const horror = Number(inv && inv.horror) || 0;
+      if (hard) return -Math.max(1, horror);
+      return horror >= 3 ? -3 : -1;
+    },
+    cultist(state) { return (state.difficulty === 'hard' || state.difficulty === 'expert') ? -5 : -4; },
+    tablet(state) { return (state.difficulty === 'hard' || state.difficulty === 'expert') ? -5 : -4; },
+    elder_thing(state) { return (state.difficulty === 'hard' || state.difficulty === 'expert') ? -5 : -4; }
+  };
+
+  cc.hiddenAction = function (state, inv, action) {
+    const idx = Number(action && action.index);
+    const id = (inv.hand || [])[idx];
+    const card = id && E.CARDS[id];
+    if (!card || !card.hidden) return { ok: false, msg: '这张隐藏卡不在手牌' };
+    const need = Math.max(1, Number(card.hiddenActionActions) || 2);
+    if ((Number(inv.actions) || 0) < need) return { ok: false, msg: '行动点不够（需要 ' + need + ' 行动）' };
+    inv.actions -= need;
+    ccDiscardHidden(state, inv, id);
+    logAdd(state, inv.name + ' 花费 ' + need + ' 行动弃掉 ' + card.name + '。');
+    return { ok: true, state: state };
+  };
+
+  cc.moveLimit = function (state, inv) {
+    return ccHiddenModes(inv).indexOf('dread') >= 0 ? 1 : 0;
+  };
+
+  cc.fastBlocked = function (state, inv) {
+    return ccHiddenModes(inv).indexOf('anxiety') >= 0;
+  };
+
+  cc.commitBlocked = function (state, inv, card) {
+    if (card && card.hidden) return true;
+    if (ccHiddenModes(inv).indexOf('dismay') >= 0 && card && card.type === 'skill') return true;
+    return false;
+  };
+
+  cc.playBlocked = function (state, inv, card) {
+    if (!card) return false;
+    if (card.hidden) return true;
+    if ((inv.threats || []).some((t) => t && t.noAssetsEvents) && (card.type === 'asset' || card.type === 'event')) {
+      return '刺耳之声：不能打出支援或事件。';
     }
-    if (target) {
-      state.locations[target].revealed = true;
-      E.helpers.spawnEnemy(state, 'ccMan', target);
-      state.act.cardId = '03047a';
-      logAdd(state, '苍白面具下的男子出现在' + state.locations[target].name + '。');
+    if (ccHiddenModes(inv).indexOf('doubt') >= 0 && card.type === 'event') {
+      return '脑海中的低语（怀疑）：不能打出事件卡。';
     }
-    const variants = ['03047a', '03047b', '03047c'];
-    const v = variants[Math.floor(Math.random() * variants.length)];
-    state.act.cardId = v;
-    state.flags.ccVariant = v;
-    state.act.label = E.SCENARIOS.oa_03043.act[1].label;
+    return false;
+  };
+
+  cc.cardCostModifier = function (state, inv) {
+    if (inv && state.locations[inv.location] && state.locations[inv.location].id === '03053') return 2;
+    return 0;
+  };
+
+  cc.actionCost = function (state, inv, kind) {
+    if (['move', 'fight', 'evade'].indexOf(String(kind)) < 0) return 0;
+    const frozen = (inv.threats || []).some((t) => t && (String(t.cardId || '') === '01164' || t.extraActionFirst));
+    if (!frozen) return 0;
+    return inv.ccFrozenRound === state.round ? 0 : 1;
+  };
+  cc.actionCostPaid = function (state, inv, kind) {
+    if (['move', 'fight', 'evade'].indexOf(String(kind)) < 0) return;
+    if ((inv.threats || []).some((t) => t && (String(t.cardId || '') === '01164' || t.extraActionFirst))) {
+      inv.ccFrozenRound = state.round;
+    }
+    if (kind === 'move') {
+      const from = state.locations[inv.location];
+      if (from && from.ccHazard === 'c' && from.preMoveTest) from.ccHazardRound = state.round;
+    }
+  };
+
+  cc.damageBlocked = function (state, inv, enemy) {
+    if (!enemy || enemy.key !== 'ccGeist') return '';
+    const assets = (inv.assets || []).map((id) => E.CARDS[id]).filter(Boolean);
+    const ok = assets.some((c) => /法术|遗物|Spell|Relic/i.test(String(c.traits || '')));
+    return ok ? '' : '骚灵只能被[[法术]]、[[遗物]]和遭遇卡牌伤害';
+  };
+
+  cc.encounterSurge = function (state, inv, card) {
+    if (!card) return false;
+    if (card.cardId === '03085') return true;
+    if (card.cardId === '03092' && state.flags.ccTwistedSurge) { state.flags.ccTwistedSurge = false; return true; }
+    if (card.cardId === '03100' && state.flags.ccEdictSurge) { state.flags.ccEdictSurge = false; return true; }
+    return false;
+  };
+
+  function ccApplyAct2Back(state) {
+    if (state.flags.ccAct2BackDone) return;
+    state.flags.ccAct2BackDone = true;
+    const v = state.flags.ccVariant || state.act.cardId || '03047a';
+    const hazard = String(v).slice(-1);
+    const origin = state.flags.ccManOrigin || '03049';
+    state.enemies = (state.enemies || []).filter((e) => e.key !== 'ccMan');
+    E.helpers.spawnEnemy(state, 'ccMan', '03050');
     if (v === '03047a') {
       state.chaos.push('cultist', 'cultist');
-      logAdd(state, '第二幕（火焰）：混乱袋加入 2 个[cultist]。');
+      ccLocHorror(state, '03049', 1);
+      logAdd(state, '第二幕（火焰）：混乱袋加入2个[cultist]，剧院放置1点恐惧。');
     } else if (v === '03047b') {
       state.chaos.push('tablet', 'tablet');
-      logAdd(state, '第二幕（淤泥）：混乱袋加入 2 个[tablet]。');
+      ccLocHorror(state, origin, 1);
+      logAdd(state, '第二幕（淤泥）：混乱袋加入2个[tablet]，' + state.locations[origin].name + '放置1点恐惧。');
     } else {
       state.chaos.push('elder_thing', 'elder_thing');
-      logAdd(state, '第二幕（洪水）：混乱袋加入 2 个[elder_thing]。');
+      Object.keys(state.locations).forEach((id) => {
+        const loc = state.locations[id];
+        if (CC_PRIVATE.indexOf(id) >= 0 && loc.inPlay !== false) ccLocHorror(state, id, 1);
+      });
+      logAdd(state, '第二幕（洪水）：混乱袋加入2个[elder_thing]，每个私密地点放置1点恐惧。');
     }
+    Object.keys(state.locations).forEach((id) => {
+      const loc = state.locations[id];
+      if (ccHasHorror(loc)) loc.ccHazard = hazard;
+    });
+    logAdd(state, '苍白面具下的男子移动到前厅，第三幕开始。');
+    E.helpers.advanceAct(state);
+  }
+
+  cc.hooks.actAdvanced = function (state, payload) {
+    if (!payload || payload.stage !== 2 || state.flags.ccAct2Configured) return;
+    state.flags.ccAct2Configured = true;
+    const pool = (state.flags.ccSetAside || []).filter((id) => state.locations[id] && state.locations[id].inPlay === false);
+    const target = pool.length ? pool[Math.floor((state.rng || Math.random)() * pool.length)] : CC_PRIVATE[0];
+    if (target) {
+      const loc = state.locations[target];
+      loc.inPlay = true;
+      loc.revealed = true;
+      ccAttachPrivate(state, target);
+      state.flags.ccSetAside = (state.flags.ccSetAside || []).filter((id) => id !== target);
+      state.flags.ccManOrigin = target;
+      if (target === '03058') ccTriggerTrapRoom(state, loc, state.inv);
+      E.helpers.spawnEnemy(state, 'ccMan', target);
+      logAdd(state, '苍白面具下的男子出现在' + loc.name + '。');
+    }
+    const variants = ['03047a', '03047b', '03047c'];
+    const v = variants[Math.floor((state.rng || Math.random)() * variants.length)];
+    state.flags.ccVariant = v;
+    state.act.cardId = v;
+    state.act.label = '第2幕 · 陌生人';
+    logAdd(state, '随机进入第二幕：' + (v === '03047a' ? '火焰' : (v === '03047b' ? '淤泥' : '洪水')) + '。');
   };
 
-  /* 第二幕目标：男子将要从场上弃掉时，改为移到前厅并进入第三幕。 */
-  cc.hooks.enemyDefeated = (state, payload) => {
+  cc.hooks.enemyDefeated = function (state, payload) {
     const enemy = payload && payload.enemy;
-    if (!enemy || enemy.key !== 'ccMan') return;
-    if (state.act.stage === 2) {
-      state.flags.ccManEscaped = true;
-      E.helpers.spawnEnemy(state, 'ccMan', '03050');
-      logAdd(state, '苍白面具下的男子没有离开游戏：他退到前厅重新站起。');
-      E.helpers.advanceAct(state);
+    if (!enemy) return;
+    if (enemy.key === 'ccMan') {
+      state.flags.ccManDefeats = (Number(state.flags.ccManDefeats) || 0) + 1;
+      if (state.act.stage === 2) {
+        ccApplyAct2Back(state);
+        return;
+      }
+      state.flags.ccManDefeated = true;
+      logAdd(state, '苍白面具下的男子终于倒下。');
       return;
     }
-    state.flags.ccManDefeated = true;
-    logAdd(state, '苍白面具下的男子终于倒下。');
+    if (enemy.key === 'ccEmissary') {
+      ccRemoveAllDoom(state);
+      state.agenda.stage = 1;
+      state.agenda.cardId = '03044';
+      state.agenda.max = 6;
+      state.agenda.doom = 3;
+      const def = E.SCENARIOS.oa_03043.agenda[0];
+      state.agenda.label = def && def.label || '议程 · 第三幕';
+      logAdd(state, '皇家密使进入胜利区：移除场上所有毁灭，议程重置到1a并放置3个毁灭。');
+      return;
+    }
+    if ((enemy.key === 'ccFanatic' || enemy.key === 'ccAgent') && (Number(enemy.clues) || 0) > 0) {
+      const who = state.inv && !state.inv.defeated ? state.inv : (state.players || []).find((p) => !p.defeated && !p.resigned);
+      if (who) {
+        who.clues = (Number(who.clues) || 0) + (Number(enemy.clues) || 0);
+        logAdd(state, enemy.name + '被击败：' + who.name + ' 控制其 ' + enemy.clues + ' 个线索。');
+        enemy.clues = 0;
+      }
+    }
   };
 
-  /* 第三幕：男子不在场时前厅才能撤退。 */
-  cc.resignAt = ['03050'];
-  cc.canResign = true;
-  cc.resignGuard = (state) => state.act.stage >= 3 && !(state.enemies || []).some((e) => e.key === 'ccMan' && e.health > 0);
-  cc.resignGuardText = '苍白面具下的男子还在场上，前厅不能撤退。';
-  cc.resignResolution = 'R1';
-
-  /* 皇家密使进入胜利区：议程重置到 1，并在其上放 3 毁灭。 */
-  const ccEnemyDefeated = cc.hooks.enemyDefeated;
-  cc.hooks.enemyDefeated = (state, payload) => {
-    if (ccEnemyDefeated) ccEnemyDefeated(state, payload);
+  cc.hooks.enemySpawned = function (state, payload) {
     const enemy = payload && payload.enemy;
-    if (!enemy || enemy.key !== 'ccEmissary') return;
-    state.agenda.stage = 1;
-    state.agenda.cardId = '03044';
-    state.agenda.max = 6;
-    state.agenda.doom = 3;
-    state.agenda.label = E.SCENARIOS.oa_03043.agenda[0].label;
-    logAdd(state, '皇家密使进入胜利区：议程重置，并放置 3 个毁灭标记。');
+    if (!enemy || enemy.key !== 'ccFanatic') return;
+    const loc = state.locations[enemy.location];
+    if (loc && (Number(loc.clues) || 0) > 0) {
+      loc.clues -= 1;
+      enemy.clues = (Number(enemy.clues) || 0) + 1;
+      logAdd(state, '狂徒入场：从' + loc.name + '移动1个线索到狂徒上。');
+    }
   };
+
+  cc.hooks.enemyAttacked = function (state, payload) {
+    const enemy = payload && payload.enemy;
+    const target = payload && payload.target;
+    if (!enemy || enemy.key !== 'ccAgent' || !target || target.defeated) return;
+    if ((Number(target.clues) || 0) > 0) {
+      target.clues -= 1;
+      enemy.clues = (Number(enemy.clues) || 0) + 1;
+      logAdd(state, '王之特使攻击' + target.name + '：移动1个线索到王之特使上。');
+    }
+  };
+
+  cc.hooks.enemyPhaseEnd = function (state) {
+    const emissary = (state.enemies || []).find((e) => e.key === 'ccEmissary' && (Number(e.health) || 0) > 0);
+    if (!emissary) return;
+    const loc = state.locations[emissary.location];
+    const ids = [emissary.location].concat((loc && loc.links) || []);
+    (state.players || []).filter((p) => !p.defeated && !p.resigned && ids.indexOf(p.location) >= 0).forEach((p) => {
+      E.helpers.takeHorror(state, p, 1);
+      logAdd(state, '皇家密使的歌声：' + p.name + ' 受到1点恐惧。');
+    });
+  };
+
+  cc.hooks.agendaAdvanced = function (state, payload) {
+    if (!payload || payload.stage !== 2) return;
+    if (payload.terminal) {
+      const targets = E.helpers.livingPlayers(state).slice();
+      targets.forEach((p) => {
+        if (state.phase === 'ended') return;
+        E.helpers.takeHorror(state, p, 100, { direct: true });
+        logAdd(state, '加演曲目：' + p.name + ' 受到100点不可防止的恐惧。');
+      });
+      return;
+    }
+    if (!(state.enemies || []).some((e) => e.key === 'ccEmissary' && (Number(e.health) || 0) > 0)) {
+      E.helpers.spawnEnemy(state, 'ccEmissary', '03049');
+      logAdd(state, '第三幕背面：皇家密使在剧院现身。');
+    }
+  };
+
+  cc.hooks.testResolved = function (state, payload) {
+    if (!payload || !payload.inv) return;
+    const inv = payload.inv;
+    const loc = state.locations[inv.location];
+    const flow = state.testFlow;
+    if (loc && ['cultist', 'tablet', 'elder_thing'].indexOf(String(payload.token)) >= 0) {
+      if (ccHasHorror(loc)) {
+        E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '谢幕：' + inv.name + ' 因符号标记受到1点恐惧。');
+      } else {
+        ccLocHorror(state, loc.id, 1);
+        logAdd(state, '谢幕：' + loc.name + ' 因符号标记放置1点恐惧。');
+      }
+    }
+    const investigated = !!(flow && flow.opts && flow.opts.investigate);
+    if (investigated && inv.location === '03055') {
+      inv.discard = (inv.discard || []).concat(inv.hand || []);
+      inv.hand = [];
+      logAdd(state, '演员休息室：技能检定结束后弃掉全部手牌。');
+    }
+    if (investigated && inv.location === '03057' && payload.success && Number(payload.successBy) >= 2) {
+      E.helpers.takeHorror(state, inv, 1);
+      logAdd(state, '排练厅：调查成功且超过难度至少2点，受到1点恐惧。');
+    }
+  };
+
+  cc.hooks.enterLocation = function (state, payload) {
+    if (!payload || !payload.inv) return;
+    const inv = payload.inv;
+    const to = payload.location;
+    const from = payload.from;
+    if (!to) return;
+    if (to.id === '03050' && !to.ccDoorwaysDone) ccPlaceDoorways(state, true, state.rng);
+    if (to.id === '03052' && !to.ccDoorwaysDone) ccPlaceDoorways(state, false, state.rng);
+    if (to.id === '03058') ccTriggerTrapRoom(state, to, inv);
+    if (from && from.id === '03051' && to.id === '03049') {
+      E.helpers.takeDamage(state, inv, 2);
+      logAdd(state, '楼座：从楼座移动到剧院后受到2点伤害。');
+    }
+    if (from && ccHasHorror(from) && from.ccHazard === 'b') {
+      E.helpers.runTestThen(state, 'agi', 4, state.rng, { inv: inv, label: '淤泥' }, (ok) => {
+        if (!ok) {
+          E.helpers.takeHorror(state, inv, 1);
+          E.helpers.takeDamage(state, inv, 1);
+          logAdd(state, '淤泥：' + inv.name + ' 受到1点恐惧和1点伤害。');
+        }
+      });
+    }
+    if (from && (Number(from.ccSpirit) || 0) > 0) {
+      state.pendingChoice = {
+        id: 'ccHauntLeave', inv: inv.id, invName: inv.name,
+        title: '恶灵作祟', text: '你离开附属地点：受到1点恐惧，或失去1个行动。',
+        options: [{ key: 'horror', label: '受到1点恐惧' }, { key: 'action', label: '失去1个行动' }],
+        data: { card: 'ccHaunt' }
+      };
+    }
+    if (ccHasHorror(to) && to.ccHazard === 'a'
+      && !(to.ccHazardRound != null && Number(to.ccHazardRound) === Number(state.round))) {
+      to.ccHazardRound = state.round;
+      E.helpers.runTestThen(state, 'agi', 3, state.rng, { inv: inv, label: '火焰' }, (ok) => {
+        if (!ok) {
+          E.helpers.takeDamage(state, inv, 1);
+          logAdd(state, '火焰：' + inv.name + ' 受到1点伤害。');
+        }
+      });
+    }
+  };
+
+  cc.hooks.preMove = function (state, inv, from, to) {
+    if (!from || !ccHasHorror(from) || from.ccHazard !== 'c') return;
+    if (from.ccHazardRound != null && Number(from.ccHazardRound) === Number(state.round)) {
+      delete from.preMoveTest;
+      return;
+    }
+    from.preMoveTest = { stat: 'agi', difficulty: 2, damage: 1 };
+  };
+
+  cc.hooks.playerTurnEnd = function (state, payload) {
+    const inv = payload && payload.inv;
+    if (!inv || inv.defeated) return;
+    const loc = state.locations[inv.location];
+    if (!loc || !ccHasHorror(loc) || loc.ccHazard !== 'a'
+      || (loc.ccHazardRound != null && Number(loc.ccHazardRound) === Number(state.round))) return;
+    loc.ccHazardRound = state.round;
+    E.helpers.runTestThen(state, 'agi', 3, state.rng, { inv: inv, label: '火焰' }, (ok) => {
+      if (!ok) {
+        E.helpers.takeDamage(state, inv, 1);
+        logAdd(state, '火焰：' + inv.name + ' 受到1点伤害。');
+      }
+    });
+  };
+
+  cc.hooks.roundEnd = function (state) {
+    const withHorror = Object.keys(state.locations).filter((id) => {
+      const loc = state.locations[id];
+      return loc && loc.inPlay !== false && ccHasHorror(loc);
+    });
+    const snapshot = withHorror.slice();
+    const add = [];
+    if (state.act && state.act.cardId === '03048') snapshot.forEach((id) => {
+      const loc = state.locations[id];
+      (loc.links || []).forEach((next) => {
+        const n = state.locations[next];
+        if (!n || n.inPlay === false || ccHasHorror(n) || add.indexOf(n.id) >= 0) return;
+        add.push(n.id);
+      });
+    });
+    add.forEach((id) => {
+      ccLocHorror(state, id, 1);
+      state.locations[id].ccHazard = String(state.flags.ccVariant || state.act.cardId || '03047a').slice(-1);
+      logAdd(state, '谢幕：' + state.locations[id].name + ' 因连接带恐惧地点放置1点恐惧。');
+    });
+    Object.keys(state.locations).forEach((id) => { state.locations[id].ccHazardRound = 0; });
+    (state.players || []).forEach((p) => {
+      p.threats = (p.threats || []).filter((t) => !(t && String(t.cardId || '') === '01165'));
+      if (!(p.threats || []).some((t) => t && t.noAssetsEvents)) p.noPlay = false;
+      const loc = state.locations[p.location];
+      if (loc && loc.id === '03052') {
+        let effective = (p.hand || []).reduce((n, id) => n + ((E.CARDS[id] || {}).hidden ? 3 : 1), 0);
+        while (effective > 8 && (p.hand || []).length) {
+          const dropped = p.hand.shift();
+          p.discard = (p.discard || []).concat([dropped]);
+          effective = (p.hand || []).reduce((n, id) => n + ((E.CARDS[id] || {}).hidden ? 3 : 1), 0);
+          logAdd(state, '后台：' + p.name + ' 手牌超上限，弃掉 ' + ((E.CARDS[dropped] || {}).name || dropped) + '。');
+        }
+      }
+    });
+    (state.enemies || []).forEach((e) => {
+      if (e.ccEdictBonus && Number(state.flags.ccEdictRound) === Number(state.round)) {
+        e.fight = Math.max(0, (Number(e.fight) || 0) - (Number(e.ccEdictBonus) || 0));
+        e.ccEdictBonus = 0;
+        e.ccEdictBuff = false;
+      }
+    });
+  };
+
+  cc.hooks.choiceResolved = function (state, ctx) {
+    if (!ctx || !ctx.data) return;
+    if (ctx.data.card === 'ccStarRise') {
+      const inv = (state.players || []).find((p) => p.id === ctx.inv) || state.inv;
+      state.pendingChoice = null;
+      if (ctx.choice === 'doom') {
+        E.helpers.addDoom(state, 1);
+        logAdd(state, '黑星升起：在议程上放置1个毁灭。');
+      } else {
+        E.helpers.takeHorror(state, inv, Number(ctx.data.by) || 1);
+        logAdd(state, '黑星升起：受到 ' + (Number(ctx.data.by) || 1) + ' 点恐惧。');
+      }
+      return;
+    }
+    if (ctx.data.card === 'ccHaunt') {
+      const inv = (state.players || []).find((p) => p.id === ctx.inv) || state.inv;
+      state.pendingChoice = null;
+      if (ctx.choice === 'horror') {
+        E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '恶灵作祟：' + inv.name + ' 受到1点恐惧。');
+      } else {
+        inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+        logAdd(state, '恶灵作祟：' + inv.name + ' 失去1个行动。');
+      }
+    }
+  };
+
+  cc.hooks.setup = function (state) {
+    state.flags = state.flags || {};
+    state.flags.ccSetAside = CC_PRIVATE.slice();
+    state.flags.ccManDefeats = 0;
+    state.flags.ccVariant = null;
+    state.flags.ccAct2Configured = false;
+    state.flags.ccAct2BackDone = false;
+    state.locations['03049'].revealed = true;
+    state.locations['03050'].revealed = false;
+    state.locations['03051'].revealed = false;
+    state.locations['03052'].revealed = false;
+    (state.players || []).forEach((p) => {
+      p.location = '03049';
+      if (/洛拉|萝拉|Lola/i.test(String(p.name || '')) || String(p.cardId || '') === '90087') {
+        p.location = '03052';
+        logAdd(state, '洛拉·海耶斯从后台开始。');
+      }
+    });
+    logAdd(state, '谢幕 setup：剧院、前厅、楼座、后台入场；6 处私密地点放在一边。');
+  };
+
+  cc.onAllDefeated = function (state) {
+    const lead = (state.players || [])[0];
+    state.flags.ccStrangerOnToYou = true;
+    state.flags.ccLeadWeakness = 'The Man in the Pallid Mask';
+    state.flags.ccStrangerTally = Number(state.flags.ccManDefeats) || 0;
+    state.flags.ccNoEpilogue = true;
+    if (lead) {
+      lead.flags = lead.flags || {};
+      lead.flags.ccWeakness = 'The Man in the Pallid Mask';
+    }
+    E.helpers.endGame(state, 'lose', '全体调查员被击败：你们没能走出剧院，苍白面具下的男子仍在暗处。');
+  };
+
+  /* 遭遇效果：Evil Portents */
+  E.registerEncounterEffect('ccStarRise', function (state, card, rng, inv) {
+    E.helpers.runTestThen(state, 'int', 4, rng || state.rng, { inv: inv }, (success) => {
+      if (success) return;
+      const by = Math.max(1, Number(state.lastTest && state.lastTest.by) || 1);
+      state.pendingChoice = {
+        id: 'ccStarRise', inv: inv.id, invName: inv.name,
+        title: '黑星升起', text: '失败 ' + by + ' 点：在议程上放置1个毁灭，或承受 ' + by + ' 点恐惧？',
+        options: [{ key: 'doom', label: '议程放1个毁灭' }, { key: 'horror', label: '承受 ' + by + ' 点恐惧' }],
+        data: { card: 'ccStarRise', by: by }
+      };
+    });
+  });
+
+  E.registerEncounterEffect('ccSpires', function (state, card, rng, inv) {
+    const loc = state.locations[inv.location];
+    if (!loc) return;
+    loc.ccSpire = (Number(loc.ccSpire) || 0) + 1;
+    loc.doom = (Number(loc.doom) || 0) + 2;
+    state.encounterAttachments = state.encounterAttachments || [];
+    state.encounterAttachments.push({ cardId: '03091', name: '卡尔克萨尖柱', location: loc.id });
+    logAdd(state, '卡尔克萨尖柱附属于' + loc.name + '，并放置2个毁灭。');
+  });
+
+  E.registerEncounterEffect('ccTwisted', function (state, card, rng, inv) {
+    const total = ccTotalDoom(state);
+    if (total <= 0) {
+      state.flags.ccTwistedSurge = true;
+      logAdd(state, '邪念扭曲：场上没有毁灭，获得涌动。');
+      return;
+    }
+    E.helpers.runTestThen(state, 'will', total, rng || state.rng, { inv: inv }, (success) => {
+      if (!success) {
+        E.runOps(state, inv, [{ discardHand: 2, random: true }]);
+        logAdd(state, '邪念扭曲：随机弃掉2张手牌。');
+      }
+    });
+  });
+
+  /* 遭遇效果：Delusions / hidden whispers */
+  function ccDrawHidden(state, card, inv) {
+    const id = card.cardId || card.id;
+    inv.hand = inv.hand || [];
+    inv.hand.push(id);
+    logAdd(state, card.name + ' 被秘密加入 ' + inv.name + ' 的手牌。');
+  }
+  E.registerEncounterEffect('ccDismay', (state, card, rng, inv) => ccDrawHidden(state, card, inv));
+  E.registerEncounterEffect('ccDread', (state, card, rng, inv) => ccDrawHidden(state, card, inv));
+  E.registerEncounterEffect('ccAnxiety', (state, card, rng, inv) => ccDrawHidden(state, card, inv));
+  E.registerEncounterEffect('ccDoubt', (state, card, rng, inv) => ccDrawHidden(state, card, inv));
+
+  E.registerEncounterEffect('ccDescent', function (state, card, rng, inv) {
+    if ((Number(inv.horror) || 0) >= 3) {
+      inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+      logAdd(state, '深陷疯狂：' + inv.name + ' 失去1个行动。');
+    }
+  });
+
+  /* 遭遇效果：Hauntings */
+  E.registerEncounterEffect('ccHaunt', function (state, card, rng, inv) {
+    const loc = state.locations[inv.location];
+    if (!loc) return;
+    loc.ccSpirit = (Number(loc.ccSpirit) || 0) + 1;
+    logAdd(state, '恶灵作祟附属于' + loc.name + '。');
+  });
+
+  /* 遭遇效果：Cult of the Yellow Sign */
+  E.registerEncounterEffect('ccFanaticSpawn', function (state, card, rng, inv) {
+    let best = inv.location;
+    let bestN = -1;
+    Object.keys(state.locations).forEach((id) => {
+      const loc = state.locations[id];
+      if (loc.inPlay === false || !loc.revealed) return;
+      const n = Number(loc.clues) || 0;
+      if (n > bestN) { bestN = n; best = id; }
+    });
+    const e = E.helpers.spawnEnemy(state, 'ccFanatic', best);
+    if (e) logAdd(state, '狂徒生成在' + state.locations[best].name + '。');
+  });
+
+  E.registerEncounterEffect('ccEdict', function (state, card, rng, inv) {
+    const cultists = (state.enemies || []).filter((e) => e.cultist && (Number(e.health) || 0) > 0);
+    let moved = 0;
+    cultists.forEach((e) => {
+      const loc = state.locations[e.location];
+      if (loc && (Number(loc.clues) || 0) > 0) {
+        loc.clues -= 1;
+        e.clues = (Number(e.clues) || 0) + 1;
+        moved += 1;
+      }
+    });
+    if (!moved) {
+      state.flags.ccEdictSurge = true;
+      logAdd(state, '王之法令：没有线索被移动，获得涌动。');
+      return;
+    }
+    cultists.forEach((e) => {
+      const bonus = (Number(e.clues) || 0) + (Number(e.doom) || 0);
+      e.fight = (Number(e.fight) || 0) + bonus;
+      e.ccEdictBonus = bonus;
+      e.ccEdictBuff = true;
+    });
+    state.flags.ccEdictRound = Number(state.round) || 1;
+    logAdd(state, '王之法令：移动 ' + moved + ' 个线索，异教徒直到轮末获得战斗加值。');
+  });
+
+  /* 遭遇效果：Striking Fear */
+  E.registerEncounterEffect('ccFrozen', function (state, card, rng, inv) {
+    inv.threats = inv.threats || [];
+    inv.threats.push({
+      key: 'ccFrozen', cardId: '01164', name: '呆若木鸡', type: 'test',
+      testStat: 'will', testDifficulty: 3, cost: 1, discardOnResolve: true,
+      failLoseAction: true, extraActionFirst: true,
+      text: '每轮第一次移动、攻击或躲避须额外支付1个行动；回合末意志3成功弃掉。'
+    });
+    logAdd(state, '呆若木鸡进入 ' + inv.name + ' 的威胁区域。');
+  });
+
+  E.registerEncounterEffect('ccDissonant', function (state, card, rng, inv) {
+    inv.threats = inv.threats || [];
+    inv.threats.push({
+      key: 'ccDissonant', cardId: '01165', name: '刺耳之声', type: 'roundEndDiscard',
+      noAssetsEvents: true, text: '不能打出支援或事件；轮末弃掉。'
+    });
+    logAdd(state, '刺耳之声进入 ' + inv.name + ' 的威胁区域。');
+  });
+
+  E.registerEncounterEffect('ccPoltergeistParley', function () {});
 
   /* ---------------- 03061 最后的王者 The Last King ---------------- */
 

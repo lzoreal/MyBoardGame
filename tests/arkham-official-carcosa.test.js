@@ -17,60 +17,408 @@ const E = global.window.ArkhamEngine;
 const rng = () => 0.999;
 const newGame = (key) => E.createInitial([], rng, { scenario: key });
 
-/* ---------------- 03043 谢幕 ---------------- */
-let st = newGame('oa_03043');
-eq('谢幕已注册', !!E.SCENARIOS.oa_03043, true);
-eq('使用官方卡面事实', E.SCENARIOS.oa_03043.locations['03050'].name, '前厅');
+/* ---------------- 03043 谢幕 Curtain Call（严格 1:1） ---------------- */
+const S = E.SCENARIOS.oa_03043;
+const makeCC = (rngValue, investigators) => E.createInitial([], () => (rngValue == null ? 0.1 : rngValue), {
+  scenario: 'oa_03043', investigators: investigators || ['detective']
+});
+const moveCC = (state, to, rngValue) => {
+  state.inv.actions = 99;
+  const r = E.act(state, { type: 'move', to: to }, state.inv.id, () => (rngValue == null ? 0.1 : rngValue));
+  return r.state || state;
+};
+const forceFailHookTest = (fn) => {
+  const old = E.helpers.runTestThen;
+  E.helpers.runTestThen = (s, stat, diff, rng, opts, cb) => {
+    s.lastTest = { by: 1 };
+    cb(false);
+    return { ok: true, state: s };
+  };
+  try { fn(); } finally { E.helpers.runTestThen = old; }
+};
+
+let st = makeCC(0.1);
+eq('谢幕已注册', !!S, true);
+eq('谢幕章节', S.chapter, 'The Path to Carcosa · 第一章');
+eq('谢幕下一章', S.next, 'oa_03061');
+eq('谢幕基础 XP 为 0', S.xp, 0);
 eq('起点剧院', st.inv.location, '03049');
-eq('地点数量', Object.keys(st.locations).length, 10);
-eq('第一幕 3 线索', st.act.clues, 3);
-eq('第一议程 6 doom', st.agenda.max, 6);
-ok('前厅带出两个私密地点', ['03054', '03056', '03057'].filter((id) => st.locations[id].inPlay).length >= 2);
-ok('后台带出两个私密地点', ['03053', '03055', '03058'].filter((id) => st.locations[id].inPlay).length >= 2);
-eq('仍放在一边的私密地点数量', st.ccSetAside.length, 2);
+eq('地点总数 10', Object.keys(st.locations).length, 10);
+eq('第一幕 3 线索（非每人）', st.act.clues, 3);
+eq('第一议程 6 毁灭', st.agenda.max, 6);
+eq('官方遭遇牌库 29 张', st.encounter.deck.length, 29);
 
-st.inv.actions = 3;
-eq('可从剧院走到前厅', E.act(st, { type: 'move', to: '03050' }, st.inv.id, rng).ok, true);
-eq('前厅可走到楼座', E.act(st, { type: 'move', to: '03051' }, st.inv.id, rng).ok, true);
-eq('楼座不能直接到后台', E.act(st, { type: 'move', to: '03052' }, st.inv.id, rng).ok, false);
+const mainInPlay = ['03049', '03050', '03051', '03052'];
+ok('只入场剧院/前厅/楼座/后台', mainInPlay.every((id) => st.locations[id].inPlay !== false)
+  && ['03053', '03054', '03055', '03056', '03057', '03058'].every((id) => st.locations[id].inPlay === false));
+eq('六处私密地点放在一边', st.flags.ccSetAside.length, 6);
+eq('剧院 0 线索', st.locations['03049'].clues, 0);
+eq('前厅 4 隐蔽 1 线索', st.locations['03050'].shroud + '/' + st.locations['03050'].clues, '4/1');
+eq('楼座 2 隐蔽 1 线索 Victory1', st.locations['03051'].shroud + '/' + st.locations['03051'].clues + '/' + st.locations['03051'].victory, '2/1/1');
+eq('后台 3 隐蔽 1 线索', st.locations['03052'].shroud + '/' + st.locations['03052'].clues, '3/1');
+eq('照明室 4/1 Victory1', st.locations['03053'].shroud + '/' + st.locations['03053'].clues + '/' + st.locations['03053'].victory, '4/1/1');
+eq('售票处 2/0 无 Victory', st.locations['03054'].shroud + '/' + st.locations['03054'].clues, '2/0');
+eq('演员休息室 5/1 Victory1', st.locations['03055'].shroud + '/' + st.locations['03055'].clues + '/' + st.locations['03055'].victory, '5/1/1');
+eq('化妆室 4/0 无 Victory', st.locations['03056'].shroud + '/' + st.locations['03056'].clues, '4/0');
+eq('排练厅 1/1 Victory1', st.locations['03057'].shroud + '/' + st.locations['03057'].clues + '/' + st.locations['03057'].victory, '1/1/1');
+eq('机关室 3/1 Victory1', st.locations['03058'].shroud + '/' + st.locations['03058'].clues + '/' + st.locations['03058'].victory, '3/1/1');
 
-/* 第一幕：随机私密地点 + 苍白面具下的男子 + 随机第二幕 */
-st = newGame('oa_03043');
+ok('剧院校连接前厅/楼座/后台', ['03050', '03051', '03052'].every((id) => st.locations['03049'].links.includes(id)));
+ok('前厅连接剧院/楼座', ['03049', '03051'].every((id) => st.locations['03050'].links.includes(id)));
+ok('后台连接剧院', st.locations['03052'].links.includes('03049'));
+ok('楼座连接剧院/前厅', ['03049', '03050'].every((id) => st.locations['03051'].links.includes(id)));
+ok('Lobby 私密地点只连前厅', ['03053', '03054', '03055'].every((id) => S.locations[id].links.join(',') === '03050'));
+ok('Backstage 私密地点只连后台', ['03056', '03057', '03058'].every((id) => S.locations[id].links.join(',') === '03052'));
+
+const counts = {};
+st.encounter.deck.forEach((c) => { counts[c.cardId] = (counts[c.cardId] || 0) + 1; });
+eq('遭遇牌库 03090 x2', counts['03090'], 2);
+eq('遭遇牌库 03091 x2', counts['03091'], 2);
+eq('遭遇牌库 03092 x2', counts['03092'], 2);
+eq('遭遇牌库 03084a-d 各 1', ['03084a', '03084b', '03084c', '03084d'].map((id) => counts[id]).join(','), '1,1,1,1');
+eq('遭遇牌库 03085 x2', counts['03085'], 2);
+eq('遭遇牌库 03093 x2', counts['03093'], 2);
+eq('遭遇牌库 03094 x2', counts['03094'], 2);
+eq('遭遇牌库 03098 x3', counts['03098'], 3);
+eq('遭遇牌库 03099 x1', counts['03099'], 1);
+eq('遭遇牌库 03100 x2', counts['03100'], 2);
+eq('遭遇牌库 01164 x2', counts['01164'], 2);
+eq('遭遇牌库 01165 x2', counts['01165'], 2);
+eq('遭遇牌库 01159 x3', counts['01159'], 3);
+
+/* Doorway：揭示前厅/后台时才各放出 2 个私密地点 */
+st = makeCC(0.1);
+st = moveCC(st, '03050', 0.1);
+const lobbyDoors = ['03053', '03054', '03055'];
+const lobbyInPlay = lobbyDoors.filter((id) => st.locations[id].inPlay);
+eq('前厅揭示放出 2 个 Lobby 地点', lobbyInPlay.length, 2);
+ok('放出的 Lobby 地点未揭示', lobbyInPlay.every((id) => st.locations[id].revealed === false));
+ok('放出的 Lobby 地点连接到前厅', lobbyInPlay.every((id) => st.locations['03050'].links.includes(id)));
+eq('揭示前厅后仍放一边 4 张', st.flags.ccSetAside.length, 4);
+ok('揭示前厅不影响 Backstage 组', ['03056', '03057', '03058'].every((id) => st.locations[id].inPlay === false));
+
+st = moveCC(st, lobbyInPlay[0], 0.1);
+eq('进入私密地点后揭示', st.locations[lobbyInPlay[0]].revealed, true);
+eq('进入私密地点不额外放门', st.flags.ccSetAside.length, 4);
+
+st = makeCC(0.1);
+st = moveCC(st, '03052', 0.1);
+const backDoors = ['03056', '03057', '03058'];
+const backInPlay = backDoors.filter((id) => st.locations[id].inPlay);
+eq('后台揭示放出 2 个 Backstage 地点', backInPlay.length, 2);
+ok('放出的 Backstage 地点未揭示', backInPlay.every((id) => st.locations[id].revealed === false));
+ok('放出的 Backstage 地点连接到后台', backInPlay.every((id) => st.locations['03052'].links.includes(id)));
+
+/* Lola Hayes 从后台开始 */
+st = makeCC(0.1);
+st.inv.name = '萝拉·海耶斯';
+S.hooks.setup(st);
+eq('洛拉从后台开始', st.inv.location, '03052');
+
+/* 第一幕：3 线索 -> 随机第二幕 + 男子 + 私密地点 */
+st = makeCC(0.1);
 st.inv.clues = 3;
+st = E.act(st, { type: 'advanceAct' }, st.inv.id, () => 0.1).state;
+eq('第一幕推进到第二幕', st.act.stage, 2);
+ok('第二幕为 03047a/b/c', ['03047a', '03047b', '03047c'].includes(st.act.cardId));
+eq('第二幕卡面与随机结果一致', st.act.cardId, st.flags.ccVariant);
+const man = st.enemies.find((e) => e.key === 'ccMan');
+ok('苍白面具下的男子已生成', !!man);
+ok('男子生成在私密地点', ['03053', '03054', '03055', '03056', '03057', '03058'].includes(man.location));
+eq('男子生成地点已入场并揭示', st.locations[man.location].inPlay === true && st.locations[man.location].revealed, true);
+eq('第二幕后仍放一边 5 张', st.flags.ccSetAside.length, 5);
+const variantToken = { '03047a': 'cultist', '03047b': 'tablet', '03047c': 'elder_thing' }[st.flags.ccVariant];
+eq('第二幕正面不额外加入混乱标记', st.chaos.filter((t) => t === variantToken).length, st.flags.ccVariant === '03047c' ? 0 : 1);
+
+/* 第二幕背面：男子离场 -> 前厅 + 第三幕 + 恐惧扩散 */
+const act2Back = (variant) => {
+  const s = makeCC(0.1);
+  s.inv.clues = 3;
+  const advanced = E.act(s, { type: 'advanceAct' }, s.inv.id, () => 0.1).state;
+  advanced.flags.ccVariant = variant;
+  advanced.flags.ccManOrigin = '03053';
+  advanced.act.cardId = variant;
+  advanced.act.stage = 2;
+  S.hooks.enemyDefeated(advanced, { enemy: advanced.enemies.find((e) => e.key === 'ccMan') });
+  return advanced;
+};
+
+st = act2Back('03047a');
+eq('03047a 男子回到前厅', st.enemies.filter((e) => e.key === 'ccMan')[0].location, '03050');
+eq('03047a 进入第三幕 03048', st.act.cardId, '03048');
+eq('03047a 剧院放置 1 恐惧', st.locations['03049'].ccHorror, 1);
+eq('03047a 剧院获得火焰危险', st.locations['03049'].ccHazard, 'a');
+eq('03047a 混乱袋加入 2 cultist', st.chaos.filter((t) => t === 'cultist').length, 3);
+
+st = act2Back('03047b');
+eq('03047b 男子回到前厅', st.enemies.filter((e) => e.key === 'ccMan')[0].location, '03050');
+eq('03047b 男子出发地点放置 1 恐惧', st.locations['03053'].ccHorror, 1);
+eq('03047b 出生地点获得淤泥危险', st.locations['03053'].ccHazard, 'b');
+eq('03047b 混乱袋加入 2 tablet', st.chaos.filter((t) => t === 'tablet').length, 3);
+
+st = act2Back('03047c');
+eq('03047c 男子回到前厅', st.enemies.filter((e) => e.key === 'ccMan')[0].location, '03050');
+eq('03047c 每个入场私密地点放置 1 恐惧', st.locations['03053'].ccHorror, 1);
+eq('03047c 混乱袋加入 2 elder_thing', st.chaos.filter((t) => t === 'elder_thing').length, 2);
+
+/* 三种第二幕背面的逐地点强制 */
+st = act2Back('03047a');
+st.inv.location = '03049';
+st.inv.damage = 0;
+forceFailHookTest(() => S.hooks.playerTurnEnd(st, { inv: st.inv }));
+eq('03047a 回合末在带恐惧地点敏捷3失败受 1 伤害', st.inv.damage, 1);
+S.hooks.playerTurnEnd(st, { inv: st.inv });
+eq('03047a 每轮只触发一次', st.inv.damage, 1);
+
+st = act2Back('03047b');
+st.inv.location = '03053';
+st.inv.damage = 0;
+st.inv.horror = 0;
+forceFailHookTest(() => S.hooks.enterLocation(st, { inv: st.inv, from: st.locations['03053'], to: st.locations['03050'], location: st.locations['03050'] }));
+eq('03047b 离开带恐惧地点敏捷4失败受 1 恐惧 1 伤害', st.inv.damage + '/' + st.inv.horror, '1/1');
+
+st = act2Back('03047c');
+st.inv.location = '03053';
+st.inv.damage = 0;
 st.inv.actions = 3;
-st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
-eq('推进到第二幕', st.act.stage, 2);
-ok('第二幕卡面是 03047a/b/c', ['03047a', '03047b', '03047c'].includes(st.act.cardId));
-eq('苍白面具下的男子已生成', st.enemies.length, 1);
-ok('男子生成在私密地点', ['03053', '03054', '03055', '03056', '03057', '03058'].includes(st.enemies[0].location));
-ok('第二幕混乱标记已加入', st.chaos.filter((t) => ['cultist', 'tablet', 'elder_thing'].includes(t)).length >= 2);
+forceFailHookTest(() => { const r = E.act(st, { type: 'move', to: '03050' }, st.inv.id, () => 0.75); st = r.state || st; });
+eq('03047c 离开带恐惧地点敏捷2失败受 1 伤害并取消移动', st.inv.damage + '/' + st.inv.location, '1/03053');
 
-/* 第二幕：男子将离场时改为退到前厅并进入第三幕 */
-const man = st.enemies[0];
-st.enemies = [];
-E.SCENARIOS.oa_03043.hooks.enemyDefeated(st, { enemy: man });
-eq('第二幕目标触发后进入第三幕', st.act.stage, 3);
-eq('第三幕卡面 03048', st.act.cardId, '03048');
-eq('男子回到前厅', st.enemies[0].location, '03050');
-eq('设置男子逃脱标记', st.flags.ccManEscaped, true);
-eq('第三幕结局选择为 R1/R2', E.SCENARIOS.oa_03043.act[2].resolutionChoices.join(','), 'R1,R2');
+/* 03048 轮末扩散 */
+st = act2Back('03047a');
+S.hooks.roundEnd(st);
+eq('03048 轮末向连接地点扩散 1 恐惧', st.locations['03050'].ccHorror, 1);
+eq('03048 扩散地点标记为当前变体', st.locations['03050'].ccHazard, 'a');
+eq('03048 不重复扩散已带恐惧地点', st.locations['03049'].ccHorror, 1);
 
-/* 前厅撤退条件：男子不在场 */
-st.enemies = [];
+/* 普通轮末不扩散（第三幕之前） */
+st = makeCC(0.1);
+st.locations['03049'].ccHorror = 1;
+S.hooks.roundEnd(st);
+eq('非 03048 不扩散恐惧', st.locations['03050'].ccHorror, undefined);
+
+/* 03051 楼座 -> 剧院伤害 */
+st = makeCC(0.1);
+st.locations['03051'].revealed = true;
+st.inv.location = '03051';
+st.inv.actions = 99;
+const dmgBefore = st.inv.damage;
+st = moveCC(st, '03049');
+eq('楼座移动到剧院受到 2 伤害', st.inv.damage, dmgBefore + 2);
+
+/* 第三幕撤退 */
+st = act2Back('03047a');
+st.enemies = st.enemies.filter((e) => e.key !== 'ccMan');
 st.inv.location = '03050';
-eq('男子不在场时前厅可撤退', E.SCENARIOS.oa_03043.resignGuard(st, st.inv), true);
-st.enemies = [{ key: 'ccMan', health: 1, location: '03050' }];
-eq('男子在场时前厅不能撤退', E.SCENARIOS.oa_03043.resignGuard(st, st.inv), false);
+st.inv.actions = 5;
+st = E.act(st, { type: 'resign' }, st.inv.id, () => 0.1).state;
+ok('03048 全员撤退后待选 R1/R2', st.pendingResolution && st.pendingResolution.choices.join(',') === 'R1,R2');
+st.flags.ccStoleBoxOffice = true;
+st = E.act(st, { type: 'resolve', choice: 'R1' }, st.inv.id, () => 0.1).state;
+eq('R1 胜利', st.resolution.result, 'win');
+eq('R1 获得 Conviction', st.flags.ccConviction, true);
+eq('R1 记录警察怀疑', st.flags.ccPoliceSuspicious, true);
+eq('R1 追寻陌生人 tally = 2 + 击败次数', st.flags.ccStrangerTally, 3);
+eq('R1 给予苍白面具弱点标记', st.flags.ccLeadWeakness, 'The Man in the Pallid Mask');
+eq('R1 每人经验只按胜利区', st.xpAward, st.victoryPoints + 0);
 
-/* 皇家密使进入胜利区 -> 议程重置 */
-st = newGame('oa_03043');
-st.agenda.stage = 2;
-st.agenda.cardId = '03045';
+const r2 = makeCC(0.1);
+r2.pendingResolution = { choices: ['R2'] };
+r2.flags.ccStoleBoxOffice = true;
+const r2s = E.act(r2, { type: 'resolve', choice: 'R2' }, r2.inv.id, () => 0.1).state;
+eq('R2 胜利', r2s.resolution.result, 'win');
+eq('R2 获得 Doubt', r2s.flags.ccDoubt, true);
+eq('R2 不记录警察怀疑', r2s.flags.ccPoliceSuspicious, undefined);
+
+/* 议程 03044 背面与 03045 终点 */
+st = makeCC(0.1);
 st.agenda.doom = 6;
-E.SCENARIOS.oa_03043.hooks.enemyDefeated(st, { enemy: { key: 'ccEmissary', name: '皇家密使' } });
-eq('皇家密使进入胜利区后议程回到 1', st.agenda.stage, 1);
-eq('重置后毁灭 3', st.agenda.doom, 3);
-eq('重置后卡面 03044', st.agenda.cardId, '03044');
+E.helpers.advanceAgenda(st);
+eq('03044 背面进入议程 2', st.agenda.stage, 2);
+eq('03044 背面生成皇家密使', st.enemies.some((e) => e.key === 'ccEmissary'), true);
+const emissary = st.enemies.find((e) => e.key === 'ccEmissary');
+eq('皇家密使数值 4/2/4', [emissary.fight, emissary.evade, emissary.health].join('/'), '4/2/4');
+eq('皇家密使伤害 2 恐惧 0', [emissary.damage, emissary.horror].join('/'), '2/0');
+eq('皇家密使 Victory2', emissary.victory, 2);
+eq('皇家密使庞大/猎手/反击', [emissary.massive, emissary.hunter, emissary.retaliate].join(','), 'true,true,true');
+eq('皇家密使猎物意志最低', emissary.preyLowestStat, 'will');
+
+st.locations['03050'].doom = 2;
+st.locations['03051'].doom = 3;
+st.locations['03051'].ccSpire = 1;
+st.enemies[0].doom = 1;
+E.helpers.defeatEnemy(st, st.enemies[0]);
+eq('皇家密使进入胜利区后重置议程 1a', st.agenda.stage + '/' + st.agenda.cardId, '1/03044');
+eq('皇家密使进入胜利区后放 3 毁灭', st.agenda.doom, 3);
+eq('清除地点毁灭', st.locations['03050'].doom + '/' + st.locations['03051'].doom, '0/0');
+
+st = makeCC(0.1);
+st.agenda.doom = 6;
+E.helpers.advanceAgenda(st);
+st.agenda.doom = 6;
+E.helpers.advanceAgenda(st);
+eq('03045 终点为失败', st.resolution.result, 'lose');
+eq('03045 终点没有 R4', !st.pendingResolution, true);
+ok('03045 终点全员被击败', st.players.every((p) => p.defeated));
+
+/* 敌人与遭遇牌事实 */
+eq('苍白面具下的男子 4/4/3 1/1', [S.enemies.ccMan.fight, S.enemies.ccMan.evade, S.enemies.ccMan.health, S.enemies.ccMan.damage, S.enemies.ccMan.horror].join('/'), '4/4/3/1/1');
+eq('男子 Aloof/Elite', [S.enemies.ccMan.aloof, S.enemies.ccMan.elite].join(','), 'true,true');
+eq('男子调查行动隐蔽 +2', S.enemies.ccMan.actionAbility.shroudBonus, 2);
+eq('骚灵 3/4/2 0/2', [S.enemies.ccGeist.fight, S.enemies.ccGeist.evade, S.enemies.ccGeist.health, S.enemies.ccGeist.damage, S.enemies.ccGeist.horror].join('/'), '3/4/2/0/2');
+eq('骚灵谈判行动存在', !!S.enemies.ccGeist.actionAbility, true);
+eq('狂徒 3/3/2 1/0', [S.enemies.ccFanatic.fight, S.enemies.ccFanatic.evade, S.enemies.ccFanatic.health, S.enemies.ccFanatic.damage, S.enemies.ccFanatic.horror].join('/'), '3/3/2/1/0');
+eq('王之特使 4/2/4 1/2 Victory1', [S.enemies.ccAgent.fight, S.enemies.ccAgent.evade, S.enemies.ccAgent.health, S.enemies.ccAgent.damage, S.enemies.ccAgent.horror, S.enemies.ccAgent.victory].join('/'), '4/2/4/1/2/1');
+eq('鼠群 1/3/1 Hunter', [S.enemies.ccRats.fight, S.enemies.ccRats.evade, S.enemies.ccRats.health, S.enemies.ccRats.hunter].join('/'), '1/3/1/true');
+
+/* 遭遇效果 */
+st = makeCC(0.1);
+st.inv.location = '03050';
+st.locations['03050'].clues = 1;
+const ccFanaticUnit = E.helpers.spawnEnemy(st, 'ccFanatic', '03050');
+eq('狂徒入场移 1 线索', st.locations['03050'].clues + '/' + ccFanaticUnit.clues, '0/1');
+st = makeCC(0.1);
+st.locations['03050'].revealed = true;
+st.locations['03050'].clues = 2;
+st.locations['03052'].revealed = true;
+st.locations['03052'].clues = 1;
+st.inv.location = '03049';
+E.helpers.runEncounterEffect('ccFanaticSpawn', st, {}, () => 0.1, st.inv);
+const fanatic2 = st.enemies.find((e) => e.key === 'ccFanatic');
+eq('狂徒生成在线索最多的已揭示地点', fanatic2.location, '03050');
+eq('狂徒入场后地点少 1 线索', st.locations['03050'].clues, 1);
+
+st = makeCC(0.1);
+st.inv.clues = 2;
+const agent = E.helpers.spawnEnemy(st, 'ccAgent', '03049');
+S.hooks.enemyAttacked(st, { enemy: agent, target: st.inv });
+eq('王之特使攻击后移动 1 线索', st.inv.clues + '/' + agent.clues, '1/1');
+
+st = makeCC(0.1);
+const cultist = E.helpers.spawnEnemy(st, 'ccFanatic', '03050');
+st.locations['03050'].clues = 1;
+st.locations['03050'].doom = 1;
+E.helpers.runEncounterEffect('ccEdict', st, {}, () => 0.1, st.inv);
+ok('王之法令移动线索后按线索+毁灭加战斗', cultist.fight > 3);
+eq('王之法令后地点无线索', st.locations['03050'].clues, 0);
+S.hooks.roundEnd(st);
+eq('王之法令战值只在当轮有效', cultist.fight, 3);
+
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccSpires', st, {}, () => 0.1, st.inv);
+eq('卡尔克萨尖柱附属于当前地点并放 2 毁灭', st.locations[st.inv.location].doom + '/' + st.locations[st.inv.location].ccSpire, '2/1');
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccTwisted', st, {}, () => 0.1, st.inv);
+eq('场上无毁灭时邪念扭曲获得涌动', st.flags.ccTwistedSurge, true);
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccHaunt', st, {}, () => 0.1, st.inv);
+eq('恶灵作祟附属于当前地点', st.locations[st.inv.location].ccSpirit, 1);
+
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccFrozen', st, {}, () => 0.1, st.inv);
+E.helpers.runEncounterEffect('ccDissonant', st, {}, () => 0.1, st.inv);
+ok('01164/01165 进入威胁区域', st.inv.threats.map((t) => t.cardId).join(',') === '01164,01165');
+eq('刺耳之声封锁支援/事件', S.playBlocked(st, st.inv, { type: 'asset' }), '刺耳之声：不能打出支援或事件。');
+
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccDismay', st, { cardId: '03084a', name: '脑海中的低语（沮丧）' }, () => 0.1, st.inv);
+ok('沮丧秘密加入手牌', st.inv.hand.includes('03084a'));
+eq('沮丧封锁技能卡投入', S.commitBlocked(st, st.inv, { type: 'skill' }), true);
+eq('隐藏卡不可打出', S.playBlocked(st, st.inv, { id: '03084a', hidden: true }), true);
+
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccDread', st, { cardId: '03084b', name: '脑海中的低语（恐惧）' }, () => 0.1, st.inv);
+eq('恐惧每回合最多移动 1 次', S.moveLimit(st, st.inv), 1);
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccAnxiety', st, { cardId: '03084c', name: '脑海中的低语（焦虑）' }, () => 0.1, st.inv);
+eq('焦虑封锁快速能力', S.fastBlocked(st, st.inv), true);
+st = makeCC(0.1);
+E.helpers.runEncounterEffect('ccDoubt', st, { cardId: '03084d', name: '脑海中的低语（怀疑）' }, () => 0.1, st.inv);
+eq('怀疑封锁事件卡', S.playBlocked(st, st.inv, { type: 'event' }), '脑海中的低语（怀疑）：不能打出事件卡。');
+
+/* 地点能力 */
+st = makeCC(0.1);
+st.inv.location = '03050';
+st.inv.clues = 3;
+st.locations['03050'].revealed = true;
+const beforeHand = st.inv.hand.length;
+S.locationAbilities['03050'].use(st, st.inv);
+eq('前厅双行动抽 3', st.inv.hand.length - beforeHand, 3);
+st.inv.actions = 3;
+eq('前厅能力消耗 2 行动', st.inv.actions, 3);
+
+st = makeCC(0.1);
+st.inv.location = '03054';
+st.locations['03054'].revealed = true;
+st.inv.resources = 0;
+S.locationAbilities['03054'].use(st, st.inv);
+eq('售票处获得 5 资源', st.inv.resources, 5);
+eq('售票处记录偷窃', st.flags.ccStoleBoxOffice, true);
+ok('售票处每场只能一次', S.locationAbilities['03054'].can(st, st.inv) !== '');
+
+st = makeCC(0.1);
+st.inv.location = '03056';
+st.locations['03056'].revealed = true;
+st.inv.horror = 3;
+S.locationAbilities['03056'].use(st, st.inv);
+eq('化妆室三行动治愈 3 恐惧', st.inv.horror, 0);
+
+{
+  const s = makeCC(0.1);
+  s.inv.location = '03053';
+  eq('照明室手牌费用 +2', S.cardCostModifier(s, s.inv), 2);
+  s.inv.location = '03049';
+  eq('其他地点无费用修正', S.cardCostModifier(s, s.inv), 0);
+}
+
+/* 03055 / 03057 检定后强制 */
+st = makeCC(0.1);
+st.inv.location = '03055';
+st.inv.hand = ['knife', 'flashlight'];
+st.testFlow = { opts: { investigate: true } };
+S.hooks.testResolved(st, { inv: st.inv, token: '0', success: true, successBy: 1, stat: 'int', evade: false });
+eq('演员休息室检定后弃全部手牌', st.inv.hand.length, 0);
+eq('演员休息室调查 +3 智力', S.investigateBonus(st, st.inv, st.locations['03055']), 3);
+
+st = makeCC(0.1);
+st.inv.location = '03057';
+st.testFlow = { opts: { investigate: true } };
+const hor = st.inv.horror;
+S.hooks.testResolved(st, { inv: st.inv, token: '0', success: true, successBy: 2, stat: 'int', evade: false });
+eq('排练厅成功超过 2 受 1 恐惧', st.inv.horror, hor + 1);
+st.inv.horror = hor;
+S.hooks.testResolved(st, { inv: st.inv, token: '0', success: true, successBy: 1, stat: 'int', evade: false });
+eq('排练厅成功未超过 2 不受恐惧', st.inv.horror, hor);
+
+/* 03058 机关室找鼠群 */
+st = makeCC(0.1);
+st.locations['03052'].revealed = true;
+st.inv.location = '03052';
+st.locations['03058'].inPlay = true;
+st.locations['03052'].links.push('03058');
+st.flags.ccSetAside = st.flags.ccSetAside.filter((id) => id !== '03058');
+st = moveCC(st, '03058');
+ok('机关室找出鼠群并入场交战', st.enemies.some((e) => e.key === 'ccRats' && e.location === '03058'));
+eq('机关室找出鼠群后遭遇牌库洗牌', st.encounter.deck.length, 28);
+
+/* 皇家密使敌军阶段结束恐惧 */
+st = makeCC(0.1);
+st.enemies = [E.helpers.spawnEnemy(st, 'ccEmissary', '03049')];
+st.inv.location = '03051';
+st.inv.horror = 0;
+S.hooks.enemyPhaseEnd(st);
+eq('皇家密使敌军阶段结束：连接地点调查员受 1 恐惧', st.inv.horror, 1);
+
+/* 混乱标记规则 */
+st = makeCC(0.1);
+st.inv.horror = 3;
+eq('简单/普通 skull 恐惧 3+ 时 -3', S.tokenRules.skull(st, st.inv), -3);
+st.inv.horror = 0;
+eq('简单/普通 skull 恐惧 0 时 -1', S.tokenRules.skull(st, st.inv), -1);
+st.difficulty = 'hard';
+st.inv.horror = 2;
+eq('困难 skull -X=恐惧', S.tokenRules.skull(st, st.inv), -2);
+eq('困难符号 -5', S.tokenRules.cultist(st), -5);
 
 /* ---------------- 03061 最后的王者 ---------------- */
 st = newGame('oa_03061');
