@@ -533,9 +533,12 @@ const sec2 = E.act(sec1.state, { type: 'locationAbility', slot: 0 }, security18.
 eq('保安室第二次被每回合一次阻止', sec2.ok, false);
 const adam18 = { key: 'adam', name: '亚当·林奇', controller: security18.inv.id, location: secId };
 const adamGame = newGame('oa_02118');
-adamGame.inv.location = secId;
+const adamSec = ['02128', '02129'].find((id) => adamGame.locations[id]);
+adam18.controller = adamGame.inv.id;
+adam18.location = adamSec;
+adamGame.inv.location = adamSec;
 adamGame.storyAssets.push(adam18);
-eq('亚当把保安室压缩为 1 行动', s18.locationAbilitiesFor(adamGame, adamGame.locations[secId], adamGame.inv)[0].cost, 1);
+eq('亚当把保安室压缩为 1 行动', s18.locationAbilitiesFor(adamGame, adamGame.locations[adamSec], adamGame.inv)[0].cost, 1);
 
 /* 展厅敏捷、哈罗德智力 */
 let museumStat = newGame('oa_02118');
@@ -605,11 +608,12 @@ eq('尾随不增加毁灭', tail18.agenda.doom, tailBase);
 let train = newGame('oa_02159');
 eq('疯狂列车已注册', !!E.SCENARIOS.oa_02159, true);
 eq('卡面事实用官方名', E.SCENARIOS.oa_02159.locations['02172'].name, '卧车');
-eq('车厢链共 9 节（8 车厢 + 1 车头）', train.trainOrder.length, 9);
-eq('车头是链尾', ENGINE_IDS_TEST.indexOf(train.trainOrder[8]) >= 0, true);
+eq('车厢链共 7 节（6 车厢 + 1 车头）', train.trainOrder.length, 7);
+eq('车头是链尾', ENGINE_IDS_TEST.indexOf(train.trainOrder[6]) >= 0, true);
 eq('起点在最左车厢', train.inv.location, train.trainOrder[0]);
 eq('最左车厢已揭示', train.locations[train.trainOrder[0]].revealed, true);
-eq('场上正好 9 节车厢', Object.keys(train.locations).length, 9);
+eq('场上正好 7 节车厢', Object.keys(train.locations).filter((id) => train.locations[id].inPlay !== false).length, 7);
+eq('另外两节车厢已从游戏移除', Object.keys(train.locations).filter((id) => train.locations[id].removedFromGame).length, 2);
 eq('车厢之间单向相邻', train.locations[train.trainOrder[0]].links.length, 1);
 
 train.locations[train.trainOrder[0]].clues = 2;
@@ -634,12 +638,15 @@ for (let i = 1; i < tstate.trainOrder.length - 1; i++) {
   if (!step.ok || !step.state) { console.log('  move failed at ' + i + ': ' + step.msg); break; }
   tstate = step.state;
 }
-eq('进入车头', tstate.inv.location, tstate.trainOrder[8]);
+eq('进入车头', tstate.inv.location, tstate.trainOrder[tstate.trainOrder.length - 1]);
 eq('目标达成推进到第二幕', tstate.act.stage, 2);
 eq('第二幕是发动引擎', tstate.act.label.indexOf('发动引擎') >= 0, true);
+ok('进入车头后弹出敏捷/意志选择', !!tstate.pendingChoice && tstate.pendingChoice.options.length === 2, tstate.pendingChoice && tstate.pendingChoice.options.map((o) => o.key).join(','));
+ok('选择包含敏捷和意志', !!tstate.pendingChoice && tstate.pendingChoice.options.some((o) => o.key === 'agi') && tstate.pendingChoice.options.some((o) => o.key === 'will'), '');
+tstate.pendingChoice = null;
 
 /* 车头清空线索 → 结局 R1 */
-tstate.locations[tstate.trainOrder[8]].clues = 0;
+tstate.locations[tstate.trainOrder[tstate.trainOrder.length - 1]].clues = 0;
 tstate.inv.actions = 3;
 const fin = E.act(tstate, { type: 'advanceAct' }, tstate.inv.id, rng);
 ok('车头无线索后进入结局', !!tstate.resolution || tstate.phase === 'ended' || !!tstate.pendingResolution, (fin && fin.msg) || (tstate.pendingResolution && tstate.pendingResolution.choices));
@@ -648,8 +655,12 @@ ok('车头无线索后进入结局', !!tstate.resolution || tstate.phase === 'en
 let eaten = newGame('oa_02159');
 const firstCar = eaten.trainOrder[0];
 E.SCENARIOS.oa_02159.hooks.agendaAdvanced(eaten, { stage: 2, terminal: false });
-eq('议程推进吞掉一节车厢', eaten.trainOrder.length, 8);
+eq('议程推进吞掉一节车厢', eaten.trainOrder.length, 6);
 ok('被吞车厢从地点表移除', !eaten.locations[firstCar]);
+let retreat = newGame('oa_02159');
+const retreatStart = retreat.trainOrder.length;
+E.SCENARIOS.oa_02159.hooks.agendaAdvanced(retreat, { stage: 4, terminal: false });
+eq('02162 一次吞掉两节车厢', retreat.trainOrder.length, retreatStart - 2);
 
 /* 蒸汽之爪：本轮不能离开 */
 let locked = newGame('oa_02159');
@@ -663,6 +674,95 @@ derail.inv.damage = 4;
 derail.inv.assets = [{ name: '手电筒' }];
 E.runOps(derail, derail.inv, [{ actionAllHere: -1 }, { discardAssetIfDamaged: { damage: 4, count: 1 } }], { location: derail.locations[derail.inv.location] });
 eq('重伤者弃掉支援', derail.inv.assets.length, 0);
+
+/* 02159 混乱标记：骷髅按议程序号，困难再 -1 */
+let tokTrain = newGame('oa_02159');
+tokTrain.agenda.stage = 3;
+eq('骷髅按当前议程 3 => -3', E.SCENARIOS.oa_02159.tokenRules.skull(tokTrain), -3);
+tokTrain.difficulty = 'hard';
+eq('困难骷髅 => -4', E.SCENARIOS.oa_02159.tokenRules.skull(tokTrain), -4);
+tokTrain.difficulty = 'standard';
+
+/* 石板：最近异教徒敌人 +1 毁灭；困难所有异教徒 +1 */
+const nearCult = tokTrain.trainOrder[1];
+tokTrain.enemies.push({ id: 'cult59a', key: 'cult59a', name: '异教徒甲', traits: '异教徒', health: 3, maxHealth: 3, location: nearCult, engagedWith: [], engaged: false });
+E.SCENARIOS.oa_02159.hooks.testResolved(tokTrain, { inv: tokTrain.inv, token: 'tablet', success: false });
+eq('石板给最近异教徒 +1 毁灭', tokTrain.enemies[0].doom, 1);
+tokTrain.enemies.push({ id: 'cult59b', key: 'cult59b', name: '异教徒乙', traits: '异教徒', health: 3, maxHealth: 3, location: tokTrain.trainOrder[2], engagedWith: [], engaged: false });
+tokTrain.difficulty = 'hard';
+const doomA = tokTrain.enemies[0].doom;
+const doomB = tokTrain.enemies[1].doom;
+E.SCENARIOS.oa_02159.hooks.testResolved(tokTrain, { inv: tokTrain.inv, token: 'tablet', success: false });
+eq('困难石板给所有异教徒 +1', tokTrain.enemies[0].doom, doomA + 1);
+eq('困难石板覆盖远处异教徒', tokTrain.enemies[1].doom, (Number(doomB) || 0) + 1);
+
+/* 邪教徒：失败且是自己的回合，失去全部行动并结束回合 */
+tokTrain.difficulty = 'standard';
+tokTrain.inv.actions = 3;
+tokTrain.inv.turnDone = false;
+tokTrain.phase = 'investigation';
+tokTrain.inv = tokTrain.players[0];
+E.SCENARIOS.oa_02159.hooks.testResolved(tokTrain, { inv: tokTrain.inv, token: 'cultist', success: false });
+eq('邪教徒失败后行动归零', tokTrain.inv.actions, 0);
+eq('邪教徒失败后回合结束', tokTrain.inv.turnDone, true);
+eq('困难邪教徒会再揭示一个标记', E.SCENARIOS.oa_02159.revealAnotherToken(tokTrain, 'cultist'), false);
+tokTrain.difficulty = 'hard';
+eq('困难困难邪教徒再揭示标记', E.SCENARIOS.oa_02159.revealAnotherToken(tokTrain, 'cultist'), true);
+
+/* 长老印记：困难按失败差额逐张选择弃手牌 */
+tokTrain.difficulty = 'hard';
+tokTrain.inv.hand = ['01001', '01002'];
+tokTrain.inv.discard = [];
+tokTrain.lastTest = { by: 2 };
+E.SCENARIOS.oa_02159.hooks.testResolved(tokTrain, { inv: tokTrain.inv, token: 'elder_thing', success: false });
+ok('长老印记弹出弃手牌选择', !!tokTrain.pendingChoice && tokTrain.pendingChoice.options.length === 2, tokTrain.pendingChoice && tokTrain.pendingChoice.options.length);
+const discardCtx = tokTrain.pendingChoice && tokTrain.pendingChoice.data;
+E.SCENARIOS.oa_02159.hooks.choiceResolved(tokTrain, { choice: '0', data: discardCtx, inv: tokTrain.inv.id });
+eq('弃掉第一张手牌', tokTrain.inv.hand.length, 1);
+ok('困难长老印记继续要求第二张', !!tokTrain.pendingChoice, tokTrain.pendingChoice && tokTrain.pendingChoice.data.remaining);
+E.SCENARIOS.oa_02159.hooks.choiceResolved(tokTrain, { choice: '0', data: tokTrain.pendingChoice.data, inv: tokTrain.inv.id });
+eq('困难长老印记弃满差额', tokTrain.inv.hand.length, 0);
+eq('弃满后关闭选择', tokTrain.pendingChoice, null);
+
+/* 02179 无助的旅客：涌动、左边地点入场、谈判控制、离场全队恐惧 */
+let helpless = newGame('oa_02159');
+helpless.inv.location = helpless.trainOrder[1];
+E.helpers.runEncounterEffect('esxHelpless', helpless, { id: '02179', name: '无助的旅客' }, rng, helpless.inv);
+const passenger = helpless.storyAssets.find((a) => a.code === '02179');
+eq('无助旅客放在左边地点', passenger && passenger.location, helpless.trainOrder[0]);
+eq('无助旅客带涌动', E.SCENARIOS.oa_02159.encounterSurge(helpless, helpless.inv, { id: '02179' }), true);
+helpless.inv.location = helpless.trainOrder[0];
+const passengerAbility = E.SCENARIOS.oa_02159.storyAbilityFor(helpless, passenger, helpless.inv);
+ok('无助旅客提供谈判行动', !!passengerAbility, passengerAbility && passengerAbility.label);
+passengerAbility.use(helpless, helpless.inv, passenger, rng);
+eq('谈判后控制旅客', passenger.controller, helpless.inv.id);
+const horrorBefore = helpless.inv.horror;
+E.SCENARIOS.oa_02159.hooks.storyAssetLeftPlay(helpless, { asset: passenger });
+eq('旅客离场每位调查员受 1 恐惧', helpless.inv.horror, horrorBefore + 1);
+eq('离场旅客移出游戏', helpless.storyAssets.length, 0);
+
+/* 02182/02183/招聘：遭遇牌库数量、检索与右侧横置生成 */
+let encTrain = newGame('oa_02159');
+eq('遭遇牌库含 3 张无助旅客', encTrain.encounter.deck.filter((c) => String(c.id) === '02179').length, 3);
+eq('遭遇牌库含 2 张黏液恐魔', encTrain.encounter.deck.filter((c) => String(c.key) === 'trainHorror' || String(c.id) === '02182').length, 2);
+eq('遭遇牌库共 17 张', encTrain.encounter.deck.length, 17);
+let searchTrain = newGame('oa_02159');
+searchTrain.encounter.deck = [{ id: '02182', key: 'trainHorror', name: '黏液恐魔' }, { id: '02178', name: '跨越时空' }];
+searchTrain.encounter.discard = [];
+E.runOps(searchTrain, searchTrain.inv, [{ searchEncounterCard: { id: '02182', enemy: 'trainHorror' } }], { location: searchTrain.locations[searchTrain.inv.location] });
+eq('查找并生成黏液恐魔', searchTrain.enemies.filter((e) => e.key === 'trainHorror').length, 1);
+eq('检索后从遭遇牌库移除', searchTrain.encounter.deck.length, 1);
+let beastTrain = newGame('oa_02159');
+beastTrain.inv.location = beastTrain.trainOrder[2];
+E.runOps(beastTrain, beastTrain.inv, [{ spawnRight: { enemy: 'trainBeast' } }], { location: beastTrain.locations[beastTrain.inv.location] });
+const beast = beastTrain.enemies.find((e) => e.key === 'trainBeast');
+eq('巨兽生成在右边地点', beast && beast.location, beastTrain.trainOrder[3]);
+eq('巨兽横置入场', beast && beast.exhausted, true);
+
+/* 02162/02163 各吞两节；02164 R2 带 1 点精神创伤 */
+const r2def = E.SCENARIOS.oa_02159.resolutions.R2;
+eq('结局 R2 带 1 点精神创伤', r2def.trauma && r2def.trauma.mental, 1);
+eq('02164 终结议程存在', E.SCENARIOS.oa_02159.agenda[4].terminal, true);
 
 /* ---------------- 02195 血色祭坛 ---------------- */
 let blood = newGame('oa_02195');

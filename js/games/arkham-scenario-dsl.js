@@ -575,10 +575,33 @@
     if (op.drawEncounter != null) {
       const count = num(op.drawEncounter, 1);
       for (let i = 0; i < count; i++) {
-        const card = state.encounter.deck.shift();
-        if (!card) break;
-        state.encounter.discard.push(card);
-        log(state, '遭遇：' + (card.name || card.id));
+        if (!inv) break;
+        E.helpers.drawEncounter(state, (ctx && ctx.rng) || Math.random, inv);
+      }
+      return;
+    }
+    if (op.searchEncounterCard) {
+      const spec = op.searchEncounterCard;
+      const wanted = String(spec.id || spec.key || spec.name || '');
+      let picked = null;
+      for (const pool of [state.encounter && state.encounter.deck, state.encounter && state.encounter.discard]) {
+        if (!pool) continue;
+        const idx = pool.findIndex((c) => c && (String(c.id) === wanted || String(c.key) === wanted || String(c.name) === wanted));
+        if (idx >= 0) { picked = { pool: pool, idx: idx, card: pool[idx] }; break; }
+      }
+      if (picked) {
+        picked.pool.splice(picked.idx, 1);
+        const enemy = spec.enemy || picked.card.key || picked.card.id;
+        E.helpers.spawnEnemy(state, enemy, (ctx.location && ctx.location.id) || inv.location);
+        log(state, '查找遭遇牌库/弃牌堆：找到并生成 ' + (picked.card.name || wanted));
+      } else {
+        log(state, '遭遇牌库和弃牌堆中没有 ' + (spec.name || wanted));
+      }
+      if (spec.shuffleDeck) {
+        const a = (state.encounter.deck || []).slice();
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+        state.encounter.deck = a;
+        log(state, '遭遇牌库已混洗');
       }
       return;
     }
@@ -1028,6 +1051,12 @@
         if (spec.discardClues !== false) {
           (state.players || []).forEach((p) => { p.clues = 0; });
         }
+        const leavingStory = (state.storyAssets || []).filter((sa) => sa && sa.location === id && !sa.setAside);
+        leavingStory.forEach((sa) => {
+          if (sa.health != null && sa.maxHealth != null) sa.health = 0;
+          if (typeof runScenarioHook === 'function') runScenarioHook(state, 'storyAssetLeftPlay', { asset: sa, inv: null });
+        });
+        state.storyAssets = (state.storyAssets || []).filter((sa) => leavingStory.indexOf(sa) < 0);
         if ((Number(loc.clues) || 0) === 0 && loc.victory) {
           state.victoryDisplay = state.victoryDisplay || [];
           var vId = loc.cardId || loc.id;
@@ -1595,7 +1624,12 @@
           else delete state.locations[id];
           Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== id); });
         });
-        Object.keys(state.locations).filter((id) => order.indexOf(id) < 0).forEach((id) => { state.locations[id].inPlay = false; });
+        Object.keys(state.locations).filter((id) => order.indexOf(id) < 0).forEach((id) => {
+          if (op.keepUnused) { state.locations[id].inPlay = false; return; }
+          state.locations[id].inPlay = false;
+          state.locations[id].removedFromGame = true;
+        });
+        Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => order.indexOf(x) >= 0); });
         state.trainOrder = order;
         living(state).forEach((p) => { p.location = order[0]; });
         if (state.locations[order[0]]) state.locations[order[0]].revealed = true;

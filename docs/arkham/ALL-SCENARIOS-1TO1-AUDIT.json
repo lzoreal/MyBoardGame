@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T16:26:21.511Z",
+  "generatedAt": "2026-12-01T18:58:49.208Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,31 +12,30 @@
   },
   "officialManual": 151,
   "tiers": {
-    "A-已修复待实测": 3,
-    "C-中风险": 31,
-    "B-轻风险": 33,
+    "B-轻风险": 35,
+    "D-已深审未修": 1,
+    "D-占位": 1,
+    "C-中风险": 29,
     "D-高风险": 78,
-    "B-单红旗": 5,
+    "A-已修复待实测": 2,
     "A-自动无红旗": 2,
-    "A-已深审(待实测确认)": 1,
-    "D-占位": 0,
-    "D-已深审未修": 0
+    "B-单红旗": 4,
+    "A-已深审(待实测确认)": 1
   },
   "totals": {
-    "flags": 2001,
-    "ruleGaps": 1510,
+    "flags": 1977,
+    "ruleGaps": 1499,
     "mismatch": 42,
-    "keyword": 449,
-    "process": 133,
+    "keyword": 436,
+    "process": 132,
     "missingVictory": 0,
-    "victoryComparable": false,
-    "flagsCount": 1983
+    "victoryComparable": false
   },
   "deepAudited": [
     "03316",
-    "01104",
     "01120",
-    "01142"
+    "02118",
+    "02159"
   ],
   "rows": [
     {
@@ -50,8 +49,20 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [],
-        "ruleGaps": [],
+        "keywordGaps": [
+          {
+            "id": "01116",
+            "name": "食尸鬼祭司",
+            "keyword": "猎物|Prey"
+          }
+        ],
+        "ruleGaps": [
+          {
+            "id": "01115",
+            "name": "客厅",
+            "kind": "地点行动无locationAbilities"
+          }
+        ],
         "processGaps": []
       },
       "test": true,
@@ -71,9 +82,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 0,
+      "flagsCount": 2,
       "hard": 0,
-      "tier": "A-已修复待实测"
+      "tier": "B-轻风险"
     },
     {
       "id": "01120",
@@ -88,61 +99,6 @@
         "missingVictory": [],
         "keywordGaps": [
           {
-            "id": "01124",
-            "name": "你的房子",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01125",
-            "name": "河岸城",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01126",
-            "name": "南区",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01127",
-            "name": "南区",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01128",
-            "name": "圣玛丽医院",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01129",
-            "name": "米斯卡塔尼克大学",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01130",
-            "name": "商业区",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01131",
-            "name": "商业区",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01132",
-            "name": "东城区",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01133",
-            "name": "墓地",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01134",
-            "name": "北区",
-            "keyword": "地点traits缺失"
-          },
-          {
             "id": "01121b",
             "name": "假面猎手",
             "keyword": "生成"
@@ -156,26 +112,6 @@
         "ruleGaps": [
           {
             "kind": "保真标记为 engine"
-          },
-          {
-            "id": "01135",
-            "name": "追猎鬼影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01135",
-            "name": "追猎鬼影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01168",
-            "name": "朦胧之雾",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "01174",
-            "name": "上锁的门",
-            "kind": "地点/敌人附属未实现"
           }
         ],
         "processGaps": [
@@ -201,9 +137,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 18,
+      "flagsCount": 3,
       "hard": 1,
-      "tier": "A-已修复待实测"
+      "tier": "D-已深审未修"
     },
     {
       "id": "01142",
@@ -216,9 +152,68 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [],
-        "ruleGaps": [],
-        "processGaps": []
+        "keywordGaps": [
+          {
+            "id": "01149",
+            "name": "主道路",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01150",
+            "name": "阿卡姆密林",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01151",
+            "name": "阿卡姆密林",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01152",
+            "name": "阿卡姆密林",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01153",
+            "name": "阿卡姆密林",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01154",
+            "name": "阿卡姆密林",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01155",
+            "name": "阿卡姆密林",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01156",
+            "name": "仪式地",
+            "keyword": "地点traits缺失"
+          },
+          {
+            "id": "01157",
+            "name": "乌默尔多斯",
+            "keyword": "庞大"
+          }
+        ],
+        "ruleGaps": [
+          {
+            "kind": "保真标记为 engine"
+          },
+          {
+            "id": "01149",
+            "name": "主道路",
+            "kind": "地点行动无locationAbilities"
+          }
+        ],
+        "processGaps": [
+          {
+            "kind": "无显式 setup 步骤"
+          }
+        ]
       },
       "test": true,
       "detail": {
@@ -237,9 +232,9 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 0,
-      "hard": 0,
-      "tier": "A-已修复待实测"
+      "flagsCount": 11,
+      "hard": 1,
+      "tier": "D-占位"
     },
     {
       "id": "12105",
@@ -561,7 +556,18 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [],
+        "ruleGaps": [
+          {
+            "id": "02048",
+            "name": "大学广场",
+            "kind": "地点行动无locationAbilities"
+          },
+          {
+            "id": "02057",
+            "name": "炼金实验室",
+            "kind": "地点行动无locationAbilities"
+          }
+        ],
         "processGaps": []
       },
       "test": true,
@@ -581,9 +587,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 0,
+      "flagsCount": 2,
       "hard": 0,
-      "tier": "A-已修复待实测"
+      "tier": "B-轻风险"
     },
     {
       "id": "02062",
@@ -597,7 +603,18 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [],
+        "ruleGaps": [
+          {
+            "id": "02070",
+            "name": "月下美人",
+            "kind": "地点行动无locationAbilities"
+          },
+          {
+            "id": "02077",
+            "name": "后巷",
+            "kind": "地点行动无locationAbilities"
+          }
+        ],
         "processGaps": []
       },
       "test": true,
@@ -617,9 +634,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 0,
+      "flagsCount": 2,
       "hard": 0,
-      "tier": "A-已修复待实测"
+      "tier": "B-轻风险"
     },
     {
       "id": "02311",
@@ -694,18 +711,7 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "02183",
-            "name": "突然出现的巨兽",
-            "keyword": "生成"
-          },
-          {
-            "id": "02183",
-            "name": "突然出现的巨兽",
-            "keyword": "生成"
-          }
-        ],
+        "keywordGaps": [],
         "ruleGaps": [],
         "processGaps": []
       },
@@ -726,9 +732,9 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "tier": "A-已修复待实测"
     },
     {
       "id": "02118",
@@ -3931,11 +3937,6 @@
             "kind": "地点/敌人附属未实现"
           },
           {
-            "id": "02143",
-            "name": "暗影潜随",
-            "kind": "Surge未接线"
-          },
-          {
             "id": "51023",
             "name": "黑暗指令",
             "kind": "地点/敌人附属未实现"
@@ -3960,7 +3961,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 2,
       "hard": 0,
       "tier": "B-轻风险"
     },
@@ -3979,11 +3980,6 @@
           {
             "id": "51026b",
             "name": "列车主宰",
-            "keyword": "生成"
-          },
-          {
-            "id": "02183",
-            "name": "突然出现的巨兽",
             "keyword": "生成"
           },
           {
@@ -4026,9 +4022,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 6,
+      "flagsCount": 5,
       "hard": 1,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "51032",
@@ -4327,18 +4323,9 @@
             "id": "50012",
             "name": "神秘通道",
             "kind": "幕未注册"
-          },
-          {
-            "id": "01168",
-            "name": "朦胧之雾",
-            "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4357,7 +4344,7 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 5,
+      "flagsCount": 4,
       "hard": 2,
       "tier": "B-轻风险"
     },
@@ -4392,21 +4379,6 @@
             "id": "50026a",
             "name": "猎人还是猎物？",
             "kind": "议程未注册"
-          },
-          {
-            "id": "01135",
-            "name": "追猎鬼影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01168",
-            "name": "朦胧之雾",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "01174",
-            "name": "上锁的门",
-            "kind": "地点/敌人附属未实现"
           }
         ],
         "processGaps": [
@@ -4432,9 +4404,9 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 4,
       "hard": 2,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "50032a",

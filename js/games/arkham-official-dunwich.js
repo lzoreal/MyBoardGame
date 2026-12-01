@@ -1015,7 +1015,7 @@
     },
     encounters: [
       { id: '02142', name: '暗影之子', ops: [{ shadowSpawned: 0 }, { log: '暗影之子附属到追猎恐魔上。' }] },
-      { id: '02143', name: '暗影潜随', effect: 'oa18ShadowPursuit' },
+      { id: '02143', name: '暗影潜随', effect: 'oa18ShadowPursuit', surge: true },
       { id: '02144', name: '通往异界的道路', effect: 'oa18Road' },
       { id: '02145', name: '短暂的展览', effect: 'oa18Exhibition' },
       { id: '02146', name: '尾随之蛇', effect: 'oa18Tail' }
@@ -1314,7 +1314,7 @@
     intro: '敦威治的异象把你们送上了开往艾塞克斯县的列车。午夜，列车停在荒野里，车厢一节节被虚空吞掉。',
     how: '官方流程：一节节车厢向右（车头）突围，左边车厢还有线索就过不去；进入车头推进第一幕，清空车头线索推进第二幕发动引擎；每张密谋到阈值都会吞掉最左边的车厢，车厢里的人一起被吞。',
     map: '02167>02168;02168>02169;02169>02170;02170>02171;02171>02172;02172>02173;02173>02174;02174>02175',
-    setup: [{ op: 'train', cars: CAR_IDS, engines: ENGINE_IDS }],
+    setup: [{ op: 'train', cars: CAR_IDS, engines: ENGINE_IDS, pick: 6 }],
     locations: {
       '02167': { onEnter: [{ discardIcons: Object.assign({ count: 2 }, CAR_ICON['02167']) }] },
       '02168': { onEnter: [{ discardIcons: Object.assign({ count: 2 }, CAR_ICON['02168']) }] },
@@ -1322,25 +1322,22 @@
       '02170': { onEnter: [{ discardIcons: Object.assign({ count: 2 }, CAR_ICON['02170']) }] },
       '02171': { onEnter: [{ discardIcons: Object.assign({ count: 2 }, CAR_ICON['02171']) }] },
       '02172': { ability: { label: '行动：获得 3 资源（团队一次）', cost: 1, once: 'sleeperLuggage', ops: [{ resource: 3 }, { flag: 'sleeperLuggage' }] } },
-      '02173': { onReveal: [{ spawn: { enemy: 'trainHorror', at: 'here' } }, { log: '餐车里爬出了一只黏液恐魔。' }] },
+      '02173': { onReveal: [{ searchEncounterCard: { id: '02182', enemy: 'trainHorror', name: '黏液恐魔' } }] },
       '02174': { noInvestigate: true, ability: { label: '行动：花费 3 资源，发现特等车的 1 个线索', cost: 1, resources: 3, ops: [{ clue: 1 }] } },
       '02175': { clearLeft: true, onEnter: [{ flag: 'engineReached' }] },
-      '02176': { clearLeft: true, onEnter: [{ flag: 'engineReached' }, { spawn: { enemy: 'trainHorror', at: 'here' } }, { shuffleDiscard: true }] },
+      '02176': { clearLeft: true, onEnter: [{ flag: 'engineReached' }, { searchEncounterCard: { id: '02182', enemy: 'trainHorror', name: '黏液恐魔', shuffleDeck: true } }] },
       '02177': { clearLeft: true, onEnter: [{ flag: 'engineReached' }, { drawEncounter: 3 }] }
     },
     enemies: {
       trainHorror: { card: '02182', name: '黏液恐魔', hunter: true, holdMove: true, traits: '怪物. 异形' },
-      trainBeast: { card: '02183', name: '突然出现的巨兽', health: 5, fight: 4, evade: 3, damage: 2, horror: 2, traits: '怪物. 异形' }
+      trainBeast: { card: '02183', name: '突然出现的巨兽', health: 5, fight: 4, evade: 3, damage: 2, horror: 2, traits: '怪物. 异形', spawn: true }
     },
     act: [
       {
         id: '02165', name: '大家快跑！', clues: 0,
         objective: '进入车头',
         autoAdvance: { enter: 'engine' },
-        onAdvance: [
-          { test: { stat: 'agility', difficulty: 3, label: '冲进车头（敏捷 3，或用意志 3）', onFail: [{ horror: 1 }] } },
-          { label: '第二幕 · 发动引擎' }
-        ]
+        onAdvance: [{ label: '第二幕 · 发动引擎' }]
       },
       {
         id: '02166', name: '发动引擎！', clues: 0,
@@ -1353,8 +1350,8 @@
     agenda: [
       { id: '02160', name: '现实的裂口', doom: 4, onAdvance: [{ removeLeftmost: { count: 1 } }] },
       { id: '02161', name: '裂缝扩张', doom: 3, onAdvance: [{ removeLeftmost: { count: 1 } }] },
-      { id: '02162', name: '后退', doom: 4, onAdvance: [{ removeLeftmost: { count: 1 } }] },
-      { id: '02163', name: '淹没', doom: 3, onAdvance: [{ removeLeftmost: { count: 1 } }] },
+      { id: '02162', name: '后退', doom: 4, onAdvance: [{ removeLeftmost: { count: 2 } }] },
+      { id: '02163', name: '淹没', doom: 3, onAdvance: [{ removeLeftmost: { count: 2 } }] },
       {
         id: '02164', name: '时间耗尽', doom: 3, terminal: true,
         onAdvance: [
@@ -1371,26 +1368,192 @@
       ]
     },
     encounters: [
-      { id: '02178', name: '跨越时空', ops: [{ discardTop: 3 }] },
+      { id: '02178', name: '跨越时空', quantity: 4, ops: [{ discardTop: 3 }] },
+      { id: '02179', name: '无助的旅客', quantity: 3, effect: 'esxHelpless' },
       {
-        id: '02180', name: '蒸汽之爪',
+        id: '02180', name: '蒸汽之爪', quantity: 3,
         ops: [{ test: { stat: 'will', difficulty: 3, label: '蒸汽之爪', onFail: [{ damage: 2 }, { moveLock: true }] } }]
       },
       {
-        id: '02181', name: '铁轨断裂',
+        id: '02181', name: '铁轨断裂', quantity: 3,
         ops: [{ actionAllHere: -1 }, { discardAssetIfDamaged: { damage: 4, count: 1 } }, { log: '铁轨断裂：本地点每人失去 1 行动。' }]
       },
+      { key: 'trainHorror', id: '02182', name: '黏液恐魔', quantity: 2 },
       {
-        id: '02183', name: '突然出现的巨兽',
+        id: '02183', name: '突然出现的巨兽', quantity: 2,
         ops: [{ spawnRight: { enemy: 'trainBeast' } }, { log: '突然出现的巨兽从右边车厢扑出，横置入场。' }]
       }
     ],
     resolutions: {
       R1: { label: 'R1 · 冲出去', text: '列车冲出虚空，你们活着回到了轨道上。', result: 'win' },
-      R2: { label: 'R2 · 被虚空吞没', text: '最后一节车厢也消失了，你们坠入无尽的黑暗。', result: 'lose' }
+      R2: { label: 'R2 · 被虚空吞没', text: '最后一节车厢也消失了，你们坠入无尽的黑暗。', result: 'lose', defeatNonResigned: true, trauma: { mental: 1 } }
     },
     winText: '你们把列车拉回了现实。',
     loseText: '虚空吞掉了整列列车。'
+  });
+
+  /* 02159 官方规则补丁：混乱标记、车头入场选择、无助旅客与遭遇检索 */
+  const sc59 = E.SCENARIOS.oa_02159;
+
+  function trainHard59(state) {
+    return state.difficulty === 'hard' || state.difficulty === 'expert';
+  }
+  function isCultist59(e) {
+    return e && Number(e.health) > 0 && /异教徒|教徒|Cultist/i.test(String(e.traits || ''));
+  }
+  function nearestCultist59(state, from) {
+    const seen = {};
+    let q = [from];
+    while (q.length) {
+      const next = [];
+      for (const id of q) {
+        if (!id || seen[id] || !state.locations[id]) continue;
+        seen[id] = true;
+        const found = (state.enemies || []).filter((e) => e.location === id && isCultist59(e));
+        if (found.length) return found[0];
+        (state.locations[id].links || []).forEach((x) => { if (!seen[x]) next.push(x); });
+      }
+      q = next;
+    }
+    return null;
+  }
+  function addDoom59(state, e) {
+    if (!e) return;
+    e.doom = (Number(e.doom) || 0) + 1;
+    log18(state, '最近/场上异教徒敌人 ' + (e.name || '') + ' 获得 1 个毁灭标记。');
+  }
+  function promptDiscard59(state, inv, remaining) {
+    if (!inv) return;
+    if (!inv.hand || !inv.hand.length) {
+      log18(state, '长老印记失败：没有手牌可弃。');
+      return;
+    }
+    const options = inv.hand.map((id, i) => ({
+      key: String(i),
+      label: ((E.CARDS || {})[id] || {}).name || id
+    }));
+    state.pendingChoice = {
+      id: 'esxDiscard59', kind: 'esxDiscard59', inv: inv.id, invName: inv.name,
+      title: '长老印记：选择并弃掉一张手牌',
+      text: remaining > 1 ? ('还需要弃掉 ' + remaining + ' 张手牌。') : '选择并弃掉 1 张手牌。',
+      options: options,
+      data: { card: 'esxDiscard59', remaining: remaining, inv: inv.id }
+    };
+  }
+
+  sc59.tokenRules = {
+    skull: (state) => -((Number(state.agenda && state.agenda.stage) || 1) + (trainHard59(state) ? 1 : 0)),
+    cultist: -1,
+    tablet: (state) => (trainHard59(state) ? -4 : -2),
+    elder_thing: -3,
+    auto_fail: -99
+  };
+  sc59.revealAnotherToken = (state, token) => trainHard59(state) && token === 'cultist';
+  sc59.encounterSurge = (state, inv, card) => !!(card && (String(card.id) === '02179' || card.helpless));
+  sc59.storyAbilityFor = (state, sa, inv) => {
+    if (!sa || !sa.helpless || sa.controller || !inv) return null;
+    if (sa.location !== inv.location) return null;
+    return {
+      label: '行动：谈判，控制无助的旅客',
+      cost: 1,
+      use(state2, inv2, sa2) {
+        sa2.controller = inv2.id;
+        sa2.location = inv2.location;
+        log18(state2, inv2.name + ' 通过谈判控制了无助的旅客。');
+        return { text: '控制了 ' + sa2.name };
+      }
+    };
+  };
+  sc59.hooks = sc59.hooks || {};
+  const oldAct59 = sc59.hooks.actAdvanced;
+  sc59.hooks.actAdvanced = (state, payload) => {
+    if (oldAct59) oldAct59(state, payload);
+    if (!state || !payload || Number(payload.stage) !== 2 || state.pendingChoice) return;
+    const inv = state.inv;
+    if (!inv) return;
+    state.pendingChoice = {
+      id: 'esxEngineEntry', kind: 'esxEngineEntry', inv: inv.id, invName: inv.name,
+      title: '冲进车头',
+      text: '选择一项：敏捷(3)躲避蒸汽怪物，或意志(3)忍受高温。',
+      options: [
+        { key: 'agi', label: '敏捷(3)：失败承受 1 点精神创伤' },
+        { key: 'will', label: '意志(3)：失败承受 1 点肉体创伤' }
+      ],
+      data: { card: 'esxEngineEntry' }
+    };
+  };
+  sc59.hooks.testResolved = (state, ctx) => {
+    const inv = (ctx && ctx.inv) || state.inv;
+    if (!state || !inv) return;
+    if (ctx && ctx.token === 'tablet') {
+      if (trainHard59(state)) {
+        (state.enemies || []).filter(isCultist59).forEach((e) => addDoom59(state, e));
+      } else {
+        addDoom59(state, nearestCultist59(state, inv.location));
+      }
+    }
+    if (ctx && ctx.token === 'cultist' && !ctx.success && state.phase === 'investigation'
+      && state.inv && String(state.inv.id) === String(inv.id)) {
+      E.runOps(state, inv, [{ endTurn: true }], { source: '02159-cultist' });
+      log18(state, '邪教徒标记失败：失去所有剩余行动并结束本回合。');
+    }
+    if (ctx && ctx.token === 'elder_thing' && !ctx.success) {
+      const n = trainHard59(state) ? Math.max(1, Number(state.lastTest && state.lastTest.by) || 1) : 1;
+      promptDiscard59(state, inv, n);
+    }
+  };
+  sc59.hooks.choiceResolved = (state, ctx) => {
+    if (!state || !ctx || !ctx.data) return;
+    if (ctx.data.card === 'esxEngineEntry') {
+      state.pendingChoice = null;
+      const inv = (state.players || []).find((p) => String(p.id) === String(ctx.inv)) || state.inv;
+      if (!inv) return;
+      const stat = ctx.choice === 'will' ? 'will' : 'agi';
+      E.helpers.runTestThen(state, stat, 3, Math.random, { inv: inv, label: '冲进车头' }, (success) => {
+        if (!success) {
+          inv.trauma = inv.trauma || { physical: 0, mental: 0 };
+          if (stat === 'agi') inv.trauma.mental += 1;
+          else inv.trauma.physical += 1;
+          log18(state, '冲进车头失败：' + (stat === 'agi' ? '承受 1 点精神创伤' : '承受 1 点肉体创伤') + '。');
+        }
+        return { ok: true, state: state };
+      });
+      return;
+    }
+    if (ctx.data.card !== 'esxDiscard59') return;
+    state.pendingChoice = null;
+    const inv = (state.players || []).find((p) => String(p.id) === String(ctx.data.inv || ctx.inv)) || state.inv;
+    if (!inv) return;
+    const idx = Number(ctx.choice);
+    if (idx >= 0 && idx < inv.hand.length) {
+      const id = inv.hand.splice(idx, 1)[0];
+      inv.discard = inv.discard || [];
+      inv.discard.push(id);
+      log18(state, inv.name + ' 弃掉手牌 ' + (((E.CARDS || {})[id] || {}).name || id) + '。');
+    }
+    const left = Number(ctx.data.remaining || 1) - 1;
+    if (left > 0) promptDiscard59(state, inv, left);
+  };
+  sc59.hooks.storyAssetLeftPlay = (state, ctx) => {
+    const sa = ctx && ctx.asset;
+    if (!state || !sa || !sa.helpless) return;
+    state.storyAssets = (state.storyAssets || []).filter((a) => a.key !== sa.key);
+    E.helpers.livingPlayers(state).forEach((p) => E.helpers.takeHorror(state, p, 1));
+    log18(state, '无助的旅客离场：每位调查员受到 1 点恐惧。');
+  };
+
+  E.registerEncounterEffect('esxHelpless', (state, card, rng, inv) => {
+    const order = state.trainOrder || [];
+    const idx = order.indexOf(inv.location);
+    const target = idx > 0 ? order[idx - 1] : inv.location;
+    const id = 'helpless' + (state.nextHelplessId = (state.nextHelplessId || 0) + 1);
+    state.storyAssets = state.storyAssets || [];
+    state.storyAssets.push({
+      key: id, code: '02179', name: '无助的旅客', helpless: true, ally: true,
+      controller: null, location: target, health: 1, maxHealth: 1, sanity: 1, maxSanity: 1,
+      removeWhenDown: true
+    });
+    log18(state, '无助的旅客进入 ' + ((state.locations[target] || {}).name || target) + '。');
   });
 
   /* ---------------- 02195 血色祭坛 ---------------- */
