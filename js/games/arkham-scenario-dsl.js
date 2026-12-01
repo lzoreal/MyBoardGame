@@ -916,7 +916,12 @@
       return;
     }
     if (op.readyEnemy) { const e = findEnemy(state, op.readyEnemy); if (e) e.exhausted = false; return; }
-    if (op.doomReset) { state.agenda.doom = 0; return; }
+    if (op.doomReset) {
+      state.agenda.doom = 0;
+      Object.keys(state.locations || {}).forEach((id) => { state.locations[id].doom = 0; });
+      (state.enemies || []).forEach((e) => { e.doom = 0; });
+      return;
+    }
     if (op.retreatAll) { living(state).forEach((p) => { p.resigned = true; }); return; }
     if (op.advanceAct) {
       const r = E.helpers.advanceAct(state);

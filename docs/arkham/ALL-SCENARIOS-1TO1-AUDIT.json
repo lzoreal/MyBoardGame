@@ -560,13 +560,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02048",
-            "name": "大学广场",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -586,9 +580,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 1,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-单红旗"
+      "tier": "A-已修复待实测"
     },
     {
       "id": "02062",

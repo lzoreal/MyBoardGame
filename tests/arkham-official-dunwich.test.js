@@ -51,8 +51,11 @@ st.encounter.deck.push({ key: 'dwl_jazz', name: '“爵士”马利根', effect:
 st.inv.clues = 1;
 st.inv.actions = 3;
 st = E.act(st, { type: 'actAbility' }, st.inv.id, rng).state;
-ok('爵士加入队伍', !!st.flags.jazz);
-ok('爵士成为剧情支援', st.storyAssets.some((a) => a.key === 'jazz'));
+ok('爵士出现在剧情支援中且尚未被控制', st.storyAssets.some((a) => a.key === 'jazz' && !a.controller));
+ok('显现本身不解锁宿舍', !st.flags.jazz);
+st.inv.actions = 3;
+st = E.act(st, { type: 'storyAbility', key: 'jazz' }, st.inv.id, rng).state;
+ok('爵士谈判成功后加入队伍', !!st.flags.jazz);
 eq('爵士解锁宿舍', !!st.flags.jazz, true);
 st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
 eq('推进到第三幕', st.act.stage, 3);

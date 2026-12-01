@@ -10,15 +10,14 @@
 
   /* 共用遭遇（“爵士”马利根） */
   E.registerEncounterEffect('jazzAlly', (state, card, rng, inv) => {
-    state.flags.jazz = true;
     state.storyAssets = state.storyAssets || [];
     if (!state.storyAssets.some((a) => a.key === 'jazz')) {
       state.storyAssets.push({
-        key: 'jazz', name: '“爵士”马利根', location: inv ? inv.location : '02048',
-        buffs: { agility: 1 }, text: '控制“爵士”后，可以进入密斯卡托尼克上锁的地点。'
+        key: 'jazz', name: '“爵士”马利根', location: inv ? inv.location : '02048', controller: null,
+        text: '显现：将“爵士”马利根放置入场，位于你所在地点。不由调查员控制时，他获得“行动：谈判。检定智力(3)。成功则控制他”。控制他时，忽略每个未揭示的米斯卡塔尼克地点的文本。'
       });
     }
-    state.logs.push('“爵士”马利根加入队伍：校园里上锁的门可以进去了。');
+    state.logs.push('“爵士”马利根出现在' + ((state.locations[inv ? inv.location : '02048'] || {}).name || '校园') + '：谈判成功后才能控制他。');
   });
 
   const JAZZ_CARD = { key: 'dwl_jazz', name: '“爵士”马利根', effect: 'jazzAlly' };
@@ -66,13 +65,7 @@
         }
       },
       '02056': { onReveal: [{ place: '02057' }, { log: '科学大楼揭示：炼金实验室进场。' }] },
-      '02057': {
-        inPlay: false, lockedBy: 'jazz',
-        ability: {
-          label: '行动：调查炼金实验室（智力 5）',
-          ops: [{ test: { stat: 'int', difficulty: 5, label: '炼金实验室', onSuccess: [{ flag: 'concoction' }, { log: '你拿到了炼金试剂。' }] } }]
-        }
-      }
+      '02057': { inPlay: false, lockedBy: 'jazz', investigateNoClues: true }
     },
     on: {
       roundEnd: [
@@ -103,8 +96,18 @@
         },
         onAdvance: [
           { if: { flag: 'jazz' }, then: [{ log: '“爵士”打开了上锁的门。' }] },
-          { place: '02057' },
-          { spawn: { enemy: 'dwlExperiment', at: '02057' } },
+          { if: { locationInPlay: '02057' }, then: [], else: [{ place: '02057' }] },
+          { if: { enemyPresent: 'dwlExperiment' },
+            then: [{ log: '实验体已经在场，不再重复生成。' }],
+            else: [{ if: { agendaStage: 3 },
+              then: [{ log: '议程已到 3，实验体不再从炼金实验室生成。' }],
+              else: [{ spawn: { enemy: 'dwlExperiment', at: '02057' } }] }] },
+          { if: { flag: 'completed:02062' },
+            then: [
+              { join: { key: '02059', name: '炼金试剂', at: '02057', under: true, text: '行动：攻击。本次攻击改用智力；攻击实验体时 +6 伤害。检定成功后将炼金试剂从游戏中移除。' } },
+              { log: '已完成百赌百胜：炼金试剂放入炼金实验室底下。' }
+            ],
+            else: [{ log: '课外活动是第一场冒险：炼金试剂从游戏中移除。' }] },
           { log: '第二幕推进：实验体从炼金实验室冲出。' }
         ]
       },
@@ -119,12 +122,17 @@
     agenda: [
       {
         id: '02042', doom: 7,
-        onAdvance: [{ discardPileHorror: { at5: 5, value5: 1, at10: 10, value10: 2 } }]
+        onAdvance: [
+          { discardPileHorror: { at5: 5, value5: 1, at10: 10, value10: 2 } },
+          { if: { flag: 'completed:02062' },
+            then: [{ flag: 'act2b' }, { log: '已完成百赌百胜：议程 1 背面直接推进到密谋 2b。' }],
+            else: [{ flag: 'act2a' }, { log: '课外活动是第一场冒险：推进到密谋 2a。' }] }
+        ]
       },
       {
         id: '02043', doom: 3,
         onAdvance: [
-          { place: '02052' },
+          { if: { locationInPlay: '02052' }, then: [], else: [{ place: '02052' }] },
           { if: { enemyPresent: 'dwlExperiment' }, then: [{ moveToward: { enemy: 'dwlExperiment', to: '02052' } }], else: [{ spawn: { enemy: 'dwlExperiment', at: '02056' } }] }
         ]
       },
@@ -171,6 +179,96 @@
 
   /* 实验体：敌军阶段开始时重整 */
   const ex = E.SCENARIOS.oa_02041;
+  ex.tokenRules = {
+    skull(state, inv) {
+      return (state.difficulty === 'hard' || state.difficulty === 'expert') ? -2 : -1;
+    },
+    cultist(state, inv) {
+      const hard = state.difficulty === 'hard' || state.difficulty === 'expert';
+      const pile = Number((inv && inv.discard || []).length) || 0;
+      if (hard) return pile >= 10 ? -5 : -1;
+      return pile >= 10 ? -3 : -1;
+    },
+    elder_thing(state, inv) {
+      if (!inv) return 0;
+      const hard = state.difficulty === 'hard' || state.difficulty === 'expert';
+      const n = hard ? 3 : 2;
+      let total = 0;
+      for (let i = 0; i < n && (inv.deck || []).length; i++) {
+        const id = inv.deck.pop();
+        const def = (E.CARDS || {})[id] || {};
+        total += Number(def.cost) || 0;
+        inv.discard = inv.discard || [];
+        inv.discard.push(id);
+      }
+      state.logs.push('长老印记：弃掉牌库顶 ' + n + ' 张卡牌，本次检定 -' + total + '。');
+      return -total;
+    }
+  };
+  ex.handLimitFor = (state, inv) => (state.agenda && state.agenda.stage === 2 ? 5 : 8);
+  ex.hooks.testResolved = (state, payload) => {
+    const inv = (payload && payload.inv) || state.inv;
+    if (!inv || !payload || payload.success || payload.token !== 'skull') return;
+    const n = (state.difficulty === 'hard' || state.difficulty === 'expert') ? 5 : 3;
+    for (let i = 0; i < n && (inv.deck || []).length; i++) {
+      inv.discard = inv.discard || [];
+      inv.discard.push(inv.deck.pop());
+    }
+    state.logs.push('骷髅标记：检定失败，弃掉牌库顶 ' + n + ' 张卡牌。');
+  };
+  ex.storyAbilityFor = (state, sa, inv) => {
+    if (!sa || !inv) return null;
+    if (sa.key === 'jazz' && !sa.controller) {
+      return {
+        label: '行动：与“爵士”马利根谈判（智力 3）',
+        cost: 1,
+        can: () => (sa.location === inv.location ? null : '“爵士”不在这里'),
+        use: (s, who, asset, rng) => {
+          E.helpers.runTestThen(s, 'int', 3, rng, { inv: who }, (ok) => {
+            if (!ok) { s.logs.push('谈判失败，“爵士”仍不受控制。'); return; }
+            asset.controller = who.id;
+            s.flags.jazz = true;
+            s.logs.push('“爵士”马利根加入队伍：可以进入米斯卡托尼克上锁的地点。');
+          });
+          return { ok: true, text: '与“爵士”谈判' };
+        }
+      };
+    }
+    if (sa.key === '02059' && sa.controller === inv.id && !sa.under) {
+      return {
+        label: '行动：用炼金试剂攻击（智力，实验体 +6 伤害）',
+        cost: 1,
+        can: () => {
+          const here = E.helpers.enemiesAt(state, inv.location);
+          return here.length ? null : '所在地点没有敌人';
+        },
+        use: (s, who, asset, rng) => {
+          const here = E.helpers.enemiesAt(s, who.location);
+          const enemy = here.find((e) => e.key === 'dwlExperiment') || here[0];
+          if (!enemy) return { ok: false, msg: '所在地点没有敌人' };
+          E.helpers.runTestThen(s, 'int', Number(enemy.fight) || 4, rng, { inv: who }, (ok) => {
+            if (!ok) { s.logs.push('炼金试剂攻击失手，试剂没有被移除。'); return; }
+            const dmg = 1 + (enemy.key === 'dwlExperiment' ? 6 : 0);
+            E.helpers.damageEnemy(s, enemy, dmg);
+            s.storyAssets = (s.storyAssets || []).filter((a) => a.key !== '02059');
+            s.logs.push('炼金试剂命中' + enemy.name + '，造成 ' + dmg + ' 点伤害；试剂从游戏中移除。');
+          });
+          return { ok: true, text: '用炼金试剂攻击' };
+        }
+      };
+    }
+    return null;
+  };
+  ex.hooks.investigate = (state, payload) => {
+    if (!payload || !payload.success || !payload.location || payload.location.id !== '02057') return;
+    const inv = payload.inv || state.inv;
+    const sa = (state.storyAssets || []).find((a) => a.key === '02059');
+    if (!sa || !sa.under) { state.logs.push('炼金实验室底下没有炼金试剂。'); return; }
+    sa.under = false;
+    sa.controller = inv.id;
+    sa.location = inv.location;
+    state.logs.push(inv.name + ' 调查成功：不发现线索，拿取炼金实验室底下的炼金试剂。');
+  };
   ex.hooks.enemyPhaseStart = (state) => {
     const boss = (state.enemies || []).find((e) => e.key === 'dwlExperiment' && e.health > 0);
     if (boss) boss.exhausted = false;
