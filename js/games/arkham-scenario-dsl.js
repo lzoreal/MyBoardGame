@@ -725,7 +725,12 @@
       });
       return;
     }
-    if (op.join) { addStoryAsset(state, Object.assign({}, op.join, { location: op.join.at === 'here' ? (at && at.id) : (op.join.at || 'setAside') })); return; }
+    if (op.join) {
+      const spec = Object.assign({}, op.join, { location: op.join.at === 'here' ? (at && at.id) : (op.join.at || 'setAside') });
+      if (spec.controller === 'active') spec.controller = (inv && inv.id) || (state.inv && state.inv.id) || null;
+      addStoryAsset(state, spec);
+      return;
+    }
     if (op.resolve) {
       state.pendingResolution = {
         id: state.scenario + '-' + (op.resolve.id || 'res'),

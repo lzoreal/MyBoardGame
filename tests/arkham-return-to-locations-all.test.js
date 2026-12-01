@@ -21,7 +21,10 @@ global.window = {};
 ].forEach((f) => require(path.join(root, 'js', 'games', f)));
 const E = global.window.ArkhamEngine;
 const H = E.helpers;
-const DATA = require(path.join(root, 'tmp', 'return-locations.json'));
+const fs = require('fs');
+const DATA = require(fs.existsSync(path.join(root, 'tmp', 'return-locations.json'))
+  ? path.join(root, 'tmp', 'return-locations.json')
+  : path.join(root, 'tests', 'fixtures', 'return-locations.json'));
 const ALL = DATA.items || DATA;
 
 function init(key, players) {

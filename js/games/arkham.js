@@ -4711,6 +4711,12 @@ window.ArkhamEngine = (function () {
         const why = ab.can(state, inv, loc);
         if (why) return { ok: false, msg: why };
       }
+      if (ab.oncePerRound) {
+        state.flags = state.flags || {};
+        const onceKey = 'locAbilityOnce_' + (ab.oncePerRound === true ? (loc.id + '_' + slot) : ab.oncePerRound);
+        if (Number(state.flags[onceKey]) === Number(state.round)) return { ok: false, msg: '本回合已经使用过这个行动' };
+        state.flags[onceKey] = Number(state.round);
+      }
       const abCost = ab.cost == null ? 1 : Math.max(0, Number(ab.cost) || 0);
       if (!spendAction(inv, abCost)) return { ok: false, msg: '行动点不够' };
       /* 有 bold 动作标识（如 Parley / Investigate）的地点能力不触发借机攻击；

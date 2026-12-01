@@ -197,6 +197,62 @@ twoState.inv = twoState.players[1];
 twoState = E.act(twoState, { type: 'storyAbility', key: 'peter' }, twoState.players[1].id, rng).state;
 eq('双调查员第二次谈判控制彼得', peter2.controller, twoState.players[1].id);
 
+/* 三人/四人：第一幕固定 4 线索，第三幕按 1/调查员 */
+const three = E.createInitial([], rng, { scenario: 'oa_02062', investigators: ['detective', 'scholar', 'guardian'], flags: { 'completed:02041': true } });
+eq('三人第一幕仍为固定 4 线索', three.act.clues, 4);
+E.helpers.gainClues(three, three.inv, 4, three.locations['02070']);
+eq('三人第一幕推进不按人数放大', three.act.stage, 2);
+three.players.forEach((p) => { p.location = '02076'; p.clues = 0; });
+three.players[0].clues = 2;
+let threeState = E.act(three, { type: 'advanceAct' }, three.players[0].id, rng).state;
+eq('三人 VIP 共同花费 2 线索', threeState.act.stage, 3);
+const peter3 = threeState.storyAssets.find((a) => a.key === 'peter');
+threeState.players.forEach((p) => { p.location = '02072'; p.actions = 3; });
+threeState.chaos = ['+1'];
+for (let i = 0; i < 2; i++) {
+  threeState.inv = threeState.players[i];
+  threeState = E.act(threeState, { type: 'storyAbility', key: 'peter' }, threeState.players[i].id, rng).state;
+}
+eq('三人前两次谈判未控制', !peter3.controller, true);
+threeState.inv = threeState.players[2];
+threeState = E.act(threeState, { type: 'storyAbility', key: 'peter' }, threeState.players[2].id, rng).state;
+eq('三人第三次谈判控制彼得', peter3.controller, threeState.players[2].id);
+
+const four = E.createInitial([], rng, { scenario: 'oa_02062', investigators: ['detective', 'scholar', 'guardian', 'survivor'], flags: { 'completed:02041': true } });
+eq('四人第一幕固定 4 线索', four.act.clues, 4);
+eq('四人赌场管理员固定 4 生命', four.enemies[0].health, 4);
+E.helpers.gainClues(four, four.inv, 4, four.locations['02070']);
+four.players.forEach((p) => { p.location = '02076'; p.clues = 0; });
+four.players[0].clues = 2;
+let fourState = E.act(four, { type: 'advanceAct' }, four.players[0].id, rng).state;
+const peter4 = fourState.storyAssets.find((a) => a.key === 'peter');
+fourState.players.forEach((p) => { p.location = '02072'; p.actions = 3; });
+fourState.chaos = ['+1'];
+for (let i = 0; i < 3; i++) {
+  fourState.inv = fourState.players[i];
+  fourState = E.act(fourState, { type: 'storyAbility', key: 'peter' }, fourState.players[i].id, rng).state;
+}
+eq('四人前三次谈判未控制', !peter4.controller, true);
+fourState.inv = fourState.players[3];
+fourState = E.act(fourState, { type: 'storyAbility', key: 'peter' }, fourState.players[3].id, rng).state;
+eq('四人第四次谈判控制彼得', peter4.controller, fourState.players[3].id);
+
+/* 02064 三人局：所有调查员与未交战敌人回大厅，月下美人移除 */
+const threeAgenda = E.createInitial([], rng, { scenario: 'oa_02062', investigators: ['detective', 'scholar', 'guardian'] });
+threeAgenda.players.forEach((p) => { p.location = '02072'; });
+E.helpers.spawnEnemy(threeAgenda, 'dwlThug', '02072');
+const freeThug = threeAgenda.enemies[threeAgenda.enemies.length - 1];
+freeThug.engaged = false;
+freeThug.engagedWith = [];
+const spy = Math.random;
+Math.random = () => 0;
+c62.hooks.agendaAdvanced(threeAgenda, { stage: 3 });
+Math.random = spy;
+eq('三人局议程 2 全员回大厅', threeAgenda.players.every((p) => p.location === '02071'), true);
+eq('未交战敌人回大厅', freeThug.location, '02071');
+eq('三人局移除月下美人', !!threeAgenda.locations['02070'], false);
+
+
 /* 02078 管理员：获得任意数量线索后重整、交战并立刻攻击，只攻击一次 */
 const clueBoss = newGame('oa_02062');
 clueBoss.inv.location = '02071';
@@ -408,13 +464,144 @@ E.SCENARIOS.oa_02118.hooks.agendaAdvanced(mag, { stage: 2 });
 eq('议程 1 生成恐魔', mag.enemies.filter((e) => e.key === 'dwlHuntingHorror').length, 1);
 eq('恐魔在博物馆大厅', mag.enemies[0].location, '02127');
 
+/* 已在大厅的恐魔进入禁区时应被找到并移入，而不是生成第二只 */
+let magAct18 = newGame('oa_02118');
+E.helpers.spawnEnemy(magAct18, 'dwlHuntingHorror', '02127');
+const magHorrorId = magAct18.enemies[0].id;
+E.runOps(magAct18, magAct18.inv, msc.act[1].onAdvance, {});
+E.helpers.runScenarioHook(magAct18, 'actAdvanced', { stage: 3 });
+eq('已有恐魔时不重复生成', magAct18.enemies.filter((e) => e.key === 'dwlHuntingHorror').length, 1);
+eq('复用原恐魔实例', magAct18.enemies[0].id, magHorrorId);
+eq('恐魔被移入禁区', magAct18.enemies[0].location, '02137');
+eq('恐魔被重整', magAct18.enemies[0].exhausted, false);
+
 /* 敌军阶段开始揭示标记，符号则重整恐魔 */
 mag.enemies[0].exhausted = true;
 mag = E.act(mag, { type: 'endTurn' }, mag.inv.id, () => 0.999).state;
 ok('敌军阶段开始会揭示标记', mag.logs.some((l) => l.indexOf('揭示混乱标记') >= 0));
 eq('符号标记使恐魔重整', mag.enemies[0].exhausted, false);
 
-/* ---------------- 02159 疯狂列车 ---------------- */
+/* 02118 官方细节：混乱标记、地点被动、剧情支援与遭遇 */
+let m18 = newGame('oa_02118');
+const s18 = E.SCENARIOS.oa_02118;
+eq('骷髅默认 -1', E.helpers.tokenMod(m18, 'skull', m18.inv), -1);
+eq('邪教徒 -1', E.helpers.tokenMod(m18, 'cultist', m18.inv), -1);
+eq('石板 -2', E.helpers.tokenMod(m18, 'tablet', m18.inv), -2);
+eq('长老印记 -3', E.helpers.tokenMod(m18, 'elder_thing', m18.inv), -3);
+E.helpers.spawnEnemy(m18, 'dwlHuntingHorror', m18.inv.location);
+eq('追猎同地点骷髅 -3', E.helpers.tokenMod(m18, 'skull', m18.inv), -3);
+
+/* 大门：不能获得资源、只能撤退；大厅未揭示时从大门背面获得破门行动 */
+let gate18 = newGame('oa_02118');
+eq('大厅初始未入场', gate18.locations['02127'].inPlay, false);
+eq('大厅未揭示时不能直接进入', E.act(gate18, { type: 'move', to: '02127' }, gate18.inv.id, rng).ok, false);
+const gateRes = gate18.inv.resources;
+gate18 = E.act(gate18, { type: 'resource' }, gate18.inv.id, rng).state;
+eq('大门不能获得资源', gate18.inv.resources, gateRes);
+const gateAb = s18.locationAbilitiesFor(gate18, gate18.locations['02126'], gate18.inv);
+eq('大门有撤退与破门两个行动', gateAb.length, 2);
+gate18.inv.actions = 3;
+gate18 = E.act(gate18, { type: 'locationAbility', slot: 1 }, gate18.inv.id, rng).state;
+eq('破门成功揭示大厅', gate18.locations['02127'].revealed, true);
+eq('破门后进入第二幕', gate18.act.stage, 2);
+eq('破门分支带出哈罗德', gate18.storyAssets.some((a) => a.key === 'harold' && a.controller === gate18.inv.id), true);
+
+/* 混乱标记失败/成功效果 */
+let marks18 = newGame('oa_02118');
+marks18.inv.location = '02127';
+marks18.locations['02127'].clues = 0;
+marks18.inv.clues = 1;
+s18.hooks.testResolved(marks18, { inv: marks18.inv, token: 'tablet', success: false });
+eq('石板失败返回线索', marks18.locations['02127'].clues, 1);
+eq('石板失败扣调查员线索', marks18.inv.clues, 0);
+marks18.inv.assets = ['01001'];
+s18.hooks.testResolved(marks18, { inv: marks18.inv, token: 'elder_thing', success: false });
+eq('长老印记失败弃支援', marks18.inv.assets.length, 0);
+eq('弃掉的支援进入弃牌堆', marks18.inv.discard.indexOf('01001') >= 0, true);
+s18.hooks.testResolved(marks18, { inv: marks18.inv, token: 'cultist', success: false });
+eq('邪教徒失败生成追猎恐魔', marks18.enemies.filter((e) => e.key === 'dwlHuntingHorror').length, 1);
+eq('恐魔生成在当前地点', marks18.enemies[0].location, '02127');
+
+/* 保安室每回合一次；亚当控制时压缩为单行动 */
+let security18 = newGame('oa_02118');
+const secId = ['02128', '02129'].find((id) => security18.locations[id]);
+security18.inv.location = secId;
+security18.inv.actions = 6;
+const sec1 = E.act(security18, { type: 'locationAbility', slot: 0 }, security18.inv.id, rng);
+eq('保安室第一次可用', sec1.ok, true);
+const sec2 = E.act(sec1.state, { type: 'locationAbility', slot: 0 }, security18.inv.id, rng);
+eq('保安室第二次被每回合一次阻止', sec2.ok, false);
+const adam18 = { key: 'adam', name: '亚当·林奇', controller: security18.inv.id, location: secId };
+const adamGame = newGame('oa_02118');
+adamGame.inv.location = secId;
+adamGame.storyAssets.push(adam18);
+eq('亚当把保安室压缩为 1 行动', s18.locationAbilitiesFor(adamGame, adamGame.locations[secId], adamGame.inv)[0].cost, 1);
+
+/* 展厅敏捷、哈罗德智力 */
+let museumStat = newGame('oa_02118');
+museumStat.locations['02132'].inPlay = true;
+museumStat.inv.location = '02132';
+const agiHere = E.helpers.totalStat(museumStat, museumStat.inv, 'agi');
+museumStat.inv.location = '02126';
+const agiGate = E.helpers.totalStat(museumStat, museumStat.inv, 'agi');
+eq('展厅 +2 敏捷', agiHere - agiGate, 2);
+museumStat.storyAssets.push({ key: 'harold', name: '哈罗德·维尔斯特', controller: museumStat.inv.id, location: '02127' });
+museumStat.inv.location = '02127';
+museumStat.testFlow = { opts: { investigate: true } };
+eq('哈罗德在米斯卡塔尼克调查 +2 智力', s18.statModifier(museumStat, museumStat.inv, 'int'), 2);
+museumStat.inv.location = '00000';
+eq('哈罗德离开米斯卡塔尼克不加智力', s18.statModifier(museumStat, museumStat.inv, 'int'), 0);
+delete museumStat.testFlow;
+eq('亚当不再错误加意志', (museumStat.storyAssets || []).some((a) => a.key === 'adam' && a.buffs && a.buffs.will), false);
+
+/* 追猎恐魔与暗影之子 */
+let horror18 = newGame('oa_02118');
+E.helpers.spawnEnemy(horror18, 'dwlHuntingHorror', horror18.inv.location);
+eq('新生追猎附属暗影之子', horror18.flags.shadowSpawnedAttached, true);
+eq('初始暗影之子 0 资源', horror18.flags.shadowSpawnedRes, 0);
+E.helpers.shadowSpawned(horror18, null);
+eq('已附属时再加 1 资源', horror18.flags.shadowSpawnedRes, 1);
+eq('暗影之子提高战斗', horror18.enemies[0].fight, 3);
+eq('暗影之子提高生命', horror18.enemies[0].health, 4);
+E.helpers.shadowSpawned(horror18, 2);
+eq('3 资源获得庞大', horror18.enemies[0].massive, true);
+
+/* 02143 暗影潜随 */
+let pursuit18 = newGame('oa_02118');
+E.helpers.spawnEnemy(pursuit18, 'dwlHuntingHorror', pursuit18.inv.location);
+pursuit18.enemies[0].exhausted = true;
+const beforeDamage = pursuit18.inv.damage || 0;
+E.helpers.runEncounterEffect('oa18ShadowPursuit', pursuit18, { id: '02143' }, rng, pursuit18.inv);
+eq('暗影潜随使恐魔重整', pursuit18.enemies[0].exhausted, false);
+eq('暗影潜随使恐魔交战', pursuit18.enemies[0].engagedWith.indexOf(pursuit18.inv.id) >= 0, true);
+eq('暗影潜随攻击所在地点调查员', pursuit18.inv.damage > beforeDamage, true);
+ok('有恐魔时暗影潜随不涌动', s18.encounterSurge(pursuit18, pursuit18.inv, { id: '02143' }) === false);
+let noPursuit18 = newGame('oa_02118');
+ok('无恐魔时暗影潜随涌动', s18.encounterSurge(noPursuit18, noPursuit18.inv, { id: '02143' }) === true);
+
+/* 02144 通往异界的道路：同地点 +2 难度、失败二选一 */
+let road18 = newGame('oa_02118');
+E.helpers.spawnEnemy(road18, 'dwlHuntingHorror', road18.inv.location);
+road18.inv.stats.will = 0;
+E.helpers.runEncounterEffect('oa18Road', road18, { id: '02144' }, rng, road18.inv);
+eq('通往异界道路失败弹出二选一', !!road18.pendingChoice && road18.pendingChoice.options.length, 2);
+E.act(road18, { type: 'choose', choice: 'discard5' }, road18.inv.id, rng);
+eq('选择弃牌后清空选择', road18.pendingChoice, null);
+
+/* 02145 短暂的展览按差值失去行动 */
+let exhibit18 = newGame('oa_02118');
+exhibit18.inv.stats.int = -100;
+exhibit18.inv.actions = 3;
+E.helpers.runEncounterEffect('oa18Exhibition', exhibit18, { id: '02145' }, rng, exhibit18.inv);
+eq('展览失败按差值失去行动', exhibit18.inv.actions, 0);
+
+/* 02146 尾随之蛇：无恐魔时检索、生成并交战 */
+let tail18 = newGame('oa_02118');
+const tailBase = tail18.agenda.doom;
+E.helpers.runEncounterEffect('oa18Tail', tail18, { id: '02146' }, rng, tail18.inv);
+eq('尾随生成恐魔并交战', tail18.enemies[0].engagedWith.indexOf(tail18.inv.id) >= 0, true);
+eq('尾随不增加毁灭', tail18.agenda.doom, tailBase);
+
 let train = newGame('oa_02159');
 eq('疯狂列车已注册', !!E.SCENARIOS.oa_02159, true);
 eq('卡面事实用官方名', E.SCENARIOS.oa_02159.locations['02172'].name, '卧车');

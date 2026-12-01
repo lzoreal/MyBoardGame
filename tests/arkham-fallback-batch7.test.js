@@ -17,7 +17,9 @@ const P = window.ArkhamCardsPack;
 const src = fs.readFileSync(path.join(root, 'js', 'games', 'arkham-official-card-effects.js'), 'utf8');
 
 const batch6 = ['10017', '10086', '10087', '10088', '10089', '10090', '10112', '10115', '10129', '11091', '11096', '11124'];
-const batch7 = fs.readFileSync(path.join(root, 'tmp', 'fallback166_current.txt'), 'utf8')
+const batch7 = fs.readFileSync(fs.existsSync(path.join(root, 'tmp', 'fallback166_current.txt'))
+  ? path.join(root, 'tmp', 'fallback166_current.txt')
+  : path.join(root, 'tests', 'fixtures', 'fallback166_current.txt'), 'utf8')
   .split(/\r?\n/).slice(1).filter(Boolean).map((x) => x.split('|')[0]);
 const targetIds = batch7.concat(batch6);
 

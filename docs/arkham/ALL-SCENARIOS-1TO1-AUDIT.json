@@ -29,7 +29,8 @@
     "keyword": 449,
     "process": 133,
     "missingVictory": 0,
-    "victoryComparable": false
+    "victoryComparable": false,
+    "flagsCount": 1983
   },
   "deepAudited": [
     "03316",
@@ -741,18 +742,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02143",
-            "name": "暗影潜随",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02143",
-            "name": "暗影潜随",
-            "kind": "Surge未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -772,9 +762,9 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "tier": "A-已修复待实测"
     },
     {
       "id": "02236",

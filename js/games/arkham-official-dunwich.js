@@ -704,8 +704,10 @@
       state.encounter.deck = shuffled62((state.encounter.deck || []).concat(state.encounter.discard || []));
       state.encounter.discard = [];
       state.uglyAliens = [];
-      (state.players || []).filter((p) => !p.defeated && p.location === '02070').forEach((p) => { p.location = '02071'; });
-      (state.enemies || []).forEach((e) => { if (e.health > 0 && e.location === '02070') e.location = '02071'; });
+      (state.players || []).filter((p) => !p.defeated).forEach((p) => { p.location = '02071'; });
+      (state.enemies || []).forEach((e) => {
+        if (e.health > 0 && (!e.engagedWith || !e.engagedWith.length)) e.location = '02071';
+      });
       delete state.locations['02070'];
       Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== '02070'); });
       log62(state, '所有调查员与未交战敌人被赶回大厅，月下美人从游戏中移除。');
@@ -906,24 +908,38 @@
     locations: {
       '02126': {
         ability: {
-          label: '行动：检定武力 5，破门进馆',
-          ops: [
-            { test: { stat: 'combat', difficulty: 5, label: '破门', onSuccess: [{ flag: 'brokeIn' }, { reveal: '02127' }, { advanceAct: true }] } }
-          ]
+          label: '行动：撤退',
+          ops: [{ resign: true }]
         }
       },
       '02127': {
-        revealed: true,
+        inPlay: false, revealed: false,
         ability: {
           label: '组队花 1/调查员 线索：翻开一张展厅',
           ops: [{ groupPayClues: 1, per: true, at: '02127' }, { drawLocation: true }]
         }
       },
       '02128': {
-        ability: { label: '行动×2：查看牌库顶 6 张，拿 1 张', cost: 2, ops: [{ searchDeck: { count: 6, take: 1, label: '保安室' } }] }
+        ability: { label: '行动×2：查看牌库顶 6 张，拿 1 张', cost: 2, oncePerRound: '02128', ops: [{ searchDeck: { count: 6, take: 1, label: '保安室' } }] }
       },
       '02129': {
-        ability: { label: '行动×2：查看展厅牌库顶', cost: 2, ops: [{ peekLocationDeck: true }] }
+        ability: {
+          label: '行动×2：查看一张展厅的已揭示面', cost: 2, oncePerRound: '02129',
+          use(state, inv, loc, rng) {
+            const exhibits = Object.keys(state.locations).filter((id) => /^0213[2-7]$/.test(id)
+              && state.locations[id].inPlay !== false && state.locations[id].revealed);
+            const top = (state.locationDeck || [])[0];
+            if (!exhibits.length && !top) return { text: '展厅牌库和场上都没有可查看的展厅。' };
+            const options = exhibits.map((id) => ({ key: id, label: '查看 ' + (state.locations[id].name || id) + ' 的已揭示面' }));
+            if (top) options.push({ key: 'deck', label: '查看展厅牌库顶的已揭示面' });
+            state.pendingChoice = {
+              id: 'oa18Peek', kind: 'oa18Peek', inv: inv.id, invName: inv.name,
+              title: '保安室：查看展厅', text: '选择要查看的展厅。',
+              options: options, data: { card: 'oa18Peek' }
+            };
+            return { text: '选择要查看的展厅。' };
+          }
+        }
       },
       '02130': { investigateUnless: { resourcesAtLeast: 5 } },
       '02131': { investigateUnless: { handAtLeast: 5 } },
@@ -939,14 +955,14 @@
       { op: 'variant', cards: ['02130', '02131'], pick: 1 },
       { op: 'inPlay', cards: ['02132', '02133', '02134', '02135', '02136', '02137'], value: false },
       { op: 'locationDeck', cards: ['02132', '02133', '02134', '02135', '02136'], barrier: '02137', top: 3 },
-      { op: 'setAside', cards: ['02141', '02142', '02144'] }
+      { op: 'setAside', cards: ['02141', '02142'] }
     ],
     act: [
       {
         id: '02122', clues: 2,
         onAdvance: [
           { reveal: '02127' },
-          { if: { flag: 'brokeIn' }, then: [{ join: { key: 'harold', name: '哈罗德·维尔斯特', buffs: { int: 1 }, at: '02127' } }, { label: '第二幕 · 强行闯入' }], else: [{ join: { key: 'adam', name: '亚当·林奇', buffs: { will: 1 }, at: '02127' } }, { label: '第二幕 · 博物馆之夜' }] },
+          { if: { flag: 'brokeIn' }, then: [{ join: { key: 'harold', name: '哈罗德·维尔斯特', card: '02138', ally: true, controller: 'active', at: '02127' } }, { label: '第二幕 · 强行闯入' }], else: [{ join: { key: 'adam', name: '亚当·林奇', card: '02139', ally: true, controller: 'active', at: '02127' } }, { label: '第二幕 · 博物馆之夜' }] },
           { log: '大门打开，你们进入博物馆大厅。' }
         ]
       },
@@ -957,7 +973,6 @@
         autoAdvance: { enter: '02137' },
         onAdvance: [
           { spawn: { enemy: 'dwlHuntingHorror', at: '02137' } },
-          { if: { flag: 'brokeIn' }, then: [{ join: { key: 'harold', name: '哈罗德·维尔斯特', buffs: { int: 1 }, at: '02137' } }], else: [{ join: { key: 'adam', name: '亚当·林奇', buffs: { will: 1 }, at: '02137' } }] },
           { log: '你踏入禁区，追猎恐魔在展厅(禁止入内)现身。' }
         ]
       },
@@ -1000,22 +1015,10 @@
     },
     encounters: [
       { id: '02142', name: '暗影之子', ops: [{ shadowSpawned: 0 }, { log: '暗影之子附属到追猎恐魔上。' }] },
-      {
-        id: '02143', name: '暗影潜随',
-        ops: [{ if: { enemyPresent: 'dwlHuntingHorror' }, then: [{ readyEnemy: 'dwlHuntingHorror' }, { attackAll: { enemy: 'dwlHuntingHorror' } }], else: [{ log: '暗影潜随获得涌动。' }] }]
-      },
-      {
-        id: '02144', name: '通往异界的道路',
-        ops: [{ test: { stat: 'will', difficulty: 3, label: '通往异界的道路', onFail: [{ damage: 1 }, { discardTop: 5 }] } }]
-      },
-      {
-        id: '02145', name: '短暂的展览',
-        ops: [{ test: { stat: 'int', difficulty: 3, label: '短暂的展览', onFail: [{ action: -1 }] } }]
-      },
-      {
-        id: '02146', name: '尾随之蛇',
-        ops: [{ if: { enemyPresent: 'dwlHuntingHorror' }, then: [{ doom: 1 }], else: [{ spawn: { enemy: 'dwlHuntingHorror', at: 'here' } }, { shuffleDiscard: true }] }]
-      }
+      { id: '02143', name: '暗影潜随', effect: 'oa18ShadowPursuit' },
+      { id: '02144', name: '通往异界的道路', effect: 'oa18Road' },
+      { id: '02145', name: '短暂的展览', effect: 'oa18Exhibition' },
+      { id: '02146', name: '尾随之蛇', effect: 'oa18Tail' }
     ],
     resolutions: {
       R1: { label: 'R1 · 摧毁《死灵之书》', text: '这东西留着太危险。你们烧掉了那本拉丁文典籍。', result: 'win', flags: { tomeDestroyed: true } },
@@ -1026,7 +1029,268 @@
     loseText: '博物馆的阴影吞没了你们。'
   });
 
-  /* ---------------- 02159 疯狂列车 ---------------- */
+  /* 02118 官方规则补丁：混乱标记、剧情支援、遭遇与检索 */
+  const sc18 = E.SCENARIOS.oa_02118;
+
+  function horrorPresent18(state) {
+    return (state.enemies || []).find((e) => e.key === 'dwlHuntingHorror' && Number(e.health) > 0) || null;
+  }
+
+  function shuffle18(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function removeHorrorFromZones18(state) {
+    let found = false;
+    for (const pool of [state.encounter && state.encounter.deck, state.encounter && state.encounter.discard]) {
+      if (!pool) continue;
+      for (let i = 0; i < pool.length; i++) {
+        const c = pool[i];
+        if (c && (c.key === 'dwlHuntingHorror' || String(c.id) === '02141' || c.name === '追猎恐魔')) {
+          pool.splice(i, 1);
+          found = true;
+          break;
+        }
+      }
+    }
+    const ci = (state.chaos || []).indexOf('hunter_horror');
+    if (ci >= 0) {
+      state.chaos.splice(ci, 1);
+      found = true;
+    }
+    return found;
+  }
+
+  function spawnHorror18(state, at, engageInv) {
+    let e = horrorPresent18(state);
+    if (e) {
+      e.location = at;
+      e.exhausted = false;
+      if (engageInv) {
+        e.engagedWith = [engageInv.id];
+        e.engaged = true;
+      }
+      log18(state, e.name + ' 被找到并移动到' + ((state.locations[at] || {}).name || at));
+      return e;
+    }
+    removeHorrorFromZones18(state);
+    e = E.helpers.spawnEnemy(state, 'dwlHuntingHorror', at);
+    if (e && engageInv) {
+      e.engagedWith = [engageInv.id];
+      e.engaged = true;
+    }
+    return e;
+  }
+
+  function log18(state, text) {
+    E.helpers.log(state, text);
+  }
+
+  sc18.tokenRules = Object.assign({}, sc18.tokenRules, {
+    skull: (state, inv) => {
+      const h = horrorPresent18(state);
+      return h && inv && h.location === inv.location ? -3 : -1;
+    },
+    cultist: -1,
+    tablet: -2,
+    elder_thing: -3,
+    auto_fail: -99
+  });
+
+  sc18.statModifier = (state, inv, key) => {
+    let mod = 0;
+    const loc = state.locations[inv.location];
+    if (key === 'agi' && inv.location === '02132') mod += 2;
+    if (key === 'int' && loc && String(loc.traits || '').indexOf('米斯卡塔尼克') >= 0
+      && state.testFlow && state.testFlow.opts && state.testFlow.opts.investigate) {
+      const harold = (state.storyAssets || []).find((a) => a.key === 'harold' && a.controller === inv.id);
+      if (harold) mod += 2;
+    }
+    return mod;
+  };
+
+  sc18.locationAbilitiesFor = (state, loc, inv) => {
+    if (!loc) return [];
+    const base = (sc18.locationAbilities || {})[loc.id];
+    if (!base) return [];
+    if (loc.id === '02126' && !(state.locations['02127'] && state.locations['02127'].revealed)) {
+      return [base, {
+        label: '行动：检定武力 5，打开博物馆大门',
+        cost: 1,
+        use: (state2, inv2, loc2, rng2) => E.helpers.runTestThen(state2, 'combat', 5, rng2, { inv: inv2, label: '破门' }, (success) => {
+          if (success) {
+            state2.flags.brokeIn = true;
+            state2.locations['02127'].inPlay = true;
+            state2.locations['02127'].revealed = true;
+            log18(state2, '博物馆大门被打开。');
+            E.helpers.advanceAct(state2);
+          } else {
+            log18(state2, '博物馆大门纹丝不动。');
+          }
+          return { ok: true, state: state2 };
+        })
+      }];
+    }
+    if ((loc.id === '02128' || loc.id === '02129')) {
+      const adam = (state.storyAssets || []).find((a) => a.key === 'adam' && a.controller === inv.id);
+      if (adam) return [Object.assign({}, base, { cost: 1 })];
+    }
+    return [base];
+  };
+
+  sc18.encounterSurge = (state, inv, card) => !!(card && String(card.id) === '02143' && !horrorPresent18(state));
+
+  sc18.hooks = sc18.hooks || {};
+  sc18.hooks.testResolved = (state, ctx) => {
+    const inv = ctx && ctx.inv;
+    if (!state || !inv || inv.location == null) return;
+    if (ctx.token === 'cultist' && !ctx.success) {
+      spawnHorror18(state, inv.location, inv);
+      log18(state, '邪教徒标记失败：追猎恐魔在' + ((state.locations[inv.location] || {}).name || inv.location) + '生成。');
+    }
+    if (ctx.token === 'tablet' && Number(inv.clues) > 0) {
+      inv.clues -= 1;
+      if (state.locations[inv.location]) state.locations[inv.location].clues = (Number(state.locations[inv.location].clues) || 0) + 1;
+      log18(state, '石板标记：将1个线索返回当前地点。');
+    }
+    if (ctx.token === 'elder_thing' && !ctx.success) {
+      const assets = inv.assets || [];
+      if (assets.length) {
+        const id = assets.pop();
+        inv.discard.push(id);
+        inv.soakAssets = (inv.soakAssets || []).filter((sa) => sa.id !== id);
+        log18(state, '长老印记失败：弃掉一个自己控制的支援。');
+      }
+    }
+  };
+  sc18.hooks.resourceGained = (state, ctx) => {
+    const inv = ctx && ctx.inv;
+    if (!state || !inv || inv.location !== '02126' || !Number(ctx.amount)) return;
+    inv.resources = Math.max(0, Number(inv.resources) - Number(ctx.amount));
+    log18(state, '博物馆大门：位于大门的调查员不能获得资源。');
+  };
+  sc18.hooks.storyAssetLeftPlay = (state, ctx) => {
+    const asset = ctx && ctx.asset;
+    if (!state || !asset || (asset.key !== 'harold' && asset.key !== 'adam')) return;
+    state.storyAssets = (state.storyAssets || []).filter((a) => a.key !== asset.key);
+    if ((state.chaos || []).indexOf('tablet') < 0) state.chaos.push('tablet');
+    log18(state, asset.name + ' 离场：从游戏中移除，并向混乱袋加入1个石板标记直到剧本结束。');
+  };
+  const oldAct18 = sc18.hooks.actAdvanced;
+  sc18.hooks.actAdvanced = (state, payload) => {
+    if (oldAct18) oldAct18(state, payload);
+    if (!state || !payload || Number(payload.stage) !== 3) return;
+    const alive = (state.enemies || []).filter((e) => e.key === 'dwlHuntingHorror' && Number(e.health) > 0);
+    if (!alive.length) return;
+    const keep = alive[0];
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+      const e = state.enemies[i];
+      if (e !== keep && e.key === 'dwlHuntingHorror') state.enemies.splice(i, 1);
+    }
+    keep.location = '02137';
+    keep.exhausted = false;
+    keep.engagedWith = [];
+    keep.engaged = false;
+    log18(state, '追猎恐魔已在场：按场景2背面将其移入展厅(禁止入内)并重整。');
+  };
+  sc18.hooks.choiceResolved = (state, ctx) => {
+    if (!state || !ctx) return;
+    if (ctx.data && ctx.data.card === 'oa18Peek') {
+      if (ctx.choice === 'deck') {
+        const id = (state.locationDeck || [])[0];
+        state.flags.peekLocation = id || null;
+        log18(state, id ? ('查看展厅牌库顶：' + (state.locations[id] ? state.locations[id].name : id)) : '展厅牌库是空的。');
+      } else if (state.locations[ctx.choice]) {
+        state.flags.peekLocation = ctx.choice;
+        log18(state, '查看 ' + (state.locations[ctx.choice].name || ctx.choice) + ' 的已揭示面。');
+      }
+      return;
+    }
+    if (!ctx.data || ctx.data.card !== 'oa18Road') return;
+    const inv = (ctx.inv && typeof ctx.inv === 'object')
+      ? ctx.inv
+      : ((state.players || []).find((p) => p.id === ctx.inv || p.id === ctx.invId) || state.inv);
+    if (!inv) return;
+    if (ctx.choice === 'discard5') {
+      for (let i = 0; i < 5 && inv.deck.length; i++) inv.discard.push(inv.deck.shift());
+      log18(state, '通往异界的道路：弃掉牌库顶5张。');
+    } else if (ctx.choice === 'damage') {
+      inv.damage = (Number(inv.damage) || 0) + 1;
+      (inv.soakAssets || []).forEach((sa) => {
+        const c = E.CARDS[sa.id] || {};
+        if (c.type === 'asset' && /盟友|Ally/.test(String(c.traits || c.subtype || ''))) sa.health = (Number(sa.health) || 1) - 1;
+      });
+      inv.soakAssets = (inv.soakAssets || []).filter((sa) => (Number(sa.health) || 0) > 0 || sa.health == null);
+      log18(state, '通往异界的道路：承受1点直接伤害，并对每个盟友支援造成1点伤害。');
+    }
+  };
+
+  E.registerEncounterEffect('oa18ShadowPursuit', (state, card, rng, inv) => {
+    const e = horrorPresent18(state);
+    if (!e) {
+      log18(state, '暗影潜随：追猎恐魔不在场上，获得涌动。');
+      return;
+    }
+    e.location = inv.location;
+    e.exhausted = false;
+    e.engagedWith = [inv.id];
+    e.engaged = true;
+    log18(state, '追猎恐魔重整并与' + inv.name + '交战。');
+    E.helpers.livingPlayers(state).filter((p) => p.location === inv.location).forEach((p) => {
+      log18(state, '追猎恐魔攻击' + p.name);
+      E.helpers.takeDamage(state, p, e.damage);
+      if (state.phase !== 'ended') E.helpers.takeHorror(state, p, e.horror);
+    });
+  });
+
+  E.registerEncounterEffect('oa18Road', (state, card, rng, inv) => {
+    const h = horrorPresent18(state);
+    const diff = h && h.location === inv.location ? 5 : 3;
+    E.helpers.runTestThen(state, 'will', diff, rng, { inv: inv, label: '通往异界的道路' }, (success) => {
+      if (success) return { ok: true, state: state };
+      state.pendingChoice = {
+        id: 'oa18-road', kind: 'oa18Road', inv: inv.id, invName: inv.name,
+        title: '通往异界的道路', text: '检定失败，选择一项：弃掉牌库顶5张，或承受1点直接伤害并对每个盟友支援造成1点伤害。',
+        options: [
+          { key: 'discard5', label: '弃掉牌库顶5张' },
+          { key: 'damage', label: '承受1点直接伤害，并伤害盟友支援' }
+        ],
+        data: { card: 'oa18Road' }
+      };
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('oa18Exhibition', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'int', 3, rng, { inv: inv, label: '短暂的展览' }, (success) => {
+      if (!success && state.lastTest && state.lastTest.by) {
+        const by = Math.max(1, Number(state.lastTest.by) || 1);
+        inv.actions = Math.max(0, (Number(inv.actions) || 0) - by);
+        log18(state, '短暂的展览：失败，失去' + by + '个行动。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('oa18Tail', (state, card, rng, inv) => {
+    const e = horrorPresent18(state);
+    if (e) {
+      state.agenda.doom = (Number(state.agenda.doom) || 0) + 1;
+      log18(state, '尾随之蛇：追猎恐魔在场上，议程+1毁灭。');
+      return;
+    }
+    spawnHorror18(state, inv.location, inv);
+    state.encounter = state.encounter || { deck: [], discard: [] };
+    state.encounter.deck = shuffle18((state.encounter.deck || []).concat((state.encounter.discard || []).splice(0)));
+    log18(state, '尾随之蛇：找出追猎恐魔并在' + ((state.locations[inv.location] || {}).name || inv.location) + '生成、交战，然后洗遭遇牌库。');
+  });
+
+
 
   const CAR_ICON = {
     '02167': { stat: 'agility', damage: 2 },
