@@ -172,7 +172,7 @@
 
   /* ---------------- 卡面事实合成 ---------------- */
 
-  const LOC_KEYS = ['investigateCost', 'victory', 'lockedBy', 'cluesPerInvestigator', 'noInvestigate',
+  const LOC_KEYS = ['investigateCost', 'victory', 'lockedBy', 'cluesPerInvestigator', 'concealed', 'noInvestigate',
     'noInvestigateIfEnemy', 'investigateUnless', 'noResources', 'resign', 'groupAt', 'perRound', 'ability',
     'onEnter', 'onReveal', 'onInvestigateFail', 'onTestFail', 'onLeave', 'inPlay', 'traits', 'clearLeft',
     'exclusive', 'enemyHorrorBonus', 'enemyEvadeBonus', 'enemyDamageBonus', 'noEvents', 'noSkillCommit', 'noClueOutsideInvestigate',
@@ -854,6 +854,10 @@
     if (op.shuffleDiscard) {
       state.encounter.deck = state.encounter.deck.concat(state.encounter.discard || []);
       state.encounter.discard = [];
+      for (let i = state.encounter.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = state.encounter.deck[i]; state.encounter.deck[i] = state.encounter.deck[j]; state.encounter.deck[j] = t;
+      }
       log(state, '遭遇弃牌堆洗回遭遇牌库');
       return;
     }
@@ -1334,7 +1338,7 @@
     if (op.discardPerAction) {
       const left = Number(inv && inv.actions) || 0;
       for (let i = 0; i < left * num(op.discardPerAction, 1); i++) {
-        if (inv && inv.deck.length) inv.discard.push(inv.deck.shift());
+        if (inv && inv.deck.length) inv.discard.push(inv.deck.pop());
       }
       log(state, '按剩余行动弃掉 ' + left * num(op.discardPerAction, 1) + ' 张牌');
       return;
@@ -1361,9 +1365,38 @@
       state.agenda.doom = Math.max(0, (Number(state.agenda.doom) || 0) - Number(op.removeDoom));
       return;
     }
+    if (op.locationDoom != null) {
+      const loc = (ctx.location && ctx.location.id) ? state.locations[ctx.location.id] : (inv && state.locations[inv.location]);
+      if (loc) {
+        const add = scale(state, op.locationDoom, op.per);
+        loc.doom = Math.max(0, (Number(loc.doom) || 0) + add);
+        log(state, loc.name + ' 放置 ' + add + ' 个毁灭标记');
+      }
+      return;
+    }
+    if (op.removeLocationDoom != null) {
+      const loc = (ctx.location && ctx.location.id) ? state.locations[ctx.location.id] : (inv && state.locations[inv.location]);
+      if (loc) {
+        const n = Math.max(1, Number(op.removeLocationDoom) || 1);
+        loc.doom = Math.max(0, (Number(loc.doom) || 0) - n);
+        log(state, loc.name + ' 移除 ' + n + ' 个毁灭标记');
+      }
+      return;
+    }
+    if (op.clearAllLocationClues) {
+      Object.keys(state.locations).forEach((id) => {
+        const loc = state.locations[id];
+        if (!loc || loc.inPlay === false) return;
+        loc.clues = 0;
+      });
+      log(state, '所有地点的线索被移除');
+      return;
+    }
     if (op.placeRandomPath) {
       const spec = op.placeRandomPath;
-      const pool = (state.storyAssets || []).filter((a) => a.key && a.key.indexOf(spec.prefix || '0228') === 0);
+      const pool = (state.storyAssets || []).filter((a) => a.key && (spec.keys
+        ? spec.keys.indexOf(a.key) >= 0
+        : a.key.indexOf(spec.prefix || '0228') === 0));
       if (!pool.length) { log(state, '没有可放置的分岔路'); return; }
       const pick = pool[Math.floor(Math.random() * pool.length)];
       state.storyAssets = state.storyAssets.filter((a) => a.key !== pick.key);
@@ -1383,6 +1416,26 @@
         if (inv && inv.engagedWith) inv.engagedWith = inv.engagedWith.filter((id) => id !== e.id);
         log(state, e.name + ' 离场');
       }
+      return;
+    }
+    if (op.shuffleWeaknessAtTrait) {
+      const cards = E.CARDS || {};
+      (state.players || []).forEach((p) => {
+        const loc = state.locations[p.location];
+        if (!loc || String(loc.traits || '').indexOf(op.shuffleWeaknessAtTrait) < 0) return;
+        const weak = (p.discard || []).filter((id) => {
+          const c = cards[id] || {};
+          return c.weakness || c.type === 'weakness' || c.subtype === 'weakness' || c.subtype === 'basicweakness';
+        });
+        if (!weak.length) return;
+        p.discard = p.discard.filter((id) => weak.indexOf(id) < 0);
+        p.deck = (p.deck || []).concat(weak);
+        for (let i = p.deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = p.deck[i]; p.deck[i] = p.deck[j]; p.deck[j] = t;
+        }
+        log(state, p.name + ' 把 ' + weak.length + ' 张弱点洗回牌库');
+      });
       return;
     }
     if (op.shuffleWeakness) {

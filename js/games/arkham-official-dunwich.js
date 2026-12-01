@@ -3315,6 +3315,189 @@
   /* ---------------- 02274 毁灭之地 ---------------- */
 
   const DOOM_PATHS = ['02285', '02286', '02287', '02288', '02289', '02290', '02291', '02292'];
+  const DIVERGING_PATHS = ['02285', '02286', '02287', '02288'];
+  const ALTERED_PATHS = ['02289', '02290', '02291', '02292'];
+  const SENTINEL_HILL_TRAIT = '哨兵山';
+  const ALTERED_TRAIT = '幻境';
+
+  function wdaTraits(card) {
+    return String((card && (card.traits || (card.card && card.card.traits))) || '');
+  }
+
+  function wdaIsWeakness(cardId) {
+    const c = (E.CARDS || {})[cardId] || {};
+    return !!(c.weakness || c.type === 'weakness' || c.subtype === 'weakness' || c.subtype === 'basicweakness');
+  }
+
+  function wdaHasPact(state, targetType) {
+    return (state.attachments || []).some((a) => a && a.cardId === '02085' && a.targetType === targetType);
+  }
+
+  function wdaAttachPact(state, inv, targetType) {
+    state.attachments = state.attachments || [];
+    if (wdaHasPact(state, targetType)) return false;
+    state.attachments.push({
+      cardId: '02085', name: '亚弗戈蒙之光', targetType: targetType,
+      targetId: targetType === 'act' ? 'act' : 'agenda', ownerId: inv && inv.id
+    });
+    state.flags.wdaDirect = true;
+    log18(state, '亚弗戈蒙之光附属到当前' + (targetType === 'act' ? '幕' : '议程') + '：所有伤害视为直接伤害，所有恐惧视为直接恐惧。');
+    return true;
+  }
+
+  function wdaCheckBeyondVeil(state, inv) {
+    if (!inv || inv.defeated) return;
+    const threat = (inv.threats || []).find((t) => t && t.kind === 'beyondVeil');
+    if (!threat || (inv.deck || []).length) return;
+    E.helpers.takeDamage(state, inv, 10);
+    inv.threats = (inv.threats || []).filter((t) => t !== threat);
+    log18(state, inv.name + ' 的牌库已空，帷幕彼端造成 10 点伤害并离场。');
+  }
+
+  E.registerEncounterEffect('wdaBeyondVeil', (state, card, rng, inv) => {
+    if (!inv) return;
+    inv.threats = inv.threats || [];
+    if (!inv.threats.some((t) => t && t.kind === 'beyondVeil')) {
+      inv.threats.push({
+        kind: 'beyondVeil', cardId: '02084', name: '帷幕彼端',
+        text: '强制：如果你的牌库中没有卡牌，受到 10 点伤害并弃掉此卡。'
+      });
+      log18(state, inv.name + ' 的威胁区出现帷幕彼端。');
+    }
+    wdaCheckBeyondVeil(state, inv);
+  });
+
+  E.registerEncounterEffect('wdaLightAforgomon', (state, card, rng, inv) => {
+    if (!inv) return;
+    const agendaFree = !wdaHasPact(state, 'agenda');
+    const actFree = !wdaHasPact(state, 'act');
+    if (!agendaFree && !actFree) {
+      log18(state, '当前议程与幕都已经有亚弗戈蒙之光，弃掉此卡。');
+      return;
+    }
+    if (agendaFree && !actFree) {
+      wdaAttachPact(state, inv, 'agenda');
+      return;
+    }
+    if (!agendaFree && actFree) {
+      wdaAttachPact(state, inv, 'act');
+      return;
+    }
+    state.pendingChoice = {
+      id: 'wdaPactTarget', kind: 'wdaPactTarget', inv: inv.id, invName: inv.name,
+      title: '亚弗戈蒙之光', text: '选择附属到当前议程或当前幕（每张限 1 张）。',
+      options: [
+        { key: 'agenda', label: '附属到当前议程' },
+        { key: 'act', label: '附属到当前幕' }
+      ],
+      data: { card: 'wdaPactTarget' }
+    };
+  });
+
+  E.registerEncounterEffect('wdaCryptChill', (state, card, rng, inv) => {
+    if (!inv) return;
+    E.helpers.runTestThen(state, 'will', 4, rng || Math.random, { inv: inv, label: '地窖寒风（意志 4）' }, (ok) => {
+      if (ok) return;
+      const assets = (inv.assets || []).slice();
+      if (!assets.length) {
+        E.helpers.takeDamage(state, inv, 2);
+        log18(state, inv.name + ' 没有支援可弃，受到 2 点伤害。');
+        return;
+      }
+      state.pendingChoice = {
+        id: 'wdaCryptChill', kind: 'wdaCryptChill', inv: inv.id, invName: inv.name,
+        title: '地窖寒风', text: '选择并弃掉 1 个你控制的支援。',
+        options: assets.map((id) => ({ key: String(id), label: ((E.CARDS || {})[id] || {}).name || id })),
+        data: { card: 'wdaCryptChill' }
+      };
+    });
+  });
+
+  E.registerEncounterEffect('wdaObscuringFog', (state, card, rng, inv) => {
+    if (!inv) return;
+    state.attachments = state.attachments || [];
+    const locId = inv.location;
+    if (state.attachments.some((a) => a && a.cardId === '01168' && a.targetType === 'location' && String(a.targetId) === String(locId))) {
+      log18(state, '该地点已经有朦胧之雾，弃掉此卡。');
+      return;
+    }
+    state.attachments.push({ cardId: '01168', name: '朦胧之雾', targetType: 'location', targetId: locId, ownerId: inv.id });
+    log18(state, '朦胧之雾附属到' + ((state.locations[locId] || {}).name || locId) + '，隐蔽 +2。');
+  });
+
+  E.registerEncounterEffect('wdaRitesHowled', (state, card, rng, inv) => {
+    E.helpers.livingPlayers(state).forEach((p) => {
+      for (let i = 0; i < 3; i++) {
+        const c = (p.deck || []).pop();
+        if (c) p.discard.push(c);
+      }
+      const loc = state.locations[p.location];
+      if (!loc || String(loc.traits || '').indexOf(ALTERED_TRAIT) < 0) return;
+      const weak = (p.discard || []).filter(wdaIsWeakness);
+      if (!weak.length) return;
+      p.discard = p.discard.filter((id) => weak.indexOf(id) < 0);
+      p.deck = (p.deck || []).concat(weak);
+      for (let i = p.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = p.deck[i]; p.deck[i] = p.deck[j]; p.deck[j] = t;
+      }
+      log18(state, p.name + ' 在' + loc.name + '把 ' + weak.length + ' 张弱点洗回牌库。');
+    });
+  });
+
+  E.registerEncounterEffect('wdaSpacesBetween', (state, card, rng, inv) => {
+    const flipped = [];
+    Object.keys(state.locations).forEach((id) => {
+      const loc = state.locations[id];
+      if (!loc || loc.inPlay === false) return;
+      if (String(loc.traits || '').indexOf(SENTINEL_HILL_TRAIT) >= 0) return;
+      flipped.push(id);
+      loc.revealed = false;
+      loc.clues = 0;
+    });
+    const sendToHill = (from) => E.helpers.nearestLocationWithTrait(state, from, SENTINEL_HILL_TRAIT) || '02284';
+    E.helpers.livingPlayers(state).forEach((p) => {
+      if (flipped.indexOf(p.location) < 0) return;
+      const to = sendToHill(p.location);
+      p.location = to;
+      log18(state, p.name + ' 从翻面地点被卷到' + ((state.locations[to] || {}).name || to) + '。');
+    });
+    (state.enemies || []).forEach((e) => {
+      if (e.health <= 0 || flipped.indexOf(e.location) < 0) return;
+      e.location = sendToHill(e.location);
+    });
+    const pool = Object.keys(state.locations).filter((id) => {
+      const loc = state.locations[id];
+      return loc && loc.inPlay !== false && String(loc.traits || '').indexOf(SENTINEL_HILL_TRAIT) < 0;
+    });
+    const coords = pool.map((id) => ({ x: state.locations[id].x, y: state.locations[id].y }));
+    for (let i = coords.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = coords[i]; coords[i] = coords[j]; coords[j] = t;
+    }
+    pool.forEach((id, i) => {
+      if (coords[i] && Number.isFinite(coords[i].x)) {
+        state.locations[id].x = coords[i].x;
+        state.locations[id].y = coords[i].y;
+      }
+    });
+    state.flags.wdaLocationsScrambled = true;
+    log18(state, '缝隙空间：所有非哨兵山地点翻面、清空线索，并重新混洗位置。');
+  });
+
+  E.registerEncounterEffect('wdaVortexOfTime', (state, card, rng, inv) => {
+    const targets = E.helpers.livingPlayers(state).filter((p) => {
+      const loc = state.locations[p.location];
+      return loc && String(loc.traits || '').indexOf(SENTINEL_HILL_TRAIT) >= 0;
+    });
+    targets.forEach((p) => {
+      E.helpers.runTestQueue(state, 'will', 4, rng || Math.random, { inv: p, label: '时间旋涡（意志 4）' }, (ok) => {
+        if (ok) return;
+        E.helpers.takeDamage(state, p, 2);
+        log18(state, p.name + ' 在时间旋涡中受到 2 点伤害。');
+      });
+    });
+  });
 
   E.defineScenario({
     key: 'oa_02274', scenarioId: '02274',
@@ -3322,56 +3505,64 @@
     campaign: 'The Dunwich Legacy',
     name: '毁灭之地', subtitle: 'Where Doom Awaits',
     order: 20107, next: 'oa_02311', xp: 2,
-    campaignFlags: ['silasDead', 'silasAngry'],
+    campaignFlags: ['silasDead', 'silasRestored', 'silasAngry', 'silasBanished', 'broodEscaped', 'tomeKept', 'tomeDestroyed', 'tomeStolen'],
     start: '02282', startLabel: '从山脚出发',
     canResign: true, resignAt: ['02282'],
     bossResolveOnDefeat: false,
     intro: '所有线索都指向哨兵峰。敦威治的巫师们正在山顶完成最后的仪式。',
-    how: '官方流程：山脚/上山道路各可用一次调查把随机分岔路放进场；上到哨兵峰要共同付 2 线索/人；第一幕凑齐线索后清空全场并揭示上山道路，第二幕进峰推进（毕晓普在这一段入场），第三幕在峰顶付线索打开大门。',
-    map: '02282>02283;02283>02284',
+    how: '官方流程：山脚与上山道路各可用一次调查（每轮一次）放置随机一条分岔路/迷幻小路；三张哨兵山地点在开局即入场但未揭示；上山道路不能放置线索的规则从第二幕起生效；第二幕进入哨兵峰即推进，并按毕晓普与死灵之书的战役记录选择版本；第三幕只有峰顶调查员能共同付线索打开大门。',
+    map: '02282>02285;02285>02283;02282>02286;02286>02283;02282>02287;02287>02283;02282>02288;02288>02283;02283>02289;02289>02284;02283>02290;02290>02284;02283>02291;02291>02284;02283>02292;02292>02284',
     setup: [
       { op: 'setAside', cards: DOOM_PATHS },
       { op: 'inPlay', cards: DOOM_PATHS, value: false },
-      { op: 'inPlay', cards: ['02283', '02284'], value: false }
+      { op: 'inPlay', cards: ['02283', '02284'], value: true }
     ],
     locations: {
       '02282': {
+        clues: 0, shroud: 3, traits: '敦威治. 哨兵山', x: 50, y: 86,
         resign: true,
         ability: {
-          label: '行动：调查（智力 3），成功则放置随机分岔路', cost: 1,
-          ops: [{ test: { stat: 'int', difficulty: 3, label: '山脚调查', onSuccess: [{ placeRandomPath: { prefix: '0228', links: ['02282', '02283'] } }] } }]
+          label: '行动：调查（智力 3），成功则放置随机分岔路（每轮一次）', cost: 1, oncePerRound: '02282',
+          ops: [{ test: { stat: 'int', difficulty: 3, label: '山脚调查', onSuccess: [{ placeRandomPath: { keys: DIVERGING_PATHS, links: ['02282', '02283'] } }] } }]
         }
       },
       '02283': {
+        clues: 0, shroud: 3, traits: '敦威治. 哨兵山', x: 50, y: 55,
         ability: {
-          label: '行动：调查（智力 3），成功则放置随机迷幻小路', cost: 1,
-          ops: [{ test: { stat: 'int', difficulty: 3, label: '上山道路调查', onSuccess: [{ placeRandomPath: { prefix: '0228', links: ['02282', '02283'] } }] } }]
+          label: '行动：调查（智力 3），成功则放置随机迷幻小路（每轮一次）', cost: 1, oncePerRound: '02283',
+          ops: [{ test: { stat: 'int', difficulty: 3, label: '上山道路调查', onSuccess: [{ placeRandomPath: { keys: ALTERED_PATHS, links: ['02283', '02284'] } }] } }]
         }
       },
-      '02284': { enterCostClues: 2 },
-      '02285': { onReveal: [{ if: { noActions: true }, then: [{ horror: 2 }] }] },
-      '02286': { onReveal: [{ discardPerAction: 2 }] },
+      '02284': { clues: 2, cluesPerInvestigator: true, shroud: 4, enterCostClues: 2, x: 50, y: 18 },
+      '02285': { clues: 1, shroud: 2, x: 18, y: 70, onReveal: [{ if: { noActions: true }, then: [{ horror: 2 }] }] },
+      '02286': { clues: 1, shroud: 4, x: 38, y: 70, onReveal: [{ discardPerAction: 2 }] },
       '02287': {
-        onReveal: [{ doom: 1, per: true }],
-        ability: { label: '行动：调查（智力 3），成功则移除 1 个毁灭', cost: 1, once: null, ops: [{ test: { stat: 'int', difficulty: 3, onSuccess: [{ removeDoom: 1 }] } }] }
+        clues: 0, shroud: 3, x: 62, y: 70,
+        onReveal: [{ locationDoom: 1, per: true }],
+        ability: { label: '行动：调查（智力 3），成功则移除被毁道路上的 1 个毁灭', cost: 1, ops: [{ test: { stat: 'int', difficulty: 3, onSuccess: [{ removeLocationDoom: 1 }] } }] }
       },
-      '02288': { onReveal: [{ endTurnNow: true }] },
-      '02289': { onReveal: [{ discardUntilEnemy: true }] },
-      '02290': { onReveal: [{ if: { noActions: true }, then: [{ damage: 2 }] }] },
-      '02291': { onReveal: [{ if: { noActions: true }, then: [{ discardTop: 5 }] }] },
-      '02292': { onReveal: [{ horrorPerAction: 1 }] }
+      '02288': { clues: 1, shroud: 3, x: 82, y: 70, onReveal: [{ endTurnNow: true }] },
+      '02289': { clues: 1, shroud: 3, x: 18, y: 38, onReveal: [{ discardUntilEnemy: true }] },
+      '02290': { clues: 1, shroud: 3, x: 38, y: 38, onReveal: [{ if: { noActions: true }, then: [{ damage: 2 }] }] },
+      '02291': { clues: 1, shroud: 2, x: 62, y: 38, onReveal: [{ if: { noActions: true }, then: [{ discardTop: 5 }] }] },
+      '02292': { clues: 1, shroud: 2, x: 82, y: 38, onReveal: [{ horrorPerAction: 1 }] }
     },
     enemies: {
-      silas2: { card: '02293', name: '赛斯·毕晓普', fight: 5, evade: 5, health: 3, damage: 1, horror: 1, retaliate: true, healthPerInvestigator: true, traits: '类人. 法师. 精英' },
+      silas2: { card: '02293', name: '赛斯·毕晓普', fight: 5, evade: 5, health: 3, damage: 1, horror: 1, retaliate: true, healthPerInvestigator: true, victory: 1, unique: true, traits: '类人. 法师. 精英' },
       keyCultist: { card: '02294', name: '钥之虔信徒', fight: 3, evade: 3, health: 3, damage: 1, horror: 1, spawnAt: '02282', traits: '类人. 法师' },
-      shoggoth: { card: '02295', name: '疯狂的修格斯', fight: 3, evade: 4, health: 6, damage: 2, horror: 2, spawnNearestTrait: '幻境', attackLethal: true, traits: '怪物. 修格斯' }
+      shoggoth: { card: '02295', name: '疯狂的修格斯', fight: 3, evade: 4, health: 6, damage: 2, horror: 2, spawnNearestTrait: ALTERED_TRAIT, attackLethal: true, victory: 1, traits: '怪物. 修格斯' },
+      avianThrall: { card: '02094', name: '鸟之奴仆', fight: 5, evade: 3, health: 4, damage: 1, horror: 1, hunter: true, preyLowestStat: 'int', traits: '生物. 怪物. 异形' },
+      wolfThrall: { card: '02095', name: '狼之奴仆', fight: 4, evade: 4, health: 3, damage: 1, horror: 1, hunter: true, retaliate: true, preyLowestStat: 'agi', spawnAt: 'farthest', traits: '生物. 怪物. 异形' },
+      thrall: { card: '02086', name: '奴仆', fight: 2, evade: 2, health: 2, damage: 1, horror: 1, retaliate: true, spawnAt: 'mostClues', traits: '类人. 怪物. 异形' },
+      wizard: { card: '02087', name: '犹格·索托斯的法师', fight: 4, evade: 3, health: 3, damage: 1, horror: 2, hunter: true, preyFewestHand: true, victory: 1, traits: '类人. 法师' },
+      wdaSpheres: { card: '02103', name: '球之群', fight: 1, evade: 4, health: 6, damage: 1, horror: 1, preyStat: 'will', hunter: true, traits: '怪物. 异形' },
+      servant: { card: '02104', name: '门阈潜伏者之仆', fight: 4, evade: 2, health: 5, damage: 2, horror: 2, preyStat: 'agi', hunter: true, victory: 1, traits: '怪物. 异形' }
     },
     act: [
       {
         id: '02277', name: '通往山顶的道路', clues: 2, cluesPerInvestigator: true, groupClues: true,
         onAdvance: [
-          { collectAllCluesTo: '02283' },
-          { place: ['02283'] },
+          { clearAllLocationClues: true },
           { reveal: ['02283'] },
           { log: '奥术能量散去，上山道路露出来了。' }
         ]
@@ -3379,26 +3570,25 @@
       {
         id: '02279', name: '登山路途', clues: 0,
         labelsByFlag: {
-          silasDead: '第2幕 · 登山路途（版本一 02278）',
-          silasAngry: '第2幕 · 登山路途（版本三 02280）'
+          wdaAct2v1: '第2幕 · 登山路途（版本一 02278）',
+          wdaAct2v2: '第2幕 · 登山路途（版本二 02279）',
+          wdaAct2v3: '第2幕 · 登山路途（版本三 02280）'
         },
-        cardIdsByFlag: { silasDead: '02278', silasAngry: '02280' },
+        cardIdsByFlag: { wdaAct2v1: '02278', wdaAct2v2: '02279', wdaAct2v3: '02280' },
         autoAdvance: { enter: '02284' },
         onAdvance: [
           {
-            if: { flag: 'silasDead' },
-            then: [{ removeEnemy: 'silas2' }, { log: '塞拉斯·毕晓普已经死在祭坛，哨兵峰上没有他（02278 版本）。' }],
+            if: { flag: 'wdaAct2v1' },
+            then: [
+              { removeEnemy: 'silas2' },
+              { log: '塞拉斯·毕晓普已恢复理智，赛斯·毕晓普从游戏中移除（02278 版本）。' }
+            ],
             else: [
+              { spawn: { enemy: 'silas2', at: '02284' } },
               {
-                if: { flag: 'silasAngry' },
-                then: [
-                  { spawn: { enemy: 'silas2', at: '02284', damage: 1 } },
-                  { log: '赛斯·毕晓普带着伤在哨兵峰等着你们（02280 版本）。' }
-                ],
-                else: [
-                  { spawn: { enemy: 'silas2', at: '02284' } },
-                  { log: '赛斯·毕晓普在哨兵峰等着你们（02279 版本）。' }
-                ]
+                if: { flag: 'wdaAct2v3' },
+                then: [{ log: '赛斯·毕晓普带着 1[per_investigator] 伤害在哨兵峰等着你们（02280 版本）。' }],
+                else: [{ log: '赛斯·毕晓普在哨兵峰等着你们（02279 版本）。' }]
               }
             ]
           }
@@ -3417,24 +3607,46 @@
       enemyPhaseEnd: [
         {
           ops: [
-            { moveToward: { enemy: 'keyCultist', to: '02284' } },
             {
-              if: { enemyPresent: 'keyCultist' },
-              then: [{ log: '钥之虔信徒在峰顶自毁，密谋 +2 毁灭。' }, { doom: 2 }, { removeEnemy: 'keyCultist' }]
+              moveToward: {
+                enemy: 'keyCultist', to: '02284',
+                reach: [
+                  { log: '钥之虔信徒已在哨兵峰，自毁并把 2 个毁灭放到当前议程。' },
+                  { doom: 2 },
+                  { removeEnemy: 'keyCultist' }
+                ]
+              }
             }
           ]
         }
       ]
     },
     encounters: [
-      { key: 'keyCultist', id: '02294', name: '钥之虔信徒', traits: '类人. 法师' },
-      { key: 'shoggoth', id: '02295', name: '疯狂的修格斯', traits: '怪物. 修格斯' },
-      { id: '02296', name: '哭嚎仪式', ops: [{ discardTop: 3, each: true }, { shuffleWeakness: true }] },
-      {
-        id: '02297', name: '缝隙空间',
-        ops: [{ flipAllLocations: { peak: '02284' } }, { log: '非哨兵峰地点被翻面并清空线索，所有人被卷到哨兵峰。' }]
-      },
-      { id: '02298', name: '时间旋涡', ops: [{ testEachHere: { stat: 'will', difficulty: 4, damage: 2 } }] }
+      { key: 'keyCultist', id: '02294', type: 'enemy', enemy: 'keyCultist', name: '钥之虔信徒', traits: '类人. 法师', quantity: 2 },
+      { key: 'shoggoth', id: '02295', type: 'enemy', enemy: 'shoggoth', name: '疯狂的修格斯', traits: '怪物. 修格斯', quantity: 1 },
+      { id: '02296', type: 'treachery', name: '哭嚎仪式', traits: '仪式', effect: 'wdaRitesHowled', quantity: 3 },
+      { id: '02297', type: 'treachery', name: '缝隙空间', traits: '空间', effect: 'wdaSpacesBetween', quantity: 3 },
+      { id: '02298', type: 'treachery', name: '时间旋涡', traits: '空间', effect: 'wdaVortexOfTime', quantity: 3 },
+
+      { key: 'avianThrall', id: '02094', type: 'enemy', enemy: 'avianThrall', name: '鸟之奴仆', traits: '生物. 怪物. 异形', quantity: 2 },
+      { key: 'wolfThrall', id: '02095', type: 'enemy', enemy: 'wolfThrall', name: '狼之奴仆', traits: '生物. 怪物. 异形', quantity: 2 },
+      { id: '02096', type: 'treachery', name: '变异野兽', traits: '力量', effect: 'uauWickedBeast', quantity: 2 },
+
+      { id: '02083', type: 'treachery', name: '穿越时间的幻觉', traits: '巫术', effect: 'oa62Hallucination', quantity: 3 },
+      { id: '02084', type: 'treachery', name: '帷幕彼端', traits: '巫术', effect: 'wdaBeyondVeil', surge: true, quantity: 3 },
+
+      { id: '02085', type: 'treachery', name: '亚弗戈蒙之光', traits: '契约. 力量', effect: 'wdaLightAforgomon', peril: true, quantity: 2 },
+      { key: 'thrall', id: '02086', type: 'enemy', enemy: 'thrall', name: '奴仆', traits: '类人. 怪物. 异形', quantity: 3 },
+      { key: 'wizard', id: '02087', type: 'enemy', enemy: 'wizard', name: '犹格·索托斯的法师', traits: '类人. 法师', quantity: 1 },
+
+      { id: '01163', type: 'treachery', name: '腐烂的尸体', traits: '恐怖', effect: 'oa62Rotting', quantity: 3 },
+      { id: '01164', type: 'treachery', name: '呆若木鸡', traits: '恐怖', effect: 'oa62Frozen', quantity: 2 },
+      { id: '01165', type: 'treachery', name: '刺耳之声', traits: '恐怖', effect: 'oa62Dissonant', quantity: 2 },
+
+      { id: '01166', type: 'treachery', name: '远古恶魔', traits: '征兆', effect: 'botaAncientEvils', quantity: 3 },
+
+      { id: '01167', type: 'treachery', name: '地窖寒风', traits: '危险', effect: 'wdaCryptChill', quantity: 2 },
+      { id: '01168', type: 'treachery', name: '朦胧之雾', traits: '危险', effect: 'wdaObscuringFog', quantity: 2 }
     ],
     resolutions: {
       R1: { label: 'R1 · 打开大门', text: '你们先一步打开了大门，敦威治还活着。', result: 'win' },
@@ -3443,6 +3655,251 @@
     winText: '山风把咒文吹散了。',
     loseText: '哨兵峰上的光吞掉了整个天空。'
   });
+
+  const sc74 = E.SCENARIOS.oa_02274;
+  const prevSetup74 = sc74.hooks && sc74.hooks.setup;
+  const prevAct74 = sc74.hooks && sc74.hooks.actAdvanced;
+  const prevAgenda74 = sc74.hooks && sc74.hooks.agendaAdvanced;
+  const prevRound74 = sc74.hooks && sc74.hooks.roundEnd;
+  const prevInvestigate74 = sc74.hooks && sc74.hooks.investigate;
+  const prevChoice74 = sc74.hooks && sc74.hooks.choiceResolved;
+
+  function wdaRefreshDirect(state) {
+    state.flags = state.flags || {};
+    state.flags.wdaDirect = (state.attachments || []).some((a) => a && a.cardId === '02085');
+  }
+
+  sc74.forceDirect = function (state) {
+    return !!(state.flags && state.flags.wdaDirect);
+  };
+
+  sc74.enemyFightBonus = function (state, e, inv) {
+    if (!e || (e.cardId !== '02094' && e.card !== '02094')) return 0;
+    const hasRanged = ((inv && inv.assets) || []).some((id) => {
+      const c = (E.CARDS || {})[id] || {};
+      return /远程|火器|法术|Ranged|Firearm|Spell/i.test(String(c.traits || ''));
+    });
+    return hasRanged ? -3 : 0;
+  };
+
+  const prevAttacked74 = sc74.hooks && sc74.hooks.enemyAttackedByInvestigator;
+  sc74.hooks.enemyAttacked = function (state, payload) {
+    if (!payload || !payload.enemy || !payload.target) return;
+    const e = payload.enemy;
+    if (!(e.cardId === '02104' || e.card === '02104')) return;
+    const p = payload.target;
+    for (let i = 0; i < 2; i++) {
+      const c = (p.deck || []).pop();
+      if (c) p.discard.push(c);
+    }
+    log18(state, e.name + '攻击' + p.name + '：弃掉其牌库顶 2 张牌。');
+  };
+  sc74.hooks.enemyAttackedByInvestigator = function (state, payload) {
+    if (prevAttacked74) prevAttacked74(state, payload);
+    if (!payload || !payload.inv || !payload.enemy) return;
+    const e = payload.enemy;
+    if (!(e.key === 'wdaSpheres' || e.cardId === '02103' || e.card === '02103')) return;
+    const inv = payload.inv;
+    const idx = (inv.assets || []).findIndex((id) => {
+      const c = (E.CARDS || {})[id] || {};
+      return /近战|Melee/i.test(String(c.traits || ''));
+    });
+    if (idx < 0) return;
+    const cardId = inv.assets.splice(idx, 1)[0];
+    (inv.discard = inv.discard || []).push(cardId);
+    log18(state, '球之群：' + (((E.CARDS || {})[cardId] || {}).name || cardId) + ' 攻击后弃掉。');
+  };
+
+  sc74.shroudModifier = function (state, inv, loc, base) {
+    const n = (state.attachments || []).filter((a) => a && a.cardId === '01168'
+      && a.targetType === 'location' && String(a.targetId) === String(loc.id)).length;
+    return Number(base) + 2 * n;
+  };
+
+  sc74.playBlocked = function (state, inv, card) {
+    if (!card) return false;
+    if ((inv.threats || []).some((t) => t && t.kind === 'dissonant') && (card.type === 'asset' || card.type === 'event')) {
+      return '刺耳之声：不能打出支援或事件。';
+    }
+    return false;
+  };
+
+  sc74.actionCost = function (state, inv, kind) {
+    if (['move', 'fight', 'evade'].indexOf(kind) < 0) return 0;
+    const frozen = (inv.threats || []).some((t) => t && t.kind === 'frozen');
+    if (!frozen) return 0;
+    return inv['frozenPaid_' + kind] === state.round ? 0 : 1;
+  };
+  sc74.actionCostPaid = function (state, inv, kind) {
+    if ((inv.threats || []).some((t) => t && t.kind === 'frozen')) {
+      inv['frozenPaid_' + kind] = state.round;
+    }
+  };
+
+  sc74.hooks.setup = function (state, payload) {
+    if (prevSetup74) prevSetup74(state, payload);
+    const rng = (payload && payload.rng) || Math.random;
+    const removeOne = (group) => {
+      const pool = (state.storyAssets || []).filter((a) => a && group.indexOf(a.key) >= 0);
+      if (!pool.length) return;
+      const pick = pool[Math.floor(rng() * pool.length)];
+      state.storyAssets = (state.storyAssets || []).filter((a) => a.key !== pick.key);
+      delete state.locations[pick.key];
+      Object.keys(state.locations).forEach((id) => {
+        const loc = state.locations[id];
+        loc.links = (loc.links || []).filter((x) => x !== pick.key);
+      });
+    };
+    removeOne(DIVERGING_PATHS);
+    removeOne(ALTERED_PATHS);
+
+    ['02283', '02284'].forEach((id) => {
+      if (state.locations[id]) {
+        state.locations[id].inPlay = true;
+        state.locations[id].revealed = false;
+      }
+    });
+
+    const flags = state.flags || {};
+    if (flags.silasRestored) flags.wdaAct2v1 = true;
+    else if (!flags.tomeKept || flags.tomeStolen) flags.wdaAct2v2 = true;
+    else flags.wdaAct2v3 = true;
+    state.flags = flags;
+
+    state.setAsideEnemies = state.setAsideEnemies || [];
+    if (!state.setAsideEnemies.some((e) => e.cardId === '02293')) {
+      state.setAsideEnemies.push({ key: 'silas2', cardId: '02293', name: '赛斯·毕晓普' });
+    }
+
+    const escaped = Math.max(0, Number(flags.broodEscaped) || 0);
+    if (escaped) {
+      state.agenda.doom = Math.min(Number(state.agenda.max) || 12, escaped);
+      log18(state, '战役记录：' + escaped + ' 只子嗣逃入荒野，第一议程开场带 ' + state.agenda.doom + ' 个毁灭。');
+    }
+
+    if (flags.silasDead) {
+      E.helpers.spawnEnemy(state, 'wdaSpheres', '02283');
+      state.encounter.deck = (state.encounter.deck || []).concat([
+        { key: 'wdaSpheres', id: '02103', type: 'enemy', enemy: 'wdaSpheres', name: '球之群', traits: '怪物. 异形' },
+        { key: 'servant', id: '02104', type: 'enemy', enemy: 'servant', name: '门阈潜伏者之仆', traits: '怪物. 异形' }
+      ]);
+      for (let i = state.encounter.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const t = state.encounter.deck[i]; state.encounter.deck[i] = state.encounter.deck[j]; state.encounter.deck[j] = t;
+      }
+      log18(state, '塞拉斯·毕晓普已死：1 张球之群放在上山道路，剩余 Hideous Abominations 洗入遭遇牌库。');
+    }
+  };
+
+  sc74.hooks.actAdvanced = function (state, payload) {
+    if (prevAct74) prevAct74(state, payload);
+    const stage = Number(payload && payload.stage) || state.act.stage;
+    state.attachments = (state.attachments || []).filter((a) => !(a && a.cardId === '02085' && a.targetType === 'act'));
+    wdaRefreshDirect(state);
+    Object.keys(state.locations).forEach((id) => {
+      const loc = state.locations[id];
+      if (!loc) return;
+      if (stage === 2) loc.investigateNoClues = String(loc.traits || '').indexOf(ALTERED_TRAIT) < 0;
+      if (stage === 3) loc.investigateNoClues = false;
+    });
+    if (stage === 2 && state.flags.wdaAct2v1) {
+      if ((state.gameRemoved || []).indexOf('02293') < 0) state.gameRemoved.push('02293');
+      const silas = (state.enemies || []).find((e) => e && (e.cardId === '02293' || e.card === '02293'));
+      if (silas) state.enemies = state.enemies.filter((e) => e !== silas);
+    }
+    if (state.flags.wdaAct2v3) {
+      const silas = (state.enemies || []).find((e) => e && (e.cardId === '02293' || e.card === '02293'));
+      if (silas && !silas.wdaPerInvestigatorDamage) {
+        const n = Math.max(1, E.helpers.livingPlayers(state).length);
+        silas.health = Math.max(1, silas.health - n);
+        silas.wdaPerInvestigatorDamage = true;
+        log18(state, '赛斯·毕晓普以 ' + n + ' 点伤害（1[per_investigator]）入场。');
+      }
+    }
+  };
+
+  sc74.hooks.agendaAdvanced = function (state, payload) {
+    if (prevAgenda74) prevAgenda74(state, payload);
+    state.attachments = (state.attachments || []).filter((a) => !(a && a.cardId === '02085' && a.targetType === 'agenda'));
+    wdaRefreshDirect(state);
+  };
+
+  sc74.hooks.encounterDrawn = function (state, payload) {
+    const card = payload && payload.card;
+    const inv = payload && payload.inv;
+    if (!card || !inv || inv.defeated) return;
+    const traits = wdaTraits(card);
+    if (inv.location === '02284' && /巫术/.test(traits)) {
+      E.helpers.takeDamage(state, inv, 1);
+      log18(state, '哨兵峰：' + inv.name + ' 抽到巫术卡，受到 1 点伤害。');
+    }
+    if (state.phase === 'ended') return;
+    if (!/巫术|契约/.test(traits)) return;
+    const wizard = (state.enemies || []).find((e) => e && e.health > 0
+      && (e.cardId === '02087' || e.card === '02087')
+      && (e.engagedWith || []).some((id) => String(id) === String(inv.id)));
+    if (wizard) {
+      E.helpers.enemyAttackNow(state, wizard, inv, Number(wizard.damage) || 0, Number(wizard.horror) || 0);
+      log18(state, '犹格·索托斯的法师：' + inv.name + ' 抽到巫术/契约卡，法师立刻攻击。');
+    }
+  };
+
+  sc74.hooks.deckEmpty = function (state, payload) {
+    wdaCheckBeyondVeil(state, payload && payload.inv);
+  };
+  sc74.hooks.turnStart = function (state, payload) {
+    wdaCheckBeyondVeil(state, payload && payload.inv);
+  };
+  sc74.hooks.playerTurnEnd = function (state, payload) {
+    const inv = payload && payload.inv;
+    if (!inv || inv.defeated) return;
+    wdaCheckBeyondVeil(state, inv);
+    if ((inv.threats || []).some((t) => t && t.kind === 'frozen')) {
+      E.helpers.runTestQueue(state, 'will', 3, Math.random, { inv: inv, label: '呆若木鸡（意志 3）' }, (ok) => {
+        if (!ok) return;
+        inv.threats = (inv.threats || []).filter((t) => t.kind !== 'frozen');
+        log18(state, inv.name + ' 摆脱了呆若木鸡。');
+      });
+    }
+  };
+  sc74.hooks.roundEnd = function (state, payload) {
+    if (prevRound74) prevRound74(state, payload);
+    E.helpers.livingPlayers(state).forEach((p) => {
+      p.threats = (p.threats || []).filter((t) => t && t.kind !== 'dissonant');
+      wdaCheckBeyondVeil(state, p);
+    });
+  };
+
+  sc74.hooks.investigate = function (state, payload) {
+    if (prevInvestigate74) prevInvestigate74(state, payload);
+    if (!payload || !payload.success || !payload.location) return;
+    const locId = payload.location.id;
+    const attached = (state.attachments || []).filter((a) => a && a.cardId === '01168'
+      && a.targetType === 'location' && String(a.targetId) === String(locId));
+    if (!attached.length) return;
+    state.attachments = state.attachments.filter((a) => attached.indexOf(a) < 0);
+    log18(state, '朦胧之雾在' + payload.location.name + '被成功调查后弃掉。');
+  };
+
+  sc74.hooks.choiceResolved = function (state, payload) {
+    if (prevChoice74) prevChoice74(state, payload);
+    if (!payload || !payload.data) return;
+    const inv = (state.players || []).find((p) => String(p.id) === String(payload.inv)) || state.inv;
+    const card = payload.data.card;
+    if (card === 'wdaPactTarget') {
+      const targetType = payload.choice === 'act' ? 'act' : 'agenda';
+      wdaAttachPact(state, inv, targetType);
+      return;
+    }
+    if (card === 'wdaCryptChill' && inv) {
+      const idx = (inv.assets || []).findIndex((id) => String(id) === String(payload.choice));
+      if (idx >= 0) {
+        const assetId = inv.assets.splice(idx, 1)[0];
+        (inv.discard = inv.discard || []).push(assetId);
+        log18(state, inv.name + ' 弃掉支援 ' + (((E.CARDS || {})[assetId] || {}).name || assetId) + '。');
+      }
+    }
+  };
 
   /* ---------------- 02311 迷失时空 ---------------- */
 

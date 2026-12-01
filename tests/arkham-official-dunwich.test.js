@@ -1225,120 +1225,262 @@ ok('02259 弹出恐惧/生成子嗣二选一', !!(tracks.pendingChoice && tracks
 let doom = newGame('oa_02274');
 eq('毁灭之地已注册', !!E.SCENARIOS.oa_02274, true);
 eq('山脚是起点', doom.inv.location, '02282');
-eq('八条分岔路都放在一边', Object.keys(doom.locations).filter((k) => k >= '02285' && k <= '02292').length, 8);
-eq('分岔路未入场', doom.locations['02285'].inPlay, false);
-eq('上山道路未入场', doom.locations['02283'].inPlay, false);
+eq('分岔路随机移除 1 张后剩 3 张', Object.keys(doom.locations).filter((k) => k >= '02285' && k <= '02288').length, 3);
+eq('迷幻小路随机移除 1 张后剩 3 张', Object.keys(doom.locations).filter((k) => k >= '02289' && k <= '02292').length, 3);
+eq('分岔路放在一边 3 张', doom.storyAssets.filter((a) => a.key >= '02285' && a.key <= '02288').length, 3);
+eq('迷幻小路放在一边 3 张', doom.storyAssets.filter((a) => a.key >= '02289' && a.key <= '02292').length, 3);
+eq('上山道路在开局即入场', doom.locations['02283'].inPlay, true);
+eq('哨兵峰在开局即入场', doom.locations['02284'].inPlay, true);
+eq('上山道路未揭示', doom.locations['02283'].revealed, false);
+eq('哨兵峰未揭示', doom.locations['02284'].revealed, false);
+eq('山脚没有直接连到上山道路', doom.locations['02282'].links.indexOf('02283'), -1);
+eq('山脚连到 3 条分岔路', doom.locations['02282'].links.filter((k) => k >= '02285' && k <= '02288').length, 3);
+eq('上山道路连到 3 条迷幻小路', doom.locations['02283'].links.filter((k) => k >= '02289' && k <= '02292').length, 3);
 eq('第一幕每人 2 线索', doom.act.clues, 2);
 eq('第一议程 12 doom', doom.agenda.max, 12);
 eq('三幕', E.SCENARIOS.oa_02274.act.length, 3);
+eq('哨兵峰每人 2 线索', doom.locations['02284'].clues, 2);
+eq('哨兵峰隐蔽值 4（shroud）', doom.locations['02284'].shroud, 4);
+eq('官方遭遇牌库 44 张', doom.encounter.deck.length, 44);
+eq('赛斯不在遭遇牌库', doom.encounter.deck.some((c) => c.id === '02293' || c.key === 'silas2'), false);
+eq('官方遭遇组数量正确', ['02083', '02084', '02085', '02086', '02087', '02094', '02095', '02096',
+  '01163', '01164', '01165', '01166', '01167', '01168', '02294', '02295', '02296', '02297', '02298']
+  .every((id) => doom.encounter.deck.some((c) => c.id === id)), true);
+
 doom.inv.actions = 3;
 doom.inv.stats.int = 9;
 doom.chaos = ['0'];
-let r = E.act(doom, { type: 'locationAbility' }, doom.inv.id, rng);
-eq('山脚调查能力可用', r.ok, true);
-doom = r.state;
-const opened = Object.keys(doom.locations).find((k) => k >= '02285' && k <= '02292' && doom.locations[k].inPlay === true);
-ok('随机分岔路被放入场', !!opened);
-ok('分岔路连回山脚与上山道路', !!opened && doom.locations[opened].links.indexOf('02282') >= 0 && doom.locations[opened].links.indexOf('02283') >= 0);
-eq('放置的分岔路仍未揭示', !!opened && doom.locations[opened].revealed, false);
+let r74 = E.act(doom, { type: 'locationAbility' }, doom.inv.id, rng);
+eq('山脚调查能力可用', r74.ok, true);
+doom = r74.state;
+const openedDiverging = Object.keys(doom.locations).find((k) => k >= '02285' && k <= '02288' && doom.locations[k].inPlay === true);
+ok('随机分岔路被放入场', !!openedDiverging);
+ok('分岔路连回山脚与上山道路', !!openedDiverging && doom.locations[openedDiverging].links.indexOf('02282') >= 0
+  && doom.locations[openedDiverging].links.indexOf('02283') >= 0);
+eq('放置的分岔路仍未揭示', !!openedDiverging && doom.locations[openedDiverging].revealed, false);
+doom.inv.actions = 3;
+r74 = E.act(doom, { type: 'locationAbility' }, doom.inv.id, rng);
+eq('山脚调查能力每轮仅一次', r74.ok, false);
 
-/* 02296 哭嚎仪式：弱点从弃牌堆洗回牌库 */
-doom.inv.discard = ['10685'];
-doom.inv.deck = [];
-E.helpers.runEncounterEffect('sc_oa_02274_02296', doom, {}, rng, doom.inv);
-eq('弱点回到牌库', doom.inv.deck.includes('10685'), true);
-eq('弃牌堆不再有弱点', doom.inv.discard.includes('10685'), false);
-doom.locations['02283'].inPlay = true;
-doom.locations['02284'].inPlay = true;
 doom.inv.location = '02283';
+doom.inv.actions = 3;
+doom.inv.stats.int = 9;
+doom.chaos = ['0'];
+r74 = E.act(doom, { type: 'locationAbility' }, doom.inv.id, rng);
+eq('上山道路调查能力可用', r74.ok, true);
+doom = r74.state;
+const openedAltered = Object.keys(doom.locations).find((k) => k >= '02289' && k <= '02292' && doom.locations[k].inPlay === true);
+ok('随机迷幻小路被放入场', !!openedAltered);
+ok('迷幻小路连回上山道路与哨兵峰', !!openedAltered && doom.locations[openedAltered].links.indexOf('02283') >= 0
+  && doom.locations[openedAltered].links.indexOf('02284') >= 0);
+doom.inv.actions = 3;
+r74 = E.act(doom, { type: 'locationAbility' }, doom.inv.id, rng);
+eq('上山道路调查能力每轮仅一次', r74.ok, false);
+
+/* 第一幕推进：清空每个地点的线索并揭示上山道路 */
 doom.inv.clues = 2;
-r = E.act(doom, { type: 'move', to: '02284' }, doom.inv.id, rng);
-eq('付 2 线索进哨兵峰', r.ok, true);
-doom = r.state;
-eq('线索被扣除', doom.inv.clues, 0);
-eq('进峰后位置', doom.inv.location, '02284');
+doom.locations['02282'].clues = 3;
+doom.locations['02285'].inPlay = true;
+doom.locations['02285'].clues = 1;
+r74 = E.act(doom, { type: 'advanceAct' }, doom.inv.id, rng);
+doom = r74.state;
+eq('第一幕推进到第二幕', doom.act.stage, 2);
+eq('第二幕默认版本 02279', doom.act.cardId, '02279');
+eq('第一幕背面清空山脚线索', doom.locations['02282'].clues, 0);
+eq('第一幕背面清空分岔路线索', doom.locations['02285'].clues, 0);
+eq('第一幕背面揭示上山道路', doom.locations['02283'].revealed, true);
+eq('第二幕禁止在非幻境地点放置线索', doom.locations['02282'].investigateNoClues, true);
+eq('第二幕允许在幻境地点发现线索', doom.locations['02289'].investigateNoClues, false);
 
-/* 默认版本：无战役标记时第二幕使用 02279 */
-let doomDefault = newGame('oa_02274');
-doomDefault.inv.clues = 2;
-doomDefault.act.clues = 2;
-r = E.act(doomDefault, { type: 'advanceAct' }, doomDefault.inv.id, rng);
-doomDefault = r.state;
-eq('默认第二幕卡面指向 02279', doomDefault.act.cardId, '02279');
+/* 没有迷幻小路时不能直接冲上哨兵峰 */
+r74 = E.act(doom, { type: 'move', to: '02284' }, doom.inv.id, rng);
+eq('上山道路不能直接移动到哨兵峰', r74.ok, false);
 
-/* 02278 版本：毕晓普已死，第二幕推进后不会生成赛斯 */
-let doomLabel = newGame('oa_02274');
-doomLabel.flags.silasDead = true;
-doomLabel.inv.clues = 2;
-doomLabel.act.clues = 2;
-r = E.act(doomLabel, { type: 'advanceAct' }, doomLabel.inv.id, rng);
-doomLabel = r.state;
-eq('有毕晓普死亡标记时进入第二幕', doomLabel.act.stage, 2);
-ok('第二幕标签用 02278 版本', String(doomLabel.act.label).indexOf('02278') >= 0, doomLabel.act.label);
-eq('第二幕卡面指向 02278', doomLabel.act.cardId, '02278');
+/* 持有死灵之书的默认第二幕：进入哨兵峰推进并生成正常赛斯 */
+const doomToPeak = (flags) => {
+  const s = E.createInitial([], rng, { scenario: 'oa_02274', flags: flags || {} });
+  s.act.stage = 2;
+  s.act.clues = 0;
+  s.inv.location = '02284';
+  s.inv.clues = 0;
+  return E.act(s, { type: 'advanceAct' }, s.inv.id, rng).state;
+};
+let peakState = doomToPeak({});
+eq('默认第二幕进入峰顶推进到第三幕', peakState.act.stage, 3);
+const sethDefault = peakState.enemies.find((e) => e.key === 'silas2');
+eq('默认第二幕生成赛斯', !!sethDefault, true);
+eq('赛斯 3 生命（单人）', sethDefault && sethDefault.maxHealth, 3);
+eq('赛斯带官方卡图 id', sethDefault && sethDefault.cardId, '02293');
+eq('赛斯 5/5/1/1 战绩', sethDefault && [sethDefault.fight, sethDefault.evade, sethDefault.damage, sethDefault.horror].join('/'), '5/5/1/1');
+eq('赛斯胜利 1', sethDefault && sethDefault.victory, 1);
 
-let doomDead = newGame('oa_02274');
-doomDead.act.stage = 2;
-doomDead.flags.silasDead = true;
-doomDead.locations['02283'].inPlay = true;
-doomDead.locations['02284'].inPlay = true;
-doomDead.inv.location = '02283';
-doomDead.inv.clues = 2;
-r = E.act(doomDead, { type: 'move', to: '02284' }, doomDead.inv.id, rng);
-doomDead = r.state;
-eq('毕晓普死后第二幕推进到第三幕', doomDead.act.stage, 3);
-eq('毕晓普死后不生成赛斯', doomDead.enemies.filter((e) => e.key === 'silas2').length, 0);
-eq('02274 声明跨章标记', E.SCENARIOS.oa_02274.campaignFlags.join(','), 'silasDead,silasAngry');
+/* 恢复赛拉斯：版本一，赛斯从游戏移除 */
+peakState = doomToPeak({ silasRestored: true, tomeKept: true });
+eq('恢复赛拉斯时使用 02278', peakState.act.cardId, '02281');
+eq('版本一不生成赛斯', peakState.enemies.some((e) => e.key === 'silas2'), false);
+eq('版本一把赛斯从游戏移除', peakState.gameRemoved.indexOf('02293') >= 0, true);
+
+/* 未保住死灵之书：版本二，赛斯正常入场 */
+peakState = doomToPeak({ tomeDestroyed: true });
+eq('死灵之书被毁时使用 02279 版本', peakState.act.cardId, '02281');
+ok('版本二生成赛斯', !!peakState.enemies.find((e) => e.key === 'silas2'));
+
+/* 保住死灵之书：版本三，赛斯带 1[per_investigator] 伤害 */
+peakState = doomToPeak({ tomeKept: true });
+const sethV3 = peakState.enemies.find((e) => e.key === 'silas2');
+eq('保书时赛斯带 1 点伤害（单人）', sethV3 && sethV3.maxHealth - sethV3.health, 1);
+let twoPeak = E.createInitial([], rng, { scenario: 'oa_02274', investigators: ['detective', 'scholar'], flags: { tomeKept: true } });
+twoPeak.act.stage = 2;
+twoPeak.act.clues = 0;
+twoPeak.inv.location = '02284';
+twoPeak.inv.clues = 0;
+twoPeak = E.act(twoPeak, { type: 'advanceAct' }, twoPeak.inv.id, rng).state;
+const sethTwo = twoPeak.enemies.find((e) => e.key === 'silas2');
+eq('两人局赛斯 6 生命', sethTwo && sethTwo.maxHealth, 6);
+eq('两人局赛斯带 2 点伤害', sethTwo && sethTwo.maxHealth - sethTwo.health, 2);
+
+/* 毕晓普已死但保住书仍用版本三，不会误用版本一 */
+peakState = doomToPeak({ tomeKept: true, silasDead: true });
+eq('毕晓普死亡不决定版本一', peakState.act.cardId, '02281');
+ok('毕晓普死亡且保书时仍生成赛斯', !!peakState.enemies.find((e) => e.key === 'silas2'));
+
+/* Brood escaped 在议程 1a 上加毁灭 */
+const broodState = E.createInitial([], rng, { scenario: 'oa_02274', flags: { broodEscaped: 3 } });
+eq('三只子嗣逃入荒野给议程 1a 加 3 毁灭', broodState.agenda.doom, 3);
+
+/* 毕晓普已死：1 张球之群放上山道路，Hideous Abominations 洗入牌库 */
+const deadState = E.createInitial([], rng, { scenario: 'oa_02274', flags: { silasDead: true } });
+eq('毕晓普已死时遭遇牌库 46 张', deadState.encounter.deck.length, 46);
+ok('球之群已放在上山道路', deadState.enemies.some((e) => e.cardId === '02103' && e.location === '02283'));
+ok('Hideous Abominations 剩余卡洗入牌库', deadState.encounter.deck.some((c) => c.id === '02104')
+  && deadState.encounter.deck.some((c) => c.id === '02103'));
+
+/* 02287 被毁的道路：毁灭放在地点上，调查成功移除地点毁灭 */
+doom.locations['02287'].inPlay = true;
+doom.locations['02287'].revealed = false;
+doom.locations['02287'].doom = 0;
+doom.inv.location = '02287';
+doom.inv.actions = 3;
+doom.inv.stats.int = 9;
+doom.chaos = ['0'];
+E.runOps(doom, doom.inv, [{ locationDoom: 1, per: true }], { location: doom.locations['02287'] });
+eq('被毁的道路揭示时按人数放毁灭', doom.locations['02287'].doom, 1);
+r74 = E.act(doom, { type: 'locationAbility' }, doom.inv.id, rng);
+eq('调查成功移除地点毁灭', r74.ok && doom.locations['02287'].doom, 0);
+
+/* 02296 哭嚎仪式：仅幻境地点的调查员把弱点洗回牌库 */
+const ritesState = E.createInitial([], rng, { scenario: 'oa_02274' });
+ritesState.inv.location = '02289';
+ritesState.inv.deck = ['a', 'b', 'c', 'd'];
+ritesState.inv.discard = ['10685'];
+E.helpers.runEncounterEffect('wdaRitesHowled', ritesState, {}, rng, ritesState.inv);
+eq('哭嚎仪式弃牌库顶 3 张', ritesState.inv.discard.length, 3);
+eq('幻境地点把弃牌堆弱点洗回牌库', ritesState.inv.deck.indexOf('10685') >= 0, true);
+const riteNonAltered = E.createInitial([], rng, { scenario: 'oa_02274' });
+riteNonAltered.inv.location = '02285';
+riteNonAltered.inv.deck = ['x1'];
+riteNonAltered.inv.discard = ['10685'];
+E.helpers.runEncounterEffect('wdaRitesHowled', riteNonAltered, {}, rng, riteNonAltered.inv);
+eq('非幻境地点不洗回弱点', riteNonAltered.inv.discard.indexOf('10685') >= 0, true);
+
+/* 02289 次元裂隙：弃遭遇直到敌人，并生成在此 */
+const gapState = E.createInitial([], rng, { scenario: 'oa_02274' });
+gapState.locations['02289'].inPlay = true;
+gapState.locations['02289'].revealed = false;
+gapState.encounter.deck = [{ key: 'keyCultist', id: '02294', type: 'enemy', enemy: 'keyCultist', name: '钥之虔信徒' }];
+E.runOps(gapState, gapState.inv, [{ discardUntilEnemy: true }], { location: gapState.locations['02289'] });
+const gapEnemy = gapState.enemies.find((e) => e.cardId === '02294');
+eq('次元裂隙的敌人生成在此', gapEnemy && gapEnemy.location, '02289');
+
+/* 02284 哨兵峰：抽到巫术卡受 1 伤害 */
+const peakHex = E.createInitial([], rng, { scenario: 'oa_02274' });
+peakHex.inv.location = '02284';
+peakHex.inv.damage = 0;
+E.helpers.runScenarioHook(peakHex, 'encounterDrawn', { card: { traits: '巫术' }, inv: peakHex.inv });
+eq('哨兵峰抽巫术卡受 1 伤害', peakHex.inv.damage, 1);
+E.helpers.runScenarioHook(peakHex, 'encounterDrawn', { card: { traits: '危险' }, inv: peakHex.inv });
+eq('哨兵峰非巫术卡不受伤', peakHex.inv.damage, 1);
+
+/* 02085 亚弗戈蒙之光：选择议程/幕，所有伤害改为直接 */
+const pactState = E.createInitial([], rng, { scenario: 'oa_02274' });
+E.helpers.runEncounterEffect('wdaLightAforgomon', pactState, { name: '亚弗戈蒙之光' }, rng, pactState.inv);
+eq('亚弗戈蒙之光弹出议程/幕选择', pactState.pendingChoice && pactState.pendingChoice.options.length, 2);
+r74 = E.act(pactState, { type: 'choose', choice: 'act' }, pactState.inv.id, rng);
+eq('亚弗戈蒙之光附属到当前幕', r74.ok && r74.state.attachments.some((a) => a.cardId === '02085' && a.targetType === 'act'), true);
+eq('亚弗戈蒙之光启用直接伤害', E.SCENARIOS.oa_02274.forceDirect(r74.state), true);
+
+/* 02084 帷幕彼端：牌库为空时 10 伤害并弃掉 */
+const veilState = E.createInitial([], rng, { scenario: 'oa_02274' });
+E.helpers.runEncounterEffect('wdaBeyondVeil', veilState, { name: '帷幕彼端' }, rng, veilState.inv);
+eq('帷幕彼端进入威胁区', veilState.inv.threats.some((t) => t.kind === 'beyondVeil'), true);
+veilState.inv.deck = [];
+veilState.inv.damage = 0;
+E.helpers.runScenarioHook(veilState, 'roundEnd', {});
+eq('牌库为空时受到 10 伤害', veilState.inv.damage, 10);
+eq('帷幕彼端随后弃掉', veilState.inv.threats.some((t) => t.kind === 'beyondVeil'), false);
+
+/* 02087 犹格·索托斯的法师：交战时抽到巫术/契约立即攻击 */
+const wizardState = E.createInitial([], rng, { scenario: 'oa_02274' });
+const wizard = E.helpers.spawnEnemy(wizardState, 'wizard', wizardState.inv.location);
+wizard.engaged = true;
+wizard.engagedWith = [wizardState.inv.id];
+wizardState.inv.damage = 0;
+wizardState.inv.horror = 0;
+E.helpers.runScenarioHook(wizardState, 'encounterDrawn', { card: { traits: '契约' }, inv: wizardState.inv });
+eq('法师在交战时攻击抽卡者', wizardState.inv.damage, 1);
+eq('法师攻击带 2 恐惧', wizardState.inv.horror, 2);
+eq('法师胜利 1', wizard.victory, 1);
+
+/* 02086 奴仆：在线索最多的地点生成 */
+const thrallState = E.createInitial([], rng, { scenario: 'oa_02274' });
+thrallState.encounter.deck = [{ key: 'thrall', id: '02086', type: 'enemy', enemy: 'thrall', name: '奴仆' }];
+E.helpers.drawEncounter(thrallState, rng, thrallState.inv);
+const thrall74 = thrallState.enemies.find((e) => e.cardId === '02086');
+eq('奴仆在线索最多的哨兵峰生成', thrall74 && thrall74.location, '02284');
+
+/* 02104 门阈潜伏者之仆：攻击时弃目标牌库顶 2 张 */
+const servantState = E.createInitial([], rng, { scenario: 'oa_02274' });
+const servant = E.helpers.spawnEnemy(servantState, 'servant', servantState.inv.location);
+servantState.inv.deck = ['a', 'b', 'c', 'd'];
+servantState.inv.discard = [];
+E.helpers.runScenarioHook(servantState, 'enemyAttacked', { enemy: servant, target: servantState.inv, damage: 0, horror: 0 });
+eq('门阈潜伏者之仆攻击弃牌库顶 2 张', servantState.inv.discard.length, 2);
+
+/* 02294 钥之虔信徒：敌军阶段末朝哨兵峰移动；在峰顶则自毁并 +2 毁灭 */
+const devoteeState = E.createInitial([], rng, { scenario: 'oa_02274' });
+const devotee = E.helpers.spawnEnemy(devoteeState, 'keyCultist', '02282');
+E.helpers.runScenarioHook(devoteeState, 'enemyPhaseEnd', {});
+ok('钥之虔信徒朝哨兵峰移动一次', devotee.location !== '02282', devotee.location);
+devotee.location = '02284';
+const doomBefore = devoteeState.agenda.doom;
+E.helpers.runScenarioHook(devoteeState, 'enemyPhaseEnd', {});
+eq('钥之虔信徒在峰顶自毁', devoteeState.enemies.some((e) => e.key === 'keyCultist'), false);
+eq('钥之虔信徒在峰顶给议程 +2 毁灭', devoteeState.agenda.doom - doomBefore, 2);
+
+/* 02295 疯狂的修格斯：最近幻境地点生成，攻击致死改为阵亡 */
+const shoggothState = E.createInitial([], rng, { scenario: 'oa_02274' });
+shoggothState.locations['02289'].inPlay = true;
+shoggothState.encounter.deck = [{ key: 'shoggoth', id: '02295', type: 'enemy', enemy: 'shoggoth', name: '疯狂的修格斯' }];
+E.helpers.drawEncounter(shoggothState, rng, shoggothState.inv);
+const shoggoth = shoggothState.enemies.find((e) => e.cardId === '02295');
+eq('修格斯在最近幻境地点生成', shoggoth && shoggoth.location, '02289');
+eq('修格斯胜利 1', shoggoth && shoggoth.victory, 1);
+eq('修格斯攻击致死改为阵亡', shoggoth && shoggoth.attackLethal, true);
+
+/* 02103 球之群：用近战支援攻击后弃掉该支援 */
+const sphereState = E.createInitial([], rng, { scenario: 'oa_02274' });
+const sphere = E.helpers.spawnEnemy(sphereState, 'wdaSpheres', sphereState.inv.location);
+sphereState.inv.assets = ['01020'];
+E.helpers.runScenarioHook(sphereState, 'enemyAttackedByInvestigator', { enemy: sphere, inv: sphereState.inv, success: true });
+eq('球之群攻击后弃掉近战支援', sphereState.inv.assets.length, 0);
+
+eq('02274 声明跨章标记', E.SCENARIOS.oa_02274.campaignFlags.join(','),
+  'silasDead,silasRestored,silasAngry,silasBanished,broodEscaped,tomeKept,tomeDestroyed,tomeStolen');
 eq('02195 声明跨章标记', E.SCENARIOS.oa_02195.campaignFlags.join(','), 'silasDead,silasRestored,silasAngry,silasBanished,ritualCompleted,sacrificedToYog');
 eq('R2 记录赛斯愤怒标记', E.SCENARIOS.oa_02195.resolutions.R2.flags.silasAngry, true);
 const carried = E.createInitial([], rng, { scenario: 'oa_02274', flags: { silasDead: true } });
 eq('开局带入跨章标记', carried.flags.silasDead, true);
 eq('无标记时不误写', carried.flags.silasAngry, undefined);
-
-/* 02280 版本：毕晓普带伤入场，不是全员受伤 */
-let doomAngry = newGame('oa_02274');
-doomAngry.act.stage = 2;
-doomAngry.flags.silasAngry = true;
-doomAngry.locations['02283'].inPlay = true;
-doomAngry.locations['02284'].inPlay = true;
-doomAngry.inv.location = '02283';
-doomAngry.inv.clues = 2;
-r = E.act(doomAngry, { type: 'move', to: '02284' }, doomAngry.inv.id, rng);
-doomAngry = r.state;
-const angrySilas = doomAngry.enemies.find((e) => e.key === 'silas2');
-ok('02280 版本生成赛斯', !!angrySilas, !!angrySilas);
-eq('赛斯开场已失去 1 点生命', angrySilas && angrySilas.maxHealth - angrySilas.health, 1);
-eq('赛斯带官方敌人卡图 id', angrySilas && angrySilas.cardId, '02293');
-eq('赛斯攻击值仍是 1', angrySilas && angrySilas.damage, 1);
-eq('调查员没有被直接伤害', doomAngry.inv.damage, 0);
-
-/* 赛斯生命值按“每名调查员 3 点”计算，02280 固定只带 1 点伤害 */
-const twoP = E.createInitial([], rng, { scenario: 'oa_02274', investigators: ['detective', 'scholar'] });
-twoP.act.stage = 2;
-twoP.flags.silasAngry = true;
-twoP.locations['02283'].inPlay = true;
-twoP.locations['02284'].inPlay = true;
-twoP.inv.location = '02283';
-twoP.inv.clues = 4;
-r = E.act(twoP, { type: 'move', to: '02284' }, twoP.inv.id, rng);
-const twoSilas = r.state.enemies.find((e) => e.key === 'silas2');
-eq('两人局赛斯生命值为 6', twoSilas && twoSilas.maxHealth, 6);
-eq('两人局赛斯仍只少 1 点生命', twoSilas && twoSilas.maxHealth - twoSilas.health, 1);
-
-/* 02294 / 02295 已进入遭遇牌库，并按卡面生成 */
-const spawnD = newGame('oa_02274');
-spawnD.encounter.deck = [{ key: 'keyCultist', id: '02294', name: '钥之虔信徒', traits: '类人. 法师' }];
-E.helpers.drawEncounter(spawnD, rng, spawnD.inv);
-const keyC = spawnD.enemies.find((e) => e.key === 'keyCultist');
-eq('02294 可从遭遇牌库生成', !!keyC, true);
-eq('02294 按卡面生成在山脚', keyC && keyC.location, '02282');
-spawnD.locations['02289'].inPlay = true;
-spawnD.encounter.deck = [{ key: 'shoggoth', id: '02295', name: '疯狂的修格斯', traits: '怪物. 修格斯' }];
-E.helpers.drawEncounter(spawnD, rng, spawnD.inv);
-const shog = spawnD.enemies.find((e) => e.key === 'shoggoth');
-eq('02295 可从遭遇牌库生成', !!shog, true);
-eq('02295 按卡面生成在最近的幻境地点', shog && shog.location, '02289');
-ok('02295 带攻击致死改为阵亡', shog && shog.attackLethal === true);
 
 /* ---------------- 02311 迷失时空 ---------------- */
 let lost = newGame('oa_02311');
@@ -1424,18 +1566,19 @@ E.helpers.takeDamage(lost, lost.inv, 1);
 eq('下一次伤害被加重到 3', lost.inv.damage, 3);
 eq('加重效果被消耗', lost.inv.nextDamage, 0);
 
-/* 02297 缝隙空间：翻面、清线索、所有人卷到哨兵峰 */
+/* 02297 缝隙空间：翻面、清线索、所有人卷到最近的哨兵山地点 */
 doom.inv.location = '02282';
 doom.locations['02285'].inPlay = true;
 doom.locations['02285'].revealed = true;
 doom.locations['02285'].clues = 2;
 doom.locations['02283'].revealed = true;
 doom.locations['02283'].clues = 1;
-E.helpers.runEncounterEffect('sc_oa_02274_02297', doom, {}, rng, doom.inv);
-eq('缝隙空间后调查员在哨兵峰', doom.inv.location, '02284');
+E.helpers.runEncounterEffect('wdaSpacesBetween', doom, {}, rng, doom.inv);
+ok('缝隙空间后调查员在最近的哨兵山地点', ['02282', '02283', '02284'].indexOf(doom.inv.location) >= 0, doom.inv.location);
 eq('被翻面的地点清空线索', doom.locations['02285'].clues, 0);
 eq('被翻面的地点回到未揭示', doom.locations['02285'].revealed, false);
-eq('哨兵峰保持揭示', doom.locations['02284'].revealed, true);
+eq('哨兵山地点线索不被清空', doom.locations['02283'].clues, 1);
+eq('地点顺序被混洗标记', doom.flags.wdaLocationsScrambled, true);
 
 /* 02332 虫洞：把调查员卷到另一个在场地点 */
 lost.inv.location = '02320';

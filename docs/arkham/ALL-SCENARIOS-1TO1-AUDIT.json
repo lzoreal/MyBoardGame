@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T20:56:33.520Z",
+  "generatedAt": "2026-12-01T21:50:21.078Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,20 +12,20 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 35,
+    "B-轻风险": 33,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 28,
-    "A-已深审(待实测确认)": 3,
+    "C-中风险": 29,
+    "A-已深审(待实测确认)": 4,
     "A-自动无红旗": 4,
     "D-高风险": 77,
     "B-单红旗": 4
   },
   "totals": {
-    "flags": 1953,
-    "ruleGaps": 1473,
+    "flags": 1952,
+    "ruleGaps": 1470,
     "mismatch": 42,
-    "keyword": 438,
+    "keyword": 440,
     "process": 132,
     "missingVictory": 0,
     "victoryComparable": false
@@ -34,7 +34,8 @@
     "03316",
     "01120",
     "02195",
-    "02236"
+    "02236",
+    "02274"
   ],
   "rows": [
     {
@@ -745,28 +746,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02294",
-            "name": "钥之虔信徒",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "02295",
-            "name": "疯狂的修格斯",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "02294",
-            "name": "钥之虔信徒",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "02295",
-            "name": "疯狂的修格斯",
-            "kind": "enemy复杂文本未发现显式字段"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -786,9 +766,10 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 4,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 44/46 张，三版本第二幕，专项 542/542，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "08501",
@@ -4079,7 +4060,18 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [],
+        "keywordGaps": [
+          {
+            "id": "02094",
+            "name": "鸟之奴仆",
+            "keyword": "猎物|Prey"
+          },
+          {
+            "id": "02095",
+            "name": "狼之奴仆",
+            "keyword": "猎物|Prey"
+          }
+        ],
         "ruleGaps": [
           {
             "id": "51048",
@@ -4095,6 +4087,11 @@
             "id": "02295",
             "name": "疯狂的修格斯",
             "kind": "enemy复杂文本未发现显式字段"
+          },
+          {
+            "id": "02096",
+            "name": "变异野兽",
+            "kind": "Surge未接线"
           }
         ],
         "processGaps": []
@@ -4116,9 +4113,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 6,
       "hard": 0,
-      "tier": "B-轻风险"
+      "tier": "C-中风险"
     },
     {
       "id": "51053",
@@ -16336,8 +16333,8 @@
           "acts": 3,
           "agendas": 2,
           "locations": 11,
-          "enemies": 3,
-          "encounters": 5
+          "enemies": 9,
+          "encounters": 44
         },
         "official": {
           "acts": 0,
@@ -16369,8 +16366,8 @@
           "acts": 3,
           "agendas": 2,
           "locations": 11,
-          "enemies": 3,
-          "encounters": 5
+          "enemies": 9,
+          "encounters": 44
         },
         "official": {
           "acts": 0,

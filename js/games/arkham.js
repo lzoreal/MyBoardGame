@@ -2091,6 +2091,14 @@ window.ArkhamEngine = (function () {
           if (n > bestN) { bestN = n; best = id; }
         });
         loc = best;
+      } else if (spawnAt === 'mostClues') {
+        let best = inv.location, bestN = -1;
+        Object.keys(state.locations).forEach((id) => {
+          if (state.locations[id].inPlay === false) return;
+          const n = Number(state.locations[id].clues) || 0;
+          if (n > bestN) { bestN = n; best = id; }
+        });
+        loc = best;
       } else if (spawnAt === 'nearestClues') {
         const seen = {}; const q = [inv.location]; let pick = null;
         while (q.length && !pick) {
@@ -2236,6 +2244,7 @@ window.ArkhamEngine = (function () {
       state.encounterCurrent = card;
       state.encounterCurrentFrom = spectral ? 'spectral' : 'standard';
       log(state, inv.name + ' 遭遇：' + card.name);
+      runScenarioHook(state, 'encounterDrawn', { card: card, inv: inv });
       if (!cancelAllowed(state, inv, card)) log(state, card.name + ' 获得险境（不能取消或忽略）');
       if (opts.reaction && cancelAllowed(state, inv, card)) {
         state.pendingEncounter = { stage: 'post', invId: inv.id, card, pool };
@@ -3632,12 +3641,15 @@ window.ArkhamEngine = (function () {
   function drawCards(state, inv, n) {
     for (let i = 0; i < n; i++) {
       if (!inv.deck.length) {
+        runScenarioHook(state, 'deckEmpty', { inv: inv });
+        if (state.phase === 'ended' || inv.defeated) return;
         if (!inv.discard.length) { log(state, '牌库和弃牌堆都空了'); inv.damage += 1; if (inv.damage >= inv.maxHealth) endGame(state, 'lose', inv.name + ' 倒下了。'); return; }
         inv.deck = shuffle(inv.discard.splice(0), Math.random);
         log(state, '弃牌堆洗回牌库');
       }
       const drawn = inv.deck.pop();
       inv.hand.push(drawn);
+      if (!inv.deck.length) runScenarioHook(state, 'deckEmpty', { inv: inv });
       runScenarioHook(state, 'cardDrawn', { inv: inv, cardId: drawn, card: CARDS[drawn] || {} });
     }
   }
