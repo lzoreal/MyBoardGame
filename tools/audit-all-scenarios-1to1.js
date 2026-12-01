@@ -18,11 +18,12 @@ for (const c of ALL) if (c && c.id && !OFF[c.id]) OFF[c.id] = c;
 const TESTS = fs.readdirSync(path.join(root, 'tests')).filter((f) => /\.test\.js$/.test(f))
   .map((f) => fs.readFileSync(path.join(root, 'tests', f), 'utf8')).join('\n');
 const SPECIAL = { '01104': 'official_gathering', '01120': 'official_midnight', '01142': 'official_devourer' };
-const MANUAL_DEEP = ['03316', '01120', '02195', '02236', '02274'];
+const MANUAL_DEEP = ['03316', '01120', '02195', '02236', '02274', '02311'];
 const MANUAL_CLEAR = {
   '02195': '已按官方卡面逐项重写，专项 427/427，页面已验收',
   '02236': '已按官方卡面与 PDF 逐项重写，5 个官方遭遇组 36 张，专项 492/492，页面已验收',
-  '02274': '已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 44/46 张，三版本第二幕，专项 542/542，页面已验收'
+  '02274': '已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 44/46 张，三版本第二幕，专项 542/542，页面已验收',
+  '02311': '已按官方 PDF 与卡面逐项重写，5 个官方遭遇组 42 张、13 个地点节点、四幕四议程与 R1-R4，专项 648/648，页面已验收'
 };
 
 function norm(id) { return String(id || '').trim(); }

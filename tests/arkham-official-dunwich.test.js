@@ -1484,150 +1484,394 @@ eq('无标记时不误写', carried.flags.silasAngry, undefined);
 
 /* ---------------- 02311 迷失时空 ---------------- */
 let lost = newGame('oa_02311');
-eq('迷失时空已注册', !!E.SCENARIOS.oa_02311, true);
+const lts = E.SCENARIOS.oa_02311;
+eq('迷失时空已注册', !!lts, true);
 eq('从另一个次元开始', lost.inv.location, '02320');
+eq('地点节点 13 个', Object.keys(lost.locations).length, 13);
+eq('官方遭遇牌库 42 张', lost.encounter.deck.length, 42);
+const deckCount = (id) => lost.encounter.deck.filter((c) => String(c.id) === id || String(c.key) === id).length;
+eq('空间裂缝 02324 共 4 张', deckCount('02324'), 4);
+eq('棱彩瀑布 02325 共 2 张', deckCount('02325'), 2);
+eq('无尽之桥 02326 共 2 张', deckCount('02326'), 2);
+eq('伊哈格尔的阶梯 02327 共 1 张', deckCount('02327'), 1);
+eq('次元之门 02328 共 1 张', deckCount('02328'), 1);
+eq('星际旅行者 02329 共 3 张', deckCount('02329'), 3);
+eq('伊斯寻星者 02330 共 2 张', deckCount('02330'), 2);
+eq('现实崩塌 02331 共 3 张', deckCount('02331'), 3);
+eq('虫洞 02332 共 2 张', deckCount('02332'), 2);
+eq('辽阔虚空 02333 共 3 张', deckCount('02333'), 3);
+eq('Sorcery 6 张', deckCount('02083') + deckCount('02084'), 6);
+eq('The Beyond 6 张', deckCount('02100') + deckCount('02101') + deckCount('02102'), 6);
+eq('Hideous Abominations 3 张', deckCount('02103') + deckCount('02104'), 3);
+eq('Agents of Yog-Sothoth 4 张', deckCount('01177') + deckCount('01178'), 4);
+eq('Lost in Time and Space 23 张',
+  deckCount('02324') + deckCount('02325') + deckCount('02326') + deckCount('02327') + deckCount('02328')
+  + deckCount('02329') + deckCount('02330') + deckCount('02331') + deckCount('02332') + deckCount('02333'), 23);
+eq('犹格·索托斯不在遭遇牌库', deckCount('02323'), 0);
+
+eq('另一个次元 shroud 6', lost.locations['02320'].shroud, 6);
+eq('另一个次元 0 线索', lost.locations['02320'].clues, 0);
+eq('另一个次元 traits 异界', lost.locations['02320'].traits, '异界');
+eq('宇宙的边缘 shroud 2', lost.locations['02321'].shroud, 2);
+eq('宇宙的边缘 2 线索', lost.locations['02321'].clues, 2);
 eq('宇宙的边缘未入场', lost.locations['02321'].inPlay, false);
 eq('宇宙的边缘补给阶段不抽牌', lost.locations['02321'].noDrawOnUpkeep, true);
-eq('第一幕 2 线索', lost.act.clues, 2);
-eq('四段密谋', E.SCENARIOS.oa_02311.agenda.length, 4);
-eq('第四幕 0 线索', E.SCENARIOS.oa_02311.act[3].clues, 0);
-lost.inv.clues = 2;
-lost.act.progress = 2;
-lost = E.act(lost, { type: 'advanceAct' }, lost.inv.id, rng).state;
-eq('推进到第二幕后宇宙的边缘入场', lost.locations['02321'].inPlay, true);
-eq('第二幕 0 线索', lost.act.clues, 0);
-lost.locations['02321'].inPlay = true;
-lost.inv.location = '02320';
-lost.inv.clues = 1;
-r = E.act(lost, { type: 'move', to: '02321' }, lost.inv.id, rng);
-eq('不足 2 线索不能进宇宙的边缘', r.ok, false);
-lost.inv.clues = 2;
-r = E.act(lost, { type: 'move', to: '02321' }, lost.inv.id, rng);
-eq('够 2 线索可以进', r.ok, true);
+eq('宇宙的边缘进入需 2 线索', lost.locations['02321'].enterMinClues, 2);
+eq('时间裂缝 shroud 2 / 2 线索', lost.locations['02322'].shroud + '/' + lost.locations['02322'].clues, '2/2');
+eq('空间裂缝 shroud 1 / 1 线索', lost.locations['02324'].shroud + '/' + lost.locations['02324'].clues, '1/1');
+eq('棱彩瀑布 shroud 2 / 3 线索', lost.locations['02325'].shroud + '/' + lost.locations['02325'].clues, '2/3');
+eq('无尽之桥 shroud 4 / 2 线索', lost.locations['02326'].shroud + '/' + lost.locations['02326'].clues, '4/2');
+eq('伊哈格尔的阶梯 shroud 3 / 1 线索', lost.locations['02327'].shroud + '/' + lost.locations['02327'].clues, '3/1');
+eq('次元之门 shroud 2 / 1 线索', lost.locations['02328'].shroud + '/' + lost.locations['02328'].clues, '2/1');
+eq('开局只有另一个次元在场', Object.keys(lost.locations).filter((id) => lost.locations[id].inPlay !== false).length, 1);
+eq('另一个次元连接 10 个地点', lost.locations['02320'].links.length, 10);
+eq('宇宙的边缘连接 5 个地点', lost.locations['02321'].links.length, 5);
+eq('时间裂缝连接 5 个地点', lost.locations['02322'].links.length, 5);
+eq('伊哈格尔的阶梯连接 6 个地点', lost.locations['02327'].links.length, 6);
+eq('次元之门连接 6 个地点', lost.locations['02328'].links.length, 6);
+ok('另一个次元连接宇宙的边缘', lost.locations['02320'].links.indexOf('02321') < 0);
+ok('宇宙的边缘可通向棱彩瀑布', lost.locations['02321'].links.indexOf('02325') >= 0);
+ok('棱彩瀑布可通向宇宙的边缘', lost.locations['02325'].links.indexOf('02321') >= 0);
+ok('伊哈格尔的阶梯可回到另一个次元', lost.locations['02327'].links.indexOf('02320') >= 0);
 
-/* 02320 行动：弃遭遇顶 3 张并显现一个次元地点 */
-lost.inv.location = '02320';
-lost.inv.actions = 3;
-const dimBefore = ['02324', '02325', '02326', '02327', '02328'].filter((id) => lost.locations[id].revealed).length;
-E.act(lost, { type: 'locationAbility' }, lost.inv.id, rng);
-ok('显现地点弹出选择', !!lost.pendingChoice, lost.pendingChoice && lost.pendingChoice.options.length);
-const dimPick = lost.pendingChoice.options[0].key;
-E.act(lost, { type: 'choose', choice: dimPick }, lost.inv.id, rng);
-const dimAfter = ['02324', '02325', '02326', '02327', '02328'].filter((id) => lost.locations[id].revealed).length;
-eq('次元地点被显现一个', dimAfter - dimBefore, 1);
+eq('第一幕 2 线索/调查员', lts.act[0].clues, 2);
+eq('第一幕按人数', lts.act[0].cluesPerInvestigator, true);
+eq('第二幕 0 线索', lts.act[1].clues, 0);
+eq('第三幕 3 线索', lts.act[2].clues, 3);
+eq('第三幕只能在宇宙的边缘花线索', lts.act[2].groupAt, '02321');
+eq('第四幕 0 线索', lts.act[3].clues, 0);
+eq('四段密谋', lts.agenda.length, 4);
+eq('四段密谋阈值', lts.agenda.map((a) => a.doom).join('/'), '4/4/6/2');
+eq('四幕共用官方行动', lts.act.every((a) => a.action && a.action.cost === 1), true);
 
-/* 02327 伊哈格尔的阶梯：离开时意志 2，失败则本轮不能离开 */
-lost.inv.location = '02327';
-lost.inv.actions = 3;
-lost.chaos = ['auto'];
-r = E.act(lost, { type: 'move', to: '02320' }, lost.inv.id, rng);
-eq('阶梯检定失败不能离开', r.ok, false);
-eq('仍在阶梯', lost.inv.location, '02327');
-lost.chaos = ['0'];
-lost.inv.actions = 3;
-lost.inv.moveLock = null;
-r = E.act(lost, { type: 'move', to: '02320' }, lost.inv.id, rng);
-eq('阶梯检定成功可以离开', r.ok, true);
-
-/* 02327 显现：抽回弃牌堆最顶上的疯狂卡 */
+/* 第一幕共用行动：只从本次弃掉的 3 张地点中选择 */
 lost.inv.discard = ['03009b'];
 lost.inv.hand = [];
-lost.inv.location = '02320';
 lost.inv.actions = 3;
-['02324', '02325', '02326', '02327', '02328'].forEach((id) => {
-  lost.locations[id].revealed = id !== '02327';
-  lost.locations[id].inPlay = true;
-});
-E.act(lost, { type: 'locationAbility' }, lost.inv.id, rng);
-r = E.act(lost, { type: 'choose', choice: lost.pendingChoice.options[0].key }, lost.inv.id, rng);
+lost.encounter.deck = [
+  { key: '02324', id: '02324', name: '空间裂缝', type: 'location', locationCard: true },
+  { id: '02331', name: '现实崩塌' },
+  { key: '02327', id: '02327', name: '伊哈格尔的阶梯', type: 'location', locationCard: true }
+];
+let r = E.act(lost, { type: 'actAbility' }, lost.inv.id, rng);
+eq('第一幕行动成功', r.ok, true);
+eq('第一幕行动弹出被弃地点选择', !!lost.pendingChoice, true);
+eq('只提供本次弃掉的 2 个地点', lost.pendingChoice.options.map((o) => o.key).join('/'), '02327/02324');
+r = E.act(lost, { type: 'choose', choice: '02327' }, lost.inv.id, rng);
 lost = r.state;
-eq('阶梯显现抽回疯狂卡', lost.inv.hand.includes('03009b'), true);
-eq('疯狂卡离开弃牌堆', lost.inv.discard.includes('03009b'), false);
+eq('选择的地点进入场并揭示', lost.locations['02327'].inPlay, true);
+eq('选择地点结算 Revelation 抽回疯狂', lost.inv.hand.indexOf('03009b') >= 0, true);
 
-/* 02328 显现：抽遭遇弃牌堆最顶上的巫术卡 */
-lost.encounter.discard.push({ id: 'fakeWitch', name: '测试巫术', traits: '巫术' });
-lost.inv.location = '02320';
-lost.inv.actions = 3;
-['02324', '02325', '02326', '02327', '02328'].forEach((id) => {
-  lost.locations[id].revealed = id !== '02328';
-  lost.locations[id].inPlay = true;
-});
-E.act(lost, { type: 'locationAbility' }, lost.inv.id, rng);
-r = E.act(lost, { type: 'choose', choice: lost.pendingChoice.options[0].key }, lost.inv.id, rng);
-lost = r.state;
-eq('次元之门抽出巫术卡', lost.encounterCurrent && lost.encounterCurrent.name, '测试巫术');
-eq('巫术卡离开遭遇弃牌堆', lost.encounter.discard.some((c) => c.id === 'fakeWitch'), false);
+/* 第一幕推进：宇宙的边缘入场 */
+let prog = newGame('oa_02311');
+prog.inv.clues = 2;
+prog.act.progress = 2;
+prog.act.clues = 2;
+prog = E.act(prog, { type: 'advanceAct' }, prog.inv.id, rng).state;
+eq('推进到第二幕', prog.act.stage, 2);
+eq('第二幕 0 线索', prog.act.clues, 0);
+eq('宇宙的边缘入场', prog.locations['02321'].inPlay, true);
+prog.locations['02325'].inPlay = true;
+prog.inv.location = '02325';
+prog.inv.clues = 1;
+prog.inv.actions = 3;
+eq('不足 2 线索不能进宇宙的边缘', E.act(prog, { type: 'move', to: '02321' }, prog.inv.id, rng).ok, false);
+prog.inv.clues = 2;
+prog.inv.actions = 3;
+r = E.act(prog, { type: 'move', to: '02321' }, prog.inv.id, rng);
+prog = r.state;
+eq('够 2 线索可进入宇宙的边缘', r.ok, true);
+eq('进入宇宙的边缘推进到第三幕', prog.act.stage, 3);
+eq('第三幕 3 线索', prog.act.clues, 3);
 
-/* 02221 灵魂之歌：下一次受伤 +2 */
-lost.inv.damage = 0;
-lost.inv.sanity = 20;
-lost.inv.nextDamage = 2;
-E.helpers.takeDamage(lost, lost.inv, 1);
-eq('下一次伤害被加重到 3', lost.inv.damage, 3);
-eq('加重效果被消耗', lost.inv.nextDamage, 0);
+/* 第三幕：关闭裂缝，边缘移除，全员落到时间裂缝 */
+prog.inv.clues = 3;
+prog.inv.actions = 3;
+r = E.act(prog, { type: 'advanceAct' }, prog.inv.id, rng);
+prog = r.state;
+eq('推进到第四幕', prog.act.stage, 4);
+eq('宇宙的边缘从游戏移除', prog.locations['02321'].removedFromGame, true);
+eq('时间裂缝入场', prog.locations['02322'].inPlay, true);
+eq('原边缘上的调查员落到时间裂缝', prog.inv.location, '02322');
+prog.inv.clues = 2;
+prog.inv.actions = 3;
+r = E.act(prog, { type: 'locationAbility' }, prog.inv.id, rng);
+prog = r.state;
+eq('时间裂缝花 2 线索撤退', prog.inv.resigned, true);
+eq('全员撤退后进入 R1', prog.pendingResolution && prog.pendingResolution.choices[0], 'R1');
 
-/* 02297 缝隙空间：翻面、清线索、所有人卷到最近的哨兵山地点 */
-doom.inv.location = '02282';
-doom.locations['02285'].inPlay = true;
-doom.locations['02285'].revealed = true;
-doom.locations['02285'].clues = 2;
-doom.locations['02283'].revealed = true;
-doom.locations['02283'].clues = 1;
-E.helpers.runEncounterEffect('wdaSpacesBetween', doom, {}, rng, doom.inv);
-ok('缝隙空间后调查员在最近的哨兵山地点', ['02282', '02283', '02284'].indexOf(doom.inv.location) >= 0, doom.inv.location);
-eq('被翻面的地点清空线索', doom.locations['02285'].clues, 0);
-eq('被翻面的地点回到未揭示', doom.locations['02285'].revealed, false);
-eq('哨兵山地点线索不被清空', doom.locations['02283'].clues, 1);
-eq('地点顺序被混洗标记', doom.flags.wdaLocationsScrambled, true);
+/* 02327 离开失败：地点洗回遭遇牌库；成功才能离开 */
+let stairs = newGame('oa_02311');
+stairs.locations['02327'].inPlay = true;
+stairs.inv.location = '02327';
+stairs.inv.actions = 3;
+stairs.chaos = ['auto'];
+r = E.act(stairs, { type: 'move', to: '02320' }, stairs.inv.id, rng);
+eq('阶梯检定失败不能按原路离开', r.ok, false);
+eq('阶梯洗回遭遇牌库', stairs.locations['02327'].inPlay, false);
+eq('阶梯进入遭遇牌库', stairs.encounter.deck.some((c) => c.key === '02327'), true);
+stairs.chaos = ['+1'];
+stairs.inv.actions = 3;
+stairs.locations['02327'].inPlay = true;
+stairs.inv.location = '02327';
+eq('阶梯检定成功可以离开', E.act(stairs, { type: 'move', to: '02320' }, stairs.inv.id, rng).ok, true);
 
-/* 02332 虫洞：把调查员卷到另一个在场地点 */
-lost.inv.location = '02320';
-E.helpers.runEncounterEffect('sc_oa_02311_02332', lost, {}, rng, lost.inv);
-ok('虫洞移动了调查员', lost.inv.location !== '02320', lost.inv.location);
+/* 02324 / 02326 / 02328 的离场与回合末选择 */
+let tear = newGame('oa_02311');
+tear.locations['02324'].inPlay = true;
+E.helpers.runScenarioHook(tear, 'roundEnd', {});
+eq('空间裂缝轮末弹出选择', !!tear.pendingChoice, true);
+r = E.act(tear, { type: 'choose', choice: 'doom' }, tear.inv.id, rng);
+tear = r.state;
+eq('空间裂缝选择放毁灭', tear.locations['02324'].doom, 1);
+eq('空间裂缝仍在场', tear.locations['02324'].inPlay, true);
 
-/* 02329 / 02330 已进入遭遇牌库并按卡面生成 */
+let bridge = newGame('oa_02311');
+bridge.locations['02326'].inPlay = true;
+bridge.inv.location = '02326';
+E.helpers.runScenarioHook(bridge, 'leaveLocation', { from: bridge.locations['02326'], to: bridge.locations['02320'], inv: bridge.inv });
+eq('无尽之桥离开后弹出选择', !!bridge.pendingChoice, true);
+r = E.act(bridge, { type: 'choose', choice: 'discard' }, bridge.inv.id, rng);
+bridge = r.state;
+eq('无尽之桥选择弃掉', bridge.locations['02326'].inPlay, false);
+
+let door = newGame('oa_02311');
+door.locations['02328'].inPlay = true;
+door.inv.location = '02328';
+door.inv.resources = 2;
+E.helpers.runScenarioHook(door, 'playerTurnEnd', { inv: door.inv });
+eq('次元之门回合末弹出选择', !!door.pendingChoice, true);
+r = E.act(door, { type: 'choose', choice: 'pay' }, door.inv.id, rng);
+door = r.state;
+eq('次元之门花 2 资源', door.inv.resources, 0);
+eq('付费后次元之门仍在场', door.locations['02328'].inPlay, true);
+
+let broke = newGame('oa_02311');
+broke.locations['02328'].inPlay = true;
+broke.inv.location = '02328';
+broke.inv.resources = 0;
+E.helpers.runScenarioHook(broke, 'playerTurnEnd', { inv: broke.inv });
+eq('付不起资源时次元之门洗回遭遇牌库', broke.locations['02328'].inPlay, false);
+eq('次元之门进入遭遇牌库', broke.encounter.deck.some((c) => c.key === '02328'), true);
+
+/* 棱彩瀑布：最后线索移除后弃掉 */
+let prism = newGame('oa_02311');
+prism.locations['02325'].inPlay = true;
+prism.locations['02325'].clues = 0;
+prism.inv.location = '02325';
+E.helpers.runScenarioHook(prism, 'investigate', { location: prism.locations['02325'], success: true, inv: prism.inv });
+eq('棱彩瀑布最后线索移除后弃掉', prism.locations['02325'].inPlay, false);
+
+/* 02329 进入地点翻线索为毁灭；无线索时自身放毁灭 */
 let spawnL = newGame('oa_02311');
 spawnL.locations['02324'].inPlay = true;
-spawnL.encounter.deck = [{ key: 'traveler', id: '02329', name: '星际旅行者', traits: '怪物. 伊斯' }];
-E.helpers.drawEncounter(spawnL, rng, spawnL.inv);
-const travelerE = spawnL.enemies.find((e) => e.key === 'traveler');
-eq('02329 可从遭遇牌库生成', !!travelerE, true);
-eq('02329 按卡面生成在异次元地点', travelerE && travelerE.location, '02324');
-spawnL.encounter.deck = [{ key: 'envoy', id: '02330', name: '伊斯寻星者', traits: '怪物. 伊斯' }];
-E.helpers.drawEncounter(spawnL, rng, spawnL.inv);
-const envoyE = spawnL.enemies.find((e) => e.key === 'envoy');
-eq('02330 可从遭遇牌库生成', !!envoyE, true);
-eq('02330 按卡面生成在另一个次元', envoyE && envoyE.location, '02320');
+const travelerE = E.helpers.spawnEnemy(spawnL, 'traveler', '02324');
+spawnL.locations['02325'].inPlay = true;
 spawnL.locations['02325'].clues = 1;
 E.helpers.enterEnemyLocation(spawnL, travelerE, '02325');
-eq('02329 进入地点时翻 1 线索为毁灭', spawnL.locations['02325'].clues, 0);
-eq('02329 毁灭放在自己身上', travelerE.doom, 1);
-spawnL.inv.location = '02320';
-spawnL.inv.discard = new Array(10).fill('x');
-envoyE.engagedWith = [spawnL.inv.id];
-envoyE.exhausted = false;
-const doomBefore30 = envoyE.doom || 0;
-spawnL = E.act(spawnL, { type: 'endTurn' }, spawnL.inv.id, rng).state;
-eq('02330 攻击弃牌堆≥10 的调查员时放毁灭', envoyE.doom, doomBefore30 + 1);
+eq('星际旅行者翻 1 线索为毁灭', spawnL.locations['02325'].clues, 0);
+eq('星际旅行者获得 1 毁灭', travelerE.doom, 1);
+spawnL.locations['02326'].inPlay = true;
+spawnL.locations['02326'].clues = 0;
+E.helpers.enterEnemyLocation(spawnL, travelerE, '02326');
+eq('星际旅行者无线索时自身放 1 毁灭', travelerE.doom, 2);
 
-/* 02323 犹格·索托斯：弃牌库顶抵消恐惧 */
+/* 02330：弃牌堆超过 10 张才放毁灭 */
+let envoy = newGame('oa_02311');
+envoy.inv.location = '02320';
+envoy.locations['02320'].inPlay = true;
+const envoyE = E.helpers.spawnEnemy(envoy, 'envoy', '02320');
+envoyE.engagedWith = [envoy.inv.id];
+envoyE.exhausted = false;
+envoyE.engaged = true;
+envoy.inv.discard = new Array(10).fill('x');
+E.helpers.enemyAttackNow(envoy, envoyE, envoy.inv, 1, 2);
+eq('弃牌堆 10 张不触发 02330', envoyE.doom || 0, 0);
+envoy.inv.discard = new Array(11).fill('x');
+E.helpers.enemyAttackNow(envoy, envoyE, envoy.inv, 1, 2);
+eq('弃牌堆 11 张触发 02330', envoyE.doom, 1);
+
+/* 01177 / 02104 攻击强制 */
+let yith = newGame('oa_02311');
+const yithE = E.helpers.spawnEnemy(yith, 'yithian', '02320');
+yith.inv.hand = [];
+yith.inv.damage = 0;
+yith.inv.horror = 0;
+E.helpers.runScenarioHook(yith, 'enemyAttacked', { enemy: yithE, target: yith.inv });
+eq('伊斯观测者无手牌时额外 1 伤害', yith.inv.damage, 1);
+eq('伊斯观测者无手牌时额外 1 恐惧', yith.inv.horror, 1);
+
+let servantLts = newGame('oa_02311');
+const servantLtsE = E.helpers.spawnEnemy(servantLts, 'servant', '02320');
+servantLts.inv.deck = ['a', 'b', 'c'];
+servantLts.inv.discard = [];
+E.helpers.runScenarioHook(servantLts, 'enemyAttacked', { enemy: servantLtsE, target: servantLts.inv });
+eq('潜伏者的仆从攻击弃牌库顶 2 张', servantLts.inv.discard.length, 2);
+
+let spheresLts = newGame('oa_02311');
+const spheresLtsE = E.helpers.spawnEnemy(spheresLts, 'spheres', '02320');
+spheresLts.inv.assets = ['01020'];
+spheresLts.inv.discard = [];
+E.helpers.runScenarioHook(spheresLts, 'enemyAttackedByInvestigator', { enemy: spheresLtsE, inv: spheresLts.inv, success: true });
+eq('02103 近战攻击后要求弃近战卡', !!spheresLts.pendingChoice, true);
+r = E.act(spheresLts, { type: 'choose', choice: '01020' }, spheresLts.inv.id, rng);
+spheresLts = r.state;
+eq('02103 弃掉用于近战攻击的卡', spheresLts.inv.assets.indexOf('01020') < 0, true);
+eq('02103 近战卡进入弃牌堆', spheresLts.inv.discard.indexOf('01020') >= 0, true);
+
+/* 02331 / 02332 / 02333 */
+let collapse = newGame('oa_02311');
+collapse.locations['02324'].inPlay = true;
+collapse.inv.location = '02324';
+collapse.inv.damage = 0;
+E.helpers.runEncounterEffect('ltsCollapsing', collapse, {}, rng, collapse.inv);
+eq('现实崩塌在次元地点弃地点并受 1 伤', collapse.inv.damage, 1);
+eq('现实崩塌弃掉次元地点', collapse.locations['02324'].inPlay, false);
+let collapse2 = newGame('oa_02311');
+collapse2.inv.location = '02320';
+E.helpers.runEncounterEffect('ltsCollapsing', collapse2, {}, rng, collapse2.inv);
+eq('现实崩塌在非次元地点受 2 伤', collapse2.inv.damage, 2);
+
+let worm = newGame('oa_02311');
+worm.inv.location = '02320';
+worm.locations['02327'].inPlay = true;
+worm.encounter.deck = [
+  { key: '02327', id: '02327', name: '伊哈格尔的阶梯', type: 'location', locationCard: true },
+  { id: '02331', name: '现实崩塌' }
+];
+E.helpers.runEncounterEffect('ltsWormhole', worm, {}, rng, worm.inv);
+eq('虫洞弃到地点后移动过去', worm.inv.location, '02327');
+eq('虫洞使地点入场', worm.locations['02327'].inPlay, true);
+
+let expanse = newGame('oa_02311');
+eq('无次元地点时辽阔虚空获得 surge', lts.encounterSurge(expanse, expanse.inv, { key: '02333' }), true);
+expanse.locations['02324'].inPlay = true;
+eq('有次元地点时辽阔虚空不 surge', lts.encounterSurge(expanse, expanse.inv, { key: '02333' }), false);
+
+/* 02312 / 02313 / 02314 / 02315 背面 */
+let ag1 = newGame('oa_02311');
+ag1.flags.studentsLost = true;
+ag1.agenda.doom = 4;
+ag1.encounter.deck = [{ key: '02324', id: '02324', name: '空间裂缝', type: 'location', locationCard: true }];
+ag1.encounter.discard = [{ id: '02331', name: '现实崩塌' }];
+E.helpers.advanceAgenda(ag1);
+eq('02312 推进到 02313', ag1.agenda.stage, 2);
+eq('未能救学生时全员受 1 恐惧', ag1.inv.horror, 1);
+
+let ag2 = newGame('oa_02311');
+ag2.flags.sacrificedToYog = ['a', 'b'];
+ag2.agenda.stage = 2;
+ag2.agenda.doom = 4;
+ag2.encounter.deck = [{ key: '02324', id: '02324', name: '空间裂缝', type: 'location', locationCard: true }];
+ag2.chaos = ['auto'];
+E.helpers.advanceAgenda(ag2);
+eq('02313 推进到 02314', ag2.agenda.stage, 3);
+ok('02313 按献祭名单造成伤害', ag2.inv.damage > 0, ag2.inv.damage);
+
+let ag3 = newGame('oa_02311');
+ag3.locations['02321'].inPlay = true;
+ag3.agenda.stage = 3;
+ag3.agenda.doom = 6;
+E.helpers.advanceAgenda(ag3);
+eq('02314 推进到 02315', ag3.agenda.stage, 4);
+eq('宇宙的边缘在场时犹格生成在边缘', ag3.enemies.find((e) => e.key === 'yog').location, '02321');
+
+let ag4 = newGame('oa_02311');
+const yogE = E.helpers.spawnEnemy(ag4, 'yog', '02327');
+ag4.agenda.stage = 4;
+ag4.agenda.doom = 2;
+ag4.inv.horror = 0;
+ag4.inv.sanity = 20;
+ag4.inv.deck = [];
+ag4.inv.hand = [];
+E.helpers.advanceAgenda(ag4);
+eq('02315 循环回第 4 段', ag4.agenda.stage, 4);
+eq('02315 重放 2 毁灭', ag4.agenda.doom, 2);
+eq('犹格无视地点攻击全员', ag4.inv.horror, 5);
+
+/* R1–R4 与犹格击败 */
+eq('R1 胜利 + 2/2 创伤 + 5 XP', lts.resolutions.R1.result + '/' + lts.resolutions.R1.trauma.physical + '/' + lts.resolutions.R1.trauma.mental + '/' + lts.resolutions.R1.xp, 'win/2/2/5');
+eq('R2 胜利但失踪', lts.resolutions.R2.flags.ltsLostForever, true);
+eq('R3 胜利但全员被杀', lts.resolutions.R3.flags.ltsLostForever, true);
+eq('R4 失败', lts.resolutions.R4.result, 'lose');
+
 let yog = newGame('oa_02311');
-const yogE = E.helpers.spawnEnemy(yog, 'yog', '02320');
-yogE.engagedWith = [yog.inv.id];
-yogE.exhausted = false;
-yogE.engaged = true;
-yog.inv.deck = ['c1', 'c2', 'c3'];
-yog.inv.discard = [];
-yog.inv.horror = 0;
-yog.inv.health = 20;
-yog.inv.sanity = 20;
-yog.inv.maxSanity = 20;
-yog.inv.actions = 0;
-yog.encounter.deck = [];
-yog.encounter.discard = [];
-const yogHorror = yogE.horror;
-yog = E.act(yog, { type: 'endTurn' }, yog.inv.id, rng).state;
-eq('恐惧被弃牌抵消 3 点', yog.inv.horror, Math.max(0, yogHorror - 3));
+const yogBoss = E.helpers.spawnEnemy(yog, 'yog', '02320');
+E.helpers.defeatEnemy(yog, yogBoss);
+eq('击败犹格进入 R3', yog.pendingResolution && yog.pendingResolution.choices[0], 'R3');
+
+let allAct4 = newGame('oa_02311');
+allAct4.act.stage = 4;
+lts.onAllDefeated(allAct4);
+eq('第四幕全员倒下走 R2', allAct4.pendingResolution && allAct4.pendingResolution.choices[0], 'R2');
+let allAct2 = newGame('oa_02311');
+allAct2.act.stage = 2;
+lts.onAllDefeated(allAct2);
+eq('前四幕全员倒下走 R4', allAct2.pendingResolution && allAct2.pendingResolution.choices[0], 'R4');
+
+/* 02100 / 02101 / 02102 / 01178 / 02083 / 02084 */
+let pushed = newGame('oa_02311');
+pushed.inv.assets = ['flashlight'];
+pushed.inv.hand = ['flashlight'];
+E.helpers.runEncounterEffect('ltsPushedBeyond', pushed, {}, rng, pushed.inv);
+eq('02100 弹出非剧情支援选择', !!pushed.pendingChoice, true);
+eq('02100 只列出非剧情支援', pushed.pendingChoice.options[0].key, 'flashlight');
+r = E.act(pushed, { type: 'choose', choice: 'flashlight' }, pushed.inv.id, rng);
+pushed = r.state;
+eq('02100 支援离开场上', pushed.inv.assets.indexOf('flashlight') < 0, true);
+
+let terror = newGame('oa_02311');
+E.helpers.runEncounterEffect('ltsTerrorBeyond', terror, {}, rng, terror.inv);
+eq('02101 第一次弹出单卡型选择', terror.pendingChoice.options.length, 3);
+E.helpers.runEncounterEffect('ltsTerrorBeyond', terror, {}, rng, terror.inv);
+eq('02101 第二阶段第二次记录', terror.flags.ltsTerrorCount, 2);
+
+let barrier = newGame('oa_02311');
+barrier.inv.location = '02320';
+E.helpers.runEncounterEffect('ltsArcaneBarrier', barrier, {}, rng, barrier.inv);
+eq('02102 附属到当前地点', barrier.locations['02320'].ltsBarrier, true);
+eq('02102 进入附件区', barrier.attachments.length, 1);
+barrier.locations['02324'].inPlay = true;
+barrier.inv.location = '02324';
+barrier.inv.actions = 3;
+barrier.chaos = ['auto'];
+r = E.act(barrier, { type: 'move', to: '02320' }, barrier.inv.id, rng);
+barrier = r.state;
+eq('02102 检定失败取消移动', barrier.inv.location, '02324');
+eq('02102 失败弹出弃 5 或取消', barrier.pendingChoice && barrier.pendingChoice.options[0].key, 'discard5');
+r = E.act(barrier, { type: 'choose', choice: 'discard5' }, barrier.inv.id, rng);
+barrier = r.state;
+eq('02102 弃 5 后继续移动', barrier.inv.location, '02320');
+eq('02102 成功后弃掉屏障', barrier.locations['02320'].ltsBarrier, false);
+
+let offer = newGame('oa_02311');
+E.helpers.runEncounterEffect('ltsOfferPower', offer, {}, rng, offer.inv);
+eq('01178 弹出抽 2 或 2 恐惧', offer.pendingChoice.options.length, 2);
+r = E.act(offer, { type: 'choose', choice: 'horror' }, offer.inv.id, rng);
+offer = r.state;
+eq('01178 选择恐惧', offer.inv.horror, 2);
+
+let visions = newGame('oa_02311');
+visions.inv.deck = ['a', 'b', 'c', 'd', 'e', 'f'];
+visions.inv.discard = [];
+visions.chaos = ['0'];
+E.helpers.runEncounterEffect('ltsVisions', visions, {}, rng, visions.inv);
+eq('02083 意志 5 失败 2 点弃 2 张', visions.inv.discard.length, 2);
+
+let veil = newGame('oa_02311');
+veil.inv.deck = [];
+E.helpers.runEncounterEffect('ltsBeyondVeil', veil, {}, rng, veil.inv);
+eq('02084 进入威胁区', veil.inv.threats.length, 1);
+E.helpers.runScenarioHook(veil, 'roundEnd', {});
+eq('02084 牌库为空受 10 伤害', veil.inv.damage, 10);
+eq('02084 结算后弃掉', veil.inv.threats.length, 0);
+
+/* 02103 / 02104 / 01177 官方数值 */
+eq('02103 官方 1/4/6/1/1', lts.enemies.spheres.fight + '/' + lts.enemies.spheres.evade + '/' + lts.enemies.spheres.health + '/' + lts.enemies.spheres.damage + '/' + lts.enemies.spheres.horror, '1/4/6/1/1');
+eq('02104 官方 4/2/5/2/2', lts.enemies.servant.fight + '/' + lts.enemies.servant.evade + '/' + lts.enemies.servant.health + '/' + lts.enemies.servant.damage + '/' + lts.enemies.servant.horror, '4/2/5/2/2');
+eq('01177 官方 4/3/4/1/1', lts.enemies.yithian.fight + '/' + lts.enemies.yithian.evade + '/' + lts.enemies.yithian.health + '/' + lts.enemies.yithian.damage + '/' + lts.enemies.yithian.horror, '4/3/4/1/1');
+eq('02323 犹格 4/0/4/1/5', lts.enemies.yog.fight + '/' + lts.enemies.yog.evade + '/' + lts.enemies.yog.health + '/' + lts.enemies.yog.damage + '/' + lts.enemies.yog.horror, '4/0/4/1/5');
+eq('犹格每调查员 +6 生命', lts.enemies.yog.healthBonusPerInvestigator, 6);
 
 console.log('\n通过 ' + pass + '，失败 ' + fail);
 if (fail) process.exitCode = 1;

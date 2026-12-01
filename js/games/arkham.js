@@ -844,7 +844,8 @@ window.ArkhamEngine = (function () {
       location: locId, engaged: engagedWith.length > 0, engagedWith: engagedWith,
       exhausted: false, boss: !!base.boss, hunter: !!base.hunter, cultist: !!base.cultist,
       uniqueCultist: !!base.uniqueCultist, card: base.card || null, cardId: base.card || null,
-      prey: base.prey || null, preyFewestHealth: !!base.preyFewestHealth, clueLock: !!base.clueLock, onEvade: base.onEvade || null,
+      prey: base.prey || null, preyFewestHealth: !!base.preyFewestHealth,
+      preyFewestHand: !!base.preyFewestHand, clueLock: !!base.clueLock, onEvade: base.onEvade || null,
       byakheeTeleport: !!base.byakheeTeleport, skipAttackRound: Number(base.skipAttackRound) || 0,
       onAttackHeal: Number(base.onAttackHeal) || 0, parley: base.parley || null,
       bystander: !!base.bystander,
@@ -2055,6 +2056,25 @@ window.ArkhamEngine = (function () {
       if (!success && onFail) onFail();
       return { ok: true, state: state };
     });
+    // 单面地点：遭遇牌库中的地点牌抽出后直接以已揭示面入场，并结算其 Revelation。
+    if (card && (card.type === 'location' || card.locationCard)) {
+      const loc = state.locations[card.key || card.id || card.cardId];
+      if (loc) {
+        loc.inPlay = true;
+        loc.revealed = true;
+        log(state, '遭遇牌翻出地点：' + loc.name + ' 进入游戏并结算显现。');
+        const scLoc = SCENARIOS[state.scenario] || {};
+        const onReveal = (scLoc._locSpec && scLoc._locSpec[loc.id] && scLoc._locSpec[loc.id].onReveal) || null;
+        runScenarioHook(state, 'locationRevealed', { location: loc, inv: inv, card: card });
+        runHooks('locationRevealed', state, { location: loc, inv: inv, card: card });
+        if (onReveal && typeof window.ArkhamEngine.runOps === 'function') {
+          window.ArkhamEngine.runOps(state, inv, onReveal, { location: loc });
+        }
+      } else {
+        log(state, '遭遇牌翻出地点 ' + (card.name || card.key) + '，但剧本没有登记该地点。');
+      }
+      return card;
+    }
     if (card.surgeIfNoClues && (Number(inv.clues) || 0) === 0) {
       log(state, card.name + '：没有线索，获得 surge，再抽 1 张遭遇。');
       drawEncounter(state, rng, inv);
@@ -2746,9 +2766,9 @@ window.ArkhamEngine = (function () {
     const assignedSoakAssets = allocatedSupport && Array.isArray(allocatedSupport.usedAssets)
       ? allocatedSupport.usedAssets.slice() : [];
     log(state, e.name + ' 攻击' + target.name);
-    if (e.onAttackDiscard10 && (target.discard || []).length >= 10) {
+    if (e.onAttackDiscard10 && (target.discard || []).length > 10) {
       e.doom = (Number(e.doom) || 0) + 1;
-      log(state, e.name + '：目标弃牌堆至少 10 张，放置 1 个毁灭标记');
+      log(state, e.name + '：目标弃牌堆超过 10 张，放置 1 个毁灭标记');
     }
     if (!assignDamageAsset && !assignHorrorAsset && !allocatedSupport && e.attackLethal
       && ((Number(target.damage) || 0) + dmg >= target.maxHealth
@@ -5400,6 +5420,9 @@ window.ArkhamEngine = (function () {
         return testThen(state, pre.stat || 'agi', Number(pre.difficulty) || 3, rng, { inv: inv }, (success) => {
           if (!success) {
             if (pre.damage) takeDamage(state, inv, Number(pre.damage) || 0);
+            if (pre.onFail && typeof window.ArkhamEngine.runOps === 'function') {
+              window.ArkhamEngine.runOps(state, inv, pre.onFail, { location: cur });
+            }
             inv.actions = (Number(inv.actions) || 0) + 1;
             log(state, cur.name + '：移动检定失败，本次移动取消。');
             return { ok: false, msg: '移动检定失败，本次移动取消' };

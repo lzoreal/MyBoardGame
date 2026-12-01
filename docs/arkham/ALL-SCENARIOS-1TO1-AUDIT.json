@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T21:50:21.078Z",
+  "generatedAt": "2026-12-01T22:38:13.507Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,20 +12,20 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 33,
+    "B-轻风险": 31,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 29,
-    "A-已深审(待实测确认)": 4,
+    "C-中风险": 30,
+    "A-已深审(待实测确认)": 5,
     "A-自动无红旗": 4,
     "D-高风险": 77,
     "B-单红旗": 4
   },
   "totals": {
     "flags": 1952,
-    "ruleGaps": 1470,
+    "ruleGaps": 1468,
     "mismatch": 42,
-    "keyword": 440,
+    "keyword": 442,
     "process": 132,
     "missingVictory": 0,
     "victoryComparable": false
@@ -35,7 +35,8 @@
     "01120",
     "02195",
     "02236",
-    "02274"
+    "02274",
+    "02311"
   ],
   "rows": [
     {
@@ -575,33 +576,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02316",
-            "name": "世界之外",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "02318",
-            "name": "关闭裂缝",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "02323",
-            "name": "犹格·索托斯",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "02333",
-            "name": "辽阔无边",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02333",
-            "name": "辽阔无边",
-            "kind": "Surge未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -621,9 +596,10 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 5,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 PDF 与卡面逐项重写，5 个官方遭遇组 42 张、13 个地点节点、四幕四议程与 R1-R4，专项 648/648，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "02159",
@@ -4133,6 +4109,16 @@
             "id": "51056",
             "name": "赛斯·毕晓普",
             "keyword": "反击"
+          },
+          {
+            "id": "02103",
+            "name": "球之群",
+            "keyword": "猎物|Prey"
+          },
+          {
+            "id": "02104",
+            "name": "门阈潜伏者之仆",
+            "keyword": "猎物|Prey"
           }
         ],
         "ruleGaps": [
@@ -4143,6 +4129,21 @@
             "id": "02333",
             "name": "辽阔无边",
             "kind": "Surge未接线"
+          },
+          {
+            "id": "02084",
+            "name": "帷幕彼端",
+            "kind": "Surge未接线"
+          },
+          {
+            "id": "02101",
+            "name": "世外诡影",
+            "kind": "Peril未接线"
+          },
+          {
+            "id": "01178",
+            "name": "提供力量",
+            "kind": "Peril未接线"
           }
         ],
         "processGaps": []
@@ -4164,9 +4165,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 8,
       "hard": 1,
-      "tier": "B-轻风险"
+      "tier": "C-中风险"
     },
     {
       "id": "50011",

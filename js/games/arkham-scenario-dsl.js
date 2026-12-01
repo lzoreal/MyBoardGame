@@ -330,7 +330,7 @@
     if (c.hereDimension) {
       const who = inv || (state && state.inv) || {};
       const loc = state.locations[who.location] || {};
-      return /次元|异次元|虚空/.test(loc.traits || '') || ['02320', '02324', '02328'].indexOf(loc.id) >= 0;
+      return /次元|异次元|虚空/.test(loc.traits || '');
     }
     if (c.atLocation) {
       const who = inv || (state && state.inv) || {};
@@ -757,6 +757,146 @@
         delete state.locations[id];
         Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== id); });
       });
+      return;
+    }
+    if (op.putIntoPlay) {
+      list(op.putIntoPlay).forEach((id) => {
+        const loc = state.locations[id];
+        if (!loc) return;
+        loc.inPlay = true;
+        loc.revealed = true;
+        log(state, loc.name + ' 进入游戏。');
+      });
+      return;
+    }
+    if (op.moveAllAt) {
+      const spec = op.moveAllAt || {};
+      (state.players || []).forEach((p) => {
+        if (!p.defeated && p.location === spec.from && state.locations[spec.to]) {
+          p.location = spec.to;
+          p.movedThisTurn = true;
+          log(state, p.name + ' 被移到' + state.locations[spec.to].name + '。');
+        }
+      });
+      return;
+    }
+    if (op.removeLocation) {
+      const spec = typeof op.removeLocation === 'object' ? op.removeLocation : { ids: list(op.removeLocation) };
+      list(spec.ids || spec.id).forEach((id) => {
+        const loc = state.locations[id];
+        if (!loc || loc.inPlay === false) return;
+        if (E.helpers.runScenarioHook) E.helpers.runScenarioHook(state, 'locationLeftPlay', { location: loc, inv: inv });
+        loc.inPlay = false;
+        loc.revealed = false;
+        if (spec.removeFromGame) {
+          loc.removedFromGame = true;
+          Object.values(state.locations).forEach((l) => {
+            l.links = (l.links || []).filter((x) => x !== id);
+          });
+          log(state, loc.name + ' 从游戏中移除。');
+        } else {
+          log(state, loc.name + ' 离开场地，进入弃牌堆。');
+        }
+      });
+      return;
+    }
+    if (op.shuffleLocationIntoEncounter) {
+      const id = op.shuffleLocationIntoEncounter;
+      const loc = state.locations[id];
+      if (!loc) return;
+      if (E.helpers.runScenarioHook) E.helpers.runScenarioHook(state, 'locationLeftPlay', { location: loc, inv: inv });
+      loc.inPlay = false;
+      loc.revealed = false;
+      const card = { key: id, id: id, name: loc.name, type: 'location', locationCard: true };
+      state.encounter.deck.push(card);
+      const a = state.encounter.deck;
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      log(state, loc.name + ' 被洗回遭遇牌库。');
+      return;
+    }
+    if (op.discardLocationHere) {
+      const loc = (ctx.location && ctx.location.id) ? ctx.location : (inv && state.locations[inv.location]);
+      if (!loc || loc.inPlay === false) return;
+      if (E.helpers.runScenarioHook) E.helpers.runScenarioHook(state, 'locationLeftPlay', { location: loc, inv: inv });
+      loc.inPlay = false;
+      loc.revealed = false;
+      log(state, loc.name + ' 被弃掉。');
+      return;
+    }
+    if (op.discardTopChooseLocation) {
+      const spec = op.discardTopChooseLocation;
+      const n = Number(spec.count) || 3;
+      const seen = {};
+      const allowed = [];
+      for (let i = 0; i < n; i++) {
+        const card = (state.encounter.deck || []).pop();
+        if (!card) break;
+        state.encounter.discard.push(card);
+        if ((card.type === 'location' || card.locationCard) && state.locations[card.key || card.id]) {
+          const id = card.key || card.id;
+          if (!seen[id]) { seen[id] = true; allowed.push(id); }
+        }
+      }
+      if (!allowed.length) {
+        log(state, '弃掉的 ' + n + ' 张遭遇牌里没有地点，无法显现。');
+        return;
+      }
+      state.pendingChoice = {
+        id: state.scenario + '-' + (spec.id || 'discardedLocation'),
+        kind: 'discardedLocation',
+        inv: inv && inv.id, invName: inv && inv.name,
+        title: spec.title || '选择被弃掉的地点',
+        text: spec.text || '从本次弃掉的地点中选择一个，结算其 Revelation。',
+        options: allowed.map((id) => ({ key: id, label: state.locations[id].name })),
+        data: { allowed: allowed }
+      };
+      return;
+    }
+    if (op.discardUntilLocation) {
+      const spec = op.discardUntilLocation === true ? {} : (op.discardUntilLocation || {});
+      let picked = null;
+      while ((state.encounter.deck || []).length) {
+        const card = state.encounter.deck.pop();
+        state.encounter.discard.push(card);
+        if (card && (card.type === 'location' || card.locationCard)) {
+          const id = card.key || card.id;
+          if (state.locations[id]) { picked = id; break; }
+        }
+      }
+      if (!picked) { log(state, '遭遇牌库中没有翻到地点。'); return; }
+      const loc = state.locations[picked];
+      loc.inPlay = true;
+      loc.revealed = true;
+      log(state, '遭遇牌翻出地点：' + loc.name + ' 进入游戏并结算显现。');
+      const scNow = (E.SCENARIOS || {})[state.scenario] || {};
+      const onReveal = (scNow._locSpec && scNow._locSpec[picked] && scNow._locSpec[picked].onReveal) || null;
+      const who = inv || (state.players && state.players.find((p) => !p.defeated)) || state.inv;
+      if (onReveal) runOps(state, who, onReveal, { location: loc });
+      if (!state.pendingChoice && spec.thenMove && who) {
+        const from = who.location;
+        who.location = picked;
+        who.movedThisTurn = true;
+        log(state, who.name + ' 被卷到 ' + loc.name);
+        if (E.helpers.runScenarioHook) E.helpers.runScenarioHook(state, 'encounterMoved', { inv: who, from: from, to: picked, location: loc, card: state.encounterCurrent });
+      }
+      return;
+    }
+    if (op.attackAllAnywhere) {
+      const key = typeof op.attackAllAnywhere === 'string' ? op.attackAllAnywhere : op.attackAllAnywhere.enemy;
+      const e = findEnemy(state, op.attackAllAnywhere)
+        || (state.enemies || []).filter((x) => x.health > 0).find((x) => String(x.cardId) === String(key));
+      if (!e) return;
+      const players = living(state).slice();
+      for (let i = 0; i < players.length; i++) {
+        if (state.pendingChoice || state.phase === 'ended') break;
+        const target = players[i];
+        const dmg = Number(e.damage) || 0;
+        const hor = Number(e.horror) || 0;
+        E.helpers.enemyAttackNow(state, e, target, dmg, hor, { fromAnywhere: true });
+      }
       return;
     }
     if (op.join) {
@@ -1249,8 +1389,11 @@
         if (!p) return;
         let diff = num(spec.difficulty, 3);
         if (spec.difficulty === 'dimensionCount') {
-          diff = Math.min(5, Object.keys(state.locations).filter((k) => /次元|异次元|虚空/.test((state.locations[k].traits || ''))).length);
-          diff = Math.max(1, diff);
+          diff = Object.keys(state.locations).filter((k) => {
+            const loc = state.locations[k];
+            return loc && loc.inPlay !== false && /次元|异次元|虚空/.test(String(loc.traits || ''));
+          }).length;
+          diff = Math.min(5, Math.max(0, diff));
         }
         E.helpers.runTestThen(state, spec.stat || 'agility', diff, rng, { inv: p }, (ok) => {
           if (!ok) {
@@ -1523,6 +1666,29 @@
     if (op.damageEach) {
       living(state).forEach((p) => E.helpers.takeDamage(state, p, Number(op.damageEach) || 1));
       log(state, '每位调查员受到 ' + (Number(op.damageEach) || 1) + ' 点伤害');
+      return;
+    }
+    if (op.horrorEach) {
+      living(state).forEach((p) => E.helpers.takeHorror(state, p, Number(op.horrorEach) || 1));
+      log(state, '每位调查员受到 ' + (Number(op.horrorEach) || 1) + ' 点恐惧');
+      return;
+    }
+    if (op.testEachByFlag) {
+      const spec = op.testEachByFlag;
+      const raw = state.flags && state.flags[spec.flag || 'sacrificedToYog'];
+      const n = Array.isArray(raw) ? raw.length : (Number(raw) || 0);
+      if (n <= 0) { log(state, '没有需要结算的名单记录。'); return; }
+      const damagePer = Number(spec.damage) || 1;
+      living(state).forEach((p) => {
+        E.helpers.runTestThen(state, spec.stat || 'will', n, Math.random, { inv: p }, (ok) => {
+          if (!ok) {
+            const by = Math.max(1, Number(state.lastTest && state.lastTest.by) || 1);
+            E.helpers.takeDamage(state, p, by * damagePer);
+            log(state, p.name + ' 意志检定失败 ' + by + ' 点，受到 ' + (by * damagePer) + ' 点伤害。');
+          }
+          return { ok: true, state: state };
+        });
+      });
       return;
     }
     if (op.teleport) {

@@ -3902,118 +3902,791 @@
   };
 
   /* ---------------- 02311 迷失时空 ---------------- */
+  const log = function (state, text) { E.helpers.log(state, text); };
 
-  E.defineScenario({
+  /* 官方 42 张遭遇牌库：Lost in Time and Space 23 + Sorcery 6 + The Beyond 6
+   * + Hideous Abominations 3 + Agents of Yog-Sothoth 4。02323 犹格·索托斯不入库。 */
+  E.registerEncounterEffect('ltsVisions', function (state, card, rng, inv) {
+    E.helpers.runTestThen(state, 'will', 5, rng || Math.random, { inv: inv }, function (success) {
+      if (!success) {
+        const by = Math.max(0, Number(state.lastTest && state.lastTest.by) || 0);
+        for (let i = 0; i < by && (inv.deck || []).length; i++) inv.discard.push(inv.deck.shift());
+        log(state, '未来的幻象：意志检定失败 ' + by + ' 点，弃掉牌库顶 ' + by + ' 张。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+  E.registerEncounterEffect('ltsBeyondVeil', function (state, card, rng, inv) {
+    inv.threats = inv.threats || [];
+    if (!inv.threats.some(function (t) { return t.ltsBeyondVeil; })) {
+      inv.threats.push({
+        id: 'ltsBeyondVeil', name: '帷幕之外', ltsBeyondVeil: true, noAction: true,
+        text: '牌库为空时：受到 10 点伤害并弃掉本卡。'
+      });
+      log(state, inv.name + ' 的威胁区域放入《帷幕之外》。');
+    }
+  });
+  E.registerEncounterEffect('ltsPushedBeyond', function (state, card, rng, inv) {
+    const assets = (inv.assets || []).filter(function (id) {
+      const c = E.CARDS[id] || {};
+      return c.type === 'asset' && !/剧情/.test(String(c.traits || ''));
+    });
+    if (!assets.length) {
+      log(state, '被推入彼岸：没有可洗回牌库的非剧情支援。');
+      return;
+    }
+    state.pendingChoice = {
+      id: 'ltsPushedBeyond', inv: inv.id, invName: inv.name,
+      title: '被推入彼岸：选择一张支援',
+      text: '将一张非剧情支援洗回你的牌库，然后弃掉牌库顶 3 张。',
+      options: assets.map(function (id) { return { key: id, label: (E.CARDS[id] && E.CARDS[id].name) || id }; }),
+      data: { resumeMythos: true }
+    };
+  });
+  E.registerEncounterEffect('ltsTerrorBeyond', function (state, card, rng, inv) {
+    state.flags.ltsTerrorCount = (Number(state.flags.ltsTerrorCount) || 0) + 1;
+    state.pendingChoice = {
+      id: 'ltsTerrorType', inv: inv.id, invName: inv.name,
+      title: '彼岸的恐惧：选择卡牌类型',
+      text: state.flags.ltsTerrorCount > 1 ? '本阶段已抽到过此卡，改为选择两种卡型。' : '每位玩家弃掉手中该卡型的所有卡。',
+      options: [
+        { key: 'asset', label: '支援' }, { key: 'event', label: '事件' }, { key: 'skill', label: '技能' }
+      ],
+      data: { resumeMythos: true, second: state.flags.ltsTerrorCount > 1 }
+    };
+  });
+  E.registerEncounterEffect('ltsArcaneBarrier', function (state, card, rng, inv) {
+    const loc = state.locations[inv.location];
+    if (!loc) return;
+    loc.ltsBarrier = true;
+    state.attachments = state.attachments || [];
+    if (!state.attachments.some(function (a) { return a.cardId === '02102' && a.targetId === loc.id; })) {
+      state.attachments.push({ cardId: '02102', name: '奥术屏障', targetType: 'location', targetId: loc.id, ownerId: inv.id });
+    }
+    log(state, '奥术屏障附在' + loc.name + '：进出该地点须额外通过意志 4 检定。');
+  });
+  E.registerEncounterEffect('ltsOfferPower', function (state, card, rng, inv) {
+    state.pendingChoice = {
+      id: 'ltsOfferPower', inv: inv.id, invName: inv.name,
+      title: '力量的献礼：选择一项',
+      text: '抽 2 张牌并在当前议程放 2 毁灭（可导致推进），或承受 2 点恐惧。',
+      options: [
+        { key: 'draw', label: '抽 2 张牌，议程 +2 毁灭' },
+        { key: 'horror', label: '承受 2 点恐惧' }
+      ],
+      data: { resumeMythos: true }
+    };
+  });
+  E.registerEncounterEffect('ltsYithian', function (state, card, rng, inv) {
+    E.helpers.spawnEnemy(state, 'yithian', inv.location);
+    log(state, '伊斯观测者在' + state.locations[inv.location].name + '生成。');
+  });
+  E.registerEncounterEffect('ltsCollapsing', function (state, card, rng, inv) {
+    const loc = state.locations[inv.location];
+    if (loc && /次元|异次元|虚空/.test(String(loc.traits || ''))) {
+      E.runOps(state, inv, [{ discardLocationHere: true }], { location: loc });
+      E.helpers.takeDamage(state, inv, 1);
+      log(state, '现实崩塌：弃掉' + loc.name + '并受到 1 点伤害。');
+    } else {
+      E.helpers.takeDamage(state, inv, 2);
+      log(state, '现实崩塌：这里不是次元地点，受到 2 点伤害。');
+    }
+  });
+  E.registerEncounterEffect('ltsWormhole', function (state, card, rng, inv) {
+    E.runOps(state, inv, [{ discardUntilLocation: { thenMove: true } }], { location: state.locations[inv.location] });
+    log(state, '虫洞：从遭遇牌库弃到地点，结算其 Revelation，然后移动到该地点。');
+  });
+  E.registerEncounterEffect('ltsVastExpanse', function (state, card, rng, inv) {
+    const ext = Object.keys(state.locations).filter(function (id) {
+      const l = state.locations[id];
+      return l && l.inPlay !== false && /次元|异次元|虚空/.test(String(l.traits || ''));
+    });
+    if (!ext.length) {
+      log(state, '辽阔虚空：场上没有次元地点，获得 surge。');
+      return;
+    }
+    const x = Math.min(5, ext.length);
+    E.helpers.runTestThen(state, 'will', x, rng || Math.random, { inv: inv }, function (success) {
+      if (!success) {
+        const by = Math.max(0, Number(state.lastTest && state.lastTest.by) || 0);
+        E.helpers.takeHorror(state, inv, by);
+        log(state, '辽阔虚空：意志检定失败 ' + by + ' 点，受到 ' + by + ' 点恐惧。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+
+  /* 地点连接按官方卡面底部符号：square/diamond/triangle/plus/oval/circle/crescent。
+   * 02324/02325/02326 有多张同名牌，这里用后缀节点代表各份实体地点。 */
+  const LTS_3 = ['02324', '02324b', '02324c', '02324d'];
+  const LTS_25 = ['02325', '02325b'];
+  const LTS_26 = ['02326', '02326b'];
+  const LTS_NODES = ['02320', '02321', '02322'].concat(LTS_3, LTS_25, LTS_26, ['02327', '02328']);
+  const LTS_LOCATIONS = {
+    '02320': {
+      cardId: '02320', name: '另一个次元', shroud: 6, clues: 0, traits: '异界',
+      inPlay: true, revealed: true, x: 50, y: 50,
+      text: '强制 - 当一个地点离开场时：把该地点上的每名调查员和每个未交战敌人移到另一个次元。不能被取消。'
+    },
+    '02321': {
+      cardId: '02321', name: '宇宙的边缘', shroud: 2, clues: 2, traits: '异界',
+      inPlay: false, revealed: false, x: 50, y: 6, enterMinClues: 2, noDrawOnUpkeep: true,
+      text: '要移动到这里，你必须至少有 2 个线索。在此的调查员不能在补给阶段抽牌。'
+    },
+    '02322': {
+      cardId: '02322', name: '时间裂缝', shroud: 2, clues: 2, traits: '异界',
+      inPlay: false, revealed: false, x: 50, y: 94,
+      text: '[行动] 花费 2 个线索：撤退。你找到了一条新路，希望它通向安全。',
+      ability: {
+        label: '行动：花费 2 个线索撤退', cost: 1,
+        ops: [{ if: { cluesAtLeast: 2 }, then: [{ clue: -2 }, { resign: true }, { log: '你们从时间裂缝撤退。' }], else: [{ log: '线索不足，无法撤退。' }] }]
+      }
+    },
+    '02327': {
+      cardId: '02327', name: '伊哈格尔的阶梯', shroud: 3, clues: 1, traits: '异次元',
+      inPlay: false, revealed: false, x: 90, y: 47,
+      text: '显现 - 放入场，然后从你的弃牌堆抽回最顶上的[[疯狂]]卡。强制 - 当你将离开这里时：意志 2；若失败，把此地点洗回遭遇牌库，而不是移动到原定目的地。',
+      onReveal: [{ madnessFromDiscard: true }, { log: '伊哈格尔的阶梯：抽回弃牌堆最顶上的疯狂卡。' }],
+      preMoveTest: { stat: 'will', difficulty: 2, onFail: [{ shuffleLocationIntoEncounter: '02327' }] }
+    },
+    '02328': {
+      cardId: '02328', name: '次元之门', shroud: 2, clues: 1, traits: '异次元',
+      inPlay: false, revealed: false, x: 90, y: 63,
+      text: '显现 - 放入场，然后从遭遇弃牌堆抽回最顶上的[[巫术]]卡。强制 - 在你的回合结束时，如果你在这里：花费 2 资源，或把此地点洗回遭遇牌库。',
+      onReveal: [{ encounterDiscardTrait: '巫术' }, { log: '次元之门：抽出遭遇弃牌堆最顶上的巫术卡。' }]
+    }
+  };
+  LTS_3.forEach(function (id, i) {
+    LTS_LOCATIONS[id] = {
+      cardId: '02324', name: '空间裂缝', shroud: 1, clues: 1, traits: '异次元',
+      inPlay: false, revealed: false, x: 8, y: 16 + i * 22,
+      text: '涌动。显现 - 放入场。强制 - 在一轮结束时：要么在此地点放 1 毁灭，要么弃掉它。',
+      onReveal: [{ log: '空间裂缝：地点进入游戏。' }]
+    };
+  });
+  LTS_25.forEach(function (id, i) {
+    LTS_LOCATIONS[id] = {
+      cardId: '02325', name: '棱彩瀑布', shroud: 2, clues: 3, traits: '异次元',
+      inPlay: false, revealed: false, x: 34 + i * 32, y: 8,
+      text: '显现 - 放入场并随机弃 1 张手牌。强制 - 此地点上最后一个线索被移除后：弃掉此地点。',
+      onReveal: [{ discardRandomHand: 1 }, { log: '棱彩瀑布：随机弃掉 1 张手牌。' }]
+    };
+  });
+  LTS_26.forEach(function (id, i) {
+    LTS_LOCATIONS[id] = {
+      cardId: '02326', name: '无尽之桥', shroud: 4, clues: 2, traits: '异次元',
+      inPlay: false, revealed: false, x: 34 + i * 32, y: 88,
+      text: '显现 - 放入场并失去 2 资源。强制 - 在一名调查员离开此地点后：要么在此地点放 1 毁灭，要么弃掉它。',
+      onReveal: [{ resource: -2 }, { log: '无尽之桥：失去 2 资源。' }]
+    };
+  });
+  const LTS_LINKS = {};
+  function ltsLink(a, b) {
+    LTS_LINKS[a] = LTS_LINKS[a] || [];
+    if (b && LTS_LINKS[a].indexOf(b) < 0) LTS_LINKS[a].push(b);
+  }
+  function ltsLinkBoth(a, b) { ltsLink(a, b); ltsLink(b, a); }
+  LTS_3.forEach(function (id) {
+    ltsLinkBoth('02320', id);
+    LTS_3.forEach(function (other) { if (other !== id) ltsLinkBoth(id, other); });
+    LTS_25.forEach(function (other) { ltsLinkBoth(id, other); });
+    LTS_26.forEach(function (other) { ltsLinkBoth(id, other); });
+    ltsLinkBoth(id, '02327');
+    ltsLinkBoth(id, '02328');
+  });
+  LTS_25.forEach(function (id) {
+    ltsLinkBoth('02320', id);
+    ltsLinkBoth(id, '02321');
+    ltsLinkBoth(id, '02322');
+  });
+  LTS_26.forEach(function (id) {
+    ltsLinkBoth('02320', id);
+    ltsLinkBoth(id, '02321');
+    ltsLinkBoth(id, '02322');
+  });
+  ltsLinkBoth('02327', '02328');
+  ltsLinkBoth('02320', '02327');
+  ltsLinkBoth('02320', '02328');
+  ltsLinkBoth('02321', '02322');
+  Object.keys(LTS_LOCATIONS).forEach(function (id) {
+    LTS_LOCATIONS[id].links = (LTS_LINKS[id] || []).slice();
+  });
+  const LTS_MAP = Object.keys(LTS_LOCATIONS).map(function (id) {
+    return id + '>' + (LTS_LINKS[id] || []).join(',');
+  }).join(';');
+
+  const LTS_ACT_ACTION = {
+    label: '行动：弃遭遇牌库顶 3 张，选择其中一张地点结算其 Revelation',
+    cost: 1,
+    ops: [{ discardTopChooseLocation: { count: 3, id: 'discardedLocation' } }]
+  };
+
+  const lts = E.defineScenario({
     key: 'oa_02311', scenarioId: '02311',
     chapter: 'The Dunwich Legacy · 第八章',
     campaign: 'The Dunwich Legacy',
     name: '迷失时空', subtitle: 'Lost in Time and Space',
-    order: 20108, xp: 2,
+    order: 20108, xp: 2, next: null,
+    campaignFlags: ['studentsLost', 'studentsSaved', 'sacrificedToYog', 'townsfolkCalmed', 'riceFound'],
     start: '02320', startLabel: '从另一个次元开始',
     canResign: false,
     bossResolveOnDefeat: false,
+    fidelity: 'manual',
     intro: '你们穿过裂隙，落进一片没有方向的虚空。犹格·索托斯就在这里。',
-    how: '官方流程：另一个次元是枢纽；第一幕凑线索后把宇宙的边缘放进场；第二幕进入宇宙的边缘推进；第三幕在其上共同付 3 线索关闭裂缝，换成时间缝隙；第四幕全员从时间缝隙撤退即胜利。四条密谋都会在阶段结束时把遭遇弃牌堆顶翻到地点并结算。',
-    map: '02320>02321;02321>02322;02320>02325;02320>02326;02320>02327;02320>02328;02322>02324',
+    how: '官方 1:1：另一个次元是起始枢纽，shroud 6、0 线索；四幕共用的 [行动] 从遭遇牌库顶弃 3 张，只能选择本次弃掉的地点并结算其 Revelation。第一幕 2 线索/调查员，背面放入宇宙的边缘；第二幕进入宇宙的边缘即推进；第三幕只能由宇宙的边缘上的调查员共同花 3 线索，背面从游戏移除边缘并放入时间裂缝；第四幕所有未击败调查员都撤退后 →R1。四张议程按官方毁灭阈值 4/4/6/2；第 4 议程循环并在背面让犹格·索托斯无视地点攻击所有调查员。遭遇牌库严格 42 张，五张单面地点抽出后直接入场并结算 Revelation。'
+    ,
+    map: LTS_MAP,
     setup: [
-      { op: 'inPlay', cards: ['02321', '02322'], value: false }
+      { op: 'inPlay', cards: LTS_NODES.filter(function (id) { return id !== '02320'; }), value: false },
+      { op: 'inPlay', cards: ['02320'], value: true },
+      { op: 'reveal', cards: ['02320'] }
     ],
-    locations: {
-      '02320': {
-        onEnter: [{ log: '另一个次元：此处离场时，其上调查员与未交战敌人移到宇宙的边缘。' }],
-        ability: {
-          label: '行动：弃遭遇顶 3 张，选一张次元地点结算显现', cost: 1,
-          ops: [
-            { discardTop: 3 },
-            { presentLocations: { id: 'revealDim', cards: ['02324', '02325', '02326', '02327', '02328'] } }
-          ]
-        }
-      },
-      '02321': { enterMinClues: 2, noDrawOnUpkeep: true },
-      '02322': {
-        ability: { label: '行动：花 2 线索撤退', cost: 1, ops: [{ if: { cluesAtLeast: 2 }, then: [{ clues: -2 }, { resign: true }] }] }
-      },
-      '02324': { onReveal: [{ doom: 1 }] },
-      '02325': { onReveal: [{ discardRandomHand: 1 }] },
-      '02326': { onReveal: [{ resources: -2 }] },
-      '02327': {
-        onReveal: [{ madnessFromDiscard: true }, { log: '伊哈格尔的阶梯：抽回弃牌堆最顶上的疯狂卡。' }],
-        onLeave: [{ test: { stat: 'will', difficulty: 2, label: '离开阶梯', onFail: [{ moveLock: true }] } }]
-      },
-      '02328': {
-        onReveal: [{ encounterDiscardTrait: '巫术' }, { log: '次元之门：抽出遭遇弃牌堆最顶上的巫术卡。' }],
-        onTurnEnd: [{ if: { resourcesAtLeast: 2 }, then: [{ resources: -2 }], else: [{ teleport: '02320' }, { removeLoc: '02328' }, { log: '付不起 2 资源，次元之门把调查员甩回另一个次元并从场上移除。' }] }]
-      }
-    },
+    locations: LTS_LOCATIONS,
     enemies: {
       yog: {
-        card: '02323', name: '犹格·索托斯', fight: 4, evade: 0, health: 4, damage: 1, horror: 5, massive: true, hunter: true, retaliate: true,
-        noEvade: true, noAoO: true, healthBonusPerInvestigator: 6, horrorDiscard: true, traits: '古神. 异形'
+        card: '02323', name: '犹格·索托斯', fight: 4, evade: 0, health: 4, damage: 1, horror: 5,
+        healthBonusPerInvestigator: 6, massive: true, hunter: true, retaliate: true,
+        noEvade: true, noAoO: true, elite: true, horrorDiscard: true, traits: '古神. 精英',
+        text: '庞大。猎手。反击。每名调查员 +6 生命。不能被闪避，不能进行趁乱攻击。'
       },
-      traveler: { card: '02329', name: '星际旅行者', fight: 4, evade: 2, health: 3, damage: 1, horror: 2, hunter: true, spawnAnyTrait: '异次元', onEnterLocation: 'flipClueToDoom', traits: '怪物. 伊斯' },
-      envoy: { card: '02330', name: '伊斯寻星者', fight: 3, evade: 5, health: 4, damage: 2, horror: 1, retaliate: true, spawnAt: '02320', onAttackDiscard10: true, traits: '怪物. 伊斯' }
+      traveler: {
+        card: '02329', name: '星际旅行者', fight: 4, evade: 2, health: 3, damage: 1, horror: 2,
+        hunter: true, spawnAnyTrait: '异次元', onEnterLocation: 'flipClueToDoom', traits: '怪物. 伊斯',
+        text: '生成 - 任意[[异次元]]地点。猎手。强制 - 进入地点时：把该地点 1 个线索翻成毁灭放到自己身上；若没有线索，则自己放 1 毁灭。'
+      },
+      envoy: {
+        card: '02330', name: '伊斯寻星者', fight: 3, evade: 5, health: 4, damage: 2, horror: 1,
+        retaliate: true, spawnAt: '02320', onAttackDiscard10: true, traits: '怪物. 伊斯',
+        text: '生成 - 另一个次元。反击。强制 - 攻击弃牌堆超过 10 张的调查员时：在自己身上放 1 毁灭。'
+      },
+      yithian: {
+        card: '01177', name: '伊斯观测者', fight: 4, evade: 3, health: 4, damage: 1, horror: 1,
+        victory: 1, preyFewestHand: true, traits: '怪物. 伊斯',
+        text: '猎物 - 手牌最少。强制 - 攻击你时：从你手中随机弃 1 张牌；若不能，本次攻击 +1 伤害 +1 恐惧。'
+      },
+      spheres: {
+        card: '02103', name: '球体聚合体', fight: 1, evade: 4, health: 6, damage: 1, horror: 1,
+        hunter: true, preyLowestStat: 'will', traits: '怪物. 憎恶',
+        text: '猎物 - 意志最低。猎手。强制 - 你用[[近战]]卡攻击它后：弃掉该卡。'
+      },
+      servant: {
+        card: '02104', name: '潜伏者的仆从', fight: 4, evade: 2, health: 5, damage: 2, horror: 2,
+        hunter: true, victory: 1, preyLowestStat: 'agility', traits: '怪物. 憎恶',
+        text: '猎物 - 敏捷最低。猎手。强制 - 攻击你时：弃掉你牌库顶 2 张牌。'
+      }
     },
     act: [
       {
         id: '02316', name: '世界之外', clues: 2, cluesPerInvestigator: true, groupClues: true,
-        onAdvance: [{ place: ['02321'] }, { reveal: ['02321'] }, { log: '宇宙的边缘出现了。' }]
+        action: LTS_ACT_ACTION,
+        onAdvance: [{ putIntoPlay: ['02321'] }, { log: '宇宙的边缘出现了。' }]
       },
-      { id: '02317', name: '超越领域', clues: 0, autoAdvance: { enter: '02321' } },
       {
-        id: '02318', name: '关闭裂缝', clues: 3, groupAt: '02321',
+        id: '02317', name: '超越领域', clues: 0, action: LTS_ACT_ACTION,
+        autoAdvance: { enter: '02321' }
+      },
+      {
+        id: '02318', name: '关闭裂缝', clues: 3, groupClues: true, groupAt: '02321',
+        action: LTS_ACT_ACTION,
         onAdvance: [
-          { removeLoc: '02321' }, { place: ['02322'] }, { reveal: ['02322'] },
-          { log: '裂缝关闭了。你们落在时间缝隙里。' }
+          { putIntoPlay: ['02322'] },
+          { moveAllAt: { from: '02321', to: '02322' } },
+          { removeLocation: { ids: ['02321'], removeFromGame: true } },
+          { log: '裂缝关闭了。宇宙的边缘从游戏中移除，你们落进时间裂缝。' }
         ]
       },
       {
-        id: '02319', name: '寻找新的道路', clues: 0,
+        id: '02319', name: '寻找新的道路', clues: 0, action: LTS_ACT_ACTION,
         autoAdvance: { allResigned: true },
-        resolutionChoices: ['R1'], resolutionTitle: '回家', resolutionText: '你们找到了一条回到敦威治的路。'
+        resolutionChoices: ['R1'], resolutionTitle: '找到新的道路',
+        resolutionText: '你们找到了一条回到敦威治的路。'
       }
     ],
     agenda: [
-      { id: '02312', name: '虚空', doom: 4, onAdvance: [{ shuffleDiscard: true }] },
-      { id: '02313', name: '迷失', doom: 4, onAdvance: [{ shuffleDiscard: true }] },
       {
-        id: '02314', name: '犹格·索托斯苏醒', doom: 6,
-        onAdvance: [{ spawn: { enemy: 'yog', at: '02320' } }, { log: '犹格·索托斯从虚空里站了起来。' }]
+        id: '02312', name: '一切归一', doom: 4,
+        onAdvance: [
+          { shuffleDiscard: true },
+          { discardUntilLocation: true },
+          { if: { flag: 'studentsLost' }, then: [{ horrorEach: 1 }, { log: '战役日志记录未能救出学生：每位调查员受到 1 点恐惧。' }] }
+        ]
       },
       {
-        id: '02315', name: '万物终结', doom: 2,
-        onAdvance: [{ attackAllEnemy: 'yog' }, { doom: -2 }, { log: '犹格·索托斯按顺序攻击所有调查员，随后回到密谋 4a。' }]
+        id: '02313', name: '过去、现在与未来', doom: 4,
+        onAdvance: [
+          { shuffleDiscard: true },
+          { discardUntilLocation: true },
+          { testEachByFlag: { flag: 'sacrificedToYog', stat: 'will', damage: 1 } },
+          { log: '过去、现在与未来：按献给犹格·索托斯的名单进行意志检定。' }
+        ]
+      },
+      {
+        id: '02314', name: '突破', doom: 6,
+        onAdvance: [
+          { if: { locationInPlay: '02321' }, then: [{ spawn: { enemy: 'yog', at: '02321' } }], else: [{ spawn: { enemy: 'yog', at: '02320' } }] },
+          { log: '犹格·索托斯从虚空中显现。' }
+        ]
+      },
+      {
+        id: '02315', name: '万物终结', doom: 2, loop: true, loopDoom: 2,
+        onAdvance: [
+          { attackAllAnywhere: '02323' },
+          { log: '犹格·索托斯按玩家顺序攻击场上每位调查员，随后此议程翻回 a 面并重新放 2 毁灭。' }
+        ]
       }
     ],
-    on: {
-      roundEnd: [
-        { when: { atLocation: '02324' }, ops: [{ doom: 1 }, { log: '空间裂缝在本轮结束放 1 个毁灭。' }] },
-        {
-          when: { atLocation: '02328' },
-          ops: [
-            { if: { resourcesAtLeast: 2 }, then: [{ resources: -2 }], else: [{ teleport: '02320' }, { removeLoc: '02328' }, { log: '付不起 2 资源，次元之门关闭。' }] }
-          ]
-        }
-      ],
-      choice: [
-        { when: { id: 'oa_02311-revealDim' }, ops: [{ revealChosen: true }] }
-      ]
-    },
     encounters: [
-      { key: 'traveler', id: '02329', name: '星际旅行者', traits: '怪物. 伊斯' },
-      { key: 'envoy', id: '02330', name: '伊斯寻星者', traits: '怪物. 伊斯' },
-      {
-        id: '02331', name: '现实崩塌',
-        ops: [{ if: { hereDimension: true }, then: [{ log: '弃掉此地点并受 1 伤' }, { damage: 1 }], else: [{ damage: 2 }] }]
-      },
-      { id: '02332', name: '虫洞', ops: [{ wormhole: true }, { log: '虫洞把调查员卷到另一个地点。' }] },
-      { id: '02333', name: '辽阔无边', ops: [{ testEachHere: { stat: 'will', difficulty: 'dimensionCount', horror: 1 } }] }
+      { key: '02324', id: '02324', name: '空间裂缝', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02324b', id: '02324', name: '空间裂缝', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02324c', id: '02324', name: '空间裂缝', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02324d', id: '02324', name: '空间裂缝', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02325', id: '02325', name: '棱彩瀑布', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02325b', id: '02325', name: '棱彩瀑布', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02326', id: '02326', name: '无尽之桥', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02326b', id: '02326', name: '无尽之桥', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02327', id: '02327', name: '伊哈格尔的阶梯', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: '02328', id: '02328', name: '次元之门', quantity: 1, type: 'location', locationCard: true, traits: '异次元' },
+      { key: 'traveler', id: '02329', name: '星际旅行者', quantity: 3, traits: '怪物. 伊斯' },
+      { key: 'envoy', id: '02330', name: '伊斯寻星者', quantity: 2, traits: '怪物. 伊斯' },
+      { key: '02331', id: '02331', name: '现实崩塌', quantity: 3, effect: 'ltsCollapsing', traits: '灾祸' },
+      { key: '02332', id: '02332', name: '虫洞', quantity: 2, effect: 'ltsWormhole', traits: '灾祸' },
+      { key: '02333', id: '02333', name: '辽阔虚空', quantity: 3, effect: 'ltsVastExpanse', traits: '灾祸' },
+      { key: '02083', id: '02083', name: '未来的幻象', quantity: 3, effect: 'ltsVisions', traits: '巫术' },
+      { key: '02084', id: '02084', name: '帷幕之外', quantity: 3, effect: 'ltsBeyondVeil', traits: '巫术' },
+      { key: '02100', id: '02100', name: '被推入彼岸', quantity: 2, effect: 'ltsPushedBeyond', traits: '巫术' },
+      { key: '02101', id: '02101', name: '彼岸的恐惧', quantity: 2, effect: 'ltsTerrorBeyond', traits: '巫术. 恐惧' },
+      { key: '02102', id: '02102', name: '奥术屏障', quantity: 2, effect: 'ltsArcaneBarrier', traits: '巫术. 障碍' },
+      { key: 'spheres', id: '02103', name: '球体聚合体', quantity: 2, traits: '怪物. 憎恶' },
+      { key: 'servant', id: '02104', name: '潜伏者的仆从', quantity: 1, traits: '怪物. 憎恶' },
+      { key: 'yithian', id: '01177', name: '伊斯观测者', quantity: 2, traits: '怪物. 伊斯' },
+      { key: '01178', id: '01178', name: '力量的献礼', quantity: 2, effect: 'ltsOfferPower', traits: '契约' }
     ],
     resolutions: {
-      R1: { label: 'R1 · 回家', text: '你们回到了敦威治，但有些东西跟着回来了。', result: 'win' }
+      R1: {
+        label: 'R1 · 封闭裂缝', result: 'win', xp: 5, trauma: { physical: 2, mental: 2 },
+        text: '你们关闭了现实裂缝。每名调查员承受 2 点物理创伤和 2 点精神创伤，获得 5 点额外经验；调查员赢得战役。',
+        flags: { dunwichCampaignWon: true, ltsClosedRift: true }
+      },
+      R2: {
+        label: 'R2 · 永远迷失', result: 'win',
+        text: '你们关闭了裂缝，却永远留在了时空之外。调查员赢得战役，但永远失踪。',
+        flags: { dunwichCampaignWon: true, ltsLostForever: true }
+      },
+      R3: {
+        label: 'R3 · 万物终结', result: 'win',
+        text: '犹格·索托斯被击败，爆发吞没了你们。每名调查员被杀；调查员赢得战役，但永远失踪。',
+        flags: { dunwichCampaignWon: true, ltsLostForever: true, ltsYogDefeated: true },
+        apply: function (state) {
+          (state.players || []).forEach(function (p) { p.defeated = true; p.killed = true; p.defeatReason = '犹格·索托斯爆发'; });
+        }
+      },
+      R4: {
+        label: 'R4 · 屏障撕裂', result: 'lose',
+        text: '犹格·索托斯撕裂了屏障。每名幸存调查员陷入疯狂；调查员输掉战役。',
+        flags: { ltsCampaignLost: true, ltsYogBreached: true },
+        apply: function (state) {
+          (state.players || []).forEach(function (p) {
+            if (!p.defeated) { p.defeated = true; p.insane = true; p.defeatReason = '疯狂'; }
+          });
+        }
+      }
     },
     winText: '虚空在你们身后合上了。',
     loseText: '犹格·索托斯穿过你们，走向了世界。'
   });
+
+  lts.canResign = false;
+  lts.fidelity = 'manual';
+
+  lts.encounterSurge = function (state, inv, card) {
+    const key = card && (card.key || card.id);
+    if (key === '02324' || key === '02324b' || key === '02324c' || key === '02324d') return true;
+    if (key === '02084') return true;
+    if (key === '02333') {
+      const ext = Object.keys(state.locations || {}).filter(function (id) {
+        const l = state.locations[id];
+        return l && l.inPlay !== false && /次元|异次元|虚空/.test(String(l.traits || ''));
+      });
+      return ext.length === 0;
+    }
+    return false;
+  };
+
+  function ltsExtInPlay(state) {
+    return Object.keys(state.locations || {}).filter(function (id) {
+      const l = state.locations[id];
+      return l && l.inPlay !== false && /次元|异次元|虚空/.test(String(l.traits || ''));
+    });
+  }
+
+  function ltsReveal(state, id, inv) {
+    const loc = state.locations[id];
+    if (!loc) return;
+    loc.inPlay = true;
+    loc.revealed = true;
+    log(state, '显现 ' + loc.name + '。');
+    const spec = (lts._locSpec || {})[id] || {};
+    if (spec.onReveal) E.runOps(state, inv, spec.onReveal, { location: loc });
+  }
+
+  function ltsDiscardBarrier(state, loc) {
+    if (!loc) return;
+    loc.ltsBarrier = false;
+    state.attachments = (state.attachments || []).filter(function (a) {
+      return !(a.cardId === '02102' && String(a.targetId) === String(loc.id));
+    });
+  }
+
+  function ltsShowTearChoice(state) {
+    if (state.pendingChoice) return;
+    const queue = state.flags.ltsTearQueue || [];
+    while (queue.length) {
+      const id = queue.shift();
+      const loc = state.locations[id];
+      if (!loc || loc.inPlay === false) continue;
+      state.flags.ltsTearQueue = queue;
+      const lead = state.players && (state.players.find(function (p) { return !p.defeated || p.resigned; }));
+      state.pendingChoice = {
+        id: 'ltsTearSpace', inv: lead && lead.id, invName: lead && lead.name,
+        title: '空间裂缝：一轮结束',
+        text: '在此地点放 1 个毁灭，或弃掉它。',
+        options: [{ key: 'doom', label: '放置 1 个毁灭' }, { key: 'discard', label: '弃掉此地点' }],
+        data: { loc: id }
+      };
+      return;
+    }
+    state.flags.ltsTearQueue = [];
+  }
+
+  lts.hooks = lts.hooks || {};
+
+  lts.hooks.locationLeftPlay = function (state, payload) {
+    const loc = payload && payload.location;
+    if (!loc || loc.id === '02320') return;
+    const ad = state.locations['02320'];
+    if (!ad) return;
+    (state.players || []).forEach(function (p) {
+      if (!p.defeated && p.location === loc.id) {
+        p.location = ad.id;
+        p.movedThisTurn = true;
+        log(state, p.name + ' 因' + loc.name + '离场被移到另一个次元。');
+      }
+    });
+    (state.enemies || []).forEach(function (e) {
+      if (e.health > 0 && e.location === loc.id) {
+        if (e.engaged) {
+          e.location = ad.id;
+        } else {
+          e.location = ad.id;
+          log(state, e.name + ' 因' + loc.name + '离场被移到另一个次元。');
+        }
+      }
+    });
+    state.attachments = (state.attachments || []).filter(function (a) {
+      if (a.targetType === 'location' && String(a.targetId) === String(loc.id)) {
+        if (a.cardId === '02102') {
+          state.encounter.discard.push({ key: '02102', id: '02102', name: '奥术屏障', traits: '巫术. 障碍' });
+        }
+        return false;
+      }
+      return true;
+    });
+  };
+
+  lts.hooks.roundEnd = function (state) {
+    const tears = Object.keys(state.locations || {}).filter(function (id) {
+      const l = state.locations[id];
+      return l && l.cardId === '02324' && l.inPlay !== false;
+    });
+    if (tears.length && !state.pendingChoice) {
+      state.flags.ltsTearQueue = tears;
+      ltsShowTearChoice(state);
+    }
+    (state.players || []).forEach(function (p) {
+      if (p.defeated) return;
+      const beyond = (p.threats || []).find(function (t) { return t.ltsBeyondVeil; });
+      if (beyond && (p.deck || []).length === 0) {
+        E.helpers.takeDamage(state, p, 10);
+        p.threats = p.threats.filter(function (t) { return t !== beyond; });
+        log(state, '帷幕之外：' + p.name + ' 牌库为空，受到 10 点伤害并弃掉此卡。');
+      }
+    });
+  };
+
+  lts.hooks.playerTurnEnd = function (state, payload) {
+    const inv = payload && payload.inv;
+    if (!inv || inv.defeated || state.phase === 'ended' || state.pendingChoice) return;
+    const loc = state.locations[inv.location];
+    if (!loc || loc.cardId !== '02328' || loc.inPlay === false) return;
+    if ((Number(inv.resources) || 0) >= 2) {
+      state.pendingChoice = {
+        id: 'ltsDoorway', inv: inv.id, invName: inv.name,
+        title: '次元之门：回合结束',
+        text: '花费 2 资源，或把次元之门洗回遭遇牌库。',
+        options: [{ key: 'pay', label: '花费 2 资源' }, { key: 'shuffle', label: '洗回遭遇牌库' }],
+        data: { loc: loc.id }
+      };
+    } else {
+      E.runOps(state, inv, [{ shuffleLocationIntoEncounter: loc.id }], { location: loc });
+      log(state, '次元之门：付不起 2 资源，地点洗回遭遇牌库。');
+    }
+  };
+
+  lts.hooks.leaveLocation = function (state, payload) {
+    const from = payload && payload.from;
+    if (!from || from.cardId !== '02326' || from.inPlay === false) return;
+    if (state.pendingChoice) return;
+    state.pendingChoice = {
+      id: 'ltsEndlessBridge', inv: payload.inv && payload.inv.id, invName: payload.inv && payload.inv.name,
+      title: '无尽之桥：离开后',
+      text: '要么在此地点放 1 个毁灭，要么弃掉它。',
+      options: [{ key: 'doom', label: '放置 1 个毁灭' }, { key: 'discard', label: '弃掉此地点' }],
+      data: { loc: from.id }
+    };
+  };
+
+  lts.hooks.investigate = function (state, payload) {
+    const loc = payload && payload.location;
+    if (!loc || !payload.success || loc.cardId !== '02325' || loc.inPlay === false) return;
+    if ((Number(loc.clues) || 0) <= 0) {
+      E.runOps(state, payload.inv, [{ discardLocationHere: true }], { location: loc });
+      log(state, '棱彩瀑布：最后一个线索被移除，地点被弃掉。');
+    }
+  };
+
+  lts.hooks.preMove = function (state, inv, cur, toLoc) {
+    const barrierFrom = cur && cur.ltsBarrier;
+    const barrierTo = toLoc && toLoc.ltsBarrier;
+    if (!barrierFrom && !barrierTo) return null;
+    const pass = state.flags.ltsBarrierPass;
+    if (pass && pass.inv === inv.id && pass.to === toLoc.id) return null;
+    if ((Number(inv.actions) || 0) < 1) return { block: true, msg: '行动点不够' };
+    if (state.testFlow) return { block: true, msg: '先完成奥术屏障检定' };
+    inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+    inv.actionsUsedTurn = (Number(inv.actionsUsedTurn) || 0) + 1;
+    E.helpers.runTestThen(state, 'will', 4, Math.random, { inv: inv }, function (success) {
+      const barrierLoc = barrierFrom ? cur : toLoc;
+      if (success) {
+        ltsDiscardBarrier(state, barrierLoc);
+        state.flags.ltsBarrierPass = { inv: inv.id, to: toLoc.id };
+        E.helpers.moveInvestigator(state, inv, toLoc.id);
+        state.flags.ltsBarrierPass = null;
+        log(state, '奥术屏障：意志检定成功，弃掉屏障并继续移动。');
+      } else {
+        state.flags.ltsBarrierFail = { inv: inv.id, to: toLoc.id, loc: barrierLoc.id };
+        state.pendingChoice = {
+          id: 'ltsBarrierFail', inv: inv.id, invName: inv.name,
+          title: '奥术屏障：意志检定失败',
+          text: '取消这次移动，或弃掉你牌库顶 5 张牌并继续移动。',
+          options: [{ key: 'discard5', label: '弃掉牌库顶 5 张并继续移动' }, { key: 'cancel', label: '取消这次移动' }],
+          data: { inv: inv.id, to: toLoc.id, loc: barrierLoc.id }
+        };
+      }
+      return { ok: true, state: state };
+    });
+    return { block: true, handled: true, msg: '奥术屏障：先通过意志 4 检定' };
+  };
+
+  lts.hooks.enemyAttacked = function (state, payload) {
+    const e = payload && payload.enemy;
+    const target = payload && payload.target;
+    if (!e || !target) return;
+    if (String(e.cardId) === '01177') {
+      if ((target.hand || []).length) {
+        const idx = Math.floor(Math.random() * target.hand.length);
+        const card = target.hand.splice(idx, 1)[0];
+        target.discard.push(card);
+        log(state, '伊斯观测者：' + target.name + ' 随机弃掉 ' + ((E.CARDS[card] && E.CARDS[card].name) || card) + '。');
+      } else {
+        E.helpers.takeDamage(state, target, 1, { direct: true });
+        E.helpers.takeHorror(state, target, 1, { direct: true });
+        log(state, '伊斯观测者：' + target.name + ' 没有手牌，本次攻击额外 +1 伤害 +1 恐惧。');
+      }
+    }
+    if (String(e.cardId) === '02104') {
+      const n = Math.min(2, (target.deck || []).length);
+      for (let i = 0; i < n; i++) target.discard.push(target.deck.shift());
+      log(state, '潜伏者的仆从：' + target.name + ' 弃掉牌库顶 ' + n + ' 张。');
+    }
+  };
+
+  lts.hooks.enemyAttackedByInvestigator = function (state, payload) {
+    const e = payload && payload.enemy;
+    const inv = payload && payload.inv;
+    if (!e || !inv || String(e.cardId) !== '02103') return;
+    const melee = (inv.assets || []).filter(function (id) {
+      const c = E.CARDS[id] || {};
+      return /近战|Melee/i.test(String(c.traits || ''));
+    });
+    if (!melee.length) return;
+    state.pendingChoice = {
+      id: 'ltsSpheresMelee', inv: inv.id, invName: inv.name,
+      title: '球体聚合体：近战代价',
+      text: '你用近战卡攻击了它，弃掉其中一张近战卡。',
+      options: melee.map(function (id) { return { key: id, label: (E.CARDS[id] && E.CARDS[id].name) || id }; }),
+      data: { noResume: true }
+    };
+  };
+
+  lts.hooks.enemyDefeated = function (state, payload) {
+    const e = payload && payload.enemy;
+    if (!e || String(e.cardId) !== '02323' || state.phase === 'ended' || state.pendingResolution) return;
+    state.pendingResolution = {
+      id: 'oa_02311-yog-defeated', title: 'R3 · 万物终结',
+      text: (lts.resolutions.R3 && lts.resolutions.R3.text) || '', choices: ['R3']
+    };
+  };
+
+  lts.hooks.cardDrawn = function (state, payload) {
+    const inv = payload && payload.inv;
+    if (!inv || inv.defeated) return;
+    const beyond = (inv.threats || []).find(function (t) { return t.ltsBeyondVeil; });
+    if (beyond && (inv.deck || []).length === 0) {
+      E.helpers.takeDamage(state, inv, 10);
+      inv.threats = inv.threats.filter(function (t) { return t !== beyond; });
+      log(state, '帷幕之外：' + inv.name + ' 牌库为空，受到 10 点伤害并弃掉此卡。');
+    }
+  };
+
+  lts.hooks.choiceResolved = function (state, payload) {
+    if (!payload || !payload.id) return;
+    const inv = state.players && state.players.find(function (p) { return p.id === payload.inv; });
+
+    if (payload.id === 'oa_02311-discardedLocation') {
+      const allowed = (payload.data && payload.data.allowed) || [];
+      if (allowed.indexOf(payload.choice) >= 0) ltsReveal(state, payload.choice, inv);
+      return;
+    }
+    if (payload.id === 'ltsTearSpace') {
+      const loc = state.locations[(payload.data || {}).loc];
+      if (loc) {
+        if (payload.choice === 'doom') {
+          loc.doom = (Number(loc.doom) || 0) + 1;
+          log(state, '空间裂缝：放置 1 个毁灭。');
+        } else {
+          E.runOps(state, inv || state.inv, [{ discardLocationHere: true }], { location: loc });
+          log(state, '空间裂缝：被弃掉。');
+        }
+      }
+      ltsShowTearChoice(state);
+      return;
+    }
+    if (payload.id === 'ltsEndlessBridge') {
+      const loc = state.locations[(payload.data || {}).loc];
+      if (loc) {
+        if (payload.choice === 'doom') {
+          loc.doom = (Number(loc.doom) || 0) + 1;
+          log(state, '无尽之桥：放置 1 个毁灭。');
+        } else {
+          E.runOps(state, inv || state.inv, [{ discardLocationHere: true }], { location: loc });
+          log(state, '无尽之桥：被弃掉。');
+        }
+      }
+      return;
+    }
+    if (payload.id === 'ltsDoorway') {
+      const loc = state.locations[(payload.data || {}).loc];
+      if (!loc || !inv) return;
+      if (payload.choice === 'pay' && (Number(inv.resources) || 0) >= 2) {
+        inv.resources -= 2;
+        log(state, '次元之门：花费 2 资源留在原地。');
+      } else {
+        E.runOps(state, inv, [{ shuffleLocationIntoEncounter: loc.id }], { location: loc });
+        log(state, '次元之门：地点洗回遭遇牌库。');
+      }
+      return;
+    }
+    if (payload.id === 'ltsBarrierFail') {
+      const data = payload.data || {};
+      const loc = state.locations[data.loc];
+      if (payload.choice === 'discard5') {
+        const n = Math.min(5, (inv && inv.deck || []).length);
+        for (let i = 0; i < n; i++) inv.discard.push(inv.deck.shift());
+        ltsDiscardBarrier(state, loc);
+        state.flags.ltsBarrierPass = { inv: inv.id, to: data.to };
+        E.helpers.moveInvestigator(state, inv, data.to);
+        state.flags.ltsBarrierPass = null;
+        log(state, '奥术屏障：弃掉牌库顶 ' + n + ' 张，继续移动。');
+      } else {
+        log(state, '奥术屏障：取消这次移动。');
+      }
+      state.flags.ltsBarrierFail = null;
+      return;
+    }
+    if (payload.id === 'ltsSpheresMelee') {
+      if (!inv) return;
+      const id = payload.choice;
+      const at = (inv.assets || []).indexOf(id);
+      if (at >= 0) inv.assets.splice(at, 1);
+      inv.discard.push(id);
+      log(state, '球体聚合体：弃掉用于近战攻击的 ' + ((E.CARDS[id] && E.CARDS[id].name) || id) + '。');
+      return;
+    }
+    if (payload.id === 'ltsPushedBeyond') {
+      if (!inv) return;
+      const id = payload.choice;
+      const at = (inv.assets || []).indexOf(id);
+      if (at >= 0) inv.assets.splice(at, 1);
+      inv.deck.push(id);
+      for (let i = inv.deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = inv.deck[i]; inv.deck[i] = inv.deck[j]; inv.deck[j] = t;
+      }
+      const top = inv.deck.splice(0, 3);
+      top.forEach(function (x) { inv.discard.push(x); });
+      if (top.indexOf(id) >= 0) E.helpers.takeHorror(state, inv, 2);
+      log(state, '被推入彼岸：将 ' + id + ' 洗回牌库，弃 3 张' + (top.indexOf(id) >= 0 ? '，弃到同名牌，受 2 恐惧。' : '。'));
+      return;
+    }
+    if (payload.id === 'ltsTerrorType' || payload.id === 'ltsTerrorType2') {
+      const type = payload.choice;
+      if (inv) {
+        (inv.hand || []).slice().forEach(function (id) {
+          const c = E.CARDS[id] || {};
+          if (c.type === type) {
+            inv.hand.splice(inv.hand.indexOf(id), 1);
+            inv.discard.push(id);
+          }
+        });
+      }
+      log(state, '彼岸的恐惧：' + (inv && inv.name || '调查员') + ' 弃掉所有 ' + type + ' 卡。');
+      if (payload.id === 'ltsTerrorType' && (payload.data || {}).second) {
+        state.pendingChoice = {
+          id: 'ltsTerrorType2', inv: inv && inv.id, invName: inv && inv.name,
+          title: '彼岸的恐惧：选择第二种卡型',
+          text: '本阶段第二次抽到，选择第二种卡型。',
+          options: [
+            { key: 'asset', label: '支援' }, { key: 'event', label: '事件' }, { key: 'skill', label: '技能' }
+          ].filter(function (o) { return o.key !== type; }),
+          data: { resumeMythos: true }
+        };
+      }
+      return;
+    }
+    if (payload.id === 'ltsOfferPower') {
+      if (!inv) return;
+      if (payload.choice === 'draw') {
+        E.helpers.drawCards(state, inv, 2);
+        E.helpers.addDoom(state, 2);
+        log(state, '力量的献礼：抽 2 张牌，议程 +2 毁灭。');
+      } else {
+        E.helpers.takeHorror(state, inv, 2);
+        log(state, '力量的献礼：受到 2 点恐惧。');
+      }
+      return;
+    }
+  };
+
+  lts.onAllDefeated = function (state) {
+    if (state.pendingResolution) return;
+    const r = Number(state.act && state.act.stage) >= 4 ? 'R2' : 'R4';
+    const res = (lts.resolutions || {})[r] || {};
+    state.pendingResolution = {
+      id: 'oa_02311-all-defeated', title: res.label || (r + ' · 全员倒下'),
+      text: res.text || '所有调查员都已倒下。', choices: [r]
+    };
+  };
+
   /* 02142 暗影之子：始终附属在追猎恐魔上；每个资源给追猎恐魔 +1 战斗/生命/闪避，
    * 3 个资源时额外获得群体攻击。追猎恐魔进入混沌后附属与资源保留。 */
   function applyShadowSpawned(enemy, res) {
