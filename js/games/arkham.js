@@ -1668,7 +1668,8 @@ window.ArkhamEngine = (function () {
           openTestRerollWindow(state, flow);
           return { paused: true };
         }
-        if (!flow.legacy && flow.tokenSymbol && !flow.tokenWindowDone) {
+        if (!flow.legacy && (flow.tokenSymbol || typeof flow.scNow.testTokenOptions === 'function')
+          && !flow.tokenWindowDone) {
           if (openTestTokenWindow(state, flow)) return { paused: true };
         }
         flow.step = 'calc';
@@ -4397,6 +4398,13 @@ window.ArkhamEngine = (function () {
       Object.keys(nextDef.cardIdsByFlag).some((k) => {
         if (!state.flags[k]) return false;
         state.act.cardId = nextDef.cardIdsByFlag[k];
+        return true;
+      });
+    }
+    if (nextDef.textsByFlag) {
+      Object.keys(nextDef.textsByFlag).some((k) => {
+        if (!state.flags[k]) return false;
+        state.act.text = nextDef.textsByFlag[k];
         return true;
       });
     }

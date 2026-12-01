@@ -104,75 +104,238 @@ eq('毁灭标记被清空', ag.agenda.doom, 0);
 
 /* ---------------- 02062 百赌百胜 ---------------- */
 let club = newGame('oa_02062');
-eq('百赌百胜已注册', !!E.SCENARIOS.oa_02062, true);
+const c62 = E.SCENARIOS.oa_02062;
+eq('百赌百胜已注册', !!c62, true);
 eq('从月下美人开始', club.inv.location, '02070');
 eq('俱乐部地点 8 个', Object.keys(club.locations).length, 8);
 eq('赌场管理员在俱乐部大厅', club.enemies[0].location, '02071');
 eq('赌场管理员带猎手与智力猎物', club.enemies[0].hunter && club.enemies[0].preyStat, 'int');
+eq('赌场管理员无恐惧', club.enemies[0].horror, 0);
 eq('大厅按官方为 0 线索', club.locations['02071'].clues, 0);
-eq('大厅行动可给 2 线索', E.SCENARIOS.oa_02062.locationAbilities['02071'].label.indexOf('2 线索') >= 0, true);
+eq('第一幕有地点行动', c62.locationAbilitiesFor(club, club.locations['02071'], club.inv).length, 1);
+eq('大厅行动按官方给 2 线索', c62.locationAbilities['02071'].label.indexOf('2 线索') >= 0, true);
+eq('第一幕卡牌室有地点行动', c62.locationAbilitiesFor(club, club.locations['02073'], club.inv).length, 1);
+eq('第一幕酒吧有地点行动', c62.locationAbilitiesFor(club, club.locations['02072'], club.inv).length, 1);
 eq('第一幕 4 线索', club.act.clues, 4);
-club.inv.clues = 4;
-club = E.act(club, { type: 'advanceAct' }, club.inv.id, rng).state;
-eq('推进到第二幕', club.act.stage, 2);
+eq('黑暗走廊初始不在场', club.locations['02074'].inPlay, false);
+eq('后门地点初始不在场', club.locations['02077'].inPlay, false);
+
+/* 第一幕：线索总数到 4 必须立即花费并推进；背面只放黑暗走廊 */
+E.helpers.gainClues(club, club.inv, 4, club.locations['02070']);
+eq('线索达到 4 立即推进到第二幕', club.act.stage, 2);
+eq('线索被立即花费', club.inv.clues, 0);
 eq('黑暗走廊入场', club.locations['02074'].inPlay, true);
-eq('后门地点入场', club.locations['02077'].inPlay, true);
+eq('黑暗走廊尚未揭示', club.locations['02074'].revealed, false);
+eq('后门地点仍不在场', club.locations['02077'].inPlay, false);
 eq('走廊生成打手', club.enemies.filter((e) => e.key === 'dwlThug').length, 1);
-eq('打手按官方带冷漠', club.enemies.find((e) => e.key === 'dwlThug').aloof, true);
+eq('打手按议程 1 带冷漠', club.enemies.find((e) => e.key === 'dwlThug').aloof, true);
 eq('第二幕只能 VIP 推进', club.act.groupAt, '02076');
-club.inv.location = '02076';
+
+/* 进入并揭示黑暗走廊：三处后门一次性入场 */
+club = E.act(club, { type: 'move', to: '02071' }, club.inv.id, rng).state;
+club = E.act(club, { type: 'move', to: '02074' }, club.inv.id, rng).state;
+eq('揭示黑暗走廊', club.locations['02074'].revealed, true);
+eq('后门画廊入场', club.locations['02075'].inPlay, true);
+eq('后门 VIP 入场', club.locations['02076'].inPlay, true);
+eq('后门后巷入场', club.locations['02077'].inPlay, true);
+eq('后门只入场一次', Object.keys(club.locations).length, 8);
+eq('第二幕后地点行动关闭', c62.locationAbilitiesFor(club, club.locations['02071'], club.inv).length, 0);
+
+/* 第二幕只能由 VIP 区的调查员共同花费 */
 club.inv.clues = 2;
+eq('非 VIP 不能推进第二幕', E.act(club, { type: 'advanceAct' }, club.inv.id, rng).ok, false);
+club.inv.location = '02076';
 club = E.act(club, { type: 'advanceAct' }, club.inv.id, rng).state;
 eq('推进到第三幕', club.act.stage, 3);
-eq('找到摩尔根', club.flags.morganFound, true);
+eq('未完成 02041 走摩尔根线', club.flags.morganFound, true);
 ok('摩尔根加入剧情支援', club.storyAssets.some((a) => a.key === 'morgan'));
-club.inv.location = '02077';
-club.flags.morganControlled = true;
-club = E.act(club, { type: 'resign' }, club.inv.id, rng).state;
-eq('控制摩尔根时从后巷撤退结算 R2', club.resolution.key, 'R2');
 
-/* 完成过 02041：02067 应走彼得线，跳过 02068 进入 02069 */
-let peter = E.createInitial([], rng, { scenario: 'oa_02062', flags: { 'completed:02041': true } });
-peter.inv.clues = 4;
-peter = E.act(peter, { type: 'advanceAct' }, peter.inv.id, rng).state;
-peter.inv.location = '02076';
-peter.inv.clues = 2;
-peter = E.act(peter, { type: 'advanceAct' }, peter.inv.id, rng).state;
-eq('彼得线进入第 3 幕', peter.act.stage, 3);
-eq('彼得线第 3 幕卡面为 02069', peter.act.cardId, '02069');
-eq('彼得被放到俱乐部酒吧', (peter.storyAssets.find((a) => a.key === 'peter') || {}).location, '02072');
-eq('酒吧生成异形敌人', peter.enemies.some((e) => e.key === 'dwlServant'), true);
-peter.inv.location = '02072';
-peter.inv.actions = 3;
-peter = E.act(peter, { type: 'actAbility' }, peter.inv.id, rng).state;
-eq('02069 谈判成功控制彼得', peter.flags.peterControlled, true);
-peter.inv.location = '02077';
-peter = E.act(peter, { type: 'resign' }, peter.inv.id, rng).state;
-eq('控制彼得撤退结算 R3', peter.resolution.key, 'R3');
+/* 第三幕谈判：线索放到剧情支援上，达到 1/调查员才控制 */
+const negotiations = newGame('oa_02062');
+negotiations.flags['completed:02041'] = true;
+E.helpers.gainClues(negotiations, negotiations.inv, 4, negotiations.locations['02070']);
+negotiations.inv.location = '02076';
+negotiations.inv.clues = 2;
+let neg = E.act(negotiations, { type: 'advanceAct' }, negotiations.inv.id, rng).state;
+eq('完成 02041 走彼得线 02069', neg.act.cardId, '02069');
+eq('第三幕卡面文本换成彼得', /彼得/.test(neg.act.text || ''), true);
+const peter = neg.storyAssets.find((a) => a.key === 'peter');
+eq('彼得放在俱乐部酒吧', peter.location, '02072');
+eq('酒吧生成异形敌人', neg.enemies.some((e) => e.key === 'dwlSpheres' || e.key === 'dwlServant'), true);
 
-/* 02078 管理员：所在地获得线索后重整、交战并立刻攻击 */
+/* 02103 球之群：使用近战卡牌攻击后弃掉该卡牌 */
+const spheres = newGame('oa_02062');
+spheres.inv.assets = ['01020'];
+const spheresEnemy = E.helpers.spawnEnemy(spheres, 'dwlSpheres', spheres.inv.location);
+c62.hooks.enemyAttackedByInvestigator(spheres, { enemy: spheresEnemy, inv: spheres.inv, success: true });
+eq('球之群攻击后弃掉近战支援', spheres.inv.assets.length, 0);
+eq('近战支援进入弃牌堆', spheres.inv.discard.indexOf('01020') >= 0, true);
+neg.inv.location = '02072';
+neg.inv.actions = 3;
+neg.chaos = ['+1'];
+neg = E.act(neg, { type: 'storyAbility', key: 'peter' }, neg.inv.id, rng).state;
+eq('谈判线索放到彼得', peter.clues, 1);
+eq('单调查员达标控制彼得', peter.controller, neg.inv.id);
+eq('控制彼得标记', neg.flags.peterControlled, true);
+neg.inv.location = '02077';
+neg = E.act(neg, { type: 'resign' }, neg.inv.id, rng).state;
+eq('控制者撤退结算 R3', neg.pendingResolution && neg.pendingResolution.choices[0], 'R3');
+
+/* 第三幕双调查员：1/调查员，先谈判一次不控制 */
+const two = E.createInitial([], rng, { scenario: 'oa_02062', investigators: ['detective', 'scholar'], flags: { 'completed:02041': true } });
+E.helpers.gainClues(two, two.inv, 4, two.locations['02070']);
+two.players.forEach((p) => { p.location = '02076'; p.clues = 1; });
+let twoState = E.act(two, { type: 'advanceAct' }, two.inv.id, rng).state;
+const peter2 = twoState.storyAssets.find((a) => a.key === 'peter');
+twoState.players.forEach((p) => { p.location = '02072'; p.actions = 3; });
+twoState.chaos = ['+1'];
+twoState.inv = twoState.players[0];
+twoState = E.act(twoState, { type: 'storyAbility', key: 'peter' }, twoState.players[0].id, rng).state;
+eq('双调查员第一次谈判只放 1 线索', peter2.clues, 1);
+eq('双调查员第一次谈判不控制', !peter2.controller, true);
+twoState.inv = twoState.players[1];
+twoState = E.act(twoState, { type: 'storyAbility', key: 'peter' }, twoState.players[1].id, rng).state;
+eq('双调查员第二次谈判控制彼得', peter2.controller, twoState.players[1].id);
+
+/* 02078 管理员：获得任意数量线索后重整、交战并立刻攻击，只攻击一次 */
 const clueBoss = newGame('oa_02062');
 clueBoss.inv.location = '02071';
 clueBoss.inv.health = 10;
 const pitBoss = clueBoss.enemies[0];
 pitBoss.exhausted = true;
-E.helpers.gainClues(clueBoss, clueBoss.inv, 1, clueBoss.locations['02071']);
+E.helpers.gainClues(clueBoss, clueBoss.inv, 3, clueBoss.locations['02071']);
 eq('02078 获得线索后重整', pitBoss.exhausted, false);
-eq('02078 获得线索后立刻攻击', clueBoss.inv.damage, 2);
+eq('02078 获得任意数量线索只攻击一次', clueBoss.inv.damage, 2);
 
-/* 议程 2：仆从入场，所有调查员被赶回大厅 */
+/* 破坏罪犯立即推进议程 1；推进后所有罪犯失去冷漠 */
+let clubDmg = newGame('oa_02062');
+clubDmg.inv.location = '02071';
+const bossAloof = clubDmg.enemies[0];
+c62.hooks.enemyDamaged(clubDmg, { enemy: bossAloof, amount: 1 });
+eq('伤害罪犯后议程推进到 2', clubDmg.agenda.stage, 2);
+eq('离开议程 1 后管理员失去冷漠', bossAloof.aloof, false);
+c62.hooks.enemyDamaged(clubDmg, { enemy: bossAloof, amount: 1 });
+eq('同一议程阶段只推进一次', clubDmg.agenda.stage, 2);
+
+/* 议程 1 背面：遭遇弃牌堆洗回；02041 完成走 2b */
+const branch = newGame('oa_02062');
+branch.flags['completed:02041'] = true;
+branch.encounter.discard.push({ key: 'x', name: '旧遭遇' });
+E.helpers.advanceAgenda(branch);
+eq('议程 2 分支为 2b', branch.flags.agenda2b, true);
+
+/* 议程 2 背面：从丑陋异形组随机生成敌人，剩余组与恐惧打击洗入 */
 let clubAg = newGame('oa_02062');
-clubAg.inv.location = '02076';
-E.SCENARIOS.oa_02062.hooks.agendaAdvanced(clubAg, { stage: 3 });
-eq('议程 2 生成仆从', clubAg.enemies.filter((e) => e.key === 'dwlServant').length, 1);
+clubAg.inv.location = '02070';
+const randomSpy = Math.random;
+Math.random = () => 0;
+c62.hooks.agendaAdvanced(clubAg, { stage: 3 });
+Math.random = randomSpy;
+const alienInLounge = clubAg.enemies.find((e) => e.location === '02071' && /异形/.test(e.traits));
+eq('议程 2 生成丑陋异形敌人', !!alienInLounge, true);
+eq('丑陋异形组已全部处理', clubAg.uglyAliens.length, 0);
+eq('恐惧打击已洗入遭遇牌库', clubAg.encounter.deck.filter((c) => /腐烂的尸体|呆若木鸡|刺耳之声/.test(c.name)).length, 6);
+eq('恐惧打击使用官方卡名', clubAg.encounter.deck.some((c) => c.name === '腐烂的尸体') && clubAg.encounter.deck.some((c) => c.name === '呆若木鸡') && clubAg.encounter.deck.some((c) => c.name === '刺耳之声'), true);
 eq('调查员被赶回大厅', clubAg.inv.location, '02071');
 eq('月下美人被移除', !!clubAg.locations['02070'], false);
 
-/* 伤害罪犯立即推进议程 */
-let clubDmg = newGame('oa_02062');
-const thug = { key: 'dwlThug', name: '欧班尼恩的打手' };
-E.SCENARIOS.oa_02062.hooks.enemyDamaged(clubDmg, { enemy: thug });
-eq('伤害罪犯后议程推进到 2', clubDmg.agenda.stage, 2);
+/* 议程 3 强制：敌军阶段开始，与异形同地点的罪犯被弃掉 */
+const chaosClub = newGame('oa_02062');
+chaosClub.agenda.stage = 3;
+chaosClub.enemies[0].location = '02071';
+E.helpers.spawnEnemy(chaosClub, 'dwlSpheres', '02071');
+E.helpers.spawnEnemy(chaosClub, 'dwlThug', '02071');
+c62.hooks.enemyPhaseStart(chaosClub);
+eq('混乱俱乐部弃掉同地点罪犯', chaosClub.enemies.some((e) => e.key === 'dwlPitBoss'), false);
+eq('被弃掉的打手进入遭遇弃牌堆', (chaosClub.encounter.discard || []).some((c) => c.key === 'dwlThug'), true);
+
+/* 02079/02080 剧情支援：彼得自动躲避、彼得强制伤害、摩尔根 +1 武力与击败抽牌 */
+let story = newGame('oa_02062');
+story.inv.location = '02072';
+const combatBefore = E.helpers.totalStat(story, story.inv, 'combat');
+E.runOps(story, story.inv, [{ join: { key: 'peter', name: '彼得·克劳佛', story: true, health: 3, maxHealth: 3, sanity: 2, maxSanity: 2, at: '02072' } }, { join: { key: 'morgan', name: '弗朗西斯·摩尔根博士', story: true, health: 4, maxHealth: 4, sanity: 1, maxSanity: 1, buffs: { combat: 1 }, at: '02072' } }]);
+const peterSA = story.storyAssets.find((a) => a.key === 'peter');
+const morganSA = story.storyAssets.find((a) => a.key === 'morgan');
+peterSA.controller = story.inv.id;
+morganSA.controller = story.inv.id;
+const thugStory = E.helpers.spawnEnemy(story, 'dwlThug', '02072');
+const peterFast = c62.storyAbilityFor(story, peterSA, story.inv);
+eq('彼得提供快速自动躲避', peterFast && peterFast.cost, 0);
+story.inv.actions = 3;
+story = E.act(story, { type: 'storyAbility', key: 'peter' }, story.inv.id, rng).state;
+eq('彼得自动躲避罪犯', thugStory.exhausted, true);
+eq('彼得横置', peterSA.exhausted, true);
+eq('摩尔根给 +1 武力', E.helpers.totalStat(story, story.inv, 'combat'), combatBefore + 1);
+const handBefore = story.inv.hand.length;
+E.helpers.defeatEnemy(story, thugStory);
+eq('击败敌人后摩尔根抽 1 张', story.inv.hand.length, handBefore + 1);
+peterSA.controller = undefined;
+c62.hooks.enemyPhaseStart(story);
+const peterDamage = peterSA.damage;
+eq('无人控制彼得时敌军阶段受 1 伤害', peterDamage, 0 + 1);
+peterSA.damage = 2;
+c62.hooks.enemyPhaseStart(story);
+eq('彼得伤害达到 3 后移出游戏', story.storyAssets.some((a) => a.key === 'peter'), false);
+eq('彼得被击败标记', story.flags.peterLost, true);
+
+/* 02081/02082/02083 遭遇 */
+eq('酒里有毒带涌动', c62.encounterSurge(newGame('oa_02062'), null, { surge: true }), true);
+const suspicion = newGame('oa_02062');
+suspicion.inv.location = '02071';
+suspicion.inv.resources = 5;
+suspicion.enemies[0].location = '02071';
+E.helpers.runEncounterEffect('oa62Suspicion', suspicion, {}, rng, suspicion.inv);
+eq('引起怀疑在罪犯上放毁灭', suspicion.enemies[0].doom, 1);
+eq('引起怀疑未放置时不失资源', suspicion.inv.resources, 5);
+const noCriminal = newGame('oa_02062');
+noCriminal.inv.location = '02077';
+noCriminal.inv.resources = 2;
+E.helpers.runEncounterEffect('oa62Suspicion', noCriminal, {}, rng, noCriminal.inv);
+eq('无罪犯时引起怀疑失去 2 资源', noCriminal.inv.resources, 0);
+
+/* 02066 作弊与骷髅花费；02070/02077 撤退由通用行动覆盖 */
+const cheat = newGame('oa_02062');
+cheat.chaos = ['+1', '0', '-1', 'skull'];
+const cheatOptions = c62.testTokenOptions(cheat, { token: '-1' }, cheat.inv);
+eq('作弊可选其他标记', cheatOptions.some((o) => /scn:cheat:0/.test(o.key)), true);
+const cheatFlow = { token: '-1', mod: -1 };
+c62.testTokenChoice(cheat, cheatFlow, cheat.inv, 'scn:cheat:0');
+eq('作弊把标记视作 0', cheatFlow.token, '0');
+eq('作弊记住已作弊', cheat.flags.cheated, true);
+cheat.inv.resources = 2;
+const skullOptions = c62.testTokenOptions(cheat, { token: 'skull' }, cheat.inv);
+eq('骷髅可花 2 资源视作 0', skullOptions.some((o) => o.key === 'scn:skull0'), true);
+const skullFlow = { token: 'skull', mod: -2 };
+c62.testTokenChoice(cheat, skullFlow, cheat.inv, 'scn:skull0');
+eq('骷髅花费 2 资源', cheat.inv.resources, 0);
+eq('骷髅视作 0', skullFlow.mod, 0);
+const lateCheat = newGame('oa_02062');
+lateCheat.act.stage = 2;
+eq('02066 作弊在第二幕后仍可用', c62.testTokenOptions(lateCheat, { token: '-1' }, lateCheat.inv).some((o) => /scn:cheat:0/.test(o.key)), true);
+eq('卡牌室赌局没有每场一次限制', !!c62.locationAbilities['02073'].once, false);
+const frozen = newGame('oa_02062');
+frozen.inv.threats = [{ kind: 'frozen', name: '呆若木鸡' }];
+eq('呆若木鸡每轮第一次移动多花 1 行动', c62.actionCost(frozen, frozen.inv, 'move'), 1);
+c62.actionCostPaid(frozen, frozen.inv, 'move');
+eq('同轮攻击不再额外花行动', c62.actionCost(frozen, frozen.inv, 'fight'), 0);
+eq('呆若木鸡不再限制回合结束外的轮末', !!c62.hooks.playerTurnEnd, true);
+eq('月下美人无地点行动（通用撤退覆盖）', !!c62.locationAbilities['02070'], false);
+eq('后巷无地点行动（通用撤退覆盖）', !!c62.locationAbilities['02077'], false);
+
+/* 02075 调查失败失去 2 资源；02076 补给阶段不能抽牌/获得资源 */
+const gallery = newGame('oa_02062');
+gallery.inv.resources = 3;
+E.helpers.runScenarioHook(gallery, 'investigate', { location: gallery.locations['02075'], success: false, inv: gallery.inv });
+eq('画廊调查失败失去 2 资源', gallery.inv.resources, 1);
+eq('VIP 区补给不抽牌', gallery.locations['02076'].noDrawOnUpkeep, true);
+eq('VIP 区补给不得资源', gallery.locations['02076'].noResourceOnUpkeep, true);
+
+/* 02070/02077 都可撤退 */
+let resignOnly = newGame('oa_02062');
+resignOnly.inv.location = '02070';
+resignOnly = E.act(resignOnly, { type: 'resign' }, resignOnly.inv.id, rng).state;
+eq('月下美人可撤退', resignOnly.inv.resigned, true);
+
 
 /* ---------------- 02118 博物馆之夜 ---------------- */
 let museum = newGame('oa_02118');

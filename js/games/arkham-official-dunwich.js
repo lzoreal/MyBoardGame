@@ -285,6 +285,104 @@
 
   /* ---------------- 02062 百赌百胜 ---------------- */
 
+  function log62(state, text) { if (text) state.logs.push(text); }
+  function hasTrait62(target, trait) { return String((target && target.traits) || '').indexOf(trait) >= 0; }
+  function shuffled62(cards) {
+    const out = list62(cards).slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = out[i]; out[i] = out[j]; out[j] = t;
+    }
+    return out;
+  }
+  function list62(v) { return v == null ? [] : (Array.isArray(v) ? v : [v]); }
+  function addEncounterCards62(state, cards) {
+    state.encounter = state.encounter || { deck: [], discard: [] };
+    state.encounter.deck = state.encounter.deck || [];
+    list62(cards).forEach((card) => state.encounter.deck.push(card));
+  }
+  function chooseAlien62(state, at) {
+    const pools = [state.uglyAliens || [], state.encounter && state.encounter.deck || [], state.encounter && state.encounter.discard || []];
+    for (const pool of pools) {
+      const idx = pool.findIndex((card) => {
+        const key = card.key || card.id;
+        const def = (E.ENEMIES && E.ENEMIES[key]) || {};
+        return (card.type === 'enemy' || def.fight != null) && hasTrait62(card, '异形');
+      });
+      if (idx >= 0) return pool.splice(idx, 1)[0];
+    }
+    return null;
+  }
+
+  const ABOMINATION_CARDS = [
+    { key: 'dwlSpheres', id: '02103', type: 'enemy', name: '球之群', traits: '怪物. 异形' },
+    { key: 'dwlSpheres', id: '02103', type: 'enemy', name: '球之群', traits: '怪物. 异形' },
+    { key: 'dwlServant', id: '02104', type: 'enemy', name: '门阈潜伏者之仆', traits: '怪物. 异形' }
+  ];
+  const FEAR_CARDS = [
+    { key: 'dwlRotting', id: '01163', type: 'treachery', name: '腐烂的尸体', traits: '恐怖', effect: 'oa62Rotting' },
+    { key: 'dwlRotting', id: '01163', type: 'treachery', name: '腐烂的尸体', traits: '恐怖', effect: 'oa62Rotting' },
+    { key: 'dwlFrozen', id: '01164', type: 'treachery', name: '呆若木鸡', traits: '恐怖', effect: 'oa62Frozen' },
+    { key: 'dwlFrozen', id: '01164', type: 'treachery', name: '呆若木鸡', traits: '恐怖', effect: 'oa62Frozen' },
+    { key: 'dwlDissonant', id: '01165', type: 'treachery', name: '刺耳之声', traits: '恐怖', effect: 'oa62Dissonant' },
+    { key: 'dwlDissonant', id: '01165', type: 'treachery', name: '刺耳之声', traits: '恐怖', effect: 'oa62Dissonant' }
+  ];
+
+  E.registerEncounterEffect('oa62Drinks', (state, card, rng, inv) => {
+    E.helpers.livingPlayers(state).forEach((p) => {
+      if (!(p.flags && p.flags.barDrink)) return;
+      p.actions = Math.max(0, (Number(p.actions) || 0) - 1);
+      log62(state, p.name + ' 喝了一杯：失去 1 个行动。');
+    });
+  });
+  E.registerEncounterEffect('oa62Suspicion', (state, card, rng, inv) => {
+    if (!inv) return;
+    let placed = 0;
+    (state.enemies || []).filter((e) => e && e.health > 0 && e.location === inv.location && hasTrait62(e, '罪犯')).forEach((e) => {
+      e.doom = (Number(e.doom) || 0) + 1;
+      placed += 1;
+      log62(state, e.name + ' 上放置 1 个毁灭标记。');
+    });
+    if (!placed) {
+      E.helpers.loseResources(state, inv, 2);
+      log62(state, '没有罪犯敌人可放置毁灭标记：失去 2 资源。');
+    }
+  });
+  E.registerEncounterEffect('oa62Hallucination', (state, card, rng, inv) => {
+    if (!inv) return;
+    E.helpers.runTestThen(state, 'will', 5, rng || Math.random, { inv: inv }, (ok) => {
+      if (ok) return;
+      const by = Math.max(0, Number((state.lastTest || {}).by) || 0);
+      for (let i = 0; i < by && (inv.deck || []).length; i++) inv.discard.push(inv.deck.pop());
+      log62(state, '穿越时间的幻觉：检定失败 ' + by + ' 点，弃掉牌库顶 ' + by + ' 张卡牌。');
+    });
+  });
+  E.registerEncounterEffect('oa62Rotting', (state, card, rng, inv) => {
+    if (!inv) return;
+    E.helpers.runTestThen(state, 'will', 3, rng || Math.random, { inv: inv }, (ok) => {
+      if (ok) return;
+      const by = Math.max(0, Number((state.lastTest || {}).by) || 0);
+      E.helpers.takeHorror(state, inv, by);
+      log62(state, '腐烂的尸体：检定失败 ' + by + ' 点，受到 ' + by + ' 点恐惧。');
+    });
+  });
+  E.registerEncounterEffect('oa62Frozen', (state, card, rng, inv) => {
+    if (!inv) return;
+    inv.threats = inv.threats || [];
+    if (!inv.threats.some((t) => t.kind === 'frozen')) {
+      inv.threats.push({ kind: 'frozen', name: '呆若木鸡', text: '每轮第一次移动、攻击或躲避额外花费 1 行动。你的回合结束时检定意志(3)，成功弃掉。' });
+    }
+    log62(state, inv.name + ' 被呆若木鸡笼罩。');
+  });
+  E.registerEncounterEffect('oa62Dissonant', (state, card, rng, inv) => {
+    if (!inv) return;
+    inv.threats = inv.threats || [];
+    if (!inv.threats.some((t) => t.kind === 'dissonant')) {
+      inv.threats.push({ kind: 'dissonant', name: '刺耳之声', text: '不能打出支援或事件。一轮结束时弃掉。' });
+    }
+    log62(state, inv.name + ' 听见刺耳之声。');
+  });
+
   E.defineScenario({
     key: 'oa_02062', scenarioId: '02062',
     chapter: 'The Dunwich Legacy · 第二章',
@@ -292,125 +390,129 @@
     name: '百赌百胜', subtitle: 'The House Always Wins',
     order: 20102, next: 'oa_02118', xp: 3,
     start: '02070', startLabel: '进入月下美人',
-    canResign: true, resignAt: ['02070', '02077'], resignResolution: 'R2',
+    canResign: true, resignAt: ['02070', '02077'], resignMark: true,
     intro: '阿米蒂奇让你去四叶草俱乐部找弗朗西斯·摩尔根博士。俱乐部藏在月下美人餐厅后面。',
-    how: '官方流程：大厅/酒吧/卡牌室各有一次套取线索的行动，凑够第一幕线索后黑暗走廊与三处后门入场；第二幕只有 VIP 区的调查员能推进；第三幕找到摩尔根/彼得后从后巷撤退。',
+    how: '官方流程：大厅/酒吧/卡牌室各有一次套取线索的行动，凑够第一幕线索后立即花费并推进；黑暗走廊揭示后三处后门入场；第二幕只有 VIP 区的调查员能推进；第三幕通过谈判把线索放到彼得/摩尔根身上并控制他，所有未击败调查员撤退后按控制者是否撤退结算。',
     map: '02070>02071;02071>02072,02073,02074;02074>02075,02076,02077',
     locations: {
       '02071': {
         ability: {
-          label: '弃 1 张盟友：获得 2 线索（每场游戏一次）',
+          label: '弃 1 张手中盟友支援：从供应堆获得 2 线索（每场游戏一次）',
           once: 'loungeClues',
-          ops: [{ discardAlly: 1 }, { clue: 2 }, { flag: 'cheated' }]
+          ops: [{ discardAlly: 1 }, { clue: 2, log: '从供应堆获得 2 个线索' }]
         }
       },
       '02072': {
         ability: {
-          label: '花 2 资源：获得 2 线索并抽 2 张（每场游戏一次）',
-          once: 'barDrink',
-          ops: [{ resource: -2 }, { clue: 2 }, { draw: 2 }, { flag: 'cheated' }]
+          label: '花 2 资源：获得 2 线索并抽 2 张，记住“喝了一杯”（每人一次）',
+          use(state, inv) {
+            inv.flags = inv.flags || {};
+            if (inv.flags.barDrink) return { ok: false, msg: '你已经喝过一杯了' };
+            if ((Number(inv.resources) || 0) < 2) return { ok: false, msg: '资源不足' };
+            inv.resources -= 2;
+            inv.flags.barDrink = true;
+            E.helpers.gainClues(state, inv, 2, state.locations[inv.location]);
+            E.helpers.drawCards(state, inv, 2);
+            log62(state, inv.name + ' 花 2 资源喝了一杯：获得 2 线索并抽 2 张。');
+            return { text: '喝了一杯' };
+          }
         }
       },
       '02073': {
         ability: {
-          label: '花 2 资源：赌一把（每场游戏一次）',
-          once: 'cardroomBet',
-          ops: [
-            { resource: -2 },
-            { tokenReady: { symbols: ['elder_sign'], resource: 2, clue: 2 } }
-          ]
+          label: '花 2 资源：随机揭示一个混乱标记',
+          use(state, inv, loc, rng) {
+            if ((Number(inv.resources) || 0) < 2) return { ok: false, msg: '资源不足' };
+            inv.resources -= 2;
+            const token = E.helpers.pickToken(state, rng || Math.random);
+            log62(state, '卡牌室揭示混乱标记：' + E.helpers.tokenText(token));
+            if (token === 'elder') {
+              E.helpers.gainClues(state, inv, 2, state.locations[inv.location]);
+              inv.resources += 2;
+              log62(state, '古神印记：从供应堆获得 2 线索和 2 资源。');
+            } else if (/^[+-]?\d+$/.test(String(token)) && Math.abs(Number(token)) % 2 === 0) {
+              E.helpers.gainClues(state, inv, 2, state.locations[inv.location]);
+              log62(state, '偶数标记：从供应堆获得 2 线索。');
+            }
+            return { text: '赌了一把' };
+          }
         }
       },
       '02074': {
         inPlay: false,
-        onReveal: [{ place: ['02075', '02076', '02077'] }, { log: '黑暗走廊揭示：三处后门地点入场。' }]
+        onReveal: [{
+          if: { notFlag: 'darkHallDoors' },
+          then: [
+            { flag: 'darkHallDoors' },
+            { place: ['02075', '02076', '02077'] },
+            { log: '黑暗走廊揭示：三处走廊后门地点入场。' }
+          ]
+        }]
       },
       '02075': { inPlay: false, victory: 1, onInvestigateFail: [{ resource: -2 }, { log: '画廊：调查失败，失去 2 资源。' }] },
-      '02076': { inPlay: false, victory: 1 },
+      '02076': { inPlay: false, victory: 1, noDrawOnUpkeep: true, noResourceOnUpkeep: true },
       '02077': { inPlay: false, victory: 1 }
     },
     setup: [
       { op: 'inPlay', cards: ['02074', '02075', '02076', '02077'], value: false },
       { op: 'spawnEnemy', enemy: 'dwlPitBoss', loc: '02071' }
     ],
-    on: {
-      enemyDamaged: [
-        { when: { enemy: 'dwlThug' }, ops: [{ advanceAgenda: true }, { log: '伤害罪犯：议程立即推进。' }] }
-      ]
-    },
     act: [
       {
         id: '02066', clues: 4,
         onAdvance: [
           { place: '02074' },
-          { reveal: '02074' },
-          { place: ['02075', '02076', '02077'] },
-          { spawn: { enemy: 'dwlThug', at: '02074' } },
-          { log: '第一幕推进：黑暗走廊与三处后门地点入场，一名打手在走廊出现。' }
+          { log: '第一幕推进：黑暗走廊入场。' }
         ]
       },
       {
-        id: '02067', clues: 2, groupClues: true, groupAt: '02076',
-        onAdvance: [
-          {
-            if: { flag: 'completed:02041' },
-            then: [
-              { flag: 'peterLine' },
-              { flag: 'peterFound' },
-              { join: { key: 'peter', name: '彼得·克劳佛', buffs: { will: 1 }, at: '02072' } },
-              { spawn: { enemy: 'dwlServant', at: '02072' } },
-              { log: '第二幕推进：你们在酒吧找到了彼得·克劳佛，一只异形在酒吧现身。' }
-            ],
-            else: [
-              { flag: 'morganLine' },
-              { flag: 'morganFound' },
-              { join: { key: 'morgan', name: '弗朗西斯·摩尔根博士', buffs: { will: 1 }, at: '02076' } },
-              { log: '第二幕推进：你们在 VIP 区找到了摩尔根博士。' }
-            ]
-          }
-        ]
+        id: '02067', clues: 2, groupClues: true, groupAt: '02076'
       },
       {
         id: '02068', clues: 0,
         cardIdsByFlag: { 'completed:02041': '02069' },
         labelsByFlag: { 'completed:02041': '第三幕 · 收牌认输' },
-        action: {
-          label: '谈判：说服关键人物（意志 3）',
-          ops: [
-            {
-              if: { flag: 'peterLine' },
-              then: [{ test: { stat: 'will', difficulty: 3, label: '说服彼得', onSuccess: [{ flag: 'peterControlled' }, { controlStory: 'peter' }, { log: '彼得·克劳佛同意跟着你们离开。' }] } }],
-              else: [{ test: { stat: 'will', difficulty: 3, label: '摇醒摩尔根博士', onSuccess: [{ flag: 'morganControlled' }, { controlStory: 'morgan' }, { log: '摩尔根博士恢复了神志，跟着你们行动。' }] } }]
-            }
-          ]
+        textsByFlag: {
+          'completed:02041': '彼得·克劳佛不由调查员控制时，他获得“[action]：谈判。检定意志(3)以说服彼得跟着你。成功则从供应堆将 1 线索放到彼得·克劳佛上。如果彼得·克劳佛上有 1[per_investigator] 个线索，控制他。”目标：如果所有未被击败的调查员都撤退，推进。'
         },
+        autoAdvance: { allResigned: true },
         resolution: 'R1',
         resolutionTitle: '逃出俱乐部',
-        resolutionText: '你们逃出了四叶草俱乐部。'
+        resolutionText: '你们逃出了四叶草俱乐部。',
+        resolutionChoices: (state) => {
+          const key = (state.act && state.act.cardId === '02069') || state.flags.peterLine ? 'peter' : 'morgan';
+          const sa = (state.storyAssets || []).find((a) => a.key === key);
+          const controller = sa && sa.controller && (state.players || []).find((p) => String(p.id) === String(sa.controller));
+          if (controller && controller.resigned) return [key === 'peter' ? 'R3' : 'R2'];
+          return ['R1'];
+        }
       }
     ],
     agenda: [
       { id: '02063', doom: 4, onAdvance: [{ shuffleDiscard: true }] },
-      {
-        id: '02064', doom: 3,
-        onAdvance: [
-          { spawn: { enemy: 'dwlServant', at: '02071' } },
-          { log: '潜伏者的仆从在俱乐部大厅出现。' },
-          { retreatTo: { loc: '02071' } },
-          { removeLoc: '02070' },
-          { log: '所有调查员被赶回大厅，月下美人从游戏中移除。' }
-        ]
-      },
+      { id: '02064', doom: 3 },
       { id: '02065', doom: 7, resolution: 'R4', resolutionTitle: '俱乐部崩塌', resolutionText: '俱乐部在尖叫声中坍塌。' }
     ],
     enemies: {
-      dwlPitBoss: { card: '02078', name: '俱乐部赌场管理员', fight: 3, evade: 3, health: 4, damage: 2, horror: 1, preyStat: 'int', hunter: true, victory: 1, onClueGained: 'readyEngageAttack', traits: '类人. 罪犯. 精英' },
-      dwlThug: { name: '欧班尼恩的打手', fight: 3, evade: 2, health: 3, damage: 1, horror: 1, hunter: true, aloof: true, traits: '罪犯. 类人' },
-      dwlServant: { name: '潜伏者的仆从', fight: 4, evade: 4, health: 6, damage: 2, horror: 2, hunter: true, victory: 1, traits: '怪物. 异形' }
+      dwlPitBoss: {
+        card: '02078', name: '俱乐部赌场管理员', fight: 3, evade: 3, health: 4, damage: 2, horror: 0,
+        preyStat: 'int', hunter: true, victory: 1, onClueGained: 'readyEngageAttack', traits: '类人. 罪犯. 精英'
+      },
+      dwlThug: { name: '欧班尼恩的打手', fight: 3, evade: 2, health: 3, damage: 1, horror: 1, hunter: true, traits: '罪犯. 类人' },
+      dwlSpheres: {
+        card: '02103', name: '球之群', fight: 1, evade: 4, health: 6, damage: 1, horror: 1,
+        preyStat: 'will', hunter: true, traits: '怪物. 异形'
+      },
+      dwlServant: {
+        card: '02104', name: '门阈潜伏者之仆', fight: 4, evade: 2, health: 5, damage: 2, horror: 2,
+        preyStat: 'agi', hunter: true, victory: 1, traits: '怪物. 异形'
+      }
     },
     encounters: [
-      { id: '02081', name: '酒里有毒', ops: [{ action: -1 }, { log: '酒里有毒：失去 1 个行动。' }] },
-      { id: '02082', name: '引起怀疑', ops: [{ resource: -2 }] },
+      { id: '02081', name: '酒里有毒', type: 'treachery', traits: '毒药. 违法', effect: 'oa62Drinks', surge: true, quantity: 2 },
+      { id: '02082', name: '引起怀疑', type: 'treachery', effect: 'oa62Suspicion', quantity: 2 },
+      { id: '02083', name: '穿越时间的幻觉', type: 'treachery', traits: '巫术', effect: 'oa62Hallucination', quantity: 2 },
+      { key: 'dwlThug', type: 'enemy', name: '欧班尼恩的打手', traits: '罪犯. 类人', quantity: 3 },
       { id: 'dwl_sorcery', name: '巫术', test: { stat: 'will', difficulty: 4, fail: { horror: 2 } } },
       { id: 'dwl_beyond', name: '彼岸', test: { stat: 'int', difficulty: 3, fail: { damage: 1, horror: 1 } } }
     ],
@@ -425,10 +527,367 @@
   });
 
   const sc62 = E.SCENARIOS.oa_02062;
-  sc62.resignResolution = (state) => {
+  sc62.resignResolution = function (state) {
+    const key = state.flags.peterLine ? 'peter' : 'morgan';
+    const sa = (state.storyAssets || []).find((a) => a.key === key && a.controller);
+    const controller = sa && (state.players || []).find((p) => String(p.id) === String(sa.controller));
+    if (controller) return controller.resigned ? (key === 'peter' ? 'R3' : 'R2') : 'R1';
     if (state.flags.peterLine) return state.flags.peterControlled ? 'R3' : 'R1';
     return state.flags.morganControlled ? 'R2' : 'R1';
   };
+
+  sc62.tokenRules = {
+    skull(state) { return (state.difficulty === 'hard' || state.difficulty === 'expert') ? -3 : -2; },
+    cultist() { return -3; },
+    tablet() { return -2; }
+  };
+
+  sc62.locationAbilitiesFor = function (state, loc) {
+    if (!loc || state.act.stage !== 1) return [];
+    const ab = sc62.locationAbilities && sc62.locationAbilities[loc.id];
+    return ab ? [ab] : [];
+  };
+
+  sc62.playBlocked = function (state, inv, card) {
+    if (!card) return false;
+    if ((inv.threats || []).some((t) => t.kind === 'dissonant') && (card.type === 'asset' || card.type === 'event')) {
+      return '不和谐之声：不能打出支援或事件。';
+    }
+    return false;
+  };
+
+  sc62.actionCost = function (state, inv, kind) {
+    if (['move', 'fight', 'evade'].indexOf(kind) < 0) return 0;
+    const frozen = (inv.threats || []).some((t) => t.kind === 'frozen');
+    if (!frozen) return 0;
+    return inv.frozenActionRound === state.round ? 0 : 1;
+  };
+  sc62.actionCostPaid = function (state, inv, kind) {
+    if ((inv.threats || []).some((t) => t.kind === 'frozen')) {
+      inv.frozenActionRound = state.round;
+    }
+  };
+
+  sc62.storyAbilityFor = function (state, sa, inv) {
+    if (!sa || !inv) return null;
+    if (sa.key === 'peter') {
+      if (sa.controller) {
+        if (String(sa.controller) !== String(inv.id)) return null;
+        if (sa.exhausted) return null;
+        return {
+          label: '横置彼得·克劳佛：自动躲避所在地点一个罪犯敌人',
+          cost: 0,
+          can(state, actor) {
+            if (sa.exhausted) return '彼得已经横置';
+            const e = (state.enemies || []).find((x) => x.health > 0 && x.location === actor.location && hasTrait62(x, '罪犯'));
+            if (!e) return '所在地点没有罪犯敌人';
+            return '';
+          },
+          use(state, actor) {
+            const e = (state.enemies || []).find((x) => x.health > 0 && x.location === actor.location && hasTrait62(x, '罪犯'));
+            if (!e) return { ok: false, msg: '所在地点没有罪犯敌人' };
+            e.exhausted = true;
+            e.engaged = false;
+            e.engagedWith = [];
+            actor.engagedWith = (actor.engagedWith || []).filter((id) => String(id) !== String(e.id));
+            sa.exhausted = true;
+            log62(state, actor.name + ' 横置彼得，自动躲避了 ' + e.name + '。');
+            return { text: '自动躲避 ' + e.name };
+          }
+        };
+      }
+      if (state.act.stage !== 3) return null;
+    }
+    if (state.act.stage !== 3) return null;
+    if (sa.controller) return null;
+    if (sa.location !== inv.location) return null;
+    const key = sa.key;
+    const verb = key === 'peter' ? '说服彼得跟着你' : '摇醒摩尔根博士';
+    return {
+      label: '谈判：' + verb + '（意志 3）',
+      cost: 1,
+      use(state, actor, saArg, rng) {
+        E.helpers.runTestThen(state, 'will', 3, rng || Math.random, { inv: actor }, (ok) => {
+          if (!ok) {
+            log62(state, '谈判失败：' + verb + '没有成功。');
+            return;
+          }
+          sa.clues = (Number(sa.clues) || 0) + 1;
+          log62(state, '谈判成功：从供应堆将 1 线索放到' + sa.name + '上（' + sa.clues + '/' + Math.max(1, (state.players || []).length) + '）。');
+          if (sa.clues >= Math.max(1, (state.players || []).length)) {
+            sa.controller = actor.id;
+            state.flags[key + 'Controlled'] = true;
+            log62(state, actor.name + ' 控制了' + sa.name + '。');
+          }
+        });
+        return { text: '谈判：' + verb };
+      }
+    };
+  };
+
+  sc62.testTokenOptions = function (state, flow, inv) {
+    if (!inv || !flow) return [];
+    const out = [];
+    const roundKey = '__cheatRound';
+    if (state.flags[roundKey] !== state.round) {
+      const bag = (state.chaos || []).filter((t) => t !== flow.token);
+      const seen = {};
+      bag.forEach((token) => {
+        if (seen[token]) return;
+        seen[token] = true;
+        out.push({ key: 'scn:cheat:' + token, label: '作弊：视作 ' + E.helpers.tokenText(token) });
+      });
+    }
+    if (flow.token === 'skull') {
+      const cost = (state.difficulty === 'hard' || state.difficulty === 'expert') ? 3 : 2;
+      if ((Number(inv.resources) || 0) >= cost) {
+        out.push({ key: 'scn:skull0', label: '花 ' + cost + ' 资源：骷髅视作 0' });
+      }
+    }
+    return out;
+  };
+  sc62.testTokenChoice = function (state, flow, inv, choice) {
+    const cheat = /^scn:cheat:(.+)$/.exec(String(choice));
+    if (cheat) {
+      state.flags.__cheatRound = state.round;
+      state.flags.cheated = true;
+      flow.token = cheat[1];
+      flow.mod = E.helpers.tokenMod(state, flow.token, inv);
+      if (typeof sc62.tokenModifier === 'function') flow.mod += Number(sc62.tokenModifier(state, flow.token, inv, flow.statKey, flow.atNow)) || 0;
+      log62(state, '作弊：把混乱标记视作 ' + E.helpers.tokenText(flow.token) + '。');
+      return;
+    }
+    if (choice === 'scn:skull0' && flow.token === 'skull') {
+      const cost = (state.difficulty === 'hard' || state.difficulty === 'expert') ? 3 : 2;
+      if ((Number(inv.resources) || 0) >= cost) {
+        inv.resources -= cost;
+        flow.mod = 0;
+        log62(state, inv.name + ' 花 ' + cost + ' 资源，把骷髅标记视作 0。');
+      }
+    }
+  };
+
+  sc62.encounterSurge = function (state, inv, card) {
+    return !!(card && card.surge);
+  };
+
+  const oldSetup62 = sc62.hooks.setup;
+  sc62.hooks.setup = function (state, payload) {
+    state.uglyAliens = ABOMINATION_CARDS.map((c) => Object.assign({}, c));
+    if (oldSetup62) oldSetup62(state, payload);
+    (state.enemies || []).forEach((e) => {
+      if (hasTrait62(e, '罪犯')) e.aloof = true;
+    });
+  };
+
+  const oldAgenda62 = sc62.hooks.agendaAdvanced;
+  sc62.hooks.agendaAdvanced = function (state, payload) {
+    if (oldAgenda62) oldAgenda62(state, payload);
+    if (!payload) return;
+    if (payload.stage === 2) {
+      state.flags.agenda2a = true;
+      if (state.flags['completed:02041']) {
+        delete state.flags.agenda2a;
+        state.flags.agenda2b = true;
+      }
+      (state.enemies || []).forEach((e) => { if (hasTrait62(e, '罪犯')) e.aloof = false; });
+    }
+    if (payload.stage === 3) {
+      state.uglyAliens = state.uglyAliens || ABOMINATION_CARDS.map((c) => Object.assign({}, c));
+      const pickIdx = Math.floor(Math.random() * Math.max(1, state.uglyAliens.length));
+      const alien = state.uglyAliens.splice(pickIdx, 1)[0]
+        || { key: 'dwlServant', id: '02104', type: 'enemy', name: '门阈潜伏者之仆', traits: '怪物. 异形' };
+      E.helpers.spawnEnemy(state, alien.key || alien.id, '02071');
+      log62(state, (E.ENEMIES[alien.key || alien.id] || alien).name + ' 在俱乐部大厅现身。');
+      addEncounterCards62(state, state.uglyAliens);
+      addEncounterCards62(state, FEAR_CARDS);
+      state.encounter.deck = shuffled62((state.encounter.deck || []).concat(state.encounter.discard || []));
+      state.encounter.discard = [];
+      state.uglyAliens = [];
+      (state.players || []).filter((p) => !p.defeated && p.location === '02070').forEach((p) => { p.location = '02071'; });
+      (state.enemies || []).forEach((e) => { if (e.health > 0 && e.location === '02070') e.location = '02071'; });
+      delete state.locations['02070'];
+      Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== '02070'); });
+      log62(state, '所有调查员与未交战敌人被赶回大厅，月下美人从游戏中移除。');
+    }
+  };
+
+  const oldAttacked62 = sc62.hooks.enemyAttackedByInvestigator;
+  sc62.hooks.enemyAttackedByInvestigator = function (state, payload) {
+    if (oldAttacked62) oldAttacked62(state, payload);
+    if (!payload || !payload.inv || !payload.enemy) return;
+    const e = payload.enemy;
+    if (!(e.key === 'dwlSpheres' || e.id === '02103' || e.cardId === '02103')) return;
+    const inv = payload.inv;
+    const idx = (inv.assets || []).findIndex((id) => {
+      const c = E.CARDS[id] || {};
+      return /近战|Melee/i.test(String(c.traits || ''));
+    });
+    if (idx < 0) return;
+    const cardId = inv.assets.splice(idx, 1)[0];
+    (inv.discard = inv.discard || []).push(cardId);
+    log62(state, '球之群：' + ((E.CARDS[cardId] || {}).name || cardId) + ' 攻击后弃掉。');
+  };
+
+  const oldAct62 = sc62.hooks.actAdvanced;
+  sc62.hooks.actAdvanced = function (state, payload) {
+    if (oldAct62) oldAct62(state, payload);
+    if (!payload) return;
+    if (payload.stage === 2) {
+      if (state.agenda.stage === 1) {
+        let found = null;
+        for (let i = 0; i < 30; i++) {
+          if (!(state.encounter.deck || []).length) {
+            state.encounter.deck = shuffled62(state.encounter.discard || []);
+            state.encounter.discard = [];
+          }
+          const card = state.encounter.deck.pop();
+          if (!card) break;
+          if (card.type === 'enemy' && hasTrait62(card, '罪犯')) { found = card; break; }
+          state.encounter.discard.push(card);
+        }
+        if (found) {
+          E.helpers.spawnEnemy(state, found.key || found.id, '02074');
+          log62(state, '从遭遇牌库顶弃到罪犯敌人：' + (found.name || found.key) + '，生成在黑暗走廊。');
+        } else {
+          log62(state, '遭遇牌库没有弃出罪犯敌人。');
+        }
+      }
+    }
+    if (payload.stage === 3) {
+      if (state.flags['completed:02041']) {
+        state.flags.peterLine = true;
+        state.flags.peterFound = true;
+        E.runOps(state, state.inv, [{
+          join: {
+            key: 'peter', name: '彼得·克劳佛', story: true, ally: true, health: 3, maxHealth: 3,
+            sanity: 2, maxSanity: 2, at: '02072',
+            text: '强制：敌军阶段开始时若无人控制，对他造成 1 伤害。快速横置：自动躲避所在地点一个罪犯敌人。'
+          }
+        }], { location: state.locations['02072'] });
+        const alien = chooseAlien62(state, '02072');
+        if (alien) {
+          E.helpers.spawnEnemy(state, alien.key || alien.id, '02072');
+          log62(state, (E.ENEMIES[alien.key || alien.id] || alien).name + ' 在俱乐部酒吧出现。');
+        } else {
+          E.helpers.spawnEnemy(state, 'dwlServant', '02072');
+          log62(state, '没有找到异形敌人：门阈潜伏者之仆在俱乐部酒吧出现。');
+        }
+      } else {
+        state.flags.morganLine = true;
+        state.flags.morganFound = true;
+        E.runOps(state, state.inv, [{
+          join: {
+            key: 'morgan', name: '弗朗西斯·摩尔根博士', story: true, ally: true, health: 4, maxHealth: 4,
+            sanity: 1, maxSanity: 1, buffs: { combat: 1 }, at: '02076',
+            text: '你得到 +1 武力。击败敌人后横置：抽 1 张卡牌。'
+          }
+        }], { location: state.locations['02076'] });
+      }
+    }
+  };
+
+  sc62.hooks.enemySpawned = function (state, payload) {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    e.aloof = state.agenda.stage === 1 && hasTrait62(e, '罪犯');
+  };
+
+  sc62.hooks.enemyDamaged = function (state, payload) {
+    const e = payload && payload.enemy;
+    if (!e || state.agenda.stage !== 1) return;
+    if (!hasTrait62(e, '罪犯') || !(Number(payload.amount) > 0)) return;
+    if (state.flags.agendaDamageAdvance) return;
+    state.flags.agendaDamageAdvance = true;
+    E.helpers.advanceAgenda(state);
+    log62(state, '调查员对罪犯敌人造成伤害：议程立即推进。');
+  };
+
+  sc62.hooks.enemyPhaseStart = function (state) {
+    if (state.agenda.stage === 3) {
+      const alienLocs = (state.enemies || []).filter((e) => e.health > 0 && hasTrait62(e, '异形')).map((e) => e.location);
+      (state.enemies || []).filter((e) => e.health > 0 && hasTrait62(e, '罪犯') && alienLocs.indexOf(e.location) >= 0).forEach((e) => {
+        if (e.key === 'dwlThug') {
+          (state.encounter = state.encounter || { deck: [], discard: [] }).discard = state.encounter.discard || [];
+          state.encounter.discard.push({ key: 'dwlThug', type: 'enemy', name: e.name, traits: e.traits, quantity: 1 });
+        }
+        e.health = 0;
+        e.defeated = true;
+        log62(state, '混乱俱乐部：' + e.name + ' 与异形同处一地，被弃掉。');
+      });
+      state.enemies = (state.enemies || []).filter((e) => !(e.defeated && e.health <= 0));
+    }
+    const peter = (state.storyAssets || []).find((a) => a.key === 'peter');
+    if (peter && !peter.controller) {
+      peter.damage = (Number(peter.damage) || 0) + 1;
+      log62(state, '敌军阶段开始：彼得·克劳佛无人控制，受到 1 点伤害（' + peter.damage + '/3）。');
+      if (peter.damage >= (Number(peter.health) || 3)) {
+        state.storyAssets = state.storyAssets.filter((a) => a !== peter);
+        state.flags.peterLost = true;
+        (state.gameRemoved = state.gameRemoved || []).push('02079');
+        log62(state, '彼得·克劳佛被击败，移出游戏。');
+      }
+    }
+  };
+
+  sc62.hooks.enemyDefeated = function (state, payload) {
+    const inv = state.inv;
+    const morgan = (state.storyAssets || []).find((a) => a.key === 'morgan');
+    if (!morgan || !inv || String(morgan.controller) !== String(inv.id) || morgan.exhausted) return;
+    morgan.exhausted = true;
+    E.helpers.drawCards(state, inv, 1);
+    log62(state, '击败敌人后横置摩尔根，抽 1 张卡牌。');
+  };
+
+  sc62.hooks.clueGained = function (state) {
+    if (state.act.stage !== 1) return;
+    const total = (state.players || []).filter((p) => !p.defeated).reduce((n, p) => n + (Number(p.clues) || 0), 0);
+    if (total < 4) return;
+    let due = 4;
+    (state.players || []).filter((p) => !p.defeated).forEach((p) => {
+      const take = Math.min(due, Number(p.clues) || 0);
+      p.clues -= take;
+      due -= take;
+    });
+    log62(state, '线索总数达到 4：立即花费并推进第一幕。');
+    E.helpers.advanceAct(state);
+  };
+
+  sc62.hooks.roundEnd = function (state) {
+    (state.storyAssets || []).forEach((a) => { if (a.key === 'peter' || a.key === 'morgan') a.exhausted = false; });
+    (state.players || []).forEach((p) => {
+      p.threats = p.threats || [];
+      p.threats = p.threats.filter((t) => {
+        if (t.kind === 'dissonant') {
+          log62(state, p.name + ' 的刺耳之声在一轮结束时消散。');
+          return false;
+        }
+        return true;
+      });
+    });
+  };
+
+  sc62.hooks.playerTurnEnd = function (state, payload) {
+    const p = payload && payload.inv;
+    if (!p || !(p.threats || []).some((t) => t.kind === 'frozen')) return;
+    E.helpers.runTestQueue(state, 'will', 3, Math.random, { inv: p }, (ok) => {
+      if (ok) {
+        p.threats = p.threats.filter((t) => t.kind !== 'frozen');
+        log62(state, p.name + ' 摆脱了呆若木鸡。');
+      } else {
+        log62(state, p.name + ' 仍被呆若木鸡困住。');
+      }
+    });
+  };
+
+  sc62.hooks.enemyAttacked = function (state, payload) {
+    if (!payload || !payload.enemy || payload.enemy.key !== 'dwlServant') return;
+    const target = payload.target || state.inv;
+    if (!target) return;
+    for (let i = 0; i < 2 && (target.deck || []).length; i++) target.discard.push(target.deck.pop());
+    log62(state, '门阈潜伏者之仆攻击：' + target.name + ' 弃掉牌库顶 2 张卡牌。');
+  };
+
 
   /* ---------------- 02118 博物馆之夜 ---------------- */
 

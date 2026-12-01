@@ -596,28 +596,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02070",
-            "name": "月下美人",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02077",
-            "name": "后巷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02081",
-            "name": "酒里有毒",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02081",
-            "name": "酒里有毒",
-            "kind": "Surge未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -637,9 +616,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 4,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "tier": "A-已修复待实测"
     },
     {
       "id": "02311",

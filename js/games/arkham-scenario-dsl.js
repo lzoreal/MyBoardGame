@@ -177,7 +177,7 @@
     'onEnter', 'onReveal', 'onInvestigateFail', 'onTestFail', 'onLeave', 'inPlay', 'traits', 'clearLeft',
     'exclusive', 'enemyHorrorBonus', 'enemyEvadeBonus', 'enemyDamageBonus', 'noEvents', 'noSkillCommit', 'noClueOutsideInvestigate',
     'void',
-    'enterCostClues', 'enterCostGroupClues', 'enterCostFrom', 'enterMinClues', 'noDrawOnUpkeep', 'doubleBase', 'doubleCommitIcons', 'investigateBonusFlat',
+    'enterCostClues', 'enterCostGroupClues', 'enterCostFrom', 'enterMinClues', 'noDrawOnUpkeep', 'noResourceOnUpkeep', 'doubleBase', 'doubleCommitIcons', 'investigateBonusFlat',
     'preMoveTest', 'revealDirs', 'investigateStat', 'noAllies', 'handSlotPenalty', 'symbol', 'connectionSymbols', 'clueValue', 'explore', 'noExplore', 'onExploreFail', 'vengeance', 'shroudPerVengeance', 'shroudPerDoom', 'investigateDoomAsClue', 'investigateNoClues', 'noEnter', 'noLeave', 'noEnterLeave', 'nobe'];
 
   function buildLocation(sc, id, graph, ov) {
@@ -208,6 +208,8 @@
       id: def.id,
       cardId: def.cardId || def.id,
       cardIdsByFlag: def.cardIdsByFlag || null,
+      textsByFlag: def.textsByFlag || null,
+      advanceTextsByFlag: def.advanceTextsByFlag || null,
       cluesByFlag: def.cluesByFlag || null,
       label: def.label || ('第' + (index + 1) + '幕 · ' + (def.name || f.name || '')),
       labelsByFlag: def.labelsByFlag || null,
@@ -295,6 +297,7 @@
     if (Array.isArray(c.any)) return c.any.some((x) => cond(state, inv, x, ctx));
     if (Array.isArray(c.all)) return c.all.every((x) => cond(state, inv, x, ctx));
     if (c.flag) return !!state.flags[c.flag];
+    if (c.invFlag) return !!(inv && inv.flags && inv.flags[c.invFlag]);
     if (c.notFlag) return !state.flags[c.notFlag];
     if (c.actStage != null) return state.act.stage === c.actStage;
     if (c.agendaStage != null) return state.agenda.stage === c.agendaStage;
