@@ -520,6 +520,12 @@ window.ArkhamEngine = (function () {
     return v;
   }
 
+  function canGainResources(state, inv) {
+    const sc = SCENARIOS[state.scenario] || {};
+    const block = sc.resourceGainBlocked || (sc.hooks && sc.hooks.resourceGainBlocked);
+    return !(typeof block === 'function' && block(state, inv));
+  }
+
   function log(state, text) {
     state.logs = state.logs || [];
     state.logs.push(text);
@@ -1040,8 +1046,12 @@ window.ArkhamEngine = (function () {
     if (left > 0) {
       inv.damage += left;
       if (inv.ability === 'survivor') {
-        inv.resources += 1;
-        log(state, '流浪者的韧性：受到伤害后获得 1 点资源');
+        if (canGainResources(state, inv)) {
+          inv.resources += 1;
+          log(state, '流浪者的韧性：受到伤害后获得 1 点资源');
+        } else {
+          log(state, '流浪者的韧性：此地不能获得资源');
+        }
       }
     }
     const lethalNow = inv.damage >= inv.maxHealth;
@@ -3941,6 +3951,7 @@ window.ArkhamEngine = (function () {
       log(state, '镇静：回复 2 点恐惧');
     });
     registerCardEffect('money', (state, inv) => {
+      if (!canGainResources(state, inv)) { log(state, '此地不能获得资源，外快没有产生资源'); return; }
       inv.resources += 3;
       log(state, '外快：+3 资源');
     });
@@ -5196,7 +5207,7 @@ window.ArkhamEngine = (function () {
         inv.clues += 2;
         log(state, '审问' + p.name + '：问出了据点位置，获得 2 个线索');
       } else if (choice === 'bribe') {
-        inv.resources += 2;
+        if (canGainResources(state, inv)) inv.resources += 2;
         healInvestigator(state, inv, 'horror', 1);
         log(state, '审问' + p.name + '：拿到了钱和一句实话，资源 +2，恐惧 −1');
       } else {

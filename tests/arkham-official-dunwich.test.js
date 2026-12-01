@@ -768,46 +768,102 @@ eq('02164 终结议程存在', E.SCENARIOS.oa_02159.agenda[4].terminal, true);
 let blood = newGame('oa_02195');
 eq('血色祭坛已注册', !!E.SCENARIOS.oa_02195, true);
 eq('起点公共空地', blood.inv.location, '02201');
-eq('六个地点各留一个版本', ['02202', '02203', '02204', '02205', '02206', '02207'].filter((id) => blood.locations[id]).length, 3);
-eq('密室在场', blood.locations['02214'].inPlay, true);
+eq('五张村中地点入场', Object.keys(blood.locations).filter((id) => /^0220[2-9]$/.test(id) || /^0221[0-3]$/.test(id)).filter((id) => blood.locations[id].inPlay !== false).length, 5);
+eq('隐藏密室初始不在场', blood.locations['02214'].inPlay, false);
+eq('隐藏密室/钥匙/3 张遭遇在五个地点底下', Object.keys(blood.locations).filter((id) => blood.locations[id].under).length, 5);
+eq('底下有 1 张隐藏密室', Object.keys(blood.locations).filter((id) => blood.locations[id].under && blood.locations[id].under.kind === 'chamber').length, 1);
+eq('底下有 1 把钥匙', Object.keys(blood.locations).filter((id) => blood.locations[id].under && blood.locations[id].under.kind === 'key').length, 1);
+eq('底下有 3 张遭遇牌', Object.keys(blood.locations).filter((id) => blood.locations[id].under && blood.locations[id].under.kind === 'encounter').length, 3);
 eq('第一幕无线索', blood.act.clues, 0);
 eq('第一议程 6 doom', blood.agenda.max, 6);
+eq('潜在牺牲池 5 人', blood.sacrificePool.length, 5);
 
-/* 密室上锁：没钥匙进不去 */
-blood.locations['02206'] && (blood.locations['02206'].clues = 1);
-blood.inv.actions = 3;
-eq('没钥匙进不了密室', E.act(blood, { type: 'move', to: '02214' }, blood.inv.id, rng).ok, false);
+/* 混沌标记：骷髅数没有遭遇牌的地点，标准最多 -4；邪教徒/石板/旧日 */
+eq('标准骷髅先算 3 个无遭遇地点', E.SCENARIOS.oa_02195.tokenRules.skull(blood), -3);
+blood.difficulty = 'hard';
+eq('困难骷髅不封顶', E.SCENARIOS.oa_02195.tokenRules.skull(blood), -3);
+blood.difficulty = 'standard';
+Object.values(blood.locations).forEach((l) => { if (l.under) l.under = null; });
+eq('标准骷髅最多 -4', E.SCENARIOS.oa_02195.tokenRules.skull(blood), -4);
+Object.values(blood.locations).forEach((l) => { l.under = null; });
+blood.difficulty = 'hard';
+eq('困难骷髅无遭遇可到 -6', E.SCENARIOS.oa_02195.tokenRules.skull(blood), -6);
+/* 重新建局，保留底牌布局供后续流程 */
+blood = newGame('oa_02195');
+eq('邪教徒标准 -2', E.SCENARIOS.oa_02195.tokenRules.cultist(blood), -2);
+eq('石板在隐藏密室要再揭示', E.SCENARIOS.oa_02195.revealAnotherToken(blood, 'tablet', { location: '02214' }), true);
+eq('石板不在密室不揭示', E.SCENARIOS.oa_02195.revealAnotherToken(blood, 'tablet', { location: '02201' }), false);
+blood.difficulty = 'hard';
+eq('困难石板总再揭示', E.SCENARIOS.oa_02195.revealAnotherToken(blood, 'tablet', { location: '02201' }), true);
+eq('困难邪教徒 -4', E.SCENARIOS.oa_02195.tokenRules.cultist(blood), -4);
+eq('困难石板 -3', E.SCENARIOS.oa_02195.tokenRules.tablet(blood), -3);
+blood.difficulty = 'standard';
 
-/* 去教堂圣器室拿钥匙 */
-const churchId = blood.locations['02208'] ? '02208' : '02209';
-blood.inv.actions = 3;
-blood = E.act(blood, { type: 'move', to: churchId }, blood.inv.id, rng).state;
-blood.inv.actions = 3;
-blood = E.act(blood, { type: 'locationAbility' }, blood.inv.id, rng).state;
-eq('取得密室钥匙', !!blood.flags.chamberKey, true);
+/* 遭遇牌：29 张；灵魂之歌带险境与涌动 */
+eq('遭遇牌库与底牌共 29 张', blood.encounter.deck.length + Object.values(blood.locations).filter((l) => l.under && l.under.kind === 'encounter').length, 29);
+eq('灵魂之歌带涌动', E.SCENARIOS.oa_02195.encounterSurge(blood, blood.inv, { id: '02221' }), true);
+eq('灵魂之歌带险境', E.SCENARIOS.oa_02195.encounters.filter((c) => c.id === '02221').every((c) => c.peril === true), true);
+eq('夜鹰 3 张', blood.encounter.deck.filter((c) => c.key === 'whippoorwill').length, 3);
+eq('追猎夜魇 2 张', blood.encounter.deck.filter((c) => c.key === 'huntingNightgaunt').length, 2);
 
-blood.locations['02214'].clues = 0;
+/* 地点底下：先取钥匙，再显现密室，附属钥匙，进入密室 */
+const keyLoc = Object.keys(blood.locations).find((id) => blood.locations[id].under && blood.locations[id].under.kind === 'key');
+const chamberLoc = Object.keys(blood.locations).find((id) => blood.locations[id].under && blood.locations[id].under.kind === 'chamber');
+for (const id of [keyLoc, chamberLoc]) { blood.locations[id].clues = 0; blood.locations[id].revealed = true; }
+blood.inv.location = keyLoc;
 blood.inv.actions = 3;
-blood.inv.clues = 1;
-const toChamber = E.act(blood, { type: 'move', to: '02214' }, blood.inv.id, rng);
-ok('拿到钥匙后能进密室', toChamber.ok, toChamber.msg);
-blood = toChamber.state || blood;
+let fast = E.SCENARIOS.oa_02195.locationAbilitiesFor(blood, blood.locations[keyLoc], blood.inv).find((a) => /地点底下/.test(a.label));
+ok('无线索地点提供抽底牌快速能力', !!fast, fast && fast.label);
+let fr = fast && fast.use(blood, blood.inv, blood.locations[keyLoc]);
+eq('取得密室钥匙', !!(blood.storyAssets || []).find((a) => a.code === '02215'), true);
+blood.inv.location = chamberLoc;
+blood.inv.actions = 3;
+fast = E.SCENARIOS.oa_02195.locationAbilitiesFor(blood, blood.locations[chamberLoc], blood.inv).find((a) => /地点底下/.test(a.label));
+fr = fast && fast.use(blood, blood.inv, blood.locations[chamberLoc]);
+eq('隐藏密室被放入场', blood.locations['02214'].inPlay, true);
+eq('隐藏密室与抽牌地点相连', blood.locations['02214'].links[0], chamberLoc);
+const attach = E.SCENARIOS.oa_02195.locationAbilitiesFor(blood, blood.locations[chamberLoc], blood.inv).find((a) => /钥匙/.test(a.label));
+ok('钥匙可在相连地点附属', !!attach, attach && attach.label);
+let at = attach && attach.use(blood, blood.inv, blood.locations[chamberLoc]);
+eq('钥匙附属后门锁打开', blood.flags.chamberKeyAttached, true);
+blood.inv.clues = 5;
+blood.inv.actions = 3;
+let moveChamber = E.act(blood, { type: 'move', to: '02214' }, blood.inv.id, rng);
+ok('拿到钥匙后能进密室', moveChamber.ok, moveChamber.msg);
+blood = moveChamber.state || blood;
 eq('进入密室推进第二幕', blood.act.stage, 2);
-ok('在全村揭示后密室仍有线索', blood.locations['02214'].clues > 0, blood.locations['02214'].clues);
+ok('全村线索集中到密室', blood.locations['02214'].clues > 0, blood.locations['02214'].clues);
 const silas = blood.enemies.find((e) => e.key === 'silas');
 eq('毕晓普在密室', (silas || {}).location, '02214');
 eq('毕晓普庞大', !!silas && silas.massive, true);
+eq('毕晓普无借机攻击', !!silas && silas.noAoO, true);
+eq('毕晓普胜利 2', !!silas && silas.victory, 2);
+eq('毕晓普 1 人 6 血', !!silas && silas.health, 6);
+eq('隐藏密室胜利 2', blood.locations['02214'].victory, 2);
 
-/* 击败毕晓普 → R1 */
+/* 2 人时毕晓普每调查员 6 血 */
+let blood2 = E.createInitial([], rng, { scenario: 'oa_02195', investigators: ['detective', 'scholar'] });
+const b2inv = E.helpers.spawnEnemy(blood2, 'silas', '02214');
+eq('毕晓普 2 人 12 血', b2inv.health, 12);
+
+/* 击败毕晓普 → R1；第二幕清空密室按死灵之书走 R2/R3 */
 blood.act.stage = 2;
 E.SCENARIOS.oa_02195.hooks.enemyDefeated(blood, { enemy: blood.enemies.find((e) => e.key === 'silas') });
 ok('击败毕晓普进入 R1', blood.pendingResolution && blood.pendingResolution.choices.indexOf('R1') >= 0, blood.pendingResolution && blood.pendingResolution.choices);
+let r23 = newGame('oa_02195');
+r23.act.stage = 2; r23.locations['02214'].inPlay = true; r23.locations['02214'].clues = 0;
+r23.flags.tomeKept = true;
+E.SCENARIOS.oa_02195.hooks.enterLocation(r23, { inv: r23.inv, location: r23.locations['02214'], to: r23.locations['02214'] });
+ok('有死灵之书走 R2', r23.pendingResolution && r23.pendingResolution.choices.indexOf('R2') >= 0, r23.pendingResolution && r23.pendingResolution.choices);
+let r3 = newGame('oa_02195');
+r3.act.stage = 2; r3.locations['02214'].inPlay = true; r3.locations['02214'].clues = 0;
+E.SCENARIOS.oa_02195.hooks.enterLocation(r3, { inv: r3.inv, location: r3.locations['02214'], to: r3.locations['02214'] });
+ok('无死灵之书走 R3', r3.pendingResolution && r3.pendingResolution.choices.indexOf('R3') >= 0, r3.pendingResolution && r3.pendingResolution.choices);
 
-/* 三处地点限制 + 潜在牺牲池 */
+/* 三处地点限制 */
 eq('芦苇屋禁止打出事件', E.SCENARIOS.oa_02195.locations['02210'].noEvents, true);
 eq('学校禁止投入技能卡', E.SCENARIOS.oa_02195.locations['02212'].noSkillCommit, true);
 eq('学校线索只能调查获得', E.SCENARIOS.oa_02195.locations['02213'].noClueOutsideInvestigate, true);
-
 let restrict = newGame('oa_02195');
 restrict.locations['02201'].noEvents = true;
 restrict.locations['02201'].noSkillCommit = true;
@@ -817,14 +873,12 @@ restrict.inv.hand = ['10002'];
 restrict.inv.resources = 5;
 restrict.inv.actions = 3;
 eq('芦苇屋里事件打不出', E.act(restrict, { type: 'play', index: 0 }, restrict.inv.id, rng).ok, false);
-
 restrict.inv.hand = ['10029'];
 restrict.inv.actions = 3;
 restrict.inv.clues = 0;
 restrict.locations['02201'].clues = 1;
 E.act(restrict, { type: 'investigate', commit: [0] }, restrict.inv.id, rng);
 ok('学校里技能卡不能投入', restrict.logs.some((l) => l.indexOf('不能投入技能卡') >= 0));
-
 restrict.inv.clues = 0;
 E.runOps(restrict, restrict.inv, [{ clue: 1 }], { location: restrict.locations['02201'] });
 eq('学校里非调查不能拿线索', restrict.inv.clues, 0);
@@ -833,12 +887,85 @@ eq('学校里非调查不能拿线索', restrict.inv.clues, 0);
 let pool = newGame('oa_02195');
 pool.inv.assets = ['10041'];
 E.runOps(pool, pool.inv, [{ sacrificeAlly: { damage: 2 } }], { location: pool.locations['02201'] });
-eq('盟友进入潜在牺牲池', pool.sacrificePool.length, 1);
+eq('盟友进入潜在牺牲池', pool.sacrificePool.length, 6);
 eq('盟友已离开场上', pool.inv.assets.length, 0);
 pool.sacrificePool.push({ key: 'x', name: '村民甲' }, { key: 'y', name: '村民乙' });
 E.SCENARIOS.oa_02195.hooks.agendaAdvanced(pool, { stage: 2, terminal: false });
-eq('议程推进吞掉一名潜在牺牲', pool.sacrificePool.length, 2);
+eq('议程推进吞掉一名潜在牺牲', pool.sacrificePool.length, 7);
 
+/* 终局议程：沉掉全部潜在牺牲、撤退全员、进入无结局 R0 */
+let r0 = newGame('oa_02195');
+r0.agenda.stage = 3;
+r0.inv.actions = 3;
+E.helpers.advanceAgenda(r0);
+eq('终局议程沉掉全部潜在牺牲', r0.sacrificePool.length, 0);
+eq('终局记录仪式完成', r0.flags.ritualCompleted, true);
+ok('终局全员撤退', r0.players.every((p) => p.resigned), r0.players.map((p) => p.resigned).join(','));
+ok('终局待选 R0', !!r0.pendingResolution && r0.pendingResolution.choices[0] === 'R0', r0.pendingResolution && r0.pendingResolution.choices);
+r0 = E.act(r0, { type: 'resolve', choice: 'R0' }, r0.inv.id, rng).state;
+eq('R0 记录仪式完成', r0.flags.ritualCompleted, true);
+eq('R0 结束本章', r0.phase, 'ended');
+
+/* 02206 奥斯本杂货店：所有资源获得路径都被禁止 */
+let store = newGame('oa_02195');
+if (!store.locations['02206']) {
+  store.locations['02206'] = {
+    id: '02206', name: '奥斯本杂货店', inPlay: true, revealed: true,
+    clues: 0, shroud: 2, links: ['02201'], noResources: true
+  };
+  store.locations['02201'].links = (store.locations['02201'].links || []).concat('02206');
+}
+store.locations['02206'].inPlay = true;
+store.inv.location = '02206';
+store.inv.resources = 3;
+store.inv.actions = 3;
+eq('杂货店拿资源行动被禁止', E.act(store, { type: 'resource' }, store.inv.id, rng).ok, false);
+store.inv.hand = ['10002'];
+store.inv.actions = 3;
+const storeBefore = store.inv.resources;
+E.act(store, { type: 'play', index: 0 }, store.inv.id, rng);
+const storeAfterPlay = store.inv.resources;
+ok('杂货店中外快不能获得资源', storeAfterPlay <= storeBefore, storeBefore + ' -> ' + storeAfterPlay);
+store.inv.actions = 3;
+E.act(store, { type: 'endTurn' }, store.inv.id, rng);
+eq('杂货店维持阶段不能获得资源', store.inv.resources, storeAfterPlay);
+
+/* 遭遇：不谐之地、肮脏与寂静、灵魂之歌额外伤害、夜鹰光环 */
+let uh = newGame('oa_02195');
+E.helpers.runEncounterEffect('botaUnhallowedCountry', uh, { id: '02088', name: '不谐之地' }, rng, uh.inv);
+eq('不谐之地进入威胁区', uh.inv.threats.filter((t) => t.kind === 'unhallowed').length, 1);
+eq('不谐之地禁止盟友', E.SCENARIOS.oa_02195.playBlocked(uh, uh.inv, E.CARDS['10041']), true);
+let sordid = newGame('oa_02195');
+E.helpers.runEncounterEffect('botaSordidSilent', sordid, { id: '02089', name: '肮脏与寂静' }, rng, sordid.inv);
+const sordidLoc = sordid.inv.location;
+const horBefore = sordid.inv.horror;
+E.SCENARIOS.oa_02195.hooks.roundEnd(sordid);
+eq('肮脏与寂静回合末 1 恐惧', sordid.inv.horror, horBefore + 1);
+E.SCENARIOS.oa_02195.hooks.agendaAdvanced(sordid, { stage: 2, terminal: false });
+eq('议程推进弃掉肮脏与寂静', sordid.locations[sordidLoc].sordid, false);
+let psy = newGame('oa_02195');
+E.helpers.runEncounterEffect('botaPsychopomp', psy, { id: '02221', name: '灵魂之歌' }, rng, psy.inv);
+const psyDamage = psy.inv.damage;
+E.helpers.takeDamage(psy, psy.inv, 1);
+eq('灵魂之歌额外 +2 伤害', psy.inv.damage, psyDamage + 3);
+eq('灵魂之歌结算后弃掉', psy.inv.threats.filter((t) => t.kind === 'psychopomp').length, 0);
+let wh = newGame('oa_02195');
+const baseWill = wh.inv.stats.will;
+E.helpers.spawnEnemy(wh, 'whippoorwill', wh.inv.location);
+eq('夜鹰光环 -1 所有技能', E.helpers.totalStat(wh, wh.inv, 'will'), baseWill - 1);
+
+/* 绑架！：失败拖走盟友并附属议程；议程推进额外沉底 */
+let kid = newGame('oa_02195');
+kid.inv.assets = ['10041'];
+kid.inv.stats.will = -10;
+E.helpers.runEncounterEffect('botaKidnapped', kid, { id: '02220', name: '绑架！' }, rng, kid.inv);
+kid.pendingChoice && (kid = E.act(kid, { type: 'choose', choice: 'will' }, kid.inv.id, rng).state || kid);
+eq('绑架失败盟友进池', kid.sacrificePool.length, 6);
+eq('绑架附着议程', kid.agenda.kidnapped, 1);
+E.SCENARIOS.oa_02195.hooks.agendaAdvanced(kid, { stage: 2, terminal: false });
+eq('议程推进连同绑架额外沉底', kid.sacrificePool.length, 4);
+
+/* 008? 02224 生成在任意无人地点；被击败后发现任意地点 1 线索 */
 /* 02224 生成在任意无人地点；被击败后发现任意地点 1 线索 */
 let mouth = newGame('oa_02195');
 Object.keys(mouth.locations).forEach((id) => { mouth.locations[id].clues = 0; });
@@ -972,7 +1099,7 @@ doomDead = r.state;
 eq('毕晓普死后第二幕推进到第三幕', doomDead.act.stage, 3);
 eq('毕晓普死后不生成赛斯', doomDead.enemies.filter((e) => e.key === 'silas2').length, 0);
 eq('02274 声明跨章标记', E.SCENARIOS.oa_02274.campaignFlags.join(','), 'silasDead,silasAngry');
-eq('02195 声明跨章标记', E.SCENARIOS.oa_02195.campaignFlags.join(','), 'silasDead,tomeKept,silasAngry');
+eq('02195 声明跨章标记', E.SCENARIOS.oa_02195.campaignFlags.join(','), 'silasDead,silasRestored,silasAngry,silasBanished,ritualCompleted');
 eq('R2 记录赛斯愤怒标记', E.SCENARIOS.oa_02195.resolutions.R2.flags.silasAngry, true);
 const carried = E.createInitial([], rng, { scenario: 'oa_02274', flags: { silasDead: true } });
 eq('开局带入跨章标记', carried.flags.silasDead, true);

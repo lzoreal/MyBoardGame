@@ -1558,19 +1558,258 @@
 
   /* ---------------- 02195 血色祭坛 ---------------- */
 
+  function botaHard95(state) {
+    return state && (state.difficulty === 'hard' || state.difficulty === 'expert');
+  }
+
+  function botaAddThreat95(state, inv, kind, card, text) {
+    if (!inv) return;
+    inv.threats = inv.threats || [];
+    const id = (state.nextBotaThreatId = (state.nextBotaThreatId || 0) + 1);
+    inv.threats.push({
+      id: id, kind: kind, card: (card && (card.id || card.code)) || null,
+      name: (card && card.name) || kind, text: text || (card && card.text) || '',
+      discardOnResolve: false
+    });
+    log18(state, inv.name + ' 的威胁区增加「' + ((card && card.name) || kind) + '」。');
+  }
+
+  function botaHasThreat95(inv, kind) {
+    return !!(inv && (inv.threats || []).some((t) => t && t.kind === kind));
+  }
+
+  function botaRemoveThreat95(state, inv, kind) {
+    if (!inv) return false;
+    const before = (inv.threats || []).length;
+    inv.threats = (inv.threats || []).filter((t) => !(t && t.kind === kind));
+    const removed = before !== inv.threats.length;
+    if (removed) log18(state, inv.name + ' 弃掉威胁区里的「' + kind + '」。');
+    return removed;
+  }
+
+  function botaSinkOne95(state, reason) {
+    state.sacrificePool = state.sacrificePool || [];
+    if (!state.sacrificePool.length) {
+      log18(state, '潜在牺牲池已经空了。');
+      return null;
+    }
+    const idx = Math.floor(Math.random() * state.sacrificePool.length);
+    const gone = state.sacrificePool.splice(idx, 1)[0];
+    const name = (gone && (gone.name || gone)) || '一名村民';
+    state.agendaSacrifices = state.agendaSacrifices || [];
+    state.agendaSacrifices.push({ name: name, reason: reason || 'agenda' });
+    state.flags = state.flags || {};
+    state.flags.sacrificedToYog = state.flags.sacrificedToYog || [];
+    state.flags.sacrificedToYog.push(name);
+    log18(state, name + ' 被放到密谋牌库底下（献给犹格·索托斯）。');
+    return name;
+  }
+
+  function botaSinkAll95(state) {
+    const names = [];
+    while (state.sacrificePool && state.sacrificePool.length) {
+      const n = botaSinkOne95(state, 'no-resolution');
+      if (n) names.push(n);
+    }
+    return names;
+  }
+
+  function botaDealUnder95(state, rng) {
+    const active = Object.keys(state.locations || {})
+      .filter((id) => /^0220[2-9]$/.test(id) || /^0221[0-3]$/.test(id))
+      .filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
+    if (active.length !== 5) return;
+    const items = [
+      { kind: 'chamber', name: '隐藏密室' },
+      { kind: 'key', name: '密室的钥匙' }
+    ];
+    for (let i = 0; i < 3; i++) {
+      const c = state.encounter && state.encounter.deck && state.encounter.deck.pop();
+      if (c) items.push({ kind: 'encounter', name: c.name || c.id, card: c });
+    }
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const t = items[i]; items[i] = items[j]; items[j] = t;
+    }
+    active.forEach((id, i) => { state.locations[id].under = items[i] || null; });
+    log18(state, '隐藏密室、密室的钥匙与遭遇牌库顶 3 张牌被随机放在 5 个地点底下。');
+  }
+
+  function botaRevealUnder95(state, inv, loc) {
+    if (!state || !loc || !loc.under) return;
+    const item = loc.under;
+    loc.under = null;
+    if (item.kind === 'key') {
+      state.storyAssets = state.storyAssets || [];
+      state.storyAssets.push({
+        key: 'chamberKey95', code: '02215', name: '密室的钥匙', keyItem: true,
+        controller: inv.id, location: inv.location, text: '快速：若隐藏密室与你的地点相连，将钥匙附属到隐藏密室。'
+      });
+      log18(state, inv.name + ' 取得密室的钥匙。');
+      return;
+    }
+    if (item.kind === 'chamber') {
+      const chamber = state.locations['02214'];
+      if (!chamber) return;
+      chamber.inPlay = true;
+      chamber.revealed = true;
+      chamber.connectedTo = loc.id;
+      chamber.links = [loc.id];
+      loc.links = loc.links || [];
+      if (loc.links.indexOf('02214') < 0) loc.links.push('02214');
+      log18(state, '隐藏密室从' + loc.name + '底下显现，并与该地点相连。');
+      return;
+    }
+    if (item.kind === 'encounter' && item.card) {
+      state.encounter = state.encounter || { deck: [], discard: [] };
+      state.encounter.discard = state.encounter.discard || [];
+      state.encounter.discard.push(item.card);
+      log18(state, inv.name + ' 抽出' + loc.name + '底下的遭遇牌：' + (item.card.name || '遭遇牌'));
+      E.helpers.resolveEncounterCard(state, item.card, Math.random, inv);
+    }
+  }
+
+  function botaKey95(state, inv) {
+    return (state.storyAssets || []).find((a) => a && a.code === '02215' && String(a.controller) === String(inv.id));
+  }
+
+  E.registerEncounterEffect('botaUnhallowedCountry', (state, card, rng, inv) => {
+    botaAddThreat95(state, inv, 'unhallowed', card, '你不能打出盟友支援；你控制的所有盟友印刷文本视为空白。在你的回合结束时，检定意志(3)。失败：弃掉不谐之地。');
+  });
+
+  E.registerEncounterEffect('botaSordidSilent', (state, card, rng, inv) => {
+    state.encounter.discard = (state.encounter.discard || []).filter((c) => c !== card);
+    const loc = state.locations[inv.location];
+    if (loc) {
+      loc.sordid = true;
+      loc.sordidCard = card.id || card.code || '02089';
+      log18(state, card.name + ' 被附属到' + loc.name + '。');
+    }
+  });
+
+  E.registerEncounterEffect('botaEagerDeath', (state, card, rng, inv) => {
+    const diff = 2 + Math.max(0, Number(inv.damage) || 0);
+    E.helpers.runTestThen(state, 'will', diff, rng || Math.random, { inv: inv, label: '急于求死（意志 ' + diff + '）' }, (success) => {
+      if (!success) {
+        E.helpers.takeHorror(state, inv, 2);
+        log18(state, '急于求死失败：' + inv.name + ' 受到 2 点恐惧。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('botaOnWings', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'agi', 4, rng || Math.random, { inv: inv, label: '乘翼而来（敏捷 4）' }, (success) => {
+      if (!success) {
+        E.helpers.takeHorror(state, inv, 1);
+        E.helpers.takeDamage(state, inv, 1);
+        (state.enemies || []).forEach((e) => {
+          if (!e || e.card === '01172' || e.key === 'huntingNightgaunt') return;
+          e.engagedWith = (e.engagedWith || []).filter((id) => String(id) !== String(inv.id));
+          e.engaged = false;
+        });
+        E.helpers.moveInvestigator(state, inv, '02201', { via: 'effect' });
+        log18(state, '乘翼而来失败：' + inv.name + ' 受到 1 点恐惧和 1 点伤害，与其它敌人解除交战并移动至公共空地。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('botaAncientEvils', (state, card, rng, inv) => {
+    E.helpers.addDoom(state, 1);
+    log18(state, '远古恶灵：在当前议程上放置 1 个毁灭标记。');
+  });
+
+  E.registerEncounterEffect('botaStrangeSigns', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'int', 3, rng || Math.random, { inv: inv, label: '怪异标记（智力 3）' }, (success) => {
+      if (!success) {
+        const n = E.helpers.livingPlayers(state).length >= 3 ? 2 : 1;
+        const loc = state.locations[inv.location];
+        if (loc) loc.clues = (Number(loc.clues) || 0) + n;
+        log18(state, '怪异标记失败：' + inv.name + ' 所在地点增加 ' + n + ' 个线索。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('botaRottingRemains', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'will', 3, rng || Math.random, { inv: inv, label: '腐烂的尸体（意志 3）' }, (success) => {
+      if (!success) {
+        const by = Math.max(1, Number(state.lastTest && state.lastTest.by) || 1);
+        E.helpers.takeHorror(state, inv, by);
+        log18(state, '腐烂的尸体失败：' + inv.name + ' 受到 ' + by + ' 点恐惧。');
+      }
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('botaPsychopomp', (state, card, rng, inv) => {
+    const living = E.helpers.livingPlayers(state);
+    const add = (p) => {
+      botaAddThreat95(state, p, 'psychopomp', card, '强制：当你将受到伤害时，受到 2 点额外伤害并弃掉灵魂之歌。');
+      state.encounter.discard = (state.encounter.discard || []).filter((c) => c !== card);
+      log18(state, card.name + ' 被放入' + p.name + '的威胁区。');
+    };
+    if (living.length <= 1) {
+      add(inv);
+      return;
+    }
+    state.pendingChoice = {
+      id: 'botaPsychopompTarget', kind: 'botaPsychopompTarget', inv: inv.id, invName: inv.name,
+      title: '灵魂之歌',
+      text: '选择任意一名调查员，把灵魂之歌放入其威胁区。',
+      options: living.map((p) => ({ key: String(p.id), label: p.name })),
+      data: { card: 'botaPsychopompTarget', resumeMythos: true }
+    };
+  });
+
+  E.registerEncounterEffect('botaKidnapped', (state, card, rng, inv) => {
+    state.pendingChoice = {
+      id: 'botaKidnappedStat', kind: 'botaKidnappedStat', inv: inv.id, invName: inv.name,
+      title: '绑架！',
+      text: '选择意志(4)或敏捷(4)检定。失败时，若你控制一名盟友，将其放入潜在牺牲池，并把绑架！附属到当前议程。',
+      options: [
+        { key: 'will', label: '意志(4)' },
+        { key: 'agi', label: '敏捷(4)' }
+      ],
+      data: { card: 'botaKidnappedStat', resumeMythos: true }
+    };
+  });
+
+  function botaKidnapFail95(state, inv, card) {
+    const ally = (inv.assets || []).find((a) => {
+      const c = (E.CARDS || {})[a] || {};
+      return c.type === 'asset' && (/盟友|Ally/.test(String(c.traits || '')) || /盟友|Ally/.test(String(c.subtype || '')));
+    });
+    if (!ally) {
+      E.helpers.takeDamage(state, inv, 2);
+      log18(state, '绑架！失败且没有盟友：' + inv.name + ' 受到 2 点伤害。');
+      return;
+    }
+    const c = (E.CARDS || {})[ally] || {};
+    inv.assets = (inv.assets || []).filter((a) => a !== ally);
+    state.sacrificePool = state.sacrificePool || [];
+    state.sacrificePool.push({ key: ally, name: c.name || '盟友' });
+    state.agenda = state.agenda || {};
+    state.agenda.kidnapped = (Number(state.agenda.kidnapped) || 0) + 1;
+    state.encounter.discard = (state.encounter.discard || []).filter((x) => x !== card);
+    log18(state, (c.name || '一名盟友') + ' 被绑架，绑架！附属到当前议程。');
+  }
+
   E.defineScenario({
     key: 'oa_02195', scenarioId: '02195',
     chapter: 'The Dunwich Legacy · 第五章',
     campaign: 'The Dunwich Legacy',
     name: '血色祭坛', subtitle: 'Blood on the Altar',
     order: 20105, next: 'oa_02236', xp: 2,
-    campaignFlags: ['silasDead', 'tomeKept', 'silasAngry'],
+    campaignFlags: ['silasDead', 'silasRestored', 'silasAngry', 'silasBanished', 'ritualCompleted'],
     start: '02201', startLabel: '从公共空地进村',
     canResign: true, resignAt: ['02201'],
     bossResolveOnDefeat: false,
     intro: '敦威治的村民一个接一个失踪。线索指向村外那座锁着的密室。',
-    how: '官方流程：公共空地为起点，村中六个地点各有两种版本（setup 随机保留一种）；第一幕进入隐藏密室即推进，背面揭示全村、把各处线索全集中到密室并放出塞拉斯·毕晓普；第二幕击败他走 R1，或密室线索清空后按《死灵之书》是否在场上走 R2/R3。',
-    map: '02201>02202,02203,02204,02205,02206,02207,02208,02209,02210,02211,02212,02213,02214;02214>02201,02202,02203,02204,02205,02206,02207,02208,02209,02210,02211,02212,02213;02202>02201;02203>02201;02204>02201;02205>02201;02206>02201;02207>02201;02208>02201;02209>02201;02210>02201;02211>02201;02212>02201;02213>02201',
+    how: '官方流程：公共空地为起点；六对地点各随机保留一张，再从六张中随机移除一张，只留五张；隐藏密室、钥匙和遭遇牌库顶 3 张随机藏在五个地点底下。第一幕进入隐藏密室即推进，背面揭示全村、集中所有线索并放出塞拉斯·毕晓普；第二幕击败他走 R1，或密室线索清空后按《死灵之书》是否在场上走 R2/R3。',
+    map: '02201>02202,02203,02204,02205,02206,02207,02208,02209,02210,02211,02212,02213;02202>02201;02203>02201;02204>02201;02205>02201;02206>02201;02207>02201;02208>02201;02209>02201;02210>02201;02211>02201;02212>02201;02213>02201',
     setup: [
       { op: 'variant', cards: ['02202', '02203'], pick: 1 },
       { op: 'variant', cards: ['02204', '02205'], pick: 1 },
@@ -1586,21 +1825,43 @@
       '02204': { enemyEvadeBonus: 1 },
       '02205': { onInvestigateFail: [{ flipClueToDoom: true }] },
       '02206': { noResources: true },
-      '02207': { ability: { label: '行动：花 1 资源，从牌库顶 3 张找 1 张道具', cost: 1, resources: 1, ops: [{ searchDeck: { take: 1, trait: '道具' } }] } },
+      '02207': { ability: { label: '行动：花 1 资源，从牌库顶 3 张找 1 张道具', cost: 1, resources: 1, ops: [{ searchDeck: { count: 3, take: 1, trait: '道具' } }] } },
       '02208': {
-        onReveal: [{ spawn: { enemy: 'dwlMouthServant', at: 'anyEmpty' } }],
-        ability: { label: '行动：搜索圣器室，取得密室的钥匙', cost: 1, ops: [{ flag: 'chamberKey' }, { log: '你在圣器室里找到了密室的钥匙。' }] }
+        onReveal: [{ searchEncounterCard: { id: '02224', enemy: 'dwlMouthServant', at: '02201', shuffleDeck: true, name: '类人敌人' } }]
+      },
+      '02209': {
+        ability: {
+          label: '行动：选择并弃掉 1 张手牌，获得 2 资源', cost: 1,
+          can(state, inv) { return !!(inv && inv.hand && inv.hand.length); },
+          use(state, inv) {
+            const options = inv.hand.map((id, i) => ({ key: String(i), label: ((E.CARDS || {})[id] || {}).name || id }));
+            state.pendingChoice = {
+              id: 'bota02209', kind: 'bota02209', inv: inv.id, invName: inv.name,
+              title: '奥斯本杂货店', text: '选择并弃掉 1 张手牌，然后获得 2 资源。',
+              options: options, data: { card: 'bota02209' }
+            };
+            return { ok: true, state: state, text: '选择要弃掉的手牌' };
+          }
+        }
       },
       '02210': { noEvents: true },
-      '02211': { onReveal: [{ spawn: { enemy: 'dwlMouthServant', at: 'anyEmpty' } }] },
+      '02211': { onReveal: [{ searchEncounterCard: { id: '01172', enemy: 'huntingNightgaunt', at: '02201', shuffleDeck: true, name: '夜魇敌人' } }] },
       '02212': { noSkillCommit: true },
       '02213': { noClueOutsideInvestigate: true },
-      '02209': { ability: { label: '行动：搜索圣器室，取得密室的钥匙', cost: 1, ops: [{ flag: 'chamberKey' }, { log: '你在圣器室里找到了密室的钥匙。' }] } },
-      '02214': { inPlay: true, revealed: false, lockedBy: 'chamberKey', clues: 0, onEnter: [{ flag: 'chamberSeen' }] }
+      '02214': {
+        inPlay: false, revealed: true, lockedBy: 'chamberKeyAttached', clues: 0,
+        victory: 2, onEnter: [{ flag: 'chamberSeen' }]
+      }
     },
     enemies: {
-      silas: { card: '02216', name: '塞拉斯·毕晓普', massive: true, noAoO: true, traits: '怪物. 精英' },
-      dwlMouthServant: { card: '02224', name: '百口之物的仆人', fight: 3, evade: 1, health: 2, damage: 2, horror: 0, retaliate: true, spawnAnyEmpty: true, defeatDiscoverAnyClue: true, traits: '类人' }
+      silas: {
+        card: '02216', name: '塞拉斯·毕晓普', massive: true, noAoO: true, victory: 2,
+        fight: 3, evade: 7, health: 6, healthPerInvestigator: true, damage: 2, horror: 2,
+        traits: '怪物. 憎恶. 精英'
+      },
+      dwlMouthServant: { card: '02224', name: '百口之物的仆人', fight: 3, evade: 1, health: 2, damage: 2, horror: 0, retaliate: true, spawnAnyEmpty: true, defeatDiscoverAnyClue: true, traits: '类人' },
+      whippoorwill: { card: '02090', name: '夜鹰', fight: 2, evade: 4, health: 1, damage: 0, horror: 1, aloof: true, hunter: true, traits: '生物' },
+      huntingNightgaunt: { card: '01172', name: '追猎夜魇', fight: 3, evade: 1, health: 4, damage: 1, horror: 1, hunter: true, doubleEvadePenalty: true, traits: '夜魇' }
     },
     act: [
       {
@@ -1618,7 +1879,7 @@
     agenda: [
       { id: '02196', name: '奇怪的失踪案', doom: 6, onAdvance: [{ sinkSacrifice: { min: 3 } }] },
       { id: '02197', name: '他饿了', doom: 6, onAdvance: [{ sinkSacrifice: { min: 2 } }] },
-      { id: '02198', name: '怪兽的美餐', doom: 7, terminal: true, onAdvance: [{ log: '全村的人都消失了。' }, { retreatAll: true }] }
+      { id: '02198', name: '怪兽的美餐', doom: 7, terminal: true, onAdvance: [{ sinkAllSacrifice: true }, { flag: 'ritualCompleted' }, { retreatAll: true }] }
     ],
     on: {
       enemyDefeat: [
@@ -1629,34 +1890,296 @@
           when: { actStage: 2, loc: '02214', locClues: 0 },
           ops: [{
             if: { flag: 'tomeKept' },
-            then: [{ resolve: { choices: ['R2'], title: '带走《死灵之书》', text: '你们从祭坛下挖出了那本拉丁文典籍。' } }],
-            else: [{ resolve: { choices: ['R3'], title: '空手而归', text: '密室里什么都没有剩下。' } }]
+            then: [{ resolve: { choices: ['R2'], title: '恢复塞拉斯', text: '你们用《死灵之书》的咒文让塞拉斯恢复了人形。' } }],
+            else: [{ resolve: { choices: ['R3'], title: '放逐塞拉斯', text: '你们用密室里的手稿放逐了塞拉斯。' } }]
           }]
         }
       ],
       enter: [
-        { when: { actStage: 2, loc: '02214', locClues: 0 }, ops: [{ resolve: { choices: ['R3'], title: '空手而归', text: '密室里什么都没有剩下。' } }] }
+        {
+          when: { actStage: 2, loc: '02214', locClues: 0 },
+          ops: [{
+            if: { flag: 'tomeKept' },
+            then: [{ resolve: { choices: ['R2'], title: '恢复塞拉斯', text: '你们用《死灵之书》的咒文让塞拉斯恢复了人形。' } }],
+            else: [{ resolve: { choices: ['R3'], title: '放逐塞拉斯', text: '你们用密室里的手稿放逐了塞拉斯。' } }]
+          }]
+        }
       ]
     },
     encounters: [
-      { key: 'dwlMouthServant', id: '02224', name: '百口之物的仆人', traits: '类人' },
-      { key: 'dwlMouthServant', id: '02224', name: '百口之物的仆人', traits: '类人' },
-      {
-        id: '02220', name: '绑架！',
-        ops: [{ test: { stat: 'will', difficulty: 4, label: '绑架！（意志 4）', onFail: [{ sacrificeAlly: { damage: 2 } }] } }]
-      },
-      { id: '02221', name: '灵魂之歌', ops: [{ horror: 2 }, { nextDamage: 2 }] },
-      { id: '02222', name: '怪异标记', ops: [{ test: { stat: 'int', difficulty: 3, label: '怪异标记', onFail: [{ clue: 1 }] } }] },
-      { id: '02223', name: '腐烂的尸体', ops: [{ test: { stat: 'will', difficulty: 3, label: '腐烂的尸体', onFail: [{ horror: 2 }] } }] }
+      { key: 'dwlMouthServant', id: '02224', name: '百口之物的仆人', traits: '类人', spawnAnyEmpty: true, retaliate: true },
+      { key: 'dwlMouthServant', id: '02224', name: '百口之物的仆人', traits: '类人', spawnAnyEmpty: true, retaliate: true },
+      { key: 'dwlMouthServant', id: '02224', name: '百口之物的仆人', traits: '类人', spawnAnyEmpty: true, retaliate: true },
+      { id: '02220', name: '绑架！', effect: 'botaKidnapped' },
+      { id: '02220', name: '绑架！', effect: 'botaKidnapped' },
+      { id: '02220', name: '绑架！', effect: 'botaKidnapped' },
+      { id: '02221', name: '灵魂之歌', effect: 'botaPsychopomp', peril: true },
+      { id: '02221', name: '灵魂之歌', effect: 'botaPsychopomp', peril: true },
+      { id: '02222', name: '怪异标记', effect: 'botaStrangeSigns' },
+      { id: '02222', name: '怪异标记', effect: 'botaStrangeSigns' },
+      { id: '02223', name: '腐烂的尸体', effect: 'botaRottingRemains' },
+      { id: '02223', name: '腐烂的尸体', effect: 'botaRottingRemains' },
+      { id: '02223', name: '腐烂的尸体', effect: 'botaRottingRemains' },
+      { id: '02088', name: '不谐之地', effect: 'botaUnhallowedCountry' },
+      { id: '02088', name: '不谐之地', effect: 'botaUnhallowedCountry' },
+      { id: '02089', name: '肮脏与寂静', effect: 'botaSordidSilent' },
+      { id: '02089', name: '肮脏与寂静', effect: 'botaSordidSilent' },
+      { key: 'whippoorwill', id: '02090', name: '夜鹰', traits: '生物', aloof: true, hunter: true },
+      { key: 'whippoorwill', id: '02090', name: '夜鹰', traits: '生物', aloof: true, hunter: true },
+      { key: 'whippoorwill', id: '02090', name: '夜鹰', traits: '生物', aloof: true, hunter: true },
+      { id: '02091', name: '急于求死', effect: 'botaEagerDeath' },
+      { id: '02091', name: '急于求死', effect: 'botaEagerDeath' },
+      { key: 'huntingNightgaunt', id: '01172', name: '追猎夜魇', traits: '夜魇', hunter: true, doubleEvadePenalty: true },
+      { key: 'huntingNightgaunt', id: '01172', name: '追猎夜魇', traits: '夜魇', hunter: true, doubleEvadePenalty: true },
+      { id: '01173', name: '乘翼而来', effect: 'botaOnWings' },
+      { id: '01173', name: '乘翼而来', effect: 'botaOnWings' },
+      { id: '01166', name: '远古恶灵', effect: 'botaAncientEvils' },
+      { id: '01166', name: '远古恶灵', effect: 'botaAncientEvils' },
+      { id: '01166', name: '远古恶灵', effect: 'botaAncientEvils' }
     ],
     resolutions: {
-      R1: { label: 'R1 · 杀死毕晓普', text: '塞拉斯·毕晓普死了，但祭坛下的东西还在。', result: 'win', flags: { silasDead: true } },
-      R2: { label: 'R2 · 夺回《死灵之书》', text: '你们从祭坛下取回了《死灵之书》。', result: 'win', flags: { tomeKept: true, silasAngry: true } },
-      R3: { label: 'R3 · 密室空空如也', text: '你们来晚了一步。', result: 'lose' }
+      R0: { label: '没有结局', text: '哀嚎的夜鹰渐渐远去，敦威治陷入死寂。失踪的村民再也没有回来，仪式已经完成。', result: 'lose', flags: { ritualCompleted: true } },
+      R1: { label: 'R1 · 让毕晓普解脱', text: '塞拉斯·毕晓普死了，但祭坛下的东西还在。', result: 'win', flags: { silasDead: true } },
+      R2: { label: 'R2 · 恢复塞拉斯', text: '你们用《死灵之书》的咒文让塞拉斯恢复了人形，并取得了一枚银色吊坠。', result: 'win', flags: { silasRestored: true, silasAngry: true } },
+      R3: { label: 'R3 · 放逐塞拉斯', text: '你们用密室里的手稿放逐了塞拉斯，敦威治暂时得救了。', result: 'win', flags: { silasBanished: true } }
     },
     winText: '祭坛的火灭了，村子安静下来。',
     loseText: '敦威治的夜色把你们也吞了进去。'
   });
+
+  const sc95 = E.SCENARIOS && E.SCENARIOS.oa_02195;
+  if (sc95) {
+    sc95.tokenRules = {
+      skull(state) {
+        const inPlay = Object.keys(state.locations || {}).map((id) => state.locations[id])
+          .filter((l) => l && l.inPlay !== false);
+        const noEncounter = inPlay.filter((l) => !(l.under && l.under.kind === 'encounter')).length;
+        return -(botaHard95(state) ? noEncounter : Math.min(4, noEncounter));
+      },
+      cultist: (state) => (botaHard95(state) ? -4 : -2),
+      tablet: (state) => (botaHard95(state) ? -3 : -2),
+      elder_thing: -3,
+      auto_fail: -99
+    };
+    sc95.revealAnotherToken = (state, token, inv) => token === 'tablet'
+      && (botaHard95(state) || (inv && String(inv.location) === '02214'));
+    sc95.encounterSurge = (state, inv, card) => !!(card && String(card.id) === '02221');
+    sc95.resourceGainBlocked = (state, inv) => {
+      const loc = state.locations && state.locations[inv.location];
+      return !!(loc && loc.noResources);
+    };
+    sc95.playBlocked = (state, inv, card) => {
+      if (!botaHasThreat95(inv, 'unhallowed')) return false;
+      const c = card || {};
+      const isAlly = c.ally || /盟友|Ally/.test(String(c.traits || '') + ' ' + String(c.subtype || ''));
+      return c.type === 'asset' && isAlly;
+    };
+    sc95.statModifier = (state, inv, key) => {
+      const at = state.locations && state.locations[inv.location];
+      if (!at) return 0;
+      let mod = 0;
+      const n = (state.enemies || []).filter((e) => e && e.health > 0 && (e.card === '02090' || e.key === 'whippoorwill') && e.location === inv.location).length;
+      if (n) mod -= n;
+      if (botaHasThreat95(inv, 'unhallowed')) {
+        (inv.assets || []).forEach((a) => {
+          const c = (E.CARDS || {})[a] || {};
+          const isAlly = c.ally || /盟友|Ally/.test(String(c.traits || '') + ' ' + String(c.subtype || ''));
+          if (isAlly && c[key]) mod -= Number(c[key]) || 0;
+        });
+      }
+      return mod;
+    };
+    sc95.revealUnder = botaRevealUnder95;
+
+    sc95.locationAbilitiesFor = function (state, loc, inv) {
+      const out = [];
+      const base = sc95.locationAbilities && sc95.locationAbilities[loc.id];
+      if (base) out.push(base);
+      if (loc.under && !(Number(loc.clues) || 0)) {
+        out.push({
+          label: '快速：此处无线索，抽走地点底下的卡牌（团队一次）',
+          cost: 0,
+          can(state2, inv2) {
+            if (inv2.location !== loc.id) return '必须在此地点';
+            if ((Number(loc.clues) || 0) > 0) return '这里还有线索';
+            return null;
+          },
+          use(state2, inv2) {
+            const label = (loc.under && loc.under.name) || '地点底下的卡牌';
+            botaRevealUnder95(state2, inv2, loc);
+            return { ok: true, state: state2, text: '抽走了' + label };
+          }
+        });
+      }
+      const chamber = state.locations && state.locations['02214'];
+      if (chamber && chamber.inPlay !== false && chamber.connectedTo === loc.id
+        && !state.flags.chamberKeyAttached) {
+        const key = botaKey95(state, inv);
+        if (key) {
+          out.push({
+            label: '快速：将密室的钥匙附属到隐藏密室', cost: 0,
+            can(state2, inv2) {
+              if (inv2.location !== loc.id) return '必须在此地点';
+              if (!botaKey95(state2, inv2)) return '你不控制密室的钥匙';
+              return null;
+            },
+            use(state2, inv2) {
+              const k = botaKey95(state2, inv2);
+              if (!k) return { ok: false, msg: '你不控制密室的钥匙' };
+              k.attachedTo = '02214';
+              k.location = '02214';
+              state2.flags.chamberKeyAttached = true;
+              log18(state2, inv2.name + ' 把密室的钥匙附属到隐藏密室，门锁打开了。');
+              return { ok: true, state: state2, text: '隐藏密室的门锁打开了' };
+            }
+          });
+        }
+      }
+      return out;
+    };
+
+    const oldSetup95 = sc95.hooks && sc95.hooks.setup;
+    sc95.hooks = sc95.hooks || {};
+    sc95.hooks.setup = function (state, payload) {
+      if (oldSetup95) oldSetup95(state, payload);
+      const rng = (payload && payload.rng) || Math.random;
+      const six = Object.keys(state.locations || {}).filter((id) => /^0220[2-9]$/.test(id) || /^0221[0-3]$/.test(id));
+      if (six.length > 5) {
+        const drop = six[Math.floor(rng() * six.length)];
+        const dropName = (state.locations[drop] && state.locations[drop].name) || drop;
+        delete state.locations[drop];
+        Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== drop); });
+        state.gameRemoved = state.gameRemoved || [];
+        state.gameRemoved.push(drop);
+        log18(state, '随机移除了一个地点：' + dropName);
+      }
+      botaDealUnder95(state, rng);
+      state.sacrificePool = [
+        { name: '泽布伦·惠特利' }, { name: '厄尔·索耶' }, { name: '亨利·阿米蒂奇博士' },
+        { name: '弗朗西斯·摩根博士' }, { name: '沃伦·莱斯教授' }
+      ];
+      state.agendaSacrifices = [];
+      state.flags = state.flags || {};
+      state.flags.chamberKeyAttached = false;
+    };
+
+    const oldEnter95 = sc95.hooks.enterLocation;
+    sc95.hooks.enterLocation = function (state, payload) {
+      if (oldEnter95) oldEnter95(state, payload);
+      const inv = payload && payload.inv;
+      if (!inv) return;
+      (state.storyAssets || []).forEach((a) => {
+        if (a && a.code === '02215' && String(a.controller) === String(inv.id) && !a.attachedTo) a.location = inv.location;
+      });
+    };
+
+    const oldAgenda95 = sc95.hooks.agendaAdvanced;
+    sc95.hooks.agendaAdvanced = function (state, payload) {
+      if (oldAgenda95) oldAgenda95(state, payload);
+      if (!state) return;
+      Object.values(state.locations || {}).forEach((l) => {
+        if (l && l.sordid) {
+          l.sordid = false;
+          l.sordidCard = null;
+          log18(state, '议程推进，' + l.name + ' 的「肮脏与寂静」被弃掉。');
+        }
+      });
+      const kidnapped = Number(state.agenda && state.agenda.kidnapped) || 0;
+      for (let i = 0; i < kidnapped; i++) botaSinkOne95(state, 'kidnapped');
+      if (state.agenda) state.agenda.kidnapped = 0;
+      if (payload && payload.terminal) {
+        state.pendingResolution = {
+          id: '02195-no-resolution', title: '没有结局',
+          text: '哀嚎的夜鹰渐渐远去，敦威治陷入死寂。失踪的村民再也没有回来，仪式已经完成。',
+          choices: ['R0']
+        };
+      }
+    };
+
+    sc95.hooks.testResolved = function (state, ctx) {
+      if (!state || !ctx) return;
+      const inv = ctx.inv || state.inv;
+      if (!inv) return;
+      if (ctx.token === 'cultist' && !ctx.success && !botaHard95(state)) {
+        const loc = state.locations[inv.location];
+        if (loc) {
+          loc.clues = (Number(loc.clues) || 0) + 1;
+          log18(state, '邪教徒标记失败：' + loc.name + ' 增加 1 个线索。');
+        }
+      }
+      if (ctx.token === 'elder_thing' && (botaHard95(state) || !ctx.success)) {
+        E.helpers.addDoom(state, 1);
+        log18(state, '旧日标记：在当前议程上放置 1 个毁灭标记。');
+      }
+    };
+
+    sc95.hooks.roundEnd = function (state) {
+      Object.values(state.locations || {}).forEach((loc) => {
+        if (!loc || !loc.sordid || loc.inPlay === false) return;
+        E.helpers.livingPlayers(state).filter((p) => p.location === loc.id).forEach((p) => {
+          E.helpers.takeHorror(state, p, 1);
+          log18(state, loc.name + ' 的「肮脏与寂静」：' + p.name + ' 受到 1 点恐惧。');
+        });
+      });
+    };
+
+    sc95.hooks.playerTurnEnd = function (state, payload) {
+      const inv = payload && payload.inv;
+      if (!inv || !botaHasThreat95(inv, 'unhallowed')) return;
+      E.helpers.runTestThen(state, 'will', 3, Math.random, { inv: inv, label: '不谐之地（意志 3）' }, (success) => {
+        if (!success) botaRemoveThreat95(state, inv, 'unhallowed');
+        return { ok: true, state: state };
+      });
+    };
+
+    E.registerHook('damageWouldApply', function (state, req) {
+      if (!state || state.scenario !== 'oa_02195' || !req || !req.inv) return;
+      const t = (req.inv.threats || []).find((x) => x && x.kind === 'psychopomp');
+      if (!t) return;
+      req.amount = Math.max(0, Number(req.amount) || 0) + 2;
+      botaRemoveThreat95(state, req.inv, 'psychopomp');
+      log18(state, '灵魂之歌：' + req.inv.name + ' 本次伤害额外 +2，然后弃掉灵魂之歌。');
+    });
+
+    sc95.hooks.choiceResolved = function (state, ctx) {
+      if (!state || !ctx || !ctx.data) return;
+      if (ctx.data.card === 'bota02209') {
+        const inv = (state.players || []).find((p) => String(p.id) === String(ctx.inv)) || state.inv;
+        if (!inv) return;
+        const idx = Number(ctx.choice);
+        if (idx >= 0 && idx < inv.hand.length) {
+          const id = inv.hand.splice(idx, 1)[0];
+          inv.discard = inv.discard || [];
+          inv.discard.push(id);
+          log18(state, inv.name + ' 弃掉 ' + (((E.CARDS || {})[id] || {}).name || id) + '。');
+        }
+        inv.resources = (Number(inv.resources) || 0) + 2;
+        log18(state, inv.name + ' 获得 2 资源。');
+        return;
+      }
+      if (ctx.data.card === 'botaPsychopompTarget') {
+        const p = (state.players || []).find((x) => String(x.id) === String(ctx.choice));
+        if (p) {
+          botaAddThreat95(state, p, 'psychopomp', { id: '02221', name: '灵魂之歌' }, '强制：当你将受到伤害时，受到 2 点额外伤害并弃掉灵魂之歌。');
+          state.encounter.discard = (state.encounter.discard || []).filter((c) => !(c && c.id === '02221'));
+        }
+        return;
+      }
+      if (ctx.data.card === 'botaKidnappedStat') {
+        const inv = (state.players || []).find((p) => String(p.id) === String(ctx.inv)) || state.inv;
+        if (!inv) return;
+        const stat = ctx.choice === 'agi' ? 'agi' : 'will';
+        E.helpers.runTestThen(state, stat, 4, Math.random, { inv: inv, label: '绑架！（' + (stat === 'agi' ? '敏捷' : '意志') + ' 4）' }, (success) => {
+          if (!success) {
+            const card = (state.encounter && state.encounter.discard || []).slice().reverse()
+              .find((c) => c && String(c.id) === '02220') || { id: '02220', name: '绑架！' };
+            botaKidnapFail95(state, inv, card);
+          }
+          return { ok: true, state: state };
+        });
+      }
+    };
+  }
 
   /* ---------------- 02236 无人知晓 ---------------- */
 

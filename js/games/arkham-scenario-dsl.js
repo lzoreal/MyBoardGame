@@ -592,7 +592,7 @@
       if (picked) {
         picked.pool.splice(picked.idx, 1);
         const enemy = spec.enemy || picked.card.key || picked.card.id;
-        E.helpers.spawnEnemy(state, enemy, (ctx.location && ctx.location.id) || inv.location);
+        E.helpers.spawnEnemy(state, enemy, spec.at || (ctx.location && ctx.location.id) || inv.location);
         log(state, '查找遭遇牌库/弃牌堆：找到并生成 ' + (picked.card.name || wanted));
       } else {
         log(state, '遭遇牌库和弃牌堆中没有 ' + (spec.name || wanted));
@@ -853,7 +853,10 @@
       const take = num(s.take, 99);
       for (let i = 0; i < num(s.count, 5) && inv.deck.length; i++) {
         const c = inv.deck.pop();
-        if ((s.key ? c === s.key : true) && found.length < take) found.push(c);
+        const cd = (E.CARDS || {})[c] || {};
+        const matchKey = s.key ? c === s.key : true;
+        const matchTrait = s.trait ? String(cd.traits || '').indexOf(s.trait) >= 0 : true;
+        if (matchKey && matchTrait && found.length < take) found.push(c);
         else inv.discard.push(c);
       }
       found.forEach((c) => inv.hand.push(c));
@@ -1124,9 +1127,29 @@
       if (state.sacrificePool.length >= need) {
         const idx = Math.floor(Math.random() * state.sacrificePool.length);
         const gone = state.sacrificePool.splice(idx, 1)[0];
-        log(state, (gone.name || '一名村民') + ' 被放到密谋牌库底下');
+        const name = (gone && (gone.name || gone)) || '一名村民';
+        state.agendaSacrifices = state.agendaSacrifices || [];
+        state.agendaSacrifices.push({ name: name, reason: 'agenda' });
+        state.flags = state.flags || {};
+        state.flags.sacrificedToYog = state.flags.sacrificedToYog || [];
+        state.flags.sacrificedToYog.push(name);
+        log(state, name + ' 被放到密谋牌库底下');
       } else {
         log(state, '潜在牺牲还不够，密谋没有吞掉任何人');
+      }
+      return;
+    }
+    if (op.sinkAllSacrifice) {
+      state.sacrificePool = state.sacrificePool || [];
+      state.agendaSacrifices = state.agendaSacrifices || [];
+      state.flags = state.flags || {};
+      state.flags.sacrificedToYog = state.flags.sacrificedToYog || [];
+      while (state.sacrificePool.length) {
+        const gone = state.sacrificePool.splice(Math.floor(Math.random() * state.sacrificePool.length), 1)[0];
+        const name = (gone && (gone.name || gone)) || '一名村民';
+        state.agendaSacrifices.push({ name: name, reason: 'no-resolution' });
+        state.flags.sacrificedToYog.push(name);
+        log(state, name + ' 被放到密谋牌库底下');
       }
       return;
     }
