@@ -1,0 +1,401 @@
+/* 全剧本 1:1 审计第一轮：逐卡数据对表 + 规则红旗扫描。
+   这不是逐条规则人工签字；它把 153 个官方剧本统一成一张可排序的缺口矩阵。 */
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+global.window = global;
+const html = fs.readFileSync(path.join(root, 'design', 'arkham.html'), 'utf8');
+const scripts = [...html.matchAll(/<script src="..\/js\/games\/(arkham[^"]*\.js)/g)].map((m) => m[1]);
+const failedScripts = [];
+for (const f of scripts) {
+  try { require(path.join(root, 'js', 'games', f)); } catch (e) { failedScripts.push({ file: f, error: e.message }); }
+}
+const E = global.ArkhamEngine;
+const idx = JSON.parse(fs.readFileSync(path.join(root, 'content', 'arkham', 'official-scenario-index.json'), 'utf8'));
+const ALL = (idx.cards || []).slice();
+const OFF = {};
+for (const c of ALL) if (c && c.id && !OFF[c.id]) OFF[c.id] = c;
+const TESTS = fs.readdirSync(path.join(root, 'tests')).filter((f) => /\.test\.js$/.test(f))
+  .map((f) => fs.readFileSync(path.join(root, 'tests', f), 'utf8')).join('\n');
+const SPECIAL = { '01104': 'official_gathering', '01120': 'official_midnight', '01142': 'official_devourer' };
+const MANUAL_DEEP = ['03316', '01120'];
+
+function norm(id) { return String(id || '').trim(); }
+function keyFor(id) {
+  if (SPECIAL[id]) return SPECIAL[id];
+  if (E.SCENARIOS['oa_' + id]) return 'oa_' + id;
+  if (E.SCENARIOS[id]) return id;
+  const hit = Object.entries(E.SCENARIOS).find(([, s]) => s && s.scenarioId === id);
+  return hit ? hit[0] : null;
+}
+function entryFor(id) { const k = keyFor(id); return k ? E.SCENARIOS[k] : null; }
+function ser(v) { return JSON.stringify(v, (k, x) => typeof x === 'function' ? '[fn]' + x.toString().slice(0, 600) : x); }
+function clean(t) { return String(t || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
+function num(v) { return v == null || v === '' ? null : Number(v); }
+function eq(a, b) { return (a == null && b == null) || Number(a) === Number(b); }
+function addSet(set, ...vals) { vals.filter(Boolean).forEach((v) => set.add(String(v))); }
+function cardIdFromKey(key) {
+  const m = [...String(key || '').matchAll(/_(\d{5}[a-z]?)(?=$|_)/gi)];
+  return m.length ? m[m.length - 1][1] : null;
+}
+function hasText(re, t) { return re.test(String(t || '')); }
+
+function collectCards(s) {
+  const out = { acts: new Set(), agendas: new Set(), locations: new Set(), enemies: new Set(), encounters: new Set(), cards: new Set() };
+  (s.act || []).forEach((a) => addSet(out.acts, a.id, a.cardId));
+  (s._actSpec || []).forEach((a) => { addSet(out.acts, a.id, a.cardId); Object.values(a.cardIdsByFlag || {}).forEach((x) => addSet(out.acts, x)); });
+  (s.actTracks || []).forEach((t) => (t.defs || []).forEach((a) => addSet(out.acts, a.id, a.cardId)));
+  (s.agenda || []).forEach((a) => addSet(out.agendas, a.id, a.cardId));
+  (s._agendaSpec || []).forEach((a) => { addSet(out.agendas, a.id, a.cardId); Object.values(a.cardIdsByFlag || {}).forEach((x) => addSet(out.agendas, x)); });
+  Object.entries(s.locations || {}).forEach(([k, v]) => addSet(out.locations, k, v && v.cardId, v && v.frontCardId, v && v.backCardId));
+  Object.entries(s._locSpec || {}).forEach(([k, v]) => addSet(out.locations, k, v && v.cardId, v && v.frontCardId, v && v.backCardId));
+  Object.entries(s.enemies || {}).forEach(([k, v]) => addSet(out.enemies, k, v && v.cardId));
+  Object.entries(s._enemySpec || {}).forEach(([k, v]) => addSet(out.enemies, k, v && v.cardId));
+  (s.encounters || []).forEach((c) => addSet(out.encounters, c.key, c.id, c.cardId, cardIdFromKey(c.key)));
+  (s._encounterSpec || []).forEach((c) => addSet(out.encounters, c.key, c.id, c.cardId, cardIdFromKey(c.key)));
+  if (s.registerEncounters) Object.values(s.registerEncounters).forEach((c) => addSet(out.encounters, c && c.key, c && c.id, c && c.cardId));
+  for (const set of Object.values(out)) set.forEach((x) => out.cards.add(x));
+  return out;
+}
+function findAct(s, id) {
+  return (s.act || []).find((x) => x.id === id || x.cardId === id) ||
+    (s._actSpec || []).find((x) => x.id === id || x.cardId === id || Object.values(x.cardIdsByFlag || {}).includes(id)) ||
+    (s.actTracks || []).flatMap((t) => t.defs || []).find((x) => x.id === id || x.cardId === id) || null;
+}
+function findAgenda(s, id) {
+  return (s.agenda || []).find((x) => x.id === id || x.cardId === id) ||
+    (s._agendaSpec || []).find((x) => x.id === id || x.cardId === id || Object.values(x.cardIdsByFlag || {}).includes(id)) || null;
+}
+function findLocation(s, id) {
+  return Object.entries(s.locations || {}).find(([k, v]) => k === id || (v && (v.cardId === id || v.frontCardId === id || v.backCardId === id))) ||
+    Object.entries(s._locSpec || {}).find(([k, v]) => k === id || (v && (v.cardId === id || v.frontCardId === id || v.backCardId === id))) || null;
+}
+function findEnemy(s, id) {
+  const hit = Object.entries(s.enemies || {}).find(([k, v]) => k === id || (v && (v.cardId === id || v.card === id)));
+  if (hit) return hit[1];
+  const enc = (s.encounters || []).find((x) => x && (x.id === id || x.cardId === id || cardIdFromKey(x.key) === id));
+  if (enc) {
+    const g = E.ENEMIES[enc.key] || E.ENEMIES['e' + id] || Object.keys(E.ENEMIES).find((k) => k.endsWith('_' + id));
+    return g ? E.ENEMIES[g] : enc;
+  }
+  if (E.ENEMIES['e' + id]) return E.ENEMIES['e' + id];
+  const suffixKey = Object.keys(E.ENEMIES || {}).find((k) => k.endsWith('_' + id));
+  if (suffixKey) return E.ENEMIES[suffixKey];
+  const gk = Object.keys(E.ENEMIES || {}).find((k) => k === id || k.endsWith('_' + id));
+  return gk ? E.ENEMIES[gk] : null;
+}
+function presentCard(s, c, impl, got) {
+  if (got.cards.has(c.id) || impl.includes('"' + c.id + '"') || impl.includes("'" + c.id + "'")) return true;
+  if (E.ENEMIES['e' + c.id]) return true;
+  const suffixKey = Object.keys(E.ENEMIES || {}).find((k) => k.endsWith('_' + c.id));
+  if (suffixKey) return true;
+  if (c.type === 'enemy') {
+    const enc = (s.encounters || []).find((x) => x && (x.id === c.id || x.cardId === c.id || cardIdFromKey(x.key) === c.id));
+    if (enc) return true;
+  }
+  return false;
+}
+function findEncounter(s, id) {
+  return (s.encounters || []).find((x) => x && (x.id === id || x.cardId === id || cardIdFromKey(x.key) === id)) || null;
+}
+function hasLocAbility(s, locId, loc) {
+  if (s.locationAbilities && s.locationAbilities[locId]) return true;
+  if (loc && s.locationAbilities) {
+    for (const [k, v] of Object.entries(s.locationAbilities)) {
+      if (v && (v.cardId === loc.cardId || k === loc.cardId)) return true;
+    }
+  }
+  return typeof s.locationActions === 'function' || (s.hooks && typeof s.hooks.locationActions === 'function');
+}
+function hasHook(s, name) { return !!(s.hooks && typeof s.hooks[name] === 'function'); }
+function hasAnyAgendaHook(s) { return ['agendaAdvanced', 'roundEnd', 'mythosEnd', 'agendaDoom'].some((k) => hasHook(s, k)) || typeof s.agendaDoomGuard === 'function'; }
+function hasAnyActHook(s) { return ['advanceAct', 'actAdvanced', 'enterLocation', 'roundEnd'].some((k) => hasHook(s, k)); }
+function timely(t) { return /近似|占位|尚未|通用引擎|未逐条|简化|暂未|TODO|fallback|fallback/i.test(String(t || '')); }
+function complexity(t) {
+  const signals = [/选择/, /然后/, /改为/, /附加|附属/, /翻面|切换/, /放置/, /移动到|移动至|移动/, /弃掉|弃置/, /治愈/, /受到.*伤害|受到.*恐惧/, /不能/, /防止|取消|替代/, /每(轮|回合|场|位|名)/, /如果/, /当.*时/, /随机/, /查找|搜索|检索/, /混洗|洗回/, /谈判|parley/i, /强制/, /目标/];
+  return signals.reduce((n, re) => n + (re.test(t) ? 1 : 0), 0);
+}
+function officialStatsMissing(c, e, label, flags) {
+  if (!e) return;
+  for (const f of ['fight', 'evade', 'health', 'damage', 'horror']) {
+    if (num(c[f]) != null && num(c[f]) >= 0 && e[f] != null && !eq(c[f], e[f])) flags.mismatch.push({ id: c.id, name: c.name, field: f, official: c[f], engine: e[f] });
+  }
+  if (num(c.victory) > 0 && !(num(e.victory) > 0)) flags.missingVictory.push({ id: c.id, name: c.name, official: c.victory, engine: e.victory });
+  if (c.healthPerInvestigator && !e.healthPerInvestigator && !e.healthBonusPerInvestigator) flags.mismatch.push({ id: c.id, name: c.name, field: 'healthPerInvestigator', official: true, engine: false });
+  const t = c.text || '';
+  const kw = [
+    ['生成', () => e.spawn || e.spawnAt || e.spawnAnyEmpty || e.spawnAnyTrait || e.spawnNearestTrait],
+    ['猎手', () => e.hunter], ['反击', () => e.retaliate], ['警戒', () => e.alert],
+    ['冷漠', () => e.aloof], ['庞大', () => e.massive], ['藏匿|隐匿', () => e.concealed],
+    ['巡逻', () => e.patrolTarget || e.patrolChoice],
+    ['不能进行趁乱攻击|不能趁乱攻击', () => e.noAoO],
+    ['不能被击败|不能击败', () => e.cannotDefeat || e.cannotBeDefeated],
+    ['猎手', () => e.hunter], ['胜利\\s*\\d|Victory', () => num(e.victory) > 0],
+    ['复仇\\s*\\d|Vengeance', () => num(e.vengeance) > 0],
+    ['猎物|Prey', () => e.prey || e.preyStat || e.preyFewestHand || e.preySanity || e.preyMostSanity || e.preyHorror || e.preyResources || e.preyMaxAlarm],
+    ['险境|Peril', () => e.peril], ['涌动|Surge', () => e.surge || e.surgeIfNoClues]
+  ];
+  for (const [re, fn] of kw) {
+    if (new RegExp(re).test(t) && !fn()) flags.keywordGaps.push({ id: c.id, name: c.name, keyword: re });
+  }
+  if (t && /改为|防止|取消|替代|翻面|切换|附加|附属/.test(t)) {
+    const modeled = e.cannotDefeat || e.immuneDamage || e.defeatHealsTo || e.defeatHealsFully || e.onAttackHeal || e.onEvade || e.parley || e.doomOnSelfAtMythosEnd || e.onClueGained || e.afterDefeat || e.wouldBeDefeated;
+    if (!modeled) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'enemy复杂文本未发现显式字段' });
+  }
+}
+function officialTreacheryFlags(c, item, flags) {
+  const t = clean(c.text);
+  if (!t) return;
+  if (/险境|Peril/.test(t) && !(item && (item.peril || item.perilous))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Peril未接线' });
+  if (/涌动|Surge/.test(t) && !(item && (item.surge || item.surgeIfNoClues || item.surgeIf))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Surge未接线' });
+  if (/附加|附属|Attach/.test(t) && !(item && (item.attach || item.effect || item.ops || item.custom))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '地点/敌人附属未实现' });
+  if (/藏匿|隐匿|Hidden|Concealed/.test(t) && !(item && (item.hidden || item.concealed))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Hidden/Concealed未接线' });
+  const simpleOnly = item && !item.effect && !item.ops && !item.custom && !item.action && !item.test && !item.doom;
+  const cplx = complexity(t) >= 3;
+  if (cplx && !item) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '遭遇卡未注册' });
+  else if (cplx && item && !item.effect && !item.ops && !item.custom && !item.test && !item.doom) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '复杂遭遇文本无效果入口' });
+  if (simpleOnly) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '遭遇条目只有静态文本' });
+}
+function officialLocationFlags(c, pair, s, flags) {
+  if (!pair) return;
+  const locId = pair[0]; const loc = pair[1] || {};
+  if (num(c.shroud) != null && num(c.shroud) >= 0 && loc.shroud != null && !eq(c.shroud, loc.shroud)) flags.mismatch.push({ id: c.id, name: c.name, field: 'shroud', official: c.shroud, engine: loc.shroud });
+  if (num(c.clues) != null && num(c.clues) >= 0 && loc.clues != null && !eq(c.clues, loc.clues)) flags.mismatch.push({ id: c.id, name: c.name, field: 'clues', official: c.clues, engine: loc.clues });
+  if (num(c.victory) > 0 && !(num(loc.victory) > 0)) flags.missingVictory.push({ id: c.id, name: c.name, official: c.victory, engine: loc.victory });
+  if (!loc.traits && c.traits) flags.keywordGaps.push({ id: c.id, name: c.name, keyword: '地点traits缺失' });
+  const t = c.text || '';
+  if (/\[action\]|\[reaction\]|\[fast\]|\[free\]/.test(t) && !hasLocAbility(s, locId, loc)) {
+    flags.ruleGaps.push({ id: c.id, name: c.name, kind: '地点行动无locationAbilities' });
+  }
+  if (/强制/.test(t) && !hasLocAbility(s, locId, loc) && !hasHook(s, 'enterLocation') && !hasHook(s, 'locationEntered')) {
+    flags.ruleGaps.push({ id: c.id, name: c.name, kind: '地点强制无进入钩子' });
+  }
+  if (/附加|附属|Attach/.test(t) && !loc.attachment && !loc.attachments) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '地点附属字段缺失' });
+}
+function officialActFlags(c, a, s, flags) {
+  if (!a) { flags.ruleGaps.push({ id: c.id, name: c.name, kind: '幕未注册' }); return; }
+  if (num(c.clues) != null && num(c.clues) >= 0 && a.clues != null && !eq(c.clues, a.clues)) flags.mismatch.push({ id: c.id, name: c.name, field: 'clues', official: c.clues, engine: a.clues });
+  if (/\[action\]/.test(c.text || '') && !(a.action || a.actTest || a.autoAdvance || a.enter || a.resolution || a.cultists)) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '幕行动入口缺失' });
+  if (/\[action\]|强制|目标|当.*时|每.*(轮|回合|场)/.test(c.text || '') && !(a.action || a.actTest || a.autoAdvance || a.enter || a.resolution || a.cultists || a.requiresFlag || hasAnyActHook(s))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '幕规则文本无自定义入口' });
+}
+function officialAgendaFlags(c, a, s, flags) {
+  if (!a) { flags.ruleGaps.push({ id: c.id, name: c.name, kind: '议程未注册' }); return; }
+  if (num(c.doom) != null && num(c.doom) >= 0 && a.doom != null && !eq(c.doom, a.doom)) flags.mismatch.push({ id: c.id, name: c.name, field: 'doom', official: c.doom, engine: a.doom });
+  if (/\[action\]/.test(c.text || '') && !(a.action || a.resolution || a.terminal || s.canResign)) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '议程行动入口缺失' });
+  if (/\[action\]|强制|当.*时|每.*(轮|回合|场)/.test(c.text || '') && !(a.action || a.resolution || a.terminal || hasAnyAgendaHook(s))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '议程规则文本无自定义入口' });
+}
+function testHit(id, key, name) {
+  if (!TESTS) return false;
+  return TESTS.includes(id) || (key && TESTS.includes(key)) || (name && TESTS.includes(name));
+}
+
+const rows = [];
+for (const off of idx.scenarios || []) {
+  const id = norm(off.id); const key = keyFor(id); const s = entryFor(id);
+  const flags = { mismatch: [], missingVictory: [], keywordGaps: [], ruleGaps: [], processGaps: [] };
+  const row = { id, key, name: off.name, englishName: off.englishName, pack: off.packName, fidelity: s && s.fidelity, registered: !!s, flags, test: false, detail: {} };
+  if (!s) { flags.ruleGaps.push({ kind: '未注册入口' }); rows.push(row); continue; }
+  row.test = testHit(id, key, off.name);
+  const got = collectCards(s);
+  const impl = ser(s);
+  const how = String(s.how || '');
+  if (s.fidelity === 'engine' || s.fidelity === 'demo') flags.ruleGaps.push({ kind: '保真标记为 ' + s.fidelity });
+  if (timely(how)) flags.ruleGaps.push({ kind: 'how 自述近似/通用/未逐条' });
+  if (!Object.keys(s.hooks || {}).length) flags.processGaps.push({ kind: '无 scenario hooks' });
+  if (!s.setup || !s.setup.length) flags.processGaps.push({ kind: '无显式 setup 步骤' });
+  const groups = [['acts', off.acts], ['agendas', off.agendas], ['locations', off.locations], ['enemies', off.enemies], ['treacheries', off.treacheries]];
+  row.detail.official = {}; row.detail.present = {};
+  for (const [g, arr] of groups) {
+    row.detail.official[g] = (arr || []).length;
+    row.detail.present[g] = 0;
+    for (const c of arr || []) {
+      const present = presentCard(s, c, impl, got);
+      if (present) row.detail.present[g]++;
+      else flags.ruleGaps.push({ id: c.id, name: c.name, kind: '官方卡未注册' });
+    }
+  }
+  for (const c of off.locations || []) officialLocationFlags(c, findLocation(s, c.id), s, flags);
+  for (const c of off.acts || []) officialActFlags(c, findAct(s, c.id), s, flags);
+  for (const c of off.agendas || []) officialAgendaFlags(c, findAgenda(s, c.id), s, flags);
+  for (const c of off.enemies || []) officialStatsMissing(c, findEnemy(s, c.id), 'enemy', flags);
+  for (const c of off.treacheries || []) {
+    const item = findEncounter(s, c.id);
+    if (c.type === 'enemy') officialStatsMissing(c, findEnemy(s, c.id), 'enemy', flags);
+    else officialTreacheryFlags(c, item, flags);
+  }
+  // 已注册的遭遇卡也逐张对官方全卡，补上“官方索引未归入本剧本”的遭遇组敌人/诡计
+  const seen = new Set();
+  for (const item of s.encounters || []) {
+    const cid = item && (item.id || item.cardId || cardIdFromKey(item.key));
+    if (!cid || seen.has(cid)) continue; seen.add(cid);
+    const c = OFF[cid]; if (!c) continue;
+    if (c.type === 'enemy') officialStatsMissing(c, findEnemy(s, cid), 'encounter', flags);
+    else if (c.type === 'treachery') officialTreacheryFlags(c, item, flags);
+  }
+  // 已有测试
+  if (!row.test) flags.processGaps.push({ kind: '无该剧本专项测试引用' });
+  // 输出统计
+  row.flagsCount = flags.ruleGaps.length + flags.mismatch.length + flags.keywordGaps.length + flags.missingVictory.length;
+  row.hard = flags.ruleGaps.filter((x) => /未注册|保真|近似|通用|未逐条/.test(x.kind)).length;
+  rows.push(row);
+}
+
+function tier(r) {
+  if (r.id === '03316') return 'A-已深审(待实测确认)';
+  if (r.id === '01120') return 'D-已深审未修';
+  if (!r.registered) return 'X-未注册';
+  if (r.fidelity === 'engine' || r.fidelity === 'demo') return 'D-占位';
+  if (r.flagsCount >= 12) return 'D-高风险';
+  if (r.flagsCount >= 6) return 'C-中风险';
+  if (r.flagsCount >= 2) return 'B-轻风险';
+  if (r.flagsCount === 1) return 'B-单红旗';
+  return 'A-自动无红旗';
+}
+const tiers = {};
+for (const r of rows) { r.tier = tier(r); tiers[r.tier] = (tiers[r.tier] || 0) + 1; }
+
+// 页面还有 32 个非官方索引入口（重返/变体/平行等），单独列出，不混进 153 的官方分母。
+const officialKeys = new Set(rows.map((r) => r.key));
+const extraRows = [];
+for (const [key, s] of Object.entries(E.SCENARIOS || {})) {
+  if (!s || officialKeys.has(key)) continue;
+  const flags = { mismatch: [], missingVictory: [], keywordGaps: [], ruleGaps: [], processGaps: [] };
+  const got = collectCards(s);
+  const impl = ser(s);
+  if (s.fidelity === 'engine' || s.fidelity === 'demo') flags.ruleGaps.push({ kind: '保真标记为 ' + s.fidelity });
+  if (timely(s.how)) flags.ruleGaps.push({ kind: 'how 自述近似/通用/未逐条' });
+  if (!Object.keys(s.hooks || {}).length) flags.processGaps.push({ kind: '无 scenario hooks' });
+  if (!s.setup || !s.setup.length) flags.processGaps.push({ kind: '无显式 setup 步骤' });
+  if (!testHit(key.replace(/^oa_/, ''), key, s.name)) flags.processGaps.push({ kind: '无该剧本专项测试引用' });
+  const row = { id: key.replace(/^oa_/, ''), key, name: s.name || key, fidelity: s.fidelity, flags, flagsCount: flags.ruleGaps.length + flags.mismatch.length + flags.keywordGaps.length + flags.missingVictory.length, test: testHit(key.replace(/^oa_/, ''), key, s.name), extra: true,
+    detail: { present: { acts: (s.act || []).length, agendas: (s.agenda || []).length, locations: Object.keys(s.locations || {}).length, enemies: Object.keys(s.enemies || {}).length, encounters: (s.encounters || []).length }, official: { acts: 0, agendas: 0, locations: 0, enemies: 0, treacheries: 0 } } };
+  row.tier = (s.fidelity === 'engine' || s.fidelity === 'demo' || timely(s.how)) ? 'D-非官方占位/近似' : (row.flagsCount ? 'C-非官方入口待映射' : 'B-非官方入口自动无红旗');
+  extraRows.push(row);
+}
+const extraTiers = {};
+for (const r of extraRows) { r.tier = r.tier; extraTiers[r.tier] = (extraTiers[r.tier] || 0) + 1; }
+const officialManual = rows.filter((r) => r.fidelity === 'manual').length;
+const totalFlags = rows.reduce((a, r) => a + r.flagsCount, 0);
+const totalGaps = rows.reduce((a, r) => a + r.flags.ruleGaps.length, 0);
+const totalMismatch = rows.reduce((a, r) => a + r.flags.mismatch.length, 0);
+const totalKeyword = rows.reduce((a, r) => a + r.flags.keywordGaps.length, 0);
+const totalVictory = rows.reduce((a, r) => a + r.flags.missingVictory.length, 0);
+const totalProcess = rows.reduce((a, r) => a + r.flags.processGaps.length, 0);
+
+const summary = {
+  generatedAt: new Date().toISOString(),
+  scripts: scripts.length, failedScripts, official: rows.length, registered: rows.filter((r) => r.registered).length,
+  pageEntries: Object.keys(E.SCENARIOS || {}).length, extraEntries: extraRows.length, extraTiers,
+  officialManual, tiers, totals: { flags: totalFlags, ruleGaps: totalGaps, mismatch: totalMismatch, keyword: totalKeyword, process: totalProcess, missingVictory: totalVictory, victoryComparable: false },
+  deepAudited: MANUAL_DEEP, rows, extraRows
+};
+fs.writeFileSync(path.join(root, 'docs', 'arkham', 'ALL-SCENARIOS-1TO1-AUDIT.json'), JSON.stringify(summary, null, 2));
+
+const md = [];
+md.push('# 全剧本 1:1 审计（第一轮全量矩阵）');
+md.push('');
+md.push('生成时间：' + summary.generatedAt);
+md.push('');
+md.push('范围：官方索引 ' + rows.length + ' 个剧本，已注册 ' + summary.registered + ' 个；其中 `manual` ' + officialManual + ' 个。');
+md.push('');
+md.push('## 审计口径与边界');
+md.push('');
+md.push('本轮做的是**全量逐卡数据对表 + 规则红旗扫描**：把每个官方剧本的幕、议程、地点、敌人、诡计，以及源码里实际注册的遭遇卡，逐张与官方卡库对比；同时检查数值、关键词、胜利分、地点行动、复杂文本是否有自定义入口、是否有专项测试。');
+md.push('');
+md.push('它**不等于** 153 个剧本都已逐条规则人工签字。官方索引自己也注明，地点连接、准备步骤、结局分支、遭遇效果没有被结构化；这些只能逐剧本人工读指南。当前真正做过深审的是 `03316` 与 `01120` 两个剧本。');
+md.push('');
+md.push('## 总览');
+md.push('');
+md.push('| 指标 | 数量 |');
+md.push('|---|---|');
+const p0rows = rows.filter((r) => r.fidelity === 'engine' || r.fidelity === 'demo' || r.flags.ruleGaps.some((g) => /未注册入口|保真|近似|通用|未逐条|官方卡未注册/.test(g.kind)));
+const p0Count = p0rows.length;
+md.push('| 官方剧本 | ' + rows.length + ' |');
+md.push('| 页面注册入口 | ' + summary.pageEntries + ' |');
+md.push('| 额外非官方索引入口 | ' + extraRows.length + ' |');
+md.push('| 有注册入口 | ' + summary.registered + ' |');
+md.push('| 标记为 manual | ' + officialManual + ' |');
+md.push('| 自动红旗总数 | ' + totalFlags + ' |');
+md.push('| 规则入口缺口 | ' + totalGaps + ' |');
+md.push('| 数值差异 | ' + totalMismatch + ' |');
+md.push('| 关键词/字段缺口 | ' + totalKeyword + ' |');
+md.push('| 测试/准备步骤缺口 | ' + totalProcess + ' |');
+md.push('| 胜利分缺失 | 无法自动统计 |');
+md.push('| P0 级剧本 | ' + p0Count + ' |');
+md.push('| D 级剧本（占位/深审未修/高风险） | ' + (tiers['D-占位'] + tiers['D-已深审未修'] + tiers['D-高风险']) + ' |');
+md.push('| A 级自动无红旗 | ' + tiers['A-自动无红旗'] + ' |');
+md.push('');
+md.push('P0 级 ' + p0Count + ' 个剧本里有 2 个 `engine`、其余是 `manual` 但带硬缺卡或 `how` 自述近似。');
+md.push('');
+md.push('胜利分一栏必须单独说明：`official-scenario-index.json` 没有导入 `victory` 字段，本轮无法用索引做全量比对。`01120` 的 4 处胜利分缺失来自逐卡 API 深审，不在本表自动统计内。');
+md.push('');
+md.push('### 风险分层');
+md.push('');
+md.push('| 层级 | 剧本数 |');
+md.push('|---|---|');
+for (const [k, v] of Object.entries(tiers).sort()) md.push('| ' + k + ' | ' + v + ' |');
+md.push('');
+md.push('`A-自动无红旗` 只表示本轮自动检查没抓到问题，不表示已 1:1；`03316` 是已深审并重写、待用户实测确认的候选。`01120` 是已深审但未修的 D 级。');
+md.push('');
+md.push('## P0 级：必须先处理');
+md.push('');
+md.push('| 剧本 | 入口 | 标记 | 主要 P0 红旗 |');
+md.push('|---|---|---|---|');
+for (const r of p0rows) {
+  const reasons = r.flags.ruleGaps.filter((g) => /未注册入口|保真|近似|通用|未逐条|官方卡未注册/.test(g.kind)).map((g) => g.kind + (g.id ? ' ' + g.id : ''));
+  md.push('| ' + r.id + ' ' + r.name + ' | `' + (r.key || '—') + '` | ' + (r.fidelity || '—') + ' | ' + (reasons.slice(0, 8).join('；') || '—') + ' |');
+}
+md.push('');
+md.push('## Top 40：自动红旗最多的剧本');
+md.push('');
+md.push('| # | 剧本 | 入口 | 标记 | 红旗 | 规则缺口 | 数值 | 关键词 | 流程 | 测试 | 首要问题 |');
+md.push('|---|---|---|---|---|---|---|---|---|---|---|');
+const sorted = rows.slice().sort((a, b) => b.flagsCount - a.flagsCount || a.id.localeCompare(b.id));
+for (let i = 0; i < Math.min(40, sorted.length); i++) {
+  const r = sorted[i];
+  const first = (r.flags.ruleGaps[0] && (r.flags.ruleGaps[0].kind + (r.flags.ruleGaps[0].id ? ' ' + r.flags.ruleGaps[0].id + '《' + (r.flags.ruleGaps[0].name || '') + '》' : '')) || (r.flags.mismatch[0] && ('数值 ' + r.flags.mismatch[0].id + ' ' + r.flags.mismatch[0].field)) || (r.flags.keywordGaps[0] && ('字段 ' + r.flags.keywordGaps[0].id + ' ' + r.flags.keywordGaps[0].keyword)) || '—');
+  md.push('| ' + (i + 1) + ' | ' + r.id + ' ' + r.name + ' | `' + (r.key || '—') + '` | ' + (r.fidelity || '—') + ' | ' + r.flagsCount + ' | ' + r.flags.ruleGaps.length + ' | ' + r.flags.mismatch.length + ' | ' + r.flags.keywordGaps.length + ' | ' + r.flags.processGaps.length + ' | ' + (r.test ? '有' : '无') + ' | ' + first.replace(/\|/g, '/') + ' |');
+}
+md.push('');
+md.push('## 全量 153 剧本矩阵');
+md.push('');
+md.push('| 剧本 | 入口 | 标记 | 幕 | 议程 | 地点 | 敌 | 诡计 | 规则缺口 | 数值 | 关键词 | 流程 | 测试 | 层级 |');
+md.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+for (const r of rows) {
+  md.push('| ' + [r.id + ' ' + r.name, '`' + (r.key || '—') + '`', r.fidelity || '—',
+    r.detail.present.acts + '/' + r.detail.official.acts, r.detail.present.agendas + '/' + r.detail.official.agendas,
+    r.detail.present.locations + '/' + r.detail.official.locations, r.detail.present.enemies + '/' + r.detail.official.enemies,
+    r.detail.present.treacheries + '/' + r.detail.official.treacheries,
+    r.flags.ruleGaps.length, r.flags.mismatch.length, r.flags.keywordGaps.length, r.flags.processGaps.length,
+    r.test ? '有' : '无', r.tier].join(' | ') + ' |');
+}
+md.push('');
+md.push('## 额外 ' + extraRows.length + ' 个非官方索引入口');
+md.push('');
+md.push('这些入口在页面里真实可选，但不在 `official-scenario-index.json` 的 153 个官方剧本内，主要是重返、变体、平行与特殊入口。它们需要单独确认“对应哪一张官方剧本/变体”，不能直接套用 153 的分母。');
+md.push('');
+md.push('| 入口 | 名称 | 标记 | 幕 | 议程 | 地点 | 敌 | 遭遇 | 规则缺口 | 流程 | 测试 | 层级 |');
+md.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
+for (const r of extraRows) {
+  md.push('| `' + r.key + '` | ' + String(r.name || '').replace(/\|/g, '/') + ' | ' + (r.fidelity || '—') + ' | ' + r.detail.present.acts + ' | ' + r.detail.present.agendas + ' | ' + r.detail.present.locations + ' | ' + r.detail.present.enemies + ' | ' + r.detail.present.encounters + ' | ' + r.flags.ruleGaps.length + ' | ' + r.flags.processGaps.length + ' | ' + (r.test ? '有' : '无') + ' | ' + r.tier + ' |');
+}
+md.push('');
+md.push('额外入口分层：');
+md.push('');
+md.push('| 层级 | 数量 |');
+md.push('|---|---|');
+for (const [k, v] of Object.entries(extraTiers).sort()) md.push('| ' + k + ' | ' + v + ' |');
+md.push('');
+md.push('');
+md.push('- `03316`：已有 `docs/arkham/03316-AUDIT.md`，按审计重写后 311/0 专项测试；仍待用户页面实测确认。');
+md.push('- `01120`：已有 `docs/arkham/01120-AUDIT.md`，11 P0、14 P1、7 P2；本轮未修。');
+md.push('');
+md.push('## 下一步');
+md.push('');
+md.push('1. 先修 `01120` 的 11 个 P0，把核心三章从 `engine` 拉到可验收状态。');
+md.push('2. 再按本矩阵的 D 级顺序做逐剧本人工深审：先看 P0 未注册/近似/硬缺卡，再看规则缺口。');
+md.push('3. 每审一个剧本，产出 `docs/arkham/<id>-AUDIT.md`，并补专项测试；在用户页面实测前不提交完成状态。');
+md.push('4. 遭遇组映射不在官方索引里，D 级剧本必须同时按指南/ArkhamDB 场景页补“遭遇组清单”，不能只看本表。');
+md.push('');
+fs.writeFileSync(path.join(root, 'docs', 'arkham', 'ALL-SCENARIOS-1TO1-AUDIT.md'), md.join('\n'));
+console.log(JSON.stringify({ official: rows.length, registered: summary.registered, manual: officialManual, tiers, totals: summary.totals, failed: failedScripts.length }, null, 2));

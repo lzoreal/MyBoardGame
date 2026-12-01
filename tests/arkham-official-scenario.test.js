@@ -55,7 +55,7 @@ eq('第三幕没有线索门槛', st.act.clues, 0);
 eq('客厅在第三幕揭示', st.locations.og_parlor.revealed, true);
 ok('丽塔·钱德勒进入客厅', st.storyAssets.some((a) => a.key === 'lita' && a.location === 'og_parlor'));
 const lita = st.storyAssets.find((a) => a.key === 'lita');
-eq('丽塔有控制者', lita.controller, st.inv.id);
+eq('丽塔入场时无人控制', lita.controller, null);
 eq('丽塔 3 生命', lita.health, 3);
 eq('丽塔 3 理智', lita.sanity, 3);
 eq('首领在走廊生成', st.enemies.filter((e) => e.boss).length, 1);
@@ -183,7 +183,7 @@ eq('第二章双人侍僧在 Southside', midTwo.enemies.find((e) => e.key === 'o
   const priest = E.createInitial([], rng, { scenario: 'official_midnight', flags: { ghoulPriestAlive: true } });
   ok('食尸鬼祭司存活时洗入遭遇牌库', priest.encounter.deck.some((c) => c.key === 'ogGhoulPriestEncounter'));
   const settled = E.createInitial([], rng, { scenario: 'official_midnight' });
-  settled.cultistsFound = 2;
+  settled.cultistVictoryNames = ['赫尔曼·柯林斯', '彼得·沃伦'];
   settled.flags.midnightResigned = true;
   E.SCENARIOS.official_midnight.hooks.end(settled, { result: 'resign', text: '' });
   eq('第二章结算写入逃脱邪教徒数', settled.flags.cultistsEscaped, 4);
@@ -209,10 +209,14 @@ eq('第二章双人侍僧在 Southside', midTwo.enemies.find((e) => e.key === 'o
   const hunt = E.createInitial([], rng, { scenario: 'official_midnight' });
   hunt.inv.clues = 1;
   E.helpers.runEncounterEffect('om_hunting_shadow', hunt, {}, rng, hunt.inv);
+  ok('追猎之影有线索时进入二选一', hunt.pendingChoice && hunt.pendingChoice.id === 'om-hunting-shadow');
+  E.act(hunt, { type: 'choose', choice: 'clue' }, hunt.inv.id, rng);
   eq('追猎之影有线索时花费 1 线索', hunt.inv.clues, 0);
   const noClue = E.createInitial([], rng, { scenario: 'official_midnight' });
   noClue.inv.clues = 0;
   E.helpers.runEncounterEffect('om_hunting_shadow', noClue, {}, rng, noClue.inv);
+  ok('追猎之影无线索时只能受伤', noClue.pendingChoice && noClue.pendingChoice.options.every((o) => o.key !== 'clue'));
+  E.act(noClue, { type: 'choose', choice: 'damage' }, noClue.inv.id, rng);
   eq('追猎之影无线索时受 2 伤害', noClue.inv.damage, 2);
 }
 {
@@ -283,7 +287,8 @@ eq('第二章 R1 结算为胜利', winMid.resolution.result, 'win');
 let midResign = E.createInitial([], rng, { scenario: 'official_midnight' });
 midResign = E.act(midResign, { type: 'resign' }, midResign.inv.id, rng).state;
 eq('第二章撤退进入 R2', midResign.phase, 'ended');
-eq('第二章 R2 结算为撤退', midResign.resolution.result, 'resign');
+eq('第二章撤退读 R1 并进入下一章', midResign.resolution.result, 'win');
+eq('第二章撤退记录 R1', midResign.resolution.key, 'R1');
 
 let parley = E.createInitial([], rng, { scenario: 'official_midnight' });
 const peter = E.helpers.spawnEnemy(parley, 'ogPeter', parley.inv.location);
@@ -313,9 +318,9 @@ eq('弃牌后手牌减少 4 张', herman.inv.hand.length, 5);
 let dev = E.createInitial([], rng, { scenario: 'official_devourer' });
 eq('官方第三章已注册', !!E.SCENARIOS.official_devourer, true);
 eq('第三章第一幕卡面指向 01146', dev.act.cardId, '01146');
-eq('第三章遭遇牌库为官方五组 + 随机使者组（29 张）', dev.encounter.deck.length, 29);
+eq('第三章遭遇牌库为官方五组 + 随机使者组（32 张）', dev.encounter.deck.length, 32);
 ok('第三章随机使者组已记录', !!dev.flags.odAgentSet);
-ok('第三章不再混入鼠群/夜魇组', !dev.encounter.deck.some((c) => c.id === '01159' || c.id === '01172' || c.id === '01173'));
+ok('第三章混入鼠群但不再混入夜魇组', dev.encounter.deck.filter((c) => c.id === '01159').length === 3 && !dev.encounter.deck.some((c) => c.id === '01172' || c.id === '01173'));
 {
   const escaped = E.createInitial([], rng, { scenario: 'official_devourer', flags: { cultistsEscaped: 4 } });
   eq('第三章 3-4 名邪教徒逃脱时议程起始 2 毁灭', escaped.agenda.doom, 2);
@@ -335,10 +340,12 @@ ok('第三章不再混入鼠群/夜魇组', !dev.encounter.deck.some((c) => c.id
   E.SCENARIOS.official_devourer.hooks.choiceResolved(advance, { id: 'om-offer-power', choice: 'draw', inv: advance.inv.id });
   eq('力量的诱惑的 2 毁灭可立即推进议程', advance.agenda.stage, 2);
   const fear = E.createInitial([], rng, { scenario: 'official_devourer' });
+  fear.storyAssets = [];
   const horrorBefore = fear.inv.horror;
   E.SCENARIOS.official_devourer.hooks.choiceResolved(fear, { id: 'om-offer-power', choice: 'horror', inv: fear.inv.id });
   eq('力量的诱惑恐惧分支承受 2 恐惧', fear.inv.horror, horrorBefore + 2);
   const deep = E.createInitial([], rng, { scenario: 'official_devourer' });
+  deep.storyAssets = [];
   const deepHorror = deep.inv.horror;
   E.helpers.spawnEnemy(deep, 'omDeepOne', deep.inv.location);
   eq('年轻深潜者交战时造成 1 恐惧', deep.inv.horror, deepHorror + 1);
@@ -360,6 +367,7 @@ ok('第三章不再混入鼠群/夜魇组', !dev.encounter.deck.some((c) => c.id
   const bya = E.helpers.spawnEnemy(prey, 'omByakhee', 'od_main');
   eq('尖啸拜亚基以剩余理智最低者为猎物', bya.engagedWith[0], expected);
   let goat = E.createInitial([], rng, { scenario: 'official_devourer' });
+  goat.storyAssets = [];
   const goatE = E.helpers.spawnEnemy(goat, 'omGoatSpawn', goat.inv.location);
   goatE.health = 1;
   goat.inv.stats.combat = 10;
@@ -371,20 +379,21 @@ ok('第三章不再混入鼠群/夜魇组', !dev.encounter.deck.some((c) => c.id
   const r1 = E.createInitial([], rng, { scenario: 'official_devourer' });
   r1.pendingResolution = { id: 'test', choices: ['R1'] };
   const r1out = E.act(r1, { type: 'resolve', choice: 'R1' }, r1.inv.id, rng).state;
-  eq('R1 每人 2 精神创伤', r1out.inv.trauma.mental, 2);
+  eq('R1 设置 2 + 结局 2 精神创伤', r1out.inv.trauma.mental, 4);
   eq('R1 无肉体创伤', r1out.inv.trauma.physical, 0);
   const r2 = E.createInitial([], rng, { scenario: 'official_devourer' });
   r2.pendingResolution = { id: 'test', choices: ['R2'] };
   const r2out = E.act(r2, { type: 'resolve', choice: 'R2' }, r2.inv.id, rng).state;
   eq('R2 每人 2 肉体创伤', r2out.inv.trauma.physical, 2);
-  eq('R2 每人 2 精神创伤', r2out.inv.trauma.mental, 2);
+  eq('R2 设置 2 + 结局 2 精神创伤', r2out.inv.trauma.mental, 4);
   const r3 = E.createInitial([], rng, { scenario: 'official_devourer' });
   r3.pendingResolution = { id: 'test', choices: ['R3'] };
   const r3out = E.act(r3, { type: 'resolve', choice: 'R3' }, r3.inv.id, rng).state;
   eq('R3 每人 2 肉体创伤', r3out.inv.trauma.physical, 2);
-  eq('R3 每人 2 精神创伤', r3out.inv.trauma.mental, 2);
+  eq('R3 设置 2 + 结局 2 精神创伤', r3out.inv.trauma.mental, 4);
   eq('R3 牺牲丽塔标记', r3out.flags.litaSacrificed, true);
-  eq('R3 记录需加入疯狂弱点', r3out.flags.madnessWeaknessPending, true);
+  eq('R3 记录需加入疯狂弱点', r3out.flags.madnessWeaknessAdded, true);
+  ok('R3 每人牌库加入一张基础疯狂弱点', ['01096', '01097', '01099', '01100'].some((id) => r3out.inv.deck.indexOf(id) >= 0));
 }
 ok('第三章遭遇牌库含乌默尔多斯的愤怒', dev.encounter.deck.some((c) => c.id === '01158'));
 eq('第三章起始地点', dev.inv.location, 'od_main');
@@ -394,7 +403,7 @@ eq('第三章主道路可撤退', !!E.SCENARIOS.official_devourer.canResign, tru
 eq('只能在主道路撤退', E.SCENARIOS.official_devourer.resignAt.join(','), 'od_main');
 const allWoods = ['od_woods1', 'od_woods2', 'od_woods3', 'od_woods4', 'od_woods5', 'od_woods6'];
 eq('恰好四片密林入场', allWoods.filter((id) => dev.locations[id].inPlay).length, 4);
-eq('恰好四片密林揭示', allWoods.filter((id) => dev.locations[id].revealed).length, 4);
+eq('恰好四片密林入场时不看背面（未揭示）', allWoods.filter((id) => dev.locations[id].revealed).length, 0);
 eq('主道路只连接入场的四片', dev.locations.od_main.links.length, 4);
 {
   const chosen = dev.flags.odWoods;
@@ -415,16 +424,16 @@ eq('剩余两片放在一边', allWoods.filter((id) => dev.locations[id].inPlay 
 eq('仪式地开局不在场', dev.locations.od_ritual.inPlay, false);
 {
   const ag = E.createInitial([], rng, { scenario: 'official_devourer' });
-  E.SCENARIOS.official_devourer.hooks.agendaAdvanced(ag, { stage: 1 });
+  E.SCENARIOS.official_devourer.hooks.agendaAdvanced(ag, { stage: 2 });
   eq('第一段议程背面生成怪物', ag.enemies.filter((e) => e.health > 0).length, 1);
   eq('第一段议程背面怪物带毁灭', ag.enemies[0].doom, 1);
-  eq('仪式开始：敌人 +1 战', ag.enemies[0].fight, 3);
-  eq('仪式开始：敌人 +1 闪', ag.enemies[0].evade, 3);
+  eq('仪式开始：敌人 +1 战', ag.enemies[0].fight, E.ENEMIES[ag.enemies[0].key].fight + 1);
+  eq('仪式开始：敌人 +1 闪', ag.enemies[0].evade, E.ENEMIES[ag.enemies[0].key].evade + 1);
 }
 dev.inv.clues = 3;
 dev = E.act(dev, { type: 'advanceAct' }, dev.inv.id, rng).state;
 eq('第三章推进到第二幕', dev.act.stage, 2);
-eq('仪式地在第二幕揭示', dev.locations.od_ritual.revealed, true);
+eq('仪式地在第二幕揭示', dev.locations.od_ritual.revealed, false);
 eq('仪式地在第二幕入场', dev.locations.od_ritual.inPlay, true);
 eq('第二幕改为进入仪式地', dev.act.enter, 'od_ritual');
 eq('第二幕不再直接生成首领', dev.enemies.filter((e) => e.boss).length, 0);
@@ -480,8 +489,8 @@ dev3.locations.od_ritual.revealed = true;
 dev3.inv.location = 'od_ritual';
 dev3.phase = 'investigation';
 dev3.inv.actions = 3;
-dev3 = E.act(dev3, { type: 'locationAbility' }, dev3.inv.id, rng).state;
-eq('仪式地可以献祭丽塔', !!(dev3.pendingResolution && dev3.pendingResolution.choices.includes('R3')), true);
+dev3 = E.act(dev3, { type: 'enemyAbility', enemy: boss3.id }, dev3.inv.id, rng).state;
+eq('乌默尔多斯敌人卡可以献祭丽塔', !!(dev3.pendingResolution && dev3.pendingResolution.choices.includes('R3')), true);
 dev3 = E.act(dev3, { type: 'resolve', choice: 'R3' }, dev3.inv.id, rng).state;
 eq('第三章 R3 留下献祭标记', !!dev3.flags.litaSacrificed, true);
 
@@ -497,6 +506,7 @@ const ww = E.act(woodsWill, { type: 'investigate' }, woodsWill.inv.id, rng).stat
 eq('密林改用意志调查', ww.inv.clues, 1);
 
 const woodsEnter = E.createInitial([], rng, { scenario: 'official_devourer' });
+woodsEnter.storyAssets = [];
 woodsEnter.chaos = ['auto'];
 E.SCENARIOS.official_devourer.hooks.enterLocation(woodsEnter, { location: woodsEnter.locations.od_woods1, inv: woodsEnter.inv });
 eq('进入密林失败受 1 伤', woodsEnter.inv.damage, 1);

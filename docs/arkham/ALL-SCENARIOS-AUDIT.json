@@ -1,0 +1,6985 @@
+{
+  "generatedAt": "2026-12-01T11:12:17.511Z",
+  "scripts": 64,
+  "failedScripts": [],
+  "registered": 185,
+  "officialScenarios": 153,
+  "audited": 153,
+  "missingEntry": [],
+  "fidelityCounts": {
+    "manual": 151,
+    "engine": 2
+  },
+  "allFidelity": {
+    "demo": 4,
+    "manual": 179,
+    "engine": 2
+  },
+  "nonManual": [
+    {
+      "key": "gathering",
+      "name": "集结号",
+      "fidelity": "demo",
+      "officialBranchOf": null,
+      "returnToOf": null
+    },
+    {
+      "key": "midnight",
+      "name": "午夜狂欢",
+      "fidelity": "demo",
+      "officialBranchOf": null,
+      "returnToOf": null
+    },
+    {
+      "key": "abyss",
+      "name": "深渊之下",
+      "fidelity": "demo",
+      "officialBranchOf": null,
+      "returnToOf": null
+    },
+    {
+      "key": "pilot",
+      "name": "雾中来信",
+      "fidelity": "demo",
+      "officialBranchOf": null,
+      "returnToOf": null
+    },
+    {
+      "key": "official_midnight",
+      "name": "午夜假面",
+      "fidelity": "engine",
+      "officialBranchOf": null,
+      "returnToOf": null
+    },
+    {
+      "key": "official_devourer",
+      "name": "地底噬魔",
+      "fidelity": "engine",
+      "officialBranchOf": null,
+      "returnToOf": null
+    }
+  ],
+  "totals": {
+    "missingCards": 18,
+    "mismatches": 27,
+    "keywordGaps": 255,
+    "unreachableEnemies": 0,
+    "noHooks": 0,
+    "noSetup": 57
+  },
+  "rows": [
+    {
+      "id": "01104",
+      "key": "official_gathering",
+      "name": "聚集于此",
+      "englishName": "The Gathering",
+      "pack": "Core Set",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 5,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 5,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "01120",
+      "key": "official_midnight",
+      "name": "午夜假面",
+      "englishName": "The Midnight Masks",
+      "pack": "Core Set",
+      "fidelity": "engine",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "01142",
+      "key": "official_devourer",
+      "name": "地底噬魔",
+      "englishName": "The Devourer Below",
+      "pack": "Core Set",
+      "fidelity": "engine",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "12105",
+      "key": "oa_12105",
+      "name": "烈火渐起",
+      "englishName": "Spreading Flames",
+      "pack": "Core Set (2026)",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "12114",
+          "name": "*烈焰仆从",
+          "keyword": "反击",
+          "text": "猎手。猎物([agility]最低)。反击。"
+        },
+        {
+          "id": "12114",
+          "name": "*烈焰仆从",
+          "keyword": "猎物",
+          "text": "猎手。猎物([agility]最低)。反击。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "12133",
+      "key": "oa_12133",
+      "name": "迷烟重重",
+      "englishName": "Smoke and Mirrors",
+      "pack": "Core Set (2026)",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "12168",
+      "key": "oa_12168",
+      "name": "灰烬女王",
+      "englishName": "Queen of Ash",
+      "pack": "Core Set (2026)",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 2,
+        "enemies": 5,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 2,
+        "enemies": 5,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "12179",
+          "name": "*俄洛寇斯",
+          "keyword": "反击",
+          "text": "庞大。反击。 [俄洛寇斯]得到生命值+5[per_investigator]，不能移动且不能进行趁乱攻击。 [fast]"
+        },
+        {
+          "id": "12179",
+          "name": "*俄洛寇斯",
+          "keyword": "庞大",
+          "text": "庞大。反击。 [俄洛寇斯]得到生命值+5[per_investigator]，不能移动且不能进行趁乱攻击。 [fast]"
+        },
+        {
+          "id": "12179",
+          "name": "*俄洛寇斯",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。反击。 [俄洛寇斯]得到生命值+5[per_investigator]，不能移动且不能进行趁乱攻击。 [fast]"
+        },
+        {
+          "id": "12179b",
+          "name": "*俄洛寇斯",
+          "keyword": "反击",
+          "text": "猎手。庞大。反击。 [俄洛寇斯]得到生命值+5[per_investigator]。 强制-你躲避[俄洛寇斯]后：将她重"
+        },
+        {
+          "id": "12179b",
+          "name": "*俄洛寇斯",
+          "keyword": "庞大",
+          "text": "猎手。庞大。反击。 [俄洛寇斯]得到生命值+5[per_investigator]。 强制-你躲避[俄洛寇斯]后：将她重"
+        },
+        {
+          "id": "12180",
+          "name": "*烈焰仆从",
+          "keyword": "反击",
+          "text": "猎手。反击。 强制-在[烈焰仆从]被击败时：([codex]Φ)。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "02195",
+      "key": "oa_02195",
+      "name": "血色祭坛",
+      "englishName": "Blood on the Altar",
+      "pack": "Blood on the Altar",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 14,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 14,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02041",
+      "key": "oa_02041",
+      "name": "课外活动",
+      "englishName": "Extracurricular Activity",
+      "pack": "The Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 10,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 10,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02062",
+      "key": "oa_02062",
+      "name": "百赌百胜",
+      "englishName": "The House Always Wins",
+      "pack": "The Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02311",
+      "key": "oa_02311",
+      "name": "迷失时空",
+      "englishName": "Lost in Time and Space",
+      "pack": "Lost in Time and Space",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 4,
+        "locations": 8,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 4,
+        "locations": 8,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02159",
+      "key": "oa_02159",
+      "name": "疯狂列车",
+      "englishName": "Essex County Express",
+      "pack": "The Essex County Express",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 5,
+        "locations": 11,
+        "enemies": 2,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 5,
+        "locations": 11,
+        "enemies": 2,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02118",
+      "key": "oa_02118",
+      "name": "博物馆之夜",
+      "englishName": "The Miskatonic Museum",
+      "pack": "The Miskatonic Museum",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02236",
+      "key": "oa_02236",
+      "name": "无人知晓",
+      "englishName": "Undimensioned and Unseen",
+      "pack": "Undimensioned and Unseen",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "02274",
+      "key": "oa_02274",
+      "name": "毁灭之地",
+      "englishName": "Where Doom Awaits",
+      "pack": "Where Doom Awaits",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "08501",
+      "key": "oa_08501",
+      "name": "亡命冰原",
+      "englishName": "Ice and Death",
+      "pack": "Edge of the Earth Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 13,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 13,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "08549",
+      "key": "oa_08549",
+      "name": "致命幻景",
+      "englishName": "Fatal Mirage",
+      "pack": "Edge of the Earth Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 19,
+        "enemies": 10,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 19,
+        "enemies": 10,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "08575",
+          "name": "狩猎失败之记忆",
+          "keyword": "反击",
+          "text": "警戒。反击。 猎物 - 拥有伊里亚·阿什瓦克的调查员。 [reaction]在你成功躲避本敌人，且超过难度至少3点后：对"
+        },
+        {
+          "id": "08575",
+          "name": "狩猎失败之记忆",
+          "keyword": "猎物",
+          "text": "警戒。反击。 猎物 - 拥有伊里亚·阿什瓦克的调查员。 [reaction]在你成功躲避本敌人，且超过难度至少3点后：对"
+        },
+        {
+          "id": "08576",
+          "name": "去世病人之记忆",
+          "keyword": "反击",
+          "text": "反击。 猎物 - 拥有玛拉·辛哈医生的调查员。 [reaction]本敌人处于横置状态时，在你治愈1点或更多伤害后：对本"
+        },
+        {
+          "id": "08576",
+          "name": "去世病人之记忆",
+          "keyword": "猎物",
+          "text": "反击。 猎物 - 拥有玛拉·辛哈医生的调查员。 [reaction]本敌人处于横置状态时，在你治愈1点或更多伤害后：对本"
+        },
+        {
+          "id": "08577",
+          "name": "失踪父亲之记忆",
+          "keyword": "反击",
+          "text": "反击。 猎物 - 拥有高田弘子的调查员。 [reaction]本敌人处于横置状态时，在你获得资源后：对本敌人造成1点伤害"
+        },
+        {
+          "id": "08577",
+          "name": "失踪父亲之记忆",
+          "keyword": "猎物",
+          "text": "反击。 猎物 - 拥有高田弘子的调查员。 [reaction]本敌人处于横置状态时，在你获得资源后：对本敌人造成1点伤害"
+        },
+        {
+          "id": "08578",
+          "name": "饱经战乱的国家之记忆",
+          "keyword": "反击",
+          "text": "反击。 猎物 - 拥有詹姆斯·“曲奇”·弗雷德里克斯的调查员。 [reaction]本敌人攻击你后：对其造成1点伤害。 "
+        },
+        {
+          "id": "08578",
+          "name": "饱经战乱的国家之记忆",
+          "keyword": "猎物",
+          "text": "反击。 猎物 - 拥有詹姆斯·“曲奇”·弗雷德里克斯的调查员。 [reaction]本敌人攻击你后：对其造成1点伤害。 "
+        },
+        {
+          "id": "08579",
+          "name": "悔恨航程之记忆",
+          "keyword": "反击",
+          "text": "反击。 猎物 - 拥有威廉·戴尔博士的调查员。 [reaction]本敌人处于横置状态时，在你抽取1张或更多卡牌后：对本"
+        },
+        {
+          "id": "08579",
+          "name": "悔恨航程之记忆",
+          "keyword": "猎物",
+          "text": "反击。 猎物 - 拥有威廉·戴尔博士的调查员。 [reaction]本敌人处于横置状态时，在你抽取1张或更多卡牌后：对本"
+        },
+        {
+          "id": "08580",
+          "name": "无法述说的恶魔之记忆",
+          "keyword": "反击",
+          "text": "警戒。反击。 猎物 - 拥有丹佛斯的调查员。 [action][action]将忒咳哩-哩牌库顶的3张卡牌混洗入你的牌库"
+        },
+        {
+          "id": "08580",
+          "name": "无法述说的恶魔之记忆",
+          "keyword": "猎物",
+          "text": "警戒。反击。 猎物 - 拥有丹佛斯的调查员。 [action][action]将忒咳哩-哩牌库顶的3张卡牌混洗入你的牌库"
+        },
+        {
+          "id": "08581",
+          "name": "可怕发现之记忆",
+          "keyword": "猎物",
+          "text": "警戒。 猎物 - 拥有艾弗里·克莱普尔的调查员。 [action]在混乱袋里加入1个[frost]标记：谈判。对本敌人造"
+        },
+        {
+          "id": "08582",
+          "name": "翻译异星文字之记忆",
+          "keyword": "猎物",
+          "text": "警戒。 猎物 - 拥有罗尔德·埃尔斯沃思的调查员。 [reaction]在本敌人被横置后，如果在其所在地点有附属：对本敌"
+        },
+        {
+          "id": "08583",
+          "name": "单恋之记忆",
+          "keyword": "猎物",
+          "text": "警戒。 猎物 - 拥有艾米·肯斯勒博士的调查员。 [reaction]在你发现本敌人所在地点的1个或更多线索后：对本敌人"
+        },
+        {
+          "id": "08584",
+          "name": "恐怖阴影",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。 恐怖阴影位于破除幻景的地点时，其失去冷漠。 强制 - 在你发现或控制恐怖阴影所在地点的至少1个线索后：在恐"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "08596",
+      "key": "oa_08596",
+      "name": "失落之峰",
+      "englishName": "To the Forbidden Peaks",
+      "pack": "Edge of the Earth Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "08608",
+          "name": "星之恐怖",
+          "keyword": "庞大",
+          "text": "猎手。庞大。 星之恐怖得到+3[per_investigator]生命值。 X等于你所在地点的高度(至少为1)。 强制 "
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "08621",
+      "key": "oa_08621",
+      "name": "古老者之城",
+      "englishName": "City of the Elder Things",
+      "pack": "Edge of the Earth Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 6,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 6,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "08641",
+          "name": "星之恐怖",
+          "keyword": "庞大",
+          "text": "猎手。庞大。 星之恐怖得到+3[per_investigator]生命值。 星之恐怖处于重整状态时，位于星之恐怖所在地点"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "08648",
+      "key": "oa_08648",
+      "name": "疯狂之心",
+      "englishName": "The Heart of Madness",
+      "pack": "Edge of the Earth Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 8,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 8,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10501",
+      "key": "oa_10501",
+      "name": "岩间密语",
+      "englishName": "Written in Rock",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10517",
+          "name": "地下野兽",
+          "keyword": "庞大",
+          "text": "猎手。庞大。 地下野兽得到+3[per_investigator]生命值。 如果地下野兽处于重整状态且位于矿车所在地点，"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10502",
+      "key": "oa_10502",
+      "name": "岩间密语",
+      "englishName": "Written in Rock",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10517",
+          "name": "地下野兽",
+          "keyword": "庞大",
+          "text": "猎手。庞大。 地下野兽得到+3[per_investigator]生命值。 如果地下野兽处于重整状态且位于矿车所在地点，"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10523",
+      "key": "oa_10523",
+      "name": "汉洛克庄园",
+      "englishName": "Hemlock House",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10544",
+          "name": "紧锢孽种",
+          "keyword": "反击",
+          "text": "猎手。 (黑夜[night])反击。 紧锢孽种得到+X生命值，其中X为其当前层数(最少+1生命值)。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10549",
+      "key": "oa_10549",
+      "name": "寂静荒野",
+      "englishName": "The Silent Heath",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 6,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 6,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10563",
+          "name": "无彩幼虫",
+          "keyword": "冷漠",
+          "text": "冷漠。 强制 - 无彩幼虫攻击后：击败它。"
+        },
+        {
+          "id": "10564",
+          "name": "族群兵虫",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(有线索的[[洞穴]]地点)。 族群兵虫为重整状态时，其地点得到+2隐藏值。"
+        },
+        {
+          "id": "10565",
+          "name": "族群虫后",
+          "keyword": "冷漠",
+          "text": "生成 - ([codex]Σ)(第21页)。 庞大。警戒。 族群虫后所在地点的[[昆虫]]敌人失去冷漠。 场上每有一个其"
+        },
+        {
+          "id": "10565",
+          "name": "族群虫后",
+          "keyword": "庞大",
+          "text": "生成 - ([codex]Σ)(第21页)。 庞大。警戒。 族群虫后所在地点的[[昆虫]]敌人失去冷漠。 场上每有一个其"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10569",
+      "key": "oa_10569",
+      "name": "消失的姐妹",
+      "englishName": "The Lost Sister",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 5,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 5,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10583a",
+          "name": "鳖类混种[day]",
+          "keyword": "庞大",
+          "text": "逃逸。庞大。 鳖类混种得到+3[per_investigator]生命值且不能进行趁乱攻击。 强制 - 鳖类混种翻至此面"
+        },
+        {
+          "id": "10583a",
+          "name": "鳖类混种[day]",
+          "keyword": "不能趁乱攻击",
+          "text": "逃逸。庞大。 鳖类混种得到+3[per_investigator]生命值且不能进行趁乱攻击。 强制 - 鳖类混种翻至此面"
+        },
+        {
+          "id": "10583b",
+          "name": "鳖类混种[night]",
+          "keyword": "反击",
+          "text": "猎手。庞大。反击。 鳖类混种得到+3[per_investigator]生命值。 强制 - 你成功用[[近战]]卡牌攻击"
+        },
+        {
+          "id": "10583b",
+          "name": "鳖类混种[night]",
+          "keyword": "庞大",
+          "text": "猎手。庞大。反击。 鳖类混种得到+3[per_investigator]生命值。 强制 - 你成功用[[近战]]卡牌攻击"
+        },
+        {
+          "id": "10585",
+          "name": "岩穴青苔",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。 岩穴青苔附属到支援时，它可以被攻击，如同是与你交战的敌人。 强制 - 你在岩穴青苔的地点攻击或调查时，技能"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10588",
+      "key": "oa_10588",
+      "name": "深沼之物",
+      "englishName": "The Thing in the Depths",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 14,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 14,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10600",
+          "name": "深沼之物",
+          "keyword": "反击",
+          "text": "逃逸。猎手。庞大。反击。 深沼之物得到+5[per_investigator]生命值且不能进行趁乱攻击。 深沼之物移动时"
+        },
+        {
+          "id": "10600",
+          "name": "深沼之物",
+          "keyword": "庞大",
+          "text": "逃逸。猎手。庞大。反击。 深沼之物得到+5[per_investigator]生命值且不能进行趁乱攻击。 深沼之物移动时"
+        },
+        {
+          "id": "10600",
+          "name": "深沼之物",
+          "keyword": "不能趁乱攻击",
+          "text": "逃逸。猎手。庞大。反击。 深沼之物得到+5[per_investigator]生命值且不能进行趁乱攻击。 深沼之物移动时"
+        },
+        {
+          "id": "10601",
+          "name": "鳄龟混种",
+          "keyword": "冷漠",
+          "text": "冷漠。逃逸。巡逻(最近的无人地点)。 如果鳄龟混种所在地点有重整状态的[[异形]]敌人，或如果鳄龟混种与调查员交战，它不"
+        },
+        {
+          "id": "10602",
+          "name": "攫噬触须",
+          "keyword": "冷漠",
+          "text": "涌动。(黑夜[night])冷漠。 生成 - 鳄龟混种所在地点。 X为当前天数。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "10605",
+      "key": "oa_10605",
+      "name": "扭曲空洞",
+      "englishName": "The Twisted Hollow",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 2,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 2,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "10626",
+      "key": "oa_10626",
+      "name": "最长一夜",
+      "englishName": "The Longest Night",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 11,
+        "enemies": 12,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 11,
+        "enemies": 12,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10643",
+          "name": "类熊混种",
+          "keyword": "反击",
+          "text": "猎手。庞大。反击。 猎物 - 调查员队长。 类熊混种得到+3[per_investigator]生命值且忽略屏障和诱饵。"
+        },
+        {
+          "id": "10643",
+          "name": "类熊混种",
+          "keyword": "庞大",
+          "text": "猎手。庞大。反击。 猎物 - 调查员队长。 类熊混种得到+3[per_investigator]生命值且忽略屏障和诱饵。"
+        },
+        {
+          "id": "10643",
+          "name": "类熊混种",
+          "keyword": "猎物",
+          "text": "猎手。庞大。反击。 猎物 - 调查员队长。 类熊混种得到+3[per_investigator]生命值且忽略屏障和诱饵。"
+        },
+        {
+          "id": "10644a",
+          "name": "易羽混种",
+          "keyword": "冷漠",
+          "text": "生成 - 外围农田(东面)。 冷漠。巡逻(农庄)。 易羽混种忽略屏障。 强制 - 在易羽混种将要受到任意数量的伤害时：将"
+        },
+        {
+          "id": "10644b",
+          "name": "易羽混种",
+          "keyword": "冷漠",
+          "text": "生成 - 外围农田(南面)。 冷漠。巡逻(农庄)。 易羽混种忽略屏障。 强制 - 在易羽混种将要受到任意数量的伤害时：将"
+        },
+        {
+          "id": "10644c",
+          "name": "易羽混种",
+          "keyword": "冷漠",
+          "text": "生成 - 外围农田(西面)。 冷漠。巡逻(农庄)。 易羽混种忽略屏障。 强制 - 在易羽混种将要受到任意数量的伤害时：将"
+        },
+        {
+          "id": "10645a",
+          "name": "狼形混种",
+          "keyword": "反击",
+          "text": "生成 - 外围农田(北面)。 反击。巡逻(农庄)。 强制 - 狼形混种攻击后：治愈其1点伤害。"
+        },
+        {
+          "id": "10645b",
+          "name": "狼形混种",
+          "keyword": "反击",
+          "text": "生成 - 外围农田(东面)。 反击。巡逻(农庄)。 强制 - 狼形混种攻击后：治愈其1点伤害。"
+        },
+        {
+          "id": "10645c",
+          "name": "狼形混种",
+          "keyword": "反击",
+          "text": "生成 - 外围农田(南面)。 反击。巡逻(农庄)。 强制 - 狼形混种攻击后：治愈其1点伤害。"
+        },
+        {
+          "id": "10648",
+          "name": "蠕滑混种",
+          "keyword": "冷漠",
+          "text": "生成 - 敌人最多的外围农田地点。 冷漠。巡逻(农庄)。 蠕滑混种忽略屏障、诱饵、陷阱，以及“着火了！”诡计的伤害。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "10651",
+      "key": "oa_10651",
+      "name": "山谷的命运",
+      "englishName": "Fate of the Vale",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 6,
+        "agendas": 3,
+        "locations": 5,
+        "enemies": 9,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 6,
+        "agendas": 3,
+        "locations": 5,
+        "enemies": 9,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "10662a",
+          "name": "宇宙密使",
+          "keyword": "庞大",
+          "text": "庞大。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶段期间"
+        },
+        {
+          "id": "10662a",
+          "name": "宇宙密使",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶段期间"
+        },
+        {
+          "id": "10662b",
+          "name": "宇宙密使",
+          "keyword": "庞大",
+          "text": "庞大。 宇宙密使得到+2[per_investigator]生命值。 强制 - 在本敌人被击败时：每位调查员检定[wil"
+        },
+        {
+          "id": "10663a",
+          "name": "宇宙密使",
+          "keyword": "反击",
+          "text": "庞大。反击。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶"
+        },
+        {
+          "id": "10663a",
+          "name": "宇宙密使",
+          "keyword": "庞大",
+          "text": "庞大。反击。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶"
+        },
+        {
+          "id": "10663a",
+          "name": "宇宙密使",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。反击。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶"
+        },
+        {
+          "id": "10663b",
+          "name": "宇宙密使",
+          "keyword": "反击",
+          "text": "冷漠。猎手。反击。 猎物 - [combat]最高。 强制 - 当你在本地点的技能检定期间揭示[elder_thing]"
+        },
+        {
+          "id": "10663b",
+          "name": "宇宙密使",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。反击。 猎物 - [combat]最高。 强制 - 当你在本地点的技能检定期间揭示[elder_thing]"
+        },
+        {
+          "id": "10663b",
+          "name": "宇宙密使",
+          "keyword": "猎物",
+          "text": "冷漠。猎手。反击。 猎物 - [combat]最高。 强制 - 当你在本地点的技能检定期间揭示[elder_thing]"
+        },
+        {
+          "id": "10664a",
+          "name": "宇宙密使",
+          "keyword": "庞大",
+          "text": "庞大。警戒。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶"
+        },
+        {
+          "id": "10664a",
+          "name": "宇宙密使",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。警戒。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶"
+        },
+        {
+          "id": "10664b",
+          "name": "宇宙密使",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。警戒。 猎物 - [agility]最高。 强制 - 当你在本地点的技能检定期间揭示[cultist]标记后"
+        },
+        {
+          "id": "10664b",
+          "name": "宇宙密使",
+          "keyword": "猎物",
+          "text": "冷漠。猎手。警戒。 猎物 - [agility]最高。 强制 - 当你在本地点的技能检定期间揭示[cultist]标记后"
+        },
+        {
+          "id": "10665a",
+          "name": "宇宙密使",
+          "keyword": "庞大",
+          "text": "庞大。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶段期间"
+        },
+        {
+          "id": "10665a",
+          "name": "宇宙密使",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。 不能进行趁乱攻击。 强制 - 在你成功攻击或躲避本敌人时：不对其造成伤害或将其横置，改为本敌人本轮的敌军阶段期间"
+        },
+        {
+          "id": "10665b",
+          "name": "宇宙密使",
+          "keyword": "冷漠",
+          "text": "冷漠。逃逸。猎手。 猎物 - [willpower]最高。 强制 - 当你在本地点的技能检定期间揭示[tablet]标记"
+        },
+        {
+          "id": "10665b",
+          "name": "宇宙密使",
+          "keyword": "猎物",
+          "text": "冷漠。逃逸。猎手。 猎物 - [willpower]最高。 强制 - 当你在本地点的技能检定期间揭示[tablet]标记"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "10704",
+      "key": "oa_10704",
+      "name": "山谷",
+      "englishName": "The Vale",
+      "pack": "The Feast of Hemlock Vale Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 16,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 16,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "90011",
+      "key": "oa_90011",
+      "name": "破釜沉舟",
+      "englishName": "All or Nothing",
+      "pack": "All or Nothing",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "90020",
+      "key": "oa_90020",
+      "name": "血海深仇",
+      "englishName": "Bad Blood",
+      "pack": "Bad Blood",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "90032",
+      "key": "oa_90032",
+      "name": "循规蹈矩",
+      "englishName": "By the Book",
+      "pack": "By the Book",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "90094",
+      "key": "oa_90094",
+      "name": "迷魂返场",
+      "englishName": "Enthralling Encore",
+      "pack": "Enthralling Encore",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "90054",
+      "key": "oa_90054",
+      "name": "安魂镇息",
+      "englishName": "Laid to Rest",
+      "pack": "Laid to Rest",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "90057a",
+          "name": "尚·德弗罗",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(最近且底下有饥饿的灵魂敌人的地点)。不能被交战。 [action]抽取尚·德弗罗的地点下方一张面朝下的卡牌，"
+        },
+        {
+          "id": "90057b",
+          "name": "让·德弗罗",
+          "keyword": "猎物",
+          "text": "猎手。猎物 -仅限吉姆·卡尔弗。 [action]：谈判。检定[willpower](3)。胜利展示区每有一张未了之事，"
+        },
+        {
+          "id": "90058",
+          "name": "饥饿之魂",
+          "keyword": "反击",
+          "text": "冷漠。巡逻(让·德弗罗的所在地点)。反击。 饥饿之魂获得+2[per_investigator]生命。 强制 - 当饥饿"
+        },
+        {
+          "id": "90058",
+          "name": "饥饿之魂",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(让·德弗罗的所在地点)。反击。 饥饿之魂获得+2[per_investigator]生命。 强制 - 当饥饿"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "90004",
+      "key": "oa_90004",
+      "name": "死亡阅读",
+      "englishName": "Read or Die",
+      "pack": "Read or Die",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "90007",
+          "name": "死书之灵",
+          "keyword": "猎物",
+          "text": "猎手。 猎物 - 仅限黛西·沃克。 强制 - 如果死书之灵将要被击败：改为治愈其所有伤害，将其横置并移动到奥恩图书馆。 "
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "90065",
+      "key": "oa_90065",
+      "name": "往昔遗物",
+      "englishName": "Relics of the Past",
+      "pack": "Relics of the Past",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 3,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 3,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "90041",
+      "key": "oa_90041",
+      "name": "赤潮升涌",
+      "englishName": "Red Tide Rising",
+      "pack": "Red Tide Rising",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03200",
+      "key": "oa_03200",
+      "name": "真相幻影",
+      "englishName": "A Phantom of Truth",
+      "pack": "A Phantom of Truth",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 3,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 3,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03274",
+      "key": "oa_03274",
+      "name": "黑星升起",
+      "englishName": "Black Stars Rise",
+      "pack": "Black Stars Rise",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 4,
+        "locations": 13,
+        "enemies": 2,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 4,
+        "locations": 13,
+        "enemies": 2,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03316",
+      "key": "oa_03316",
+      "name": "卡城幽影",
+      "englishName": "Dim Carcosa",
+      "pack": "Dim Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 5,
+        "treacheries": 6
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 5,
+        "treacheries": 6
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03120",
+      "key": "oa_03120",
+      "name": "往事回声",
+      "englishName": "Echoes of the Past",
+      "pack": "Echoes of the Past",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 2,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 2,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03043",
+      "key": "oa_03043",
+      "name": "谢幕",
+      "englishName": "Curtain Call",
+      "pack": "The Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03061",
+      "key": "oa_03061",
+      "name": "最后的王者",
+      "englishName": "The Last King",
+      "pack": "The Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 6,
+        "enemies": 6,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 6,
+        "enemies": 6,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03240",
+      "key": "oa_03240",
+      "name": "苍白面具",
+      "englishName": "The Pallid Mask",
+      "pack": "The Pallid Mask",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "03159",
+      "key": "oa_03159",
+      "name": "邪秽誓约",
+      "englishName": "The Unspeakable Oath",
+      "pack": "The Unspeakable Oath",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 14,
+        "enemies": 3,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 14,
+        "enemies": 3,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51012",
+      "key": "oa_51012",
+      "name": "重返课外活动",
+      "englishName": "Return to Extracurricular Activities",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51015",
+      "key": "oa_51015",
+      "name": "重返百赌百胜",
+      "englishName": "Return to The House Always Wins",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51020",
+      "key": "oa_51020",
+      "name": "重返博物馆之夜",
+      "englishName": "Return to The Miskatonic Museum",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51025",
+      "key": "oa_51025",
+      "name": "重返疯狂列车",
+      "englishName": "Return to The Essex County Express",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 2,
+        "locations": 3,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 2,
+        "locations": 3,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51032",
+      "key": "oa_51032",
+      "name": "重返血色祭坛",
+      "englishName": "Return to Blood on the Altar",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 7,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 7,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "51040",
+          "name": "受雇枪手",
+          "keyword": "猎物",
+          "text": "每位[[罪犯]]敌人(包括受雇枪手)获得：“猎手。猎物 - 资源最多。” 每张紧追不舍诡计获得险境和涌动。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51041",
+      "key": "oa_51041",
+      "name": "重返无人知晓",
+      "englishName": "Return to Undimensioned and Unseen",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 4,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 4,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "51042",
+          "name": "犹格·索托斯之子",
+          "keyword": "庞大",
+          "text": "庞大。 犹格·索托斯之子得到+1[per_investigator]生命值，且不能因深奥的咒文以外的能力被伤害或攻击。 "
+        },
+        {
+          "id": "51043",
+          "name": "犹格·索托斯之子",
+          "keyword": "庞大",
+          "text": "庞大。 犹格·索托斯之子得到+2[per_investigator]生命值，且不能因深奥的咒文以外的能力被伤害或攻击。"
+        },
+        {
+          "id": "51044",
+          "name": "犹格·索托斯之子",
+          "keyword": "反击",
+          "text": "庞大。反击。 犹格·索托斯之子得到+1[per_investigator]生命值，且不能因深奥的咒文以外的能力被伤害或攻"
+        },
+        {
+          "id": "51044",
+          "name": "犹格·索托斯之子",
+          "keyword": "庞大",
+          "text": "庞大。反击。 犹格·索托斯之子得到+1[per_investigator]生命值，且不能因深奥的咒文以外的能力被伤害或攻"
+        },
+        {
+          "id": "51045",
+          "name": "犹格·索托斯之子",
+          "keyword": "庞大",
+          "text": "庞大。 犹格·索托斯之子得到+1[per_investigator]生命值，且不能因深奥的咒文以外的能力被伤害或攻击。 "
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51047",
+      "key": "oa_51047",
+      "name": "重返毁灭之地",
+      "englishName": "Return to Where Doom Awaits",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "51053",
+      "key": "oa_51053",
+      "name": "重返迷失时空",
+      "englishName": "Return to Lost in Time and Space",
+      "pack": "Return to the Dunwich Legacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "51056",
+          "name": "赛斯·毕晓普",
+          "keyword": "反击",
+          "text": "反击。 强制 - 在敌军阶段中赛斯·毕晓普攻击你时：在本次攻击后你移动到另一个次元，或本次攻击造成+2伤害。 强制 - "
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "50011",
+      "key": "oa_50011",
+      "name": "重返聚集于此",
+      "englishName": "Return to The Gathering",
+      "pack": "Return to the Night of the Zealot",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 9,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 9,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "50023",
+          "name": "深渊食尸鬼",
+          "keyword": "反击",
+          "text": "生成 - 浴室。 反击。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "50025",
+      "key": "oa_50025",
+      "name": "重返午夜假面",
+      "englishName": "Return to The Midnight Masks",
+      "pack": "Return to the Night of the Zealot",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 1,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 1,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "50026b",
+          "name": "纳罗加斯",
+          "keyword": "猎物",
+          "text": "生成 - 与猎物交战。 猎物 - 距离另一个[[异教徒]]敌人最近的调查员。 猎手。 每有一位调查员，纳罗加斯得到+3生"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "50032a",
+      "key": "oa_50032a",
+      "name": "重返地底噬魔",
+      "englishName": "Return to The Devourer Below",
+      "pack": "Return to the Night of the Zealot",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "52014",
+      "key": "oa_52014",
+      "name": "重返谢幕",
+      "englishName": "Return to Curtain Call",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52021",
+      "key": "oa_52021",
+      "name": "重返最后的王者",
+      "englishName": "Return to The Last King",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "52023",
+          "name": "黛安娜·迪瓦恩",
+          "keyword": "猎物",
+          "text": "猎物 - 线索最多。 猎手。 黛安娜·迪瓦恩得到+3[per_investigator]生命值。 强制 - 任意调查员执"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52028",
+      "key": "oa_52028",
+      "name": "重返往事回声",
+      "englishName": "Return to Echoes of the Past",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52034",
+      "key": "oa_52034",
+      "name": "重返邪秽誓约",
+      "englishName": "Return to The Unspeakable Oath",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "52037",
+          "name": "疯狂之主",
+          "keyword": "庞大",
+          "text": "庞大。猎手。 疯狂之主得到+2[per_investigator]生命值。 [action]如果你控制黑玛瑙扣环：谈判。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52040",
+      "key": "oa_52040",
+      "name": "重返真相幻影",
+      "englishName": "Return to A Phantom of Truth",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 6,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 6,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52048",
+      "key": "oa_52048",
+      "name": "重返苍白面具",
+      "englishName": "Return to The Pallid Mask",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52054",
+      "key": "oa_52054",
+      "name": "重返黑星升起",
+      "englishName": "Return to Black Stars Rise",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "52059",
+      "key": "oa_52059",
+      "name": "重返卡城幽影",
+      "englishName": "Return to Dim Carcosa",
+      "pack": "Return to the Path to Carcosa",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "52064",
+          "name": "哈斯塔的高阶祭司",
+          "keyword": "猎物",
+          "text": "生成 - 王之宫殿。 猎物 - 手牌最多。 猎手。 强制 - 在哈斯塔的高阶祭司攻击你时，如果你的手牌中有至少一张恶灵附"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54016",
+      "key": "oa_54016",
+      "name": "重返暮色庄园失踪事件",
+      "englishName": "Return to Disappearance at the Twilight Estate",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54017",
+      "key": "oa_54017",
+      "name": "重返巫异时刻",
+      "englishName": "Return to The Witching Hour",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 5,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 5,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "location",
+          "id": "54020",
+          "name": "女巫作祟之林",
+          "field": "shroud",
+          "official": 0,
+          "engine": 2
+        }
+      ],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54024",
+      "key": "oa_54024",
+      "name": "重返死亡门前",
+      "englishName": "Return to At Death's Doorstep",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "54025",
+          "name": "纳撒尼尔·罗兹参议员",
+          "keyword": "冷漠",
+          "text": "冷漠。 [action]：谈判。检定[willpower](2)来与参议员交谈。如果你检定成功，控制其上的1个线索，或将"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54029",
+      "key": "oa_54029",
+      "name": "重返隐秘之名",
+      "englishName": "Return to The Secret Name",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54034",
+      "key": "oa_54034",
+      "name": "重返恶罪报应",
+      "englishName": "Return to The Wages of Sin",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "54038",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        },
+        {
+          "id": "54039",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54042",
+      "key": "oa_54042",
+      "name": "重返崇高利益",
+      "englishName": "Return to For the Greater Good",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54046",
+      "key": "oa_54046",
+      "name": "重返聚合幻灭",
+      "englishName": "Return to Union and Disillusion",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54049",
+      "key": "oa_54049",
+      "name": "重返混沌魔掌",
+      "englishName": "Return to In the Clutches of Chaos",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 6,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 6,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "54056",
+      "key": "oa_54056",
+      "name": "重返黑色王座",
+      "englishName": "Return to Before the Black Throne",
+      "pack": "Return to the Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53016",
+      "key": "oa_53016",
+      "name": "重返荒莽密林",
+      "englishName": "Return to The Untamed Wilds",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53017",
+      "key": "oa_53017",
+      "name": "重返埃兹特里的覆灭",
+      "englishName": "Return to The Doom of Eztli",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 9,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 9,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "53018",
+          "name": "瓦卢西亚的预示者",
+          "keyword": "反击",
+          "text": "警戒。猎手。反击。 瓦卢西亚的预示者上有5[per_investigator]点或更多伤害时，其得到+2攻击值和-2躲避"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53028",
+      "key": "oa_53028",
+      "name": "重返命运之线",
+      "englishName": "Return to Threads of Fate",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 8,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 8,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53038",
+      "key": "oa_53038",
+      "name": "重返界限彼端",
+      "englishName": "Return to The Boundary Beyond",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 6,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 6,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53045",
+      "key": "oa_53045",
+      "name": "重返久远腹地，第一部分",
+      "englishName": "Return to Heart of the Elders, Part 1",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "53046b",
+          "name": "羽翼蛇族",
+          "keyword": "庞大",
+          "text": "生成 - 昆扬之口。 猎手。庞大。 不能被击败。不能进行趁乱攻击。 强制 - 如果本敌人上有5点或更多伤害，或在一个石柱"
+        },
+        {
+          "id": "53046b",
+          "name": "羽翼蛇族",
+          "keyword": "不能趁乱攻击",
+          "text": "生成 - 昆扬之口。 猎手。庞大。 不能被击败。不能进行趁乱攻击。 强制 - 如果本敌人上有5点或更多伤害，或在一个石柱"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53048",
+      "key": "oa_53048",
+      "name": "重返久远腹地，第二部分",
+      "englishName": "Return to Heart of the Elders, Part 2",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 4,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53053",
+      "key": "oa_53053",
+      "name": "重返天机之城",
+      "englishName": "Return to The City of Archives",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "53058",
+          "name": "被奴役的实验体",
+          "keyword": "反击",
+          "text": "生成 - 异星培育所。 冷漠。反击。 如果有调查员“阅读了关于地球的知识”或“看到了熟悉的样本”，被奴役的实验体失去冷漠"
+        },
+        {
+          "id": "53058",
+          "name": "被奴役的实验体",
+          "keyword": "冷漠",
+          "text": "生成 - 异星培育所。 冷漠。反击。 如果有调查员“阅读了关于地球的知识”或“看到了熟悉的样本”，被奴役的实验体失去冷漠"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53059",
+      "key": "oa_53059",
+      "name": "重返幽嘶深渊",
+      "englishName": "Return to The Depths of Yoth",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53061",
+      "key": "oa_53061",
+      "name": "重返破碎永世",
+      "englishName": "Return to Shattered Aeons",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 3,
+        "enemies": 0,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "53066",
+      "key": "oa_53066",
+      "name": "重返时间倒流",
+      "englishName": "Return to Turn Back Time",
+      "pack": "Return to the Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "73001",
+      "key": "oa_73001",
+      "name": "无迹可寻",
+      "englishName": "Traces to Nowhere",
+      "pack": "Traces to Nowhere",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 6,
+        "agendas": 4,
+        "locations": 12,
+        "enemies": 7,
+        "treacheries": 8
+      },
+      "presentCounts": {
+        "acts": 6,
+        "agendas": 4,
+        "locations": 12,
+        "enemies": 7,
+        "treacheries": 6
+      },
+      "missing": [
+        {
+          "group": "treacheries",
+          "id": "73047",
+          "name": "消失的证据",
+          "text": "揭示 - 检定[willpower](3)。如果你失败，你必须选择从手牌中随机弃掉1张卡牌，或让你所在地点的一个[[盟友"
+        },
+        {
+          "group": "treacheries",
+          "id": "73048",
+          "name": "被锁在外",
+          "text": "揭示 - 检定[agility](3)。如果你失败，你必须选择失去1个行动，或让你所在地点的一个[[盟友]]资产受到1点"
+        }
+      ],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "73039",
+          "name": "受雇打手",
+          "keyword": "反击",
+          "text": "反击。 [action] 花费3个资源：谈判。弃掉受雇打手。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "85001",
+      "key": "oa_85001",
+      "name": "吞噬万物",
+      "englishName": "The Blob That Ate Everything",
+      "pack": "The Blob That Ate Everything",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 5,
+        "treacheries": 10
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 5,
+        "treacheries": 10
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "82001",
+      "key": "oa_82001",
+      "name": "恐怖狂欢节",
+      "englishName": "Carnevale of Horrors",
+      "pack": "Carnevale of Horrors",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 10,
+        "enemies": 9,
+        "treacheries": 7
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 10,
+        "enemies": 9,
+        "treacheries": 6
+      },
+      "missing": [
+        {
+          "group": "treacheries",
+          "id": "82037",
+          "name": "刺鼻毒气",
+          "text": "显现 - 叠加到顺时针方向最近的没有\"刺鼻毒气\"的地点。 强制 - 在调查员进入被叠加的地点之后，该调查员检定[will"
+        }
+      ],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "82002b",
+          "name": "恶意狂欢者",
+          "keyword": "反击",
+          "text": "生成 - 按逆时针方向离调查员队长最近且没有调查员的地点。 猎手。 反击。 强制 - 在\"恶意狂欢者\"因猎手关键词而移动"
+        },
+        {
+          "id": "82018",
+          "name": "艾丽莎贝塔·玛格维",
+          "keyword": "冷漠",
+          "text": "冷漠。 强制 - 在你使用场景1a的能力查看\"艾丽莎贝塔·玛格维\"时：将她翻到这一面。 强制 - 在神话阶段结束时：在\""
+        },
+        {
+          "id": "82019",
+          "name": "赛尔瓦托·内里",
+          "keyword": "反击",
+          "text": "反击。 \"赛尔瓦托·内里\"的攻击值等于攻击其的调查员的基础[combat]。 \"赛尔瓦托·内里\"的躲避值等于躲避其的调查"
+        },
+        {
+          "id": "82028",
+          "name": "摇桨人",
+          "keyword": "猎物",
+          "text": "生成 - 运河畔. 猎物 - 控制最多\"无辜的狂欢者\"的目标。 猎手。"
+        },
+        {
+          "id": "82029",
+          "name": "狂欢节哨兵",
+          "keyword": "反击",
+          "text": "生成 - 你对面的地点。 反击。 你使用场景1a的能力时，不能查看\"狂欢节哨兵\"所在地点的\"佩戴面具的狂欢节行人\"的背面"
+        },
+        {
+          "id": "82030",
+          "name": "盘绕附肢",
+          "keyword": "反击",
+          "text": "反击。 强制 - 在\"盘绕附肢\"攻击你后：随机丢弃你1张手牌。 强制 - 在\"盘绕附肢\"被击败时，如果\"奈达斯奎\"在场上"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "81001",
+      "key": "oa_81001",
+      "name": "狼人诅咒",
+      "englishName": "Curse of the Rougarou",
+      "pack": "Curse of the Rougarou",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "81022",
+          "name": "沼泽短吻鳄",
+          "keyword": "猎物",
+          "text": "猎物 – [agility]最低的目标。 只要\"沼泽短吻鳄\"位于[[河口]]地点，其+2攻击并+2躲避。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "72001",
+      "key": "oa_72001",
+      "name": "致命片场",
+      "englishName": "Film Fatale",
+      "pack": "Film Fatale",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 5,
+        "enemies": 5,
+        "treacheries": 7
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 5,
+        "enemies": 5,
+        "treacheries": 6
+      },
+      "missing": [
+        {
+          "group": "treacheries",
+          "id": "72018",
+          "name": "生物特征",
+          "text": "显现 - 检定[intellect]+[combat](5)。如果你检定失败，抽取遭遇牌库最顶部的[[生物]]或[[怪物"
+        }
+      ],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "72022",
+          "name": "*艾卡丽·斯特兰德",
+          "keyword": "冷漠",
+          "text": "强制 - 在敌军阶段开始时，如果艾卡丽·斯特兰德为重整状态：从混乱袋中随机揭示一个标记。如果揭示了[skull]、[cu"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "88001",
+      "key": "oa_88001",
+      "name": "时运与愚行",
+      "englishName": "Fortune and Folly",
+      "pack": "Fortune and Folly",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 17,
+        "enemies": 10,
+        "treacheries": 16
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 17,
+        "enemies": 10,
+        "treacheries": 6
+      },
+      "missing": [
+        {
+          "group": "treacheries",
+          "id": "88039c",
+          "name": "秘法聚光灯",
+          "text": "显现 - 叠加到最近且没有叠加秘法聚光灯的地点。 强制 - 在你进入被叠加的地点后：将你的警戒等级提升1。 强制 - 当"
+        },
+        {
+          "group": "treacheries",
+          "id": "88040a",
+          "name": "贪得无厌",
+          "text": "祸害。 显现 - 你必须决定(选择一项)： - 受到2点恐惧。 - 检定[willpower](X)，其中X等同于你警戒"
+        },
+        {
+          "group": "treacheries",
+          "id": "88040b",
+          "name": "贪得无厌",
+          "text": "祸害。 显现 - 你必须决定(选择一项)： - 受到2点恐惧。 - 检定[willpower](X)，其中X等同于你警戒"
+        },
+        {
+          "group": "treacheries",
+          "id": "88040c",
+          "name": "贪得无厌",
+          "text": "祸害。 显现 - 你必须决定(选择一项)： - 受到2点恐惧。 - 检定[willpower](X)，其中X等同于你警戒"
+        },
+        {
+          "group": "treacheries",
+          "id": "88041a",
+          "name": "怀疑的目光",
+          "text": "显现 - 检定[agility](3)。如果你检定失败，你必须受到等同于你警戒等级一半的伤害(向上取整)，或将你的警戒等"
+        },
+        {
+          "group": "treacheries",
+          "id": "88041b",
+          "name": "怀疑的目光",
+          "text": "显现 - 检定[agility](3)。如果你检定失败，你必须受到等同于你警戒等级一半的伤害(向上取整)，或将你的警戒等"
+        },
+        {
+          "group": "treacheries",
+          "id": "88041c",
+          "name": "怀疑的目光",
+          "text": "显现 - 检定[agility](3)。如果你检定失败，你必须受到等同于你警戒等级一半的伤害(向上取整)，或将你的警戒等"
+        },
+        {
+          "group": "treacheries",
+          "id": "88042a",
+          "name": "赌博成瘾",
+          "text": "显现 - 将赌博成瘾放置入场，放到你的威胁区域。每位调查员限制1张。 强制 - 当你的回合结束时：如果本回合你未获得资源"
+        },
+        {
+          "group": "treacheries",
+          "id": "88042b",
+          "name": "赌博成瘾",
+          "text": "显现 - 将赌博成瘾放置入场，放到你的威胁区域。每位调查员限制1张。 强制 - 当你的回合结束时：如果本回合你未获得资源"
+        },
+        {
+          "group": "treacheries",
+          "id": "88042c",
+          "name": "赌博成瘾",
+          "text": "显现 - 将赌博成瘾放置入场，放到你的威胁区域。每位调查员限制1张。 强制 - 当你的回合结束时：如果本回合你未获得资源"
+        }
+      ],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "88034a",
+          "name": "阿巴兰·阿里戈里亚加",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(顺时针)。 强制 - 在你与阿巴兰·阿里戈里亚加交战时：立即推进密谋。 [action]：检定[agilit"
+        },
+        {
+          "id": "88035a",
+          "name": "赌场警卫",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(逆时针)。 生成 - 高注赌桌或守卫室(取你最近的地点)。 强制 - 位于赌场警卫的地点时，在你的警戒等级提"
+        },
+        {
+          "id": "88035b",
+          "name": "赌场警卫",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(逆时针)。 生成 - 高注赌桌或守卫室(取你最近的地点)。 强制 - 位于赌场警卫的地点时，在你的警戒等级提"
+        },
+        {
+          "id": "88035c",
+          "name": "赌场警卫",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(顺时针)。 生成 - 高注赌桌或守卫室(取你最近的地点)。 强制 - 位于赌场警卫的地点时，在你的警戒等级提"
+        },
+        {
+          "id": "88036a",
+          "name": "庄家发牌员",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(顺时针)。 只要庄家发牌员准备，其所在地点上的每个能力都需要花费额外一个行动才能触发。 ♥9"
+        },
+        {
+          "id": "88036b",
+          "name": "庄家发牌员",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(逆时针)。 只要庄家发牌员准备，其所在地点上的每个能力都需要额外花费一个行动才能触发。 ♣9"
+        },
+        {
+          "id": "88037a",
+          "name": "巡逻保全",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(顺时针)。 生成 - 赌场交谊厅或监控室(取你最近的地点)。 强制 - 敌军阶段期间，在巡逻保全移动到你所在"
+        },
+        {
+          "id": "88037b",
+          "name": "巡逻保全",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(顺时针)。 生成 - 赌场交谊厅或监控室(取你最近的地点)。 强制 - 敌军阶段期间，在巡逻保全移动到你所在"
+        },
+        {
+          "id": "88037c",
+          "name": "巡逻保全",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(逆时针)。 生成 - 赌场交谊厅或监控室(取你最近的地点)。 强制 - 敌军阶段期间，在巡逻保全移动到你所在"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "83001",
+      "key": "oa_83001",
+      "name": "永恒沉睡",
+      "englishName": "The Eternal Slumber",
+      "pack": "Guardians of the Abyss",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 5,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 5,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "83013",
+          "name": "奈斯",
+          "keyword": "反击",
+          "text": "猎手。反击。 强制 - 在奈斯的攻击造成的恐惧击败一位调查员或[[盟友]]支援卡后：该卡\"堕入深渊\"。 强制 - 在奈斯"
+        },
+        {
+          "id": "83014",
+          "name": "谦恭教徒",
+          "keyword": "冷漠",
+          "text": "生成 - 任意[[开罗]]地点(如果可能，生成在有[[兄弟会]]敌人所在的地点)。 冷漠。 每个谦恭教徒所在地点的[[兄"
+        },
+        {
+          "id": "83015",
+          "name": "深渊造物",
+          "keyword": "反击",
+          "text": "反击。 X为当前深渊之力的强度。 强制 - 在深渊造物入场后，如果深渊之力的强度为2或更低：深渊之力增强1点。 强制 -"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "83016",
+      "key": "oa_83016",
+      "name": "夜之乱臣",
+      "englishName": "The Night's Usurper",
+      "pack": "Guardians of the Abyss",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 6,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 6,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "83027a",
+          "name": "伊札法拉",
+          "keyword": "反击",
+          "text": "猎手。反击。 伊札法拉+5[per_investigator]生命值，且不会因伤害而被击败。 [action]：谈判。检"
+        },
+        {
+          "id": "83029",
+          "name": "骇人的夏塔克鸟",
+          "keyword": "庞大",
+          "text": "猎手。庞大。 骇人的夏塔克鸟准备时，其所在地点的[action]和[reaction]能力不能被触发。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "84001",
+      "key": "oa_84001",
+      "name": "艾肖希尔酒店谋杀案",
+      "englishName": "Murder at the Excelsior Hotel",
+      "pack": "Murder at the Excelsior Hotel",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 12,
+        "locations": 10,
+        "enemies": 4,
+        "treacheries": 6
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 12,
+        "locations": 10,
+        "enemies": 4,
+        "treacheries": 6
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "84009",
+          "name": "阿卡姆警官",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(最近的有线索的地点)。 强制 – 当敌军阶段结束时：将阿卡姆警官所在地点的1个线索翻到毁灭标记面，并移动到阿"
+        },
+        {
+          "id": "84021",
+          "name": "显眼的职工",
+          "keyword": "猎物",
+          "text": "生成 – 最近的[[犯罪现场]]地点。 猎物 – 线索最多的目标。 猎手。"
+        },
+        {
+          "id": "84022",
+          "name": "酒店客人",
+          "keyword": "冷漠",
+          "text": "生成 – 最近的[[厅堂]]地点。 冷漠。巡逻(最近的[[犯罪现场]]地点)。 强制 – 当敌军阶段结束时，如果酒店客人"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "70001",
+      "key": "oa_70001",
+      "name": "疯狂迷宫",
+      "englishName": "The Labyrinths of Lunacy",
+      "pack": "The Labyrinths of Lunacy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 1,
+        "locations": 13,
+        "enemies": 4,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 1,
+        "locations": 13,
+        "enemies": 4,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "70048",
+          "name": "艾克索多隆",
+          "keyword": "反击",
+          "text": "猎手。反击。 艾克索多隆获得+6[每调查员]生命，且不能因伤害被击败。 强制 - 当敌人阶段开始时，如果胜利区有一张“收"
+        },
+        {
+          "id": "70054",
+          "name": "米·戈守卫",
+          "keyword": "猎物",
+          "text": "猎物 - 剩余生命最多者。 对米·戈守卫的攻击中每揭示一个[skull]、[cultist]、[tablet]或[eld"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "87001",
+      "key": "oa_87001",
+      "name": "时间骗局",
+      "englishName": "Machinations Through Time",
+      "pack": "Machinations Through Time",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 15,
+        "enemies": 7,
+        "treacheries": 10
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 15,
+        "enemies": 7,
+        "treacheries": 6
+      },
+      "missing": [
+        {
+          "group": "treacheries",
+          "id": "87054",
+          "name": "融合时间线",
+          "text": "显现 - 弃掉你牌堆顶的5张卡牌。你手牌中每有一张与被弃掉的卡牌相同名称的卡牌，丢弃该卡牌并失去一次行动。将所有以此效果"
+        },
+        {
+          "group": "treacheries",
+          "id": "87055",
+          "name": "打开次元门",
+          "text": "显现 - 受到1点伤害。检定[agility](3)。如果你检定失败，受到额外1点伤害并移动到廷达洛斯。"
+        },
+        {
+          "group": "treacheries",
+          "id": "87056",
+          "name": "时间乱流",
+          "text": "显现 - 叠加到当前密谋。 不能触发剧情卡牌上的能力。 [action]：如果你位于[[过去]]地点，你可以检定[wil"
+        },
+        {
+          "group": "treacheries",
+          "id": "87057",
+          "name": "逐渐消失的历史",
+          "text": "显现 - 你必须决定(选择一项)： - 丢弃你控制的一个非剧情[[道具]]支援。 - 选择并弃掉你手牌中的3张非弱点卡牌"
+        }
+      ],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "87040",
+          "name": "老萨迪·谢尔顿",
+          "keyword": "冷漠",
+          "text": "冷漠。 每个谢尔顿帮派成员敌人得到+1攻击和+1躲避。 [action]：谈判。检定[intellect](2)。如果你"
+        },
+        {
+          "id": "87041",
+          "name": "谢尔顿帮派成员",
+          "keyword": "庞大",
+          "text": "涌动。猎手。庞大。 谢尔顿帮派成员得到+2[per_investigator]生命值。 强制 - 在谢尔顿帮派成员所在地"
+        },
+        {
+          "id": "87043",
+          "name": "提尔斯哈",
+          "keyword": "反击",
+          "text": "庞大。反击。巡逻(最近有[[科学家]]支援的地点)。 *提尔斯哈的总生命值池为6[per_investigator]。 "
+        },
+        {
+          "id": "87043",
+          "name": "提尔斯哈",
+          "keyword": "庞大",
+          "text": "庞大。反击。巡逻(最近有[[科学家]]支援的地点)。 *提尔斯哈的总生命值池为6[per_investigator]。 "
+        },
+        {
+          "id": "87046",
+          "name": "角度众多之物",
+          "keyword": "反击",
+          "text": "生成 - 廷达洛斯。 猎手。只要角度众多之物位于…… - ……[[过去]]地点，它得到+1躲避并获得警戒。 - ……[["
+        },
+        {
+          "id": "87047",
+          "name": "廷达洛斯头犬",
+          "keyword": "反击",
+          "text": "警戒。反击。 强制 - 在廷达洛斯头犬攻击你后：将一个你控制的非剧情支援洗入你的牌堆，其上所有的伤害和恐惧移动至你的调查"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "71001",
+      "key": "oa_71001",
+      "name": "仲冬晚会",
+      "englishName": "The Midwinter Gala",
+      "pack": "The Midwinter Gala",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 13,
+        "treacheries": 14
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 13,
+        "treacheries": 14
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "86001",
+      "key": "oa_86001",
+      "name": "外神之战",
+      "englishName": "War of the Outer Gods",
+      "pack": "War of the Outer Gods",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 9,
+        "locations": 11,
+        "enemies": 6,
+        "treacheries": 6
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 9,
+        "locations": 11,
+        "enemies": 6,
+        "treacheries": 6
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "86025",
+          "name": "虚无主义占星师",
+          "keyword": "冷漠",
+          "text": "冷漠。交兵。 生成 - 空天图书馆。 强制 - 当一轮结束时，如果场上没有绿色敌人也没有红色敌人：在蓝色密谋上放置1个毁"
+        },
+        {
+          "id": "86027",
+          "name": "乐园狂信徒",
+          "keyword": "冷漠",
+          "text": "冷漠。交兵。 生成 - 梅根-阿卡特圣地。 强制 - 当一轮结束时，如果场上没有蓝色敌人也没有红色敌人：在绿色密谋上放置"
+        },
+        {
+          "id": "86029",
+          "name": "虫群信徒",
+          "keyword": "冷漠",
+          "text": "冷漠。交兵。 生成 - 火坑。 强制 - 当一轮结束时，如果场上没有蓝色敌人也没有绿色敌人：在红色密谋上放置1个毁灭标记"
+        },
+        {
+          "id": "86044a",
+          "name": "天堂使者",
+          "keyword": "反击",
+          "text": "疏离。反击。争斗。 生成 - 马格安·阿克阿特神龛。 强制 - 在轮结束时：在天堂使者上放置1个资源，作为突变。然后，如"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "13001",
+      "key": "oa_13001",
+      "name": "血河",
+      "englishName": "River of Blood",
+      "pack": "Children of Blood",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 4,
+        "locations": 16,
+        "enemies": 4,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 4,
+        "locations": 16,
+        "enemies": 4,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "13025",
+          "name": "朱莉娅·斯特恩",
+          "keyword": "反击",
+          "text": "轻盈。巡逻（最近的[[平民]]敌人）。捕食者。反击。 朱莉娅·斯特恩获得+1[每调查员]生命。 强制 - 当伤害将要被分"
+        },
+        {
+          "id": "13026",
+          "name": "朱莉娅·斯特恩",
+          "keyword": "反击",
+          "text": "轻盈。巡逻（最近的[[平民]]敌人）。捕食者。反击。 朱莉娅·斯特恩获得+2[每调查员]生命。 强制 - 当伤害将要被分"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "13031",
+      "key": "oa_13031",
+      "name": "新视野",
+      "englishName": "New Horizons",
+      "pack": "Children of Blood",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 19,
+        "enemies": 7,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 19,
+        "enemies": 7,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "act",
+          "id": "13036",
+          "field": "clues",
+          "official": 3,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "13058",
+          "name": "兹布拉莫阿特",
+          "keyword": "反击",
+          "text": "巨型。捕食者。反击。 兹布拉莫阿特获得+3[每调查员]生命且不能移动。 强制 - 在此敌人造成伤害后：从它身上治疗1点伤"
+        },
+        {
+          "id": "13059",
+          "name": "兹布拉莫阿特",
+          "keyword": "反击",
+          "text": "警戒。巨型。捕食者。反击。 兹布拉莫阿特获得+3[每调查员]生命且不能移动。 强制 - 在此敌人造成伤害后：从它身上治疗"
+        },
+        {
+          "id": "13060",
+          "name": "兹布拉莫阿特",
+          "keyword": "反击",
+          "text": "警戒。巨型。捕食者。反击。 兹布拉莫阿特获得+3[每调查员]生命且不能移动。 强制 - 在此敌人造成伤害后：从它身上治疗"
+        },
+        {
+          "id": "13062",
+          "name": "守夜人",
+          "keyword": "反击",
+          "text": "猎手。捕食者。猎物（线索最多者）。反击。 强制 - 在一位调查员发现1个或更多线索后：如果守夜人已横置，将其就绪。否则，"
+        },
+        {
+          "id": "13062",
+          "name": "守夜人",
+          "keyword": "猎物",
+          "text": "猎手。捕食者。猎物（线索最多者）。反击。 强制 - 在一位调查员发现1个或更多线索后：如果守夜人已横置，将其就绪。否则，"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "13068",
+      "key": "oa_13068",
+      "name": "血钱",
+      "englishName": "Blood Money",
+      "pack": "Children of Blood",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 7,
+        "enemies": 9,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 7,
+        "enemies": 9,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "13085",
+          "name": "霍华德·威尔克斯",
+          "keyword": "反击",
+          "text": "猎手。捕食者。反击。 霍华德·威尔克斯获得+2[每调查员]生命。 强制 - 在霍华德·威尔克斯受到伤害后：如果他已横置，"
+        },
+        {
+          "id": "13086",
+          "name": "霍华德·威尔克斯",
+          "keyword": "反击",
+          "text": "猎手。捕食者。反击。 霍华德·威尔克斯获得+2[每调查员]生命。 强制 - 在霍华德·威尔克斯受到伤害后：将其就绪。其所"
+        },
+        {
+          "id": "13091",
+          "name": "血之子",
+          "keyword": "猎物",
+          "text": "猎手。猎物（封存[blood]标记最多者）。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "05325",
+      "key": "oa_05325",
+      "name": "黑色王座",
+      "englishName": "Before the Black Throne",
+      "pack": "Before the Black Throne",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 9,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 9,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05197",
+      "key": "oa_05197",
+      "name": "崇高利益",
+      "englishName": "For the Greater Good",
+      "pack": "For the Greater Good",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 13,
+        "enemies": 7,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 13,
+        "enemies": 7,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "location",
+          "id": "05214",
+          "name": "典礼室",
+          "field": "clues",
+          "official": 2,
+          "engine": 0
+        },
+        {
+          "group": "location",
+          "id": "05215",
+          "name": "拘禁室",
+          "field": "clues",
+          "official": 1,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "05217",
+          "name": "南森·威克",
+          "keyword": "反击",
+          "text": "反击。 [action]：谈判。检定[willpower](3)以说服南森再给你一次机会。如果你检定成功，在南森·威克上"
+        },
+        {
+          "id": "05218",
+          "name": "秘社狱卒",
+          "keyword": "冷漠",
+          "text": "生成 - 任意一个[[圣堂]]地点。 冷漠。 强制 - 在秘社狱卒入场后：在其上放置2个毁灭标记和随机1个放在一边的钥匙"
+        },
+        {
+          "id": "05220",
+          "name": "响应召唤的怪兽",
+          "keyword": "反击",
+          "text": "反击。猎手。 场上每有2个毁灭标记，响应召唤的怪兽得到+1攻击，+1躲避，+1伤害和+ 1恐惧。 强制 - 当敌军阶段开"
+        },
+        {
+          "id": "05221",
+          "name": "核心圈骑士",
+          "keyword": "冷漠",
+          "text": "生成 - 任意一个与你所在地点连接的地点。 猎物 - 控制最多([skull]/[cultist]/[tablet]/["
+        },
+        {
+          "id": "05221",
+          "name": "核心圈骑士",
+          "keyword": "猎物",
+          "text": "生成 - 任意一个与你所在地点连接的地点。 猎物 - 控制最多([skull]/[cultist]/[tablet]/["
+        },
+        {
+          "id": "05222",
+          "name": "边缘虚空骑士",
+          "keyword": "反击",
+          "text": "生成 - 任意一个与你所在地点连接的地点。 冷漠。险境。反击。 显现 - 在边缘虚空骑士生成后，在其上放置1个或2个毁灭"
+        },
+        {
+          "id": "05222",
+          "name": "边缘虚空骑士",
+          "keyword": "冷漠",
+          "text": "生成 - 任意一个与你所在地点连接的地点。 冷漠。险境。反击。 显现 - 在边缘虚空骑士生成后，在其上放置1个或2个毁灭"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05284",
+      "key": "oa_05284",
+      "name": "混沌魔掌",
+      "englishName": "In the Clutches of Chaos",
+      "pack": "In the Clutches of Chaos",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 1,
+        "locations": 12,
+        "enemies": 0,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 1,
+        "locations": 12,
+        "enemies": 0,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05043",
+      "key": "oa_05043",
+      "name": "暮色庄园失踪事件",
+      "englishName": "Disappearance at the Twilight Estate",
+      "pack": "The Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05050",
+      "key": "oa_05050",
+      "name": "巫异时刻",
+      "englishName": "The Witching Hour",
+      "pack": "The Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "location",
+          "id": "05059",
+          "name": "女巫作祟之林",
+          "field": "clues",
+          "official": 2,
+          "engine": 1
+        },
+        {
+          "group": "location",
+          "id": "05061",
+          "name": "女巫作祟之林",
+          "field": "clues",
+          "official": 2,
+          "engine": 1
+        },
+        {
+          "group": "location",
+          "id": "05063",
+          "name": "女巫作祟之林",
+          "field": "clues",
+          "official": 2,
+          "engine": 1
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "05057",
+          "name": "安妮特·梅森",
+          "keyword": "反击",
+          "text": "反击。 强制 - 在敌军阶段开始后：弃掉遭遇牌库顶3张卡牌。将因本效果弃掉的所有[[女巫]]敌人生成在安妮特·梅森所在的"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05065",
+      "key": "oa_05065",
+      "name": "死亡门前",
+      "englishName": "At Death's Doorstep",
+      "pack": "The Circle Undone",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 14,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 14,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "location",
+          "id": "05075",
+          "name": "主卧",
+          "field": "clues",
+          "official": 1,
+          "engine": 0
+        },
+        {
+          "group": "location",
+          "id": "05077",
+          "name": "办公室",
+          "field": "clues",
+          "official": 1,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "05085",
+          "name": "约瑟夫·梅吉尔",
+          "keyword": "反击",
+          "text": "反击。 [action]如果其他[[银暮秘社]]敌人上没有毁灭标记：谈判。检定[intellect](4)来让约瑟夫相信"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05120",
+      "key": "oa_05120",
+      "name": "隐秘之名",
+      "englishName": "The Secret Name",
+      "pack": "The Secret Name",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 15,
+        "enemies": 2,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 15,
+        "enemies": 2,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "05148",
+          "name": "布朗·詹金",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。 每个处于重整状态的[[生物]]敌人得到+2攻击。 强制 - 在敌军阶段结束时，如果布朗·詹金处于重整状态："
+        },
+        {
+          "id": "05149",
+          "name": "那赫卜",
+          "keyword": "反击",
+          "text": "猎手。反击。 在密谋推进时，不要移除那赫卜的毁灭标记。 那赫卜得到+X攻击，其中X为当前密谋编号。 强制 - 在敌军阶段"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05238",
+      "key": "oa_05238",
+      "name": "聚合幻灭",
+      "englishName": "Union and Disillusion",
+      "pack": "Union and Disillusion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 8,
+        "agendas": 2,
+        "locations": 9,
+        "enemies": 6,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 8,
+        "agendas": 2,
+        "locations": 9,
+        "enemies": 6,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "05265b",
+          "name": "瓦伦蒂诺·里瓦斯",
+          "keyword": "反击",
+          "text": "猎手。反击。 强制 - 在瓦伦蒂诺·里瓦斯与你交战后：失去2个资源。"
+        },
+        {
+          "id": "05266",
+          "name": "夜鹰",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。 夜鹰所在地点的调查员得到-1[willpower]、-1[intellect]、-1[combat]和-1"
+        },
+        {
+          "id": "05267",
+          "name": "幽灵乌鸦",
+          "keyword": "反击",
+          "text": "猎物 - [intellect]最低。 警戒。猎手。反击。 强制 - 在幽灵乌鸦与你交战后：你必须结算你所在地点的每个闹"
+        },
+        {
+          "id": "05267",
+          "name": "幽灵乌鸦",
+          "keyword": "猎物",
+          "text": "猎物 - [intellect]最低。 警戒。猎手。反击。 强制 - 在幽灵乌鸦与你交战后：你必须结算你所在地点的每个闹"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "05161",
+      "key": "oa_05161",
+      "name": "恶罪报应",
+      "englishName": "The Wages of Sin",
+      "pack": "The Wages of Sin",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 22,
+        "enemies": 8,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 22,
+        "enemies": 8,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "05178a",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        },
+        {
+          "id": "05178c",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        },
+        {
+          "id": "05178e",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        },
+        {
+          "id": "05178g",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        },
+        {
+          "id": "05178i",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        },
+        {
+          "id": "05178k",
+          "name": "异端者",
+          "keyword": "冷漠",
+          "text": "异端者得到+2[per_investigator]生命值。 异端者位于非[[幽灵]]地点时，其获得冷漠且不能被交战也不能"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "11501",
+      "key": "oa_11501",
+      "name": "金盆洗手",
+      "englishName": "One Last Job",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 3,
+        "enemies": 5,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 3,
+        "enemies": 5,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "act",
+          "id": "11504",
+          "field": "clues",
+          "official": 2,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "11517",
+      "key": "oa_11517",
+      "name": "西墙",
+      "englishName": "The Western Wall",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 1,
+        "locations": 11,
+        "enemies": 2,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 1,
+        "locations": 11,
+        "enemies": 2,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "11533",
+          "name": "深潜者护工",
+          "keyword": "猎物",
+          "text": "猎物。 生成 – 任意已揭示地点(如可能，生成在溺亡小屋)。 强制 – 在深潜者护工入场时：查找遭遇牌库和遭遇弃牌堆，找"
+        },
+        {
+          "id": "11535",
+          "name": "追猎寄生虫",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。 猎物 – 仅对承受者。 生成 – 连接地点(如可能，生成在无人地点)。 强制 – 在敌军阶段结束时：在本敌"
+        },
+        {
+          "id": "11535",
+          "name": "追猎寄生虫",
+          "keyword": "猎物",
+          "text": "冷漠。猎手。 猎物 – 仅对承受者。 生成 – 连接地点(如可能，生成在无人地点)。 强制 – 在敌军阶段结束时：在本敌"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "11536",
+      "key": "oa_11536",
+      "name": "溺亡城区",
+      "englishName": "The Drowned Quarter",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 3,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "11537b",
+          "name": "海底利维坦",
+          "keyword": "庞大",
+          "text": "庞大。巡逻(最近的未淹没或部分淹没的地点)。生成 – 屏障核心。 海底利维坦得到+3[per_investigator]"
+        },
+        {
+          "id": "11549",
+          "name": "海底寄生虫[tdc_rune_x]",
+          "keyword": "反击",
+          "text": "冷漠。反击。 强制 – 海底寄生虫[tdc_rune_x]攻击你后：将本卡牌翻面并结算其文本。 强制 – 在海底寄生虫["
+        },
+        {
+          "id": "11549",
+          "name": "海底寄生虫[tdc_rune_x]",
+          "keyword": "冷漠",
+          "text": "冷漠。反击。 强制 – 海底寄生虫[tdc_rune_x]攻击你后：将本卡牌翻面并结算其文本。 强制 – 在海底寄生虫["
+        },
+        {
+          "id": "11551",
+          "name": "美杜莎",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(最近的未淹没或部分淹没的地点)。 强制 – 在敌军阶段开始时，如果美杜莎为重整状态：提升其地点的淹没等级。如"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "11553",
+      "key": "oa_11553",
+      "name": "养育场",
+      "englishName": "The Apiary",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 15,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 15,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "11573",
+          "name": "主母",
+          "keyword": "庞大",
+          "text": "庞大。无情。 强制 – 在另一个[[偷渡虫]]敌人被击败时：将该敌人上所有的伤害移动到主母。(如果该敌人上有毁灭标记，也"
+        },
+        {
+          "id": "11574",
+          "name": "奇丑混种",
+          "keyword": "反击",
+          "text": "猎手。反击。 强制 – 你使用[[武器]]支援攻击本敌人后：在该支援上放置1个毁灭标记。"
+        },
+        {
+          "id": "11575",
+          "name": "养育场看管者",
+          "keyword": "冷漠",
+          "text": "冷漠。猎手。 猎物 – [agility]最低。 强制 – 在毁灭标记放到本地点的卡牌时：重整养育场看管者。它失去冷漠，"
+        },
+        {
+          "id": "11575",
+          "name": "养育场看管者",
+          "keyword": "猎物",
+          "text": "冷漠。猎手。 猎物 – [agility]最低。 强制 – 在毁灭标记放到本地点的卡牌时：重整养育场看管者。它失去冷漠，"
+        },
+        {
+          "id": "11580",
+          "name": "带鳞寄生虫[tdc_rune_t]",
+          "keyword": "反击",
+          "text": "反击。 如果带鳞寄生虫[tdc_rune_t]将要离场，将其放在一边，位于场外。 强制 – 在你击败带鳞寄生虫[tdc_"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "11587",
+      "key": "oa_11587",
+      "name": "大秘库",
+      "englishName": "The Grand Vault",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 2,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "location",
+          "id": "11595",
+          "name": "秘库核心",
+          "field": "clues",
+          "official": 3,
+          "engine": 0
+        },
+        {
+          "group": "location",
+          "id": "11604",
+          "name": "碑匾室",
+          "field": "clues",
+          "official": 2,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "11612",
+      "key": "oa_11612",
+      "name": "远古宫廷",
+      "englishName": "Court of the Ancients",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 12,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "11631",
+          "name": "宫廷看守[tdc_rune_j]",
+          "keyword": "反击",
+          "text": "如果调查员翻译了10个或更多的字符，本敌人获得警戒和反击。 强制 – 在你击败本敌人时，发现该字符： [tdc_rune"
+        },
+        {
+          "id": "11635",
+          "name": "巨型霸王",
+          "keyword": "庞大",
+          "text": "庞大。 巨型霸王得到+3[per_investigator]生命值且不能移动。 强制 – 在敌军阶段结束时，如果巨型霸王"
+        },
+        {
+          "id": "11637",
+          "name": "有翼看守",
+          "keyword": "猎物",
+          "text": "警戒。 生成 – 没有调查员的最高层。 猎物 – [agility]最低。 强制 – 在敌军阶段开始时：如果本敌人为重整"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "11639",
+      "key": "oa_11639",
+      "name": "黑曜石峡谷",
+      "englishName": "Obsidian Canyons",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 15,
+        "enemies": 2,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 15,
+        "enemies": 2,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "11670",
+          "name": "原始恐怖",
+          "keyword": "不能趁乱攻击",
+          "text": "巡逻(最近的无人[[顶端]]地点)。 不能进行趁乱攻击。 与本敌人交战时，你可以进入天空，如同它是地点。如果你位于天空时"
+        },
+        {
+          "id": "11671",
+          "name": "星辰吸血鬼",
+          "keyword": "猎物",
+          "text": "猎手。无情。 猎物 – 剩余生命值最多。 强制 – 本敌人攻击后：治愈其1点伤害。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "11673",
+      "key": "oa_11673",
+      "name": "沉睡者之陵",
+      "englishName": "Sepulchre of the Sleeper",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 2,
+        "locations": 6,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 2,
+        "locations": 6,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "11682",
+      "key": "oa_11682",
+      "name": "诡镇末日·第Ⅰ部分",
+      "englishName": "The Doom of Arkham Pt I",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 1,
+        "locations": 1,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "11688a",
+      "key": "oa_11688a",
+      "name": "诡镇末日·第Ⅱ部分",
+      "englishName": "The Doom of Arkham Pt II",
+      "pack": "The Drowned City Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 9,
+        "enemies": 7,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 9,
+        "enemies": 7,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "11701",
+          "name": "克苏鲁",
+          "keyword": "庞大",
+          "text": "克苏鲁版图上的每个[[克苏鲁]]敌人共享此敌人的[[特性]]、文本框和所在地点。 庞大。巡逻(最近的可以被淹没的地点)。"
+        },
+        {
+          "id": "11701",
+          "name": "克苏鲁",
+          "keyword": "不能趁乱攻击",
+          "text": "克苏鲁版图上的每个[[克苏鲁]]敌人共享此敌人的[[特性]]、文本框和所在地点。 庞大。巡逻(最近的可以被淹没的地点)。"
+        },
+        {
+          "id": "11702",
+          "name": "克苏鲁",
+          "keyword": "猎物",
+          "text": "警戒。猎物 – [agility]最高。 X为克苏鲁之怒。不能受到伤害、不能被击败、不能被横置。 [reaction]你"
+        },
+        {
+          "id": "11702b",
+          "name": "克苏鲁",
+          "keyword": "猎物",
+          "text": "警戒。猎物 – [agility]最高。 X为克苏鲁之怒。不能被横置。 强制 – 你将本敌人翻至本面后：抽取克苏鲁牌库顶"
+        },
+        {
+          "id": "11703",
+          "name": "克苏鲁",
+          "keyword": "反击",
+          "text": "警戒。反击。猎物 – [willpower]最高。 X为克苏鲁之怒。不能受到伤害、不能被击败、不能被横置。 [react"
+        },
+        {
+          "id": "11703",
+          "name": "克苏鲁",
+          "keyword": "猎物",
+          "text": "警戒。反击。猎物 – [willpower]最高。 X为克苏鲁之怒。不能受到伤害、不能被击败、不能被横置。 [react"
+        },
+        {
+          "id": "11703b",
+          "name": "克苏鲁",
+          "keyword": "反击",
+          "text": "警戒。反击。猎物 – [willpower]最高。 X为克苏鲁之怒。不能被横置。 强制 – 你将本敌人翻至本面后：随机弃"
+        },
+        {
+          "id": "11703b",
+          "name": "克苏鲁",
+          "keyword": "猎物",
+          "text": "警戒。反击。猎物 – [willpower]最高。 X为克苏鲁之怒。不能被横置。 强制 – 你将本敌人翻至本面后：随机弃"
+        },
+        {
+          "id": "11704",
+          "name": "克苏鲁",
+          "keyword": "反击",
+          "text": "反击。猎物 – [combat]最高。 X为克苏鲁之怒。不能受到伤害、不能被击败、不能被横置。 [reaction]你成"
+        },
+        {
+          "id": "11704",
+          "name": "克苏鲁",
+          "keyword": "猎物",
+          "text": "反击。猎物 – [combat]最高。 X为克苏鲁之怒。不能受到伤害、不能被击败、不能被横置。 [reaction]你成"
+        },
+        {
+          "id": "11704b",
+          "name": "克苏鲁",
+          "keyword": "反击",
+          "text": "反击。猎物 – [combat]最高。 X为克苏鲁之怒。不能被横置。 强制 – 你将本敌人翻至本面后：在其上放置1个毁灭"
+        },
+        {
+          "id": "11704b",
+          "name": "克苏鲁",
+          "keyword": "猎物",
+          "text": "反击。猎物 – [combat]最高。 X为克苏鲁之怒。不能被横置。 强制 – 你将本敌人翻至本面后：在其上放置1个毁灭"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06206",
+      "key": "oa_06206",
+      "name": "月之暗面",
+      "englishName": "Dark Side of the Moon",
+      "pack": "Dark Side of the Moon",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 10,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 10,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "06227",
+          "name": "月之拜亚基",
+          "keyword": "猎物",
+          "text": "生成 - 最近的[[月面]]地点。 猎物 - 警报等级最高(并且至少为3)。 警戒。猎手。 月之拜亚基移动或交战时，其忽"
+        },
+        {
+          "id": "06229",
+          "name": "月兽",
+          "keyword": "反击",
+          "text": "反击。 强制 - 月兽入场后：每位调查员的警报等级提高1级。 强制 - 你击败月兽后：每位调查员的警报等级下降1级。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06247",
+      "key": "oa_06247",
+      "name": "无归之地",
+      "englishName": "Point of No Return",
+      "pack": "Point of No Return",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 12,
+        "enemies": 1,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06119",
+      "key": "oa_06119",
+      "name": "寻觅卡达斯",
+      "englishName": "The Search for Kadath",
+      "pack": "The Search for Kadath",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 17,
+        "enemies": 8,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 2,
+        "locations": 17,
+        "enemies": 8,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "act",
+          "id": "06122",
+          "field": "clues",
+          "official": 2,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "06147",
+          "name": "夜色怪群",
+          "keyword": "庞大",
+          "text": "庞大。蜂拥1[per_investigator]。 夜色怪群的蜂拥卡牌不能攻击。 夜色怪群的头领卡牌不能被击败。如果其将"
+        },
+        {
+          "id": "06148",
+          "name": "伊伯生物",
+          "keyword": "冷漠",
+          "text": "猎物 - 仅限位于[[遗迹]]地点的调查员。 冷漠。猎手。蜂拥1[per_investigator]。 敌军阶段的“敌人"
+        },
+        {
+          "id": "06148",
+          "name": "伊伯生物",
+          "keyword": "猎物",
+          "text": "猎物 - 仅限位于[[遗迹]]地点的调查员。 冷漠。猎手。蜂拥1[per_investigator]。 敌军阶段的“敌人"
+        },
+        {
+          "id": "06149",
+          "name": "千面祭司",
+          "keyword": "反击",
+          "text": "调查员已经发现了…………2个或更多的神迹时，千面祭司得到攻击值+1与躲避值+1。 ……4个或更多的神迹时，千面祭司得到生"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06039",
+      "key": "oa_06039",
+      "name": "梦境门外",
+      "englishName": "Beyond the Gates of Sleep",
+      "pack": "The Dream-Eaters",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 1,
+        "locations": 12,
+        "enemies": 4,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 1,
+        "locations": 12,
+        "enemies": 4,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06063",
+      "key": "oa_06063",
+      "name": "清醒噩梦",
+      "englishName": "Waking Nightmare",
+      "pack": "The Dream-Eaters",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 8,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "location",
+          "id": "06075",
+          "name": "太平间",
+          "field": "shroud",
+          "official": 5,
+          "engine": 3
+        },
+        {
+          "group": "location",
+          "id": "06075",
+          "name": "太平间",
+          "field": "clues",
+          "official": 1,
+          "engine": 0
+        },
+        {
+          "group": "location",
+          "id": "06076",
+          "name": "手术室",
+          "field": "shroud",
+          "official": 2,
+          "engine": 3
+        },
+        {
+          "group": "location",
+          "id": "06076",
+          "name": "手术室",
+          "field": "clues",
+          "official": 1,
+          "engine": 0
+        },
+        {
+          "group": "location",
+          "id": "06077",
+          "name": "私人病房",
+          "field": "shroud",
+          "official": 4,
+          "engine": 3
+        }
+      ],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06168",
+      "key": "oa_06168",
+      "name": "万千骇形",
+      "englishName": "A Thousand Shapes of Horror",
+      "pack": "A Thousand Shapes of Horror",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 15,
+        "enemies": 1,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 15,
+        "enemies": 1,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "06169b",
+          "name": "不可名状之物",
+          "keyword": "冷漠",
+          "text": "生成 - 阁楼或楼上的走廊。 冷漠。猎手。不能被击败。 以下每有一种情况属实，不可名状之物得到攻击值-1和躲避值-1(调"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06286",
+      "key": "oa_06286",
+      "name": "神居之所",
+      "englishName": "Where the Gods Dwell",
+      "pack": "Where the Gods Dwell",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 8,
+        "treacheries": 9
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 8,
+        "treacheries": 9
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "06311",
+          "name": "不可描述的高阶祭司",
+          "keyword": "不能趁乱攻击",
+          "text": "警戒。庞大。反击。 本敌人不能进行趁乱攻击。 [fast]如果本敌人横置，花费1[per_investigator]个线"
+        },
+        {
+          "id": "06312",
+          "name": "荒土蠕虫",
+          "keyword": "猎物",
+          "text": "生成 - 冰封荒土或大礼堂。 猎物 - [agility]最低。 猎手。"
+        },
+        {
+          "id": "06313",
+          "name": "无面欺诈者",
+          "keyword": "猎物",
+          "text": "猎物 - 手牌最多。 猎手。 强制 - 在无面欺诈者攻击你时，如果混沌低语在你手牌中：将其揭示。无面欺诈者本次攻击造成+"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "06333",
+      "key": "oa_06333",
+      "name": "编织宇宙",
+      "englishName": "Weaver of the Cosmos",
+      "pack": "Weaver of the Cosmos",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 6,
+        "enemies": 6,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 6,
+        "enemies": 6,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "enemy",
+          "id": "06346",
+          "name": "阿特拉克·纳克亚",
+          "field": "health",
+          "official": 4,
+          "engine": 8
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "06347",
+          "name": "阿特拉克·纳克亚之腿",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。 本敌人不能进行趁乱攻击。 X为本敌人所在地点的隐藏值。 强制 - 在你将要躲避本敌人时：其不横置，改为选择你所在"
+        },
+        {
+          "id": "06348",
+          "name": "阿特拉克·纳克亚之腿",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。 本敌人不能进行趁乱攻击。 X为本敌人所在地点的隐藏值。 强制 - 在你将要躲避本敌人时：其不横置，改为选择你所在"
+        },
+        {
+          "id": "06349",
+          "name": "阿特拉克·纳克亚之腿",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。 本敌人不能进行趁乱攻击。 X为本敌人所在地点的隐藏值。 强制 - 在你将要躲避本敌人时：其不横置，改为选择你所在"
+        },
+        {
+          "id": "06350",
+          "name": "阿特拉克·纳克亚之腿",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。 本敌人不能进行趁乱攻击。 X为本敌人所在地点的隐藏值。 强制 - 在你将要躲避本敌人时：其不横置，改为选择你所在"
+        },
+        {
+          "id": "06351",
+          "name": "织网者",
+          "keyword": "冷漠",
+          "text": "生成 - 任意无人地点。 冷漠。 强制 - 当一轮结束时，如果织网者处于重整状态：在织网者所在地点放置1个毁灭标记。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04205",
+      "key": "oa_04205",
+      "name": "久远腹地",
+      "englishName": "Heart of the Elders",
+      "pack": "Heart of the Elders",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 0,
+        "agendas": 0,
+        "locations": 2,
+        "enemies": 0,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04314",
+      "key": "oa_04314",
+      "name": "破碎永世",
+      "englishName": "Shattered Aeons",
+      "pack": "Shattered Aeons",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 6,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 6,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "enemy",
+          "id": "04337",
+          "name": "无形之子",
+          "field": "damage",
+          "official": 3,
+          "engine": 1
+        },
+        {
+          "group": "enemy",
+          "id": "04337",
+          "name": "无形之子",
+          "field": "horror",
+          "official": 3,
+          "engine": 1
+        },
+        {
+          "group": "enemy",
+          "id": "04338",
+          "name": "时间吞噬者",
+          "field": "damage",
+          "official": 1,
+          "engine": 2
+        },
+        {
+          "group": "enemy",
+          "id": "04338",
+          "name": "时间吞噬者",
+          "field": "horror",
+          "official": 1,
+          "engine": 2
+        }
+      ],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04344",
+      "key": "oa_04344",
+      "name": "时间倒流",
+      "englishName": "Turn Back Time",
+      "pack": "Shattered Aeons",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 0,
+        "locations": 0,
+        "enemies": 0,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04161",
+      "key": "oa_04161",
+      "name": "界限彼端",
+      "englishName": "The Boundary Beyond",
+      "pack": "The Boundary Beyond",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 18,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 18,
+        "enemies": 3,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04237",
+      "key": "oa_04237",
+      "name": "天机之城",
+      "englishName": "The City of Archives",
+      "pack": "The City of Archives",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 3,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04277",
+      "key": "oa_04277",
+      "name": "幽嘶深渊",
+      "englishName": "The Depths of Yoth",
+      "pack": "The Depths of Yoth",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 7,
+        "locations": 10,
+        "enemies": 3,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 7,
+        "locations": 10,
+        "enemies": 3,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "enemy",
+          "id": "04296",
+          "name": "伊格",
+          "field": "health",
+          "official": 6,
+          "engine": 12
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "04296",
+          "name": "伊格",
+          "keyword": "反击",
+          "text": "猎手。庞大。 伊格得到+6[per_investigator]生命值。 伊格所在地点上有另一个处于重整状态的[[蛇族]]"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04043",
+      "key": "oa_04043",
+      "name": "荒莽密林",
+      "englishName": "The Untamed Wilds",
+      "pack": "The Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 2,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 2,
+        "locations": 2,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "act",
+          "id": "04049",
+          "field": "clues",
+          "official": 2,
+          "engine": 3
+        }
+      ],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04054",
+      "key": "oa_04054",
+      "name": "埃兹特里的覆灭",
+      "englishName": "The Doom of Eztli",
+      "pack": "The Forgotten Age",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 7,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 7,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "04113",
+      "key": "oa_04113",
+      "name": "命运之线",
+      "englishName": "Threads of Fate",
+      "pack": "Threads of Fate",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 24,
+        "agendas": 3,
+        "locations": 7,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 24,
+        "agendas": 3,
+        "locations": 7,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "04137b",
+          "name": "玛利亚·德西瓦",
+          "keyword": "猎物",
+          "text": "显现 - 将本卡牌与带有[[旁人]]特性的玛利亚·德西瓦切换，将被切换版本从游戏中移除。记住她是“伊塔卡的猎物”。推进到"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "07163",
+      "key": "oa_07163",
+      "name": "魔鬼礁石",
+      "englishName": "Devil Reef",
+      "pack": "Devil Reef",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 3,
+        "locations": 14,
+        "enemies": 4,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 3,
+        "locations": 14,
+        "enemies": 4,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07164b",
+          "name": "魔鬼礁石的骇物",
+          "keyword": "反击",
+          "text": "生成 - 渔船所在地点。 猎手。庞大。反击。 魔鬼礁石的骇物不能进入[[洞穴]]地点。 魔鬼礁石的骇物得到+3[per_"
+        },
+        {
+          "id": "07164b",
+          "name": "魔鬼礁石的骇物",
+          "keyword": "庞大",
+          "text": "生成 - 渔船所在地点。 猎手。庞大。反击。 魔鬼礁石的骇物不能进入[[洞穴]]地点。 魔鬼礁石的骇物得到+3[per_"
+        },
+        {
+          "id": "07165b",
+          "name": "魔鬼礁石的骇物",
+          "keyword": "反击",
+          "text": "生成 - 渔船所在地点。 猎手。庞大。反击。 魔鬼礁石的骇物不能进入[[洞穴]]地点。 强制 - 在魔鬼礁石的骇物将要被"
+        },
+        {
+          "id": "07165b",
+          "name": "魔鬼礁石的骇物",
+          "keyword": "庞大",
+          "text": "生成 - 渔船所在地点。 猎手。庞大。反击。 魔鬼礁石的骇物不能进入[[洞穴]]地点。 强制 - 在魔鬼礁石的骇物将要被"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07198",
+      "key": "oa_07198",
+      "name": "全速恐惧",
+      "englishName": "Horror in High Gear",
+      "pack": "Horror in High Gear",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 3,
+        "locations": 16,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 3,
+        "locations": 16,
+        "enemies": 4,
+        "treacheries": 4
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07199b",
+          "name": "魔鬼礁石的骇物",
+          "keyword": "反击",
+          "text": "生成 - 最后方的地点。 猎手。庞大。反击。 强制 - 在魔鬼礁石的骇物将要被击败时：改为移除其所有伤害并将其横置。它本"
+        },
+        {
+          "id": "07199b",
+          "name": "魔鬼礁石的骇物",
+          "keyword": "庞大",
+          "text": "生成 - 最后方的地点。 猎手。庞大。反击。 强制 - 在魔鬼礁石的骇物将要被击败时：改为移除其所有伤害并将其横置。它本"
+        },
+        {
+          "id": "07214",
+          "name": "一车打手",
+          "keyword": "反击",
+          "text": "生成 - 最后方的地点。 猎手。反击。 一车打手在通过其猎手关键词移动的同一阶段期间不能攻击。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07123",
+      "key": "oa_07123",
+      "name": "深陷危局",
+      "englishName": "In Too Deep",
+      "pack": "In Too Deep",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 1,
+        "agendas": 4,
+        "locations": 15,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 1,
+        "agendas": 4,
+        "locations": 15,
+        "enemies": 3,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07144",
+          "name": "印斯茅斯修格斯",
+          "keyword": "庞大",
+          "text": "猎手。庞大。 印斯茅斯修格斯得到+2[per_investigator]生命值。 在印斯茅斯修格斯通过其猎手关键词移动时"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07311",
+      "key": "oa_07311",
+      "name": "暗潮之下",
+      "englishName": "Into the Maelstrom",
+      "pack": "Into the Maelstrom",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 7,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 7,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07330b",
+          "name": "达贡",
+          "keyword": "反击",
+          "text": "猎手。庞大。反击。 每有一个[[圣堂]]地点上有钥匙，达贡得到-1攻击。 强制 - 躲避达贡或对达贡造成伤害后：对场上一"
+        },
+        {
+          "id": "07330b",
+          "name": "达贡",
+          "keyword": "庞大",
+          "text": "猎手。庞大。反击。 每有一个[[圣堂]]地点上有钥匙，达贡得到-1攻击。 强制 - 躲避达贡或对达贡造成伤害后：对场上一"
+        },
+        {
+          "id": "07331b",
+          "name": "海德拉",
+          "keyword": "反击",
+          "text": "猎手。庞大。反击。 每有一个[[圣堂]]地点上有钥匙，海德拉得到-1攻击。 强制 - 躲避海德拉或对海德拉造成伤害后：对"
+        },
+        {
+          "id": "07331b",
+          "name": "海德拉",
+          "keyword": "庞大",
+          "text": "猎手。庞大。反击。 每有一个[[圣堂]]地点上有钥匙，海德拉得到-1攻击。 强制 - 躲避海德拉或对海德拉造成伤害后：对"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07231",
+      "key": "oa_07231",
+      "name": "雾中之光",
+      "englishName": "A Light in the Fog",
+      "pack": "A Light in the Fog",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 14,
+        "enemies": 3,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 4,
+        "locations": 14,
+        "enemies": 3,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07253",
+          "name": "奥赛罗思·马什",
+          "keyword": "反击",
+          "text": "猎手。反击。 奥赛罗思·马什的地点淹没时，其得到+2躲避。 强制 - 成功躲避奥赛罗思·马什后：你检定成功且每超过难度1"
+        },
+        {
+          "id": "07254",
+          "name": "深潜者保姆",
+          "keyword": "反击",
+          "text": "冷漠。反击。 深潜者保姆未与调查员交战时，其地点和连接地点的每个其他[[深潜者]]敌人得到+1攻击和+1躲避。 强制 -"
+        },
+        {
+          "id": "07254",
+          "name": "深潜者保姆",
+          "keyword": "冷漠",
+          "text": "冷漠。反击。 深潜者保姆未与调查员交战时，其地点和连接地点的每个其他[[深潜者]]敌人得到+1攻击和+1躲避。 强制 -"
+        },
+        {
+          "id": "07255",
+          "name": "深潜者幼体",
+          "keyword": "冷漠",
+          "text": "涌动。 强制 - 深潜者幼体与你交战后：你必须失去一个行动，或它攻击你。 强制 - 在你击败深潜者幼体后：最近的未与调查"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07274",
+      "key": "oa_07274",
+      "name": "达贡巢穴",
+      "englishName": "The Lair of Dagon",
+      "pack": "The Lair of Dagon",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 5,
+        "locations": 9,
+        "enemies": 4,
+        "treacheries": 5
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 5,
+        "locations": 9,
+        "enemies": 4,
+        "treacheries": 5
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07292b",
+          "name": "达贡",
+          "keyword": "庞大",
+          "text": "庞大。 达贡得到+6[per_investigator]生命值。 强制 - 本地点的调查员技能检定失败后：重整达贡。达贡"
+        },
+        {
+          "id": "07294",
+          "name": "瑟瑞尼连海深潜者",
+          "keyword": "猎物",
+          "text": "猎物 - [willpower]最低。 猎手。 强制 - 瑟瑞尼连海深潜者与你交战后：在混乱袋中加入2个[curse]标"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07041",
+      "key": "oa_07041",
+      "name": "绝望深坑",
+      "englishName": "The Pit of Despair",
+      "pack": "The Innsmouth Conspiracy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 6,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 6,
+        "enemies": 1,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "07056",
+      "key": "oa_07056",
+      "name": "艾莲娜·哈珀失踪案",
+      "englishName": "The Vanishing of Elina Harper",
+      "pack": "The Innsmouth Conspiracy",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 7,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 3,
+        "locations": 13,
+        "enemies": 7,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "07062b",
+          "name": "愤怒暴民",
+          "keyword": "反击",
+          "text": "猎手。庞大。反击。 愤怒暴民得到+4[per_investigator]生命值。 愤怒暴民不能进行趁乱攻击。"
+        },
+        {
+          "id": "07062b",
+          "name": "愤怒暴民",
+          "keyword": "庞大",
+          "text": "猎手。庞大。反击。 愤怒暴民得到+4[per_investigator]生命值。 愤怒暴民不能进行趁乱攻击。"
+        },
+        {
+          "id": "07062b",
+          "name": "愤怒暴民",
+          "keyword": "不能趁乱攻击",
+          "text": "猎手。庞大。反击。 愤怒暴民得到+4[per_investigator]生命值。 愤怒暴民不能进行趁乱攻击。"
+        },
+        {
+          "id": "07076",
+          "name": "罗伯特·弗兰得礼",
+          "keyword": "冷漠",
+          "text": "显现 - 将罗伯特·弗兰得礼放置入场，放到印斯茅斯港口，带有1[per_investigator]个线索。 冷漠。 [a"
+        },
+        {
+          "id": "07077",
+          "name": "扎多克·艾伦",
+          "keyword": "冷漠",
+          "text": "显现 - 将扎多克·艾伦放置入场，放到鱼街旧桥，带有1[per_investigator]个线索。 冷漠。 [actio"
+        },
+        {
+          "id": "07078",
+          "name": "布里安·伯纳姆",
+          "keyword": "冷漠",
+          "text": "显现 - 将布里安·伯纳姆放置入场，放到国立第一杂货铺，带有1[per_investigator]个线索。 冷漠。 [a"
+        },
+        {
+          "id": "07079",
+          "name": "巴纳巴斯·马什",
+          "keyword": "冷漠",
+          "text": "显现 - 将巴纳巴斯·马什放置入场，放到马什精炼厂，带有1[per_investigator]个线索。 冷漠。 [act"
+        },
+        {
+          "id": "07080",
+          "name": "乔伊斯·小利透",
+          "keyword": "冷漠",
+          "text": "显现 - 将乔伊斯·小利透放置入场，放到小利透书店，带有1[per_investigator]个线索。 冷漠。 [act"
+        },
+        {
+          "id": "07081",
+          "name": "欧斯拉·吉尔曼",
+          "keyword": "冷漠",
+          "text": "显现 - 将欧斯拉·吉尔曼放置入场，放到吉尔曼旅社，带有1[per_investigator]个线索。 冷漠。 [act"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09501",
+      "key": "oa_09501",
+      "name": "谜雨",
+      "englishName": "Riddles and Rain",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 4,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 4,
+        "locations": 8,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "09518",
+          "name": "戴红手套的男子",
+          "keyword": "反击",
+          "text": "隐匿1[per_investigator]。反击。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": false,
+      "notes": []
+    },
+    {
+      "id": "09520",
+      "key": "oa_09520",
+      "name": "死亡酷暑",
+      "englishName": "Dead Heat",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 6,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 2,
+        "locations": 10,
+        "enemies": 6,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09545",
+      "key": "oa_09545",
+      "name": "血色阴影",
+      "englishName": "Sanguine Shadows",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 4,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 8,
+        "enemies": 4,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "09563",
+          "name": "血色监视者",
+          "keyword": "反击",
+          "text": "反击。 强制 - 当敌军阶段结束时，如果血色监视者处于重整状态：每位调查员必须受到2点伤害或2点恐惧。"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09566",
+      "key": "oa_09566",
+      "name": "暗中交易",
+      "englishName": "Dealings in the Dark",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 12,
+        "enemies": 4,
+        "treacheries": 3
+      },
+      "presentCounts": {
+        "acts": 2,
+        "agendas": 2,
+        "locations": 12,
+        "enemies": 4,
+        "treacheries": 3
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09591",
+      "key": "oa_09591",
+      "name": "疯星乱舞",
+      "englishName": "Dancing Mad",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 7,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 5,
+        "agendas": 3,
+        "locations": 7,
+        "enemies": 2,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "09606a",
+          "name": "德西德柔·戴佳多·欧瓦瑞兹",
+          "keyword": "反击",
+          "text": "警戒。隐匿1[per_investigator]。猎手。反击。 德西德柔·戴佳多·欧瓦瑞兹得到+2[per_invest"
+        },
+        {
+          "id": "09607a",
+          "name": "德西德柔·戴佳多·欧瓦瑞兹",
+          "keyword": "反击",
+          "text": "警戒。隐匿1[per_investigator]。猎手。反击。 德西德柔·戴佳多·欧瓦瑞兹得到+2[per_invest"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09609",
+      "key": "oa_09609",
+      "name": "如履薄冰",
+      "englishName": "On Thin Ice",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 9,
+        "enemies": 7,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 4,
+        "agendas": 3,
+        "locations": 9,
+        "enemies": 7,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "09625a",
+          "name": "索恩",
+          "keyword": "反击",
+          "text": "猎手。反击。 索恩得到+2[per_investigator]生命值。 强制 - 在抽取[[危险]]诡计后：索恩变换身上"
+        },
+        {
+          "id": "09626",
+          "name": "虚空奇美拉",
+          "keyword": "庞大",
+          "text": "隐匿4。庞大。 虚空奇美拉的其他形态在场时，你不能揭露任何隐匿迷你卡牌。 强制 - 你揭露虚空奇美拉的诱饵后：在放在一边"
+        },
+        {
+          "id": "09627",
+          "name": "虚空奇美拉",
+          "keyword": "反击",
+          "text": "巡逻(有最多调查员的[[荒地]]地点)。反击。 虚空奇美拉(凶残巨喙)得到+1[per_investigator]生命值"
+        },
+        {
+          "id": "09630",
+          "name": "虚空奇美拉",
+          "keyword": "反击",
+          "text": "猎手。 虚空奇美拉(凶狠猎犬)得到+1[per_investigator]生命值。 你攻击或尝试躲避虚空奇美拉(凶狠猎犬"
+        },
+        {
+          "id": "09631",
+          "name": "饥饿的灰熊",
+          "keyword": "反击",
+          "text": "猎手。反击。 生成 - 最近的[[荒地]]地点。 饥饿的灰熊不能进入非[[荒地]]地点。 饥饿的灰熊移动时，跳过连接的非"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09635",
+      "key": "oa_09635",
+      "name": "战争疮痍",
+      "englishName": "Dogs of War",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 5,
+        "treacheries": 1
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 5,
+        "treacheries": 1
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "09655a",
+          "name": "深红斗篷的恶兽",
+          "keyword": "反击",
+          "text": "巡逻(有钥匙节点的最近地点)。反击。 强制 - 在深红斗篷的恶兽将要被击败时：改为治愈其全部伤害，将其横置并移动到亚历山"
+        },
+        {
+          "id": "09656",
+          "name": "猩红野兽",
+          "keyword": "反击",
+          "text": "警戒。猎手。反击。 猩红野兽位于[[节点地]]地点时得到+2攻击值和-2躲避值。"
+        },
+        {
+          "id": "09657",
+          "name": "同志会煽动者",
+          "keyword": "冷漠",
+          "text": "冷漠。巡逻(有钥匙节点的最近地点)。 生成 - 有钥匙节点的最近地点。 同志会煽动者处于重整状态时，其地点的调查员不能攻"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09660",
+      "key": "oa_09660",
+      "name": "苦痛之影",
+      "englishName": "Shades of Suffering",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 7,
+        "enemies": 8,
+        "treacheries": 2
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 7,
+        "enemies": 8,
+        "treacheries": 2
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "agenda",
+          "id": "09662",
+          "field": "doom",
+          "official": 3,
+          "engine": 4
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "09679b",
+          "name": "朱三娘",
+          "keyword": "反击",
+          "text": "猎手。反击。 朱三娘得到+2[per_investigator]生命值。 强制 - 你尝试攻击或躲避朱三娘时，在你技能检"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09681",
+      "key": "oa_09681",
+      "name": "不留痕迹",
+      "englishName": "Without a Trace",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 2,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 3,
+        "agendas": 3,
+        "locations": 2,
+        "enemies": 2,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [],
+      "keywordGaps": [
+        {
+          "id": "09690",
+          "name": "拟态克星",
+          "keyword": "反击",
+          "text": "警戒。猎手。庞大。反击。 强制 - 在你将要对本敌人造成伤害时，改为选择并弃掉相同数量的放在一边的空洞。 强制 - 当一"
+        },
+        {
+          "id": "09690",
+          "name": "拟态克星",
+          "keyword": "庞大",
+          "text": "警戒。猎手。庞大。反击。 强制 - 在你将要对本敌人造成伤害时，改为选择并弃掉相同数量的放在一边的空洞。 强制 - 当一"
+        },
+        {
+          "id": "09691",
+          "name": "原生质重组者",
+          "keyword": "庞大",
+          "text": "庞大。 生成 - 离所有调查员最远的地点。 强制 - 当敌军阶段结束时，如果本敌人处于重整状态：将最近的调查员牌库顶的卡"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    },
+    {
+      "id": "09694",
+      "key": "oa_09694",
+      "name": "钥匙议会",
+      "englishName": "Congress of the Keys",
+      "pack": "The Scarlet Keys Campaign Expansion",
+      "fidelity": "manual",
+      "registered": true,
+      "officialCounts": {
+        "acts": 6,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "presentCounts": {
+        "acts": 6,
+        "agendas": 3,
+        "locations": 11,
+        "enemies": 1,
+        "treacheries": 0
+      },
+      "missing": [],
+      "mismatch": [
+        {
+          "group": "act",
+          "id": "09698",
+          "field": "clues",
+          "official": 2,
+          "engine": 0
+        }
+      ],
+      "keywordGaps": [
+        {
+          "id": "09715",
+          "name": "拟态克星",
+          "keyword": "庞大",
+          "text": "庞大。不能进行趁乱攻击。 拟态克星得到+3[per_investigator]生命值。 强制 - 在拟态克星将要从攻击或"
+        },
+        {
+          "id": "09715",
+          "name": "拟态克星",
+          "keyword": "不能趁乱攻击",
+          "text": "庞大。不能进行趁乱攻击。 拟态克星得到+3[per_investigator]生命值。 强制 - 在拟态克星将要从攻击或"
+        }
+      ],
+      "unreachableEnemies": [],
+      "noHooks": false,
+      "noSetup": true,
+      "notes": []
+    }
+  ],
+  "custom": [
+    {
+      "key": "gathering",
+      "id": "gathering",
+      "name": "集结号",
+      "fidelity": "demo",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 17,
+      "enemies": 0,
+      "encounters": 10
+    },
+    {
+      "key": "midnight",
+      "id": "midnight",
+      "name": "午夜狂欢",
+      "fidelity": "demo",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 7,
+      "enemies": 0,
+      "encounters": 10
+    },
+    {
+      "key": "abyss",
+      "id": "abyss",
+      "name": "深渊之下",
+      "fidelity": "demo",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 6,
+      "enemies": 0,
+      "encounters": 8
+    },
+    {
+      "key": "pilot",
+      "id": "pilot",
+      "name": "雾中来信",
+      "fidelity": "demo",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 3,
+      "enemies": 0,
+      "encounters": 3
+    },
+    {
+      "key": "oa_04205b",
+      "id": "04205b",
+      "name": "久远腹地（下）",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 7,
+      "enemies": 9,
+      "encounters": 33
+    },
+    {
+      "key": "oa_v_02279",
+      "id": "02279",
+      "name": "毁灭之地 · 登山路途(版本二)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 2,
+      "locations": 11,
+      "enemies": 3,
+      "encounters": 5,
+      "officialBranchOf": "oa_02274"
+    },
+    {
+      "key": "oa_v_02280",
+      "id": "02280",
+      "name": "毁灭之地 · 登山路途(版本三)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 2,
+      "locations": 11,
+      "enemies": 3,
+      "encounters": 5,
+      "officialBranchOf": "oa_02274"
+    },
+    {
+      "key": "oa_v_08625",
+      "id": "08625",
+      "name": "古老者之城 · 错综复杂之城(版本二)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 6,
+      "officialBranchOf": "oa_08621"
+    },
+    {
+      "key": "oa_v_08626",
+      "id": "08626",
+      "name": "古老者之城 · 错综复杂之城(版本三)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 6,
+      "officialBranchOf": "oa_08621"
+    },
+    {
+      "key": "oa_v_08628",
+      "id": "08628",
+      "name": "古老者之城 · 追寻未知(版本二)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 6,
+      "officialBranchOf": "oa_08621"
+    },
+    {
+      "key": "oa_v_08629",
+      "id": "08629",
+      "name": "古老者之城 · 追寻未知(版本三)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 6,
+      "officialBranchOf": "oa_08621"
+    },
+    {
+      "key": "oa_v_10658",
+      "id": "oa_v_10658",
+      "name": "山谷的命运 · 版本二",
+      "fidelity": "manual",
+      "acts": 1,
+      "agendas": 1,
+      "locations": 8,
+      "enemies": 0,
+      "encounters": 7
+    },
+    {
+      "key": "oa_v_10659",
+      "id": "oa_v_10659",
+      "name": "山谷的命运 · 版本三",
+      "fidelity": "manual",
+      "acts": 1,
+      "agendas": 1,
+      "locations": 8,
+      "enemies": 0,
+      "encounters": 7
+    },
+    {
+      "key": "oa_v_10660",
+      "id": "oa_v_10660",
+      "name": "山谷的命运 · 版本四",
+      "fidelity": "manual",
+      "acts": 1,
+      "agendas": 1,
+      "locations": 8,
+      "enemies": 0,
+      "encounters": 7
+    },
+    {
+      "key": "oa_v_03205",
+      "id": "03205",
+      "name": "真相幻影 · 巴黎阴谋(版本二)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 3,
+      "locations": 13,
+      "enemies": 3,
+      "encounters": 5,
+      "officialBranchOf": "oa_03200"
+    },
+    {
+      "key": "oa_v_03322a",
+      "id": "03322a",
+      "name": "卡城幽影 · 搜寻陌生人(版本二)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 3,
+      "locations": 7,
+      "enemies": 11,
+      "encounters": 34,
+      "officialBranchOf": "oa_03316"
+    },
+    {
+      "key": "oa_v_03323a",
+      "id": "03323a",
+      "name": "卡城幽影 · 搜寻陌生人(版本三)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 3,
+      "locations": 7,
+      "enemies": 11,
+      "encounters": 34,
+      "officialBranchOf": "oa_03316"
+    },
+    {
+      "key": "oa_v_03165",
+      "id": "03165",
+      "name": "邪秽誓约 · 真正可怕的人(版本二)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 3,
+      "locations": 14,
+      "enemies": 3,
+      "encounters": 4,
+      "officialBranchOf": "oa_03159"
+    },
+    {
+      "key": "oa_v_52036",
+      "id": "52036",
+      "name": "重返邪秽誓约 · 真正可怕的人(版本四)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 3,
+      "locations": 14,
+      "enemies": 3,
+      "encounters": 6,
+      "officialBranchOf": "oa_52034",
+      "returnToOf": "oa_03159"
+    },
+    {
+      "key": "oa_v_05244",
+      "id": "05244",
+      "name": "聚合幻灭 · 迷雾彼端(版本二)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 2,
+      "locations": 9,
+      "enemies": 0,
+      "encounters": 17,
+      "officialBranchOf": "oa_05238"
+    },
+    {
+      "key": "oa_v_05245",
+      "id": "05245",
+      "name": "聚合幻灭 · 迷雾彼端(版本三)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 2,
+      "locations": 9,
+      "enemies": 0,
+      "encounters": 17,
+      "officialBranchOf": "oa_05238"
+    },
+    {
+      "key": "oa_v_05246",
+      "id": "05246",
+      "name": "聚合幻灭 · 迷雾彼端(版本四)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 2,
+      "locations": 9,
+      "enemies": 0,
+      "encounters": 17,
+      "officialBranchOf": "oa_05238"
+    },
+    {
+      "key": "oa_v_11618",
+      "id": "11618",
+      "name": "远古宫廷 · 逃离高塔(版本二)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 2,
+      "locations": 12,
+      "enemies": 0,
+      "encounters": 7,
+      "officialBranchOf": "oa_11612"
+    },
+    {
+      "key": "oa_v_06251",
+      "id": "06251",
+      "name": "无归之地 · 进入地下世界(版本二)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 2,
+      "locations": 12,
+      "enemies": 4,
+      "encounters": 8,
+      "officialBranchOf": "oa_06247"
+    },
+    {
+      "key": "oa_v_07317",
+      "id": "07317",
+      "name": "暗潮之下 · 深海之城(版本二)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 3,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 7,
+      "officialBranchOf": "oa_07311"
+    },
+    {
+      "key": "oa_v_07318",
+      "id": "07318",
+      "name": "暗潮之下 · 深海之城(版本三)",
+      "fidelity": "manual",
+      "acts": 2,
+      "agendas": 3,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 7,
+      "officialBranchOf": "oa_07311"
+    },
+    {
+      "key": "oa_v_09597",
+      "id": "09597",
+      "name": "疯星乱舞 · 一失足(版本二)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 3,
+      "locations": 7,
+      "enemies": 0,
+      "encounters": 17,
+      "officialBranchOf": "oa_09591"
+    },
+    {
+      "key": "oa_v_09598",
+      "id": "09598",
+      "name": "疯星乱舞 · 一失色(版本二)",
+      "fidelity": "manual",
+      "acts": 3,
+      "agendas": 3,
+      "locations": 7,
+      "enemies": 0,
+      "encounters": 17,
+      "officialBranchOf": "oa_09591"
+    },
+    {
+      "key": "oa_v_09640",
+      "id": "09640",
+      "name": "战争疮痍 · 惊弓之鸟(版本二)",
+      "fidelity": "manual",
+      "acts": 1,
+      "agendas": 1,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 7,
+      "officialBranchOf": "oa_09635"
+    },
+    {
+      "key": "oa_v_09641",
+      "id": "09641",
+      "name": "战争疮痍 · 惊弓之鸟(版本三)",
+      "fidelity": "manual",
+      "acts": 1,
+      "agendas": 1,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 7,
+      "officialBranchOf": "oa_09635"
+    },
+    {
+      "key": "oa_v_09699",
+      "id": "09699",
+      "name": "钥匙议会 · 秘密与谎言(版本二)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 3,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 2,
+      "officialBranchOf": "oa_09694"
+    },
+    {
+      "key": "oa_v_09700",
+      "id": "09700",
+      "name": "钥匙议会 · 秘密与谎言(版本三)",
+      "fidelity": "manual",
+      "acts": 4,
+      "agendas": 3,
+      "locations": 11,
+      "enemies": 0,
+      "encounters": 2,
+      "officialBranchOf": "oa_09694"
+    }
+  ]
+}

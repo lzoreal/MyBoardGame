@@ -1,0 +1,74 @@
+{
+  "scenario": "official_midnight",
+  "cardId": "01120",
+  "name": "午夜假面",
+  "englishName": "The Midnight Masks",
+  "auditedAt": "2026-12-01",
+  "sourceFiles": [
+    "js/games/arkham-official-core.js",
+    "js/games/arkham.js",
+    "design/arkham.html"
+  ],
+  "officialSources": [
+    "content/arkham/night_of_the_zealot_campaign_guide.pdf p.4-5",
+    "https://arkhamdb.com/card/01120",
+    "https://arkhamdb.com/api/public/card/01120"
+  ],
+  "verdict": "not-1:1",
+  "counts": {
+    "p0": 11,
+    "p1": 14,
+    "p2": 7
+  },
+  "p0": [
+    "cultistsFound 不区分独特邪教徒，侍僧/巫师也会计数",
+    "谈判/闪避进胜利区不补 victoryXp/victoryDisplay",
+    "单个调查员撤退会直接结束整章，缺 resignMark",
+    "手动撤退被结算成 R2，官方应 R1",
+    "全员阵亡走 lose，官方应 R1",
+    "R2 被写成 resign，下一章不能进",
+    "经验固定 +3 且四个地点 Victory 1 缺失",
+    "狼人德鲁生成点写死 om_downtown1",
+    "01168 朦胧之雾实现为意志 3/-1 行动",
+    "01174 上锁的门实现为敏捷 4/-1 行动",
+    "01170 密会巫师生命 3，应为 2"
+  ],
+  "p1": [
+    "困难/专家混沌标记未实现",
+    "01135 追猎鬼影缺二选一与 Peril",
+    "01167 地窖寒风缺弃支援选择",
+    "01171 神秘吟唱缺遭遇检索与混洗",
+    "01172 狩猎中的夜魇缺 doubleEvadePenalty",
+    "01173 乘着黑暗之翼缺解除交战/移动，地点缺中心特质",
+    "01169/01170 任意空地点不是玩家选择",
+    "01124 食尸鬼祭司改生成点缺失",
+    "01116 遭遇版缺 Victory 2",
+    "01127 南区查找后不混洗",
+    "drawCultist 不检查假面猎手线索锁",
+    "R1 战役记录缺名字与议程判断",
+    "R1 未处理食尸鬼祭司在胜利区",
+    "01120 地点 traits 整体缺失"
+  ],
+  "p2": [
+    "九处中文名不统一",
+    "01121b 猎物平局取首位",
+    "01135 Peril 未实现",
+    "01173 失败结算顺序与官方相反",
+    "drawCultist 先扣行动再校验线索",
+    "addCultistVictory 不移除敌人数组",
+    "地点连接未从官方 API 结构化验证"
+  ],
+  "testsMissing": [
+    "1/2/3/4 人侍僧数量与地点",
+    "随机商业区/南区与房子烧毁起点",
+    "食尸鬼祭司存活洗入与 01124 改点",
+    "独特邪教徒 6 名推进，侍僧/巫师不计数",
+    "谈判/闪避进胜利区并补经验",
+    "狼人在两个商业区版本生成",
+    "单个撤退/全员撤退/全员阵亡/议程 2 R2",
+    "R1/R2 都允许下一章",
+    "经验 = 胜利区，含四个地点 Victory 1",
+    "01135/01167/01168/01171/01172/01173/01174 逐卡",
+    "简单/标准与困难/专家两套混沌标记"
+  ]
+}

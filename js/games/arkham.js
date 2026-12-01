@@ -754,12 +754,18 @@ window.ArkhamEngine = (function () {
     if (!base) return null;
     const spawnReq = { enemy: base, location: locId, blocked: false };
     runHooks('enemySpawnLocation', state, spawnReq);
+    const scSpawn = SCENARIOS[state.scenario] || {};
+    if (!spawnReq.blocked && typeof scSpawn.enemySpawnLocation === 'function') {
+      const redirected = scSpawn.enemySpawnLocation(state, base, spawnReq.location);
+      if (redirected) spawnReq.location = redirected;
+    }
     if (spawnReq.blocked) { log(state, base.name + ' 的生成被屏障阻止'); return null; }
     locId = spawnReq.location || locId;
     const id = 'e' + (state.nextEnemyId = (state.nextEnemyId || 0) + 1);
     let engagedWith = playerList(state).filter((p) => !p.defeated && p.location === locId)
       .filter((p) => !base.ignoreAlarmBelow || (Number(p.alarmLevel) || 0) > base.ignoreAlarmBelow)
       .map((p) => p.id);
+    let preyTied = null;
     if (base.preyId) {
       const prey = playerList(state).find((p) => !p.defeated && p.id === base.preyId);
       engagedWith = prey ? [prey.id] : [];
@@ -771,6 +777,17 @@ window.ArkhamEngine = (function () {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => ((a.hand || []).length) - ((b.hand || []).length))[0];
       engagedWith = prey ? [prey.id] : [];
+    } else if (base.preyFewestHealth) {
+      const healthOf = (p) => (Number(p.maxHealth) || 0) - (Number(p.damage) || 0) - (Number(p.healthPenalty) || 0);
+      const pool = playerList(state).filter((p) => !p.defeated && p.location === locId);
+      const lowest = pool.length ? Math.min.apply(null, pool.map(healthOf)) : 0;
+      const tied = pool.filter((p) => healthOf(p) === lowest);
+      if (tied.length > 1) {
+        preyTied = tied.map((p) => p.id);
+        engagedWith = [];
+      } else {
+        engagedWith = tied.length ? [tied[0].id] : [];
+      }
     } else if (base.preySanity) {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (a.maxSanity - (a.sanityPenalty || 0) - a.horror) - (b.maxSanity - (b.sanityPenalty || 0) - b.horror))[0];
@@ -816,7 +833,8 @@ window.ArkhamEngine = (function () {
       health: health, maxHealth: health, damage: base.damage, horror: base.horror, damageTaken: 0,
       location: locId, engaged: engagedWith.length > 0, engagedWith: engagedWith,
       exhausted: false, boss: !!base.boss, hunter: !!base.hunter, cultist: !!base.cultist,
-      prey: base.prey || null, clueLock: !!base.clueLock, onEvade: base.onEvade || null,
+      uniqueCultist: !!base.uniqueCultist, card: base.card || null, cardId: base.card || null,
+      prey: base.prey || null, preyFewestHealth: !!base.preyFewestHealth, clueLock: !!base.clueLock, onEvade: base.onEvade || null,
       byakheeTeleport: !!base.byakheeTeleport, skipAttackRound: Number(base.skipAttackRound) || 0,
       onAttackHeal: Number(base.onAttackHeal) || 0, parley: base.parley || null,
       bystander: !!base.bystander,
@@ -830,6 +848,7 @@ window.ArkhamEngine = (function () {
       clueValue: Number(base.clueValue) || 0,
       doomAtMythosEnd: !!base.doomAtMythosEnd,
       doomOnSelfAtMythosEnd: !!base.doomOnSelfAtMythosEnd,
+      doubleEvadePenalty: !!base.doubleEvadePenalty,
       healAtRoundEnd: Number(base.healAtRoundEnd) || 0,
       defeatHorror: Number(base.defeatHorror) || 0,
       defeatHealsTo: Number(base.defeatHealsTo) || 0,
@@ -877,6 +896,21 @@ window.ArkhamEngine = (function () {
     // 庞大：不与调查员交战，敌军阶段攻击所在地点的每位调查员；冷漠：不主动交战。
     if (e.massive || e.aloof || e.bystander) { e.engagedWith = []; e.engaged = false; }
     state.enemies.push(e);
+    if (preyTied && preyTied.length && !state.pendingChoice) {
+      const lead = playerById(state, state.hostId) || playerList(state)[0];
+      state.pendingChoice = {
+        id: 'prey-tie-' + e.id, kind: 'preyChoice',
+        inv: lead ? lead.id : null, invName: lead ? lead.name : '领队', anyOwner: true,
+        title: e.name + '：选择猎物',
+        text: '多名调查员剩余生命相同且都在此地点，由领队选择本次猎物。',
+        options: preyTied.map((pid) => {
+          const p = playerById(state, pid);
+          return { key: pid, label: p ? p.name : pid };
+        }),
+        data: { enemyId: e.id, ids: preyTied.slice() }
+      };
+      e.preyTied = true;
+    }
     applyEngagementTriggers(state, e, []);
     runScenarioHook(state, 'enemySpawned', { enemy: e });
     runHooks('enemySpawned', state, { enemy: e });
@@ -1065,12 +1099,38 @@ window.ArkhamEngine = (function () {
       && ((e.engagedWith && e.engagedWith.indexOf(inv.id) >= 0) || e.engaged));
   }
 
+  function countsAsCultistVictory(state, enemy) {
+    if (!enemy || !enemy.cultist) return false;
+    const sc = SCENARIOS[state.scenario] || {};
+    return !sc.uniqueCultistsOnly || !!enemy.uniqueCultist;
+  }
+
   function addCultistVictory(state, enemy, how) {
     enemy.health = 0;
     enemy.engaged = false;
+    if (!countsAsCultistVictory(state, enemy)) {
+      enemy.defeated = true;
+      enemy.inVictory = false;
+      state.enemies = (state.enemies || []).filter((x) => String(x.id) !== String(enemy.id));
+      log(state, enemy.name + ' ' + (how || '被解决') + '，不计入本章邪教徒目标。');
+      return false;
+    }
     enemy.inVictory = true;
     state.cultistsFound = (state.cultistsFound || 0) + 1;
-    log(state, enemy.name + ' ' + (how || '被解决') + '，加入胜利区（' + state.cultistsFound + ' 名邪教徒）');
+    state.cultistVictoryNames = state.cultistVictoryNames || [];
+    if (state.cultistVictoryNames.indexOf(enemy.name) < 0) state.cultistVictoryNames.push(enemy.name);
+    const vp = Number(enemy.victory) || 0;
+    if (vp && !enemy.victoryXpAdded) {
+      state.victoryXp = (Number(state.victoryXp) || 0) + vp;
+      enemy.victoryXpAdded = true;
+    }
+    if (vp && !enemy.victoryDisplayed) {
+      state.victoryDisplay = state.victoryDisplay || [];
+      state.victoryDisplay.push({ id: enemy.cardId || enemy.card || enemy.key, name: enemy.name, victory: vp, source: 'enemy' });
+      enemy.victoryDisplayed = true;
+    }
+    state.enemies = (state.enemies || []).filter((x) => String(x.id) !== String(enemy.id));
+    log(state, enemy.name + ' ' + (how || '被解决') + '，加入胜利区（' + state.cultistsFound + ' 名独特邪教徒）');
     const sc = SCENARIOS[state.scenario] || {};
     if (sc.winCultists && state.cultistsFound >= sc.winCultists) {
       if (sc.winResolution) {
@@ -1150,7 +1210,17 @@ window.ArkhamEngine = (function () {
     detachEnemyAttachments(state, enemy);
     log(state, enemy.name + ' 被击败');
     const killer = state.inv && state.inv.location === enemy.location ? state.inv : null;
-    state.victoryXp = (Number(state.victoryXp) || 0) + (Number(enemy.victory) || 0);
+    if (Number(enemy.victory)) {
+      if (!enemy.victoryXpAdded) {
+        state.victoryXp = (Number(state.victoryXp) || 0) + Number(enemy.victory);
+        enemy.victoryXpAdded = true;
+      }
+      if (!enemy.victoryDisplayed) {
+        state.victoryDisplay = state.victoryDisplay || [];
+        state.victoryDisplay.push({ id: enemy.cardId || enemy.card || enemy.key, name: enemy.name, victory: Number(enemy.victory), source: 'enemy' });
+        enemy.victoryDisplayed = true;
+      }
+    }
     state.flags = state.flags || {};
     state.flags.defeatedHealthThisTurn = (Number(state.flags.defeatedHealthThisTurn) || 0)
       + (Number(enemy.maxHealth) || Number(enemy.health) || 0);
@@ -1194,11 +1264,20 @@ window.ArkhamEngine = (function () {
       state.defeatedTags = state.defeatedTags || {};
       tags.forEach((tag) => { state.defeatedTags[tag] = (state.defeatedTags[tag] || 0) + 1; });
     }
+    if (enemy.card === '01116' || enemy.cardId === '01116') {
+      state.flags = state.flags || {};
+      state.flags.ghoulPriestAlive = false;
+    }
     if (enemy.cultist) {
       if (state.scenario === 'midnight') {
         state.pendingInterrogation = { name: enemy.name, location: enemy.location, id: enemy.id };
       }
-      if (addCultistVictory(state, enemy, '被击败')) return;
+      if (countsAsCultistVictory(state, enemy) && addCultistVictory(state, enemy, '被击败')) return;
+      if (!countsAsCultistVictory(state, enemy)) {
+        enemy.defeated = true;
+        enemy.health = 0;
+        state.enemies = (state.enemies || []).filter((x) => String(x.id) !== String(enemy.id));
+      }
     }
     if (enemy.boss) {
       const sc = SCENARIOS[state.scenario] || {};
@@ -4371,6 +4450,7 @@ window.ArkhamEngine = (function () {
      这是官方幕卡的通用格式，剧本只用写 autoAdvance 声明。 */
   function checkActObjective(state) {
     if (state.phase === 'ended') return false;
+    if (state.flags && state.flags.actLocked) return false;
     const sc = SCENARIOS[state.scenario] || {};
     const cur = currentActDefs(state)[state.act.stage - 1] || {};
     if (!actObjectiveMet(state, cur.autoAdvance)) return false;
@@ -4429,7 +4509,8 @@ window.ArkhamEngine = (function () {
     if (state.phase === 'ended' && !(action.type === 'resolve' && state.pendingResolution)) return { ok: false, msg: '这一章已经结束了' };
     const actor = (pid && playerById(state, pid)) || state.inv;
     const choiceOwner = action.type === 'choose' && state.pendingChoice && state.pendingChoice.inv;
-    if (state.phase === 'investigation' && actor !== state.inv && !(choiceOwner && choiceOwner === actor.id)) {
+    const choiceAny = action.type === 'choose' && state.pendingChoice && state.pendingChoice.anyOwner;
+    if (state.phase === 'investigation' && actor !== state.inv && !choiceAny && !(choiceOwner && choiceOwner === actor.id)) {
       return { ok: false, msg: '现在轮到 ' + state.inv.name + ' 行动' };
     }
     const inv = actor;
@@ -4482,7 +4563,7 @@ window.ArkhamEngine = (function () {
     if (action.type === 'choose') {
       const p = state.pendingChoice;
       if (!p) return { ok: false, msg: '现在没有需要选择的事' };
-      if (p.inv && p.inv !== inv.id) return { ok: false, msg: '这个选择要由 ' + ((p.invName) || '另一名调查员') + ' 来做' };
+      if (p.inv && p.inv !== inv.id && !p.anyOwner) return { ok: false, msg: '这个选择要由 ' + ((p.invName) || '另一名调查员') + ' 来做' };
       /* 通用多选：pendingChoice.multi = { min, max }，用 choices 数组一次提交。 */
       if (p.multi) {
         let keys = action.choices;
@@ -4561,6 +4642,20 @@ window.ArkhamEngine = (function () {
         if (state.enemyCtx) {
           state.enemyCtx.index = Math.max(Number(state.enemyCtx.index) || 0, Number((p.data || {}).index) || 0) + 1;
           continueEnemyPhase(state);
+        }
+        return { ok: true, state: state };
+      }
+      if (p.kind === 'preyChoice') {
+        state.pendingChoice = null;
+        const preyEnemy = (state.enemies || []).find((e) => String(e.id) === String((p.data || {}).enemyId));
+        const prefs = (p.data || {}).ids || [];
+        if (preyEnemy && prefs.indexOf(action.choice) >= 0) {
+          preyEnemy.engagedWith = [action.choice];
+          preyEnemy.engaged = !preyEnemy.massive && !preyEnemy.aloof && !preyEnemy.bystander;
+          preyEnemy.preyTied = false;
+          const target = playerById(state, action.choice);
+          log(state, preyEnemy.name + ' 的猎物：' + (target ? target.name : action.choice));
+          applyEngagementTriggers(state, preyEnemy, []);
         }
         return { ok: true, state: state };
       }
@@ -4655,6 +4750,7 @@ window.ArkhamEngine = (function () {
     }
 
     if (action.type === 'actTest') {
+      if (state.flags && state.flags.actLocked) return { ok: false, msg: '最终场景只能通过击败乌默尔多斯完成' };
       const sc = SCENARIOS[state.scenario] || SCENARIOS.gathering;
       const curDef = currentActDefs(state)[state.act.stage - 1] || {};
       const spec = curDef.actTest;
@@ -4694,13 +4790,14 @@ window.ArkhamEngine = (function () {
       if (!state.cultistDeck || !state.cultistDeck.length) return { ok: false, msg: '邪教徒牌库已经空了' };
       const sc = SCENARIOS[state.scenario] || {};
       if (!sc.winCultists) return { ok: false, msg: '这一章没有邪教徒牌库' };
-      if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
+      if (clueLocked(state, inv)) return { ok: false, msg: '与假面猎手交战时不能花费线索' };
       const per = Number(sc.cultistCostPerInvestigator) || 2;
       const bag = livingPlayers(state);
       const need = per * bag.length;
       if (bag.reduce((n, p) => n + (Number(p.clues) || 0), 0) < need) {
         return { ok: false, msg: '每名调查员需要 ' + per + ' 个线索（共 ' + need + '）' };
       }
+      if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
       let due = need;
       for (const p of bag) {
         const take = Math.min(due, Number(p.clues) || 0);
@@ -4711,7 +4808,8 @@ window.ArkhamEngine = (function () {
       const key = state.cultistDeck.shift();
       const def = ENEMIES[key];
       if (!def) return { ok: false, msg: '邪教徒牌数据缺失' };
-      const spawn = def.spawn || sc.cultistSpawnFallback || inv.location;
+      const spawn = (def.spawnFromFlag && state.flags && state.flags[def.spawnFromFlag])
+        || def.spawn || sc.cultistSpawnFallback || inv.location;
       const e = makeEnemy(state, key, spawn);
       log(state, '邪教徒牌库顶：' + e.name + ' 在' + (state.locations[spawn] ? state.locations[spawn].name : spawn) + '出现');
       if (def.onSpawnText) log(state, def.onSpawnText);
@@ -4735,6 +4833,7 @@ window.ArkhamEngine = (function () {
     }
 
     if (action.type === 'advanceAct') {
+      if (state.flags && state.flags.actLocked) return { ok: false, msg: '最终场景只能通过击败乌默尔多斯完成' };
       const sc = SCENARIOS[state.scenario] || SCENARIOS.gathering;
       const acts = currentActDefs(state);
       const curDef = acts[state.act.stage - 1] || {};
@@ -4969,10 +5068,11 @@ window.ArkhamEngine = (function () {
         log(state, '结局奖励：本章额外获得 ' + (Number(r.xpBonus) || 0) + ' 点经验。');
       }
       if (r.madnessWeakness) {
-        const weakId = Object.keys(CARDS).find((id) => {
+        const pool = Object.keys(CARDS).filter((id) => {
           const c = CARDS[id] || {};
           return /weakness/i.test(String(c.subtype || '')) && /疯狂/.test(String(c.traits || ''));
         });
+        const weakId = pool.length ? pool[Math.floor((rng ? rng() : Math.random()) * pool.length)] : null;
         state.flags.madnessWeaknessPending = false;
         if (weakId) {
           (state.players || []).forEach((p) => {
@@ -5042,8 +5142,9 @@ window.ArkhamEngine = (function () {
           const rr = typeof sc.resignResolution === 'function' ? sc.resignResolution(state, inv) : sc.resignResolution;
           if (rr) {
             const r = (sc.resolutions || {})[rr] || {};
-            state.resolution = { key: rr, result: 'resign', text: r.text || '你撤退了。' };
-            endGame(state, 'resign', r.text || '你撤退了。');
+            const outcome = r.result || 'resign';
+            state.resolution = { key: rr, result: outcome, text: r.text || '你撤退了。' };
+            endGame(state, outcome, r.text || '你撤退了。');
             state.resolution.key = rr;
           }
         }
@@ -5054,8 +5155,9 @@ window.ArkhamEngine = (function () {
         : sc.resignResolution;
       if (rr) {
         const r = (sc.resolutions || {})[rr] || {};
-        state.resolution = { key: rr, result: 'resign', text: r.text || '你撤退了。' };
-        endGame(state, 'resign', r.text || '你撤退了。');
+        const outcome = r.result || 'resign';
+        state.resolution = { key: rr, result: outcome, text: r.text || '你撤退了。' };
+        endGame(state, outcome, r.text || '你撤退了。');
         state.resolution.key = rr;
         return { ok: true, state: state };
       }
@@ -5569,7 +5671,7 @@ window.ArkhamEngine = (function () {
         });
       }
       log(state, '谈判：' + inv.name + ' 与 ' + e.name + ' 达成协议');
-      if (e.cultist) {
+      if (countsAsCultistVictory(state, e)) {
         addCultistVictory(state, e, '谈判后');
       }
       return { ok: true, state: state };
@@ -5755,7 +5857,7 @@ window.ArkhamEngine = (function () {
         runScenarioHook(state, 'evade', { enemy: e, inv: inv, success: true });
         runScenarioHook(state, 'enemyEvaded', { enemy: e, inv: inv });
         runHooks('evade', state, { enemy: e, inv: inv, success: true });
-        if (e.onEvade === 'victory' && e.cultist) {
+        if (e.onEvade === 'victory' && countsAsCultistVictory(state, e)) {
           if (addCultistVictory(state, e, '被闪避后')) return { ok: true, state: state };
         }
       } else {
