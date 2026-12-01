@@ -981,55 +981,245 @@ eq('02224 被击败后发现线索', mouth.locations[mouthLoc].clues, 1);
 eq('线索进入击败者', mouth.inv.clues, 1);
 
 /* ---------------- 02236 无人知晓 ---------------- */
-let unseen = newGame('oa_02236');
+const newUnseen = (flags) => E.createInitial([], rng, { scenario: 'oa_02236', flags: flags || {} });
+let unseen = newUnseen();
 eq('无人知晓已注册', !!E.SCENARIOS.oa_02236, true);
 ok('起点是敦威治村两版之一', ['02242', '02243'].indexOf(unseen.inv.location) >= 0, unseen.inv.location);
 eq('六组地点各留一版', Object.keys(unseen.locations).length, 6);
-eq('放一边的子嗣 4 只', (unseen.storyAssets || []).filter((a) => a.key === 'broodReserve').length, 4);
+const seenBroods = () => (unseen.enemies || []).filter((e) => e.key === 'brood' && e.health > 0);
+eq('0 名牺牲：初始场上 2 只子嗣', seenBroods().length, 2);
+eq('0 名牺牲：放一边 3 只', (unseen.storyAssets || []).filter((a) => a.key === 'broodReserve').length, 3);
+ok('子嗣初始在冷泉幽谷与憎恶荒野',
+  seenBroods().some((e) => ['02244', '02245'].indexOf(e.location) >= 0)
+  && seenBroods().some((e) => ['02248', '02249'].indexOf(e.location) >= 0),
+  seenBroods().map((e) => e.location).join(','));
+eq('四张深奥的咒文放一边', (unseen.storyAssets || []).filter((a) => a.cardId === '02254' && a.location === 'setAside').length, 4);
 eq('第一幕每人 2 线索', unseen.act.clues, unseen.players.length * 2);
 eq('第一议程 5 doom', unseen.agenda.max, 5);
 
-/* 没有咒文打不了子嗣 */
-E.SCENARIOS.oa_02236.hooks.agendaAdvanced(unseen, { stage: 2, terminal: false });
+let unseen4 = newUnseen({ sacrificedToYog: ['a', 'b', 'c', 'd'] });
+eq('4 名牺牲：场上 0 只子嗣', (unseen4.enemies || []).filter((e) => e.key === 'brood').length, 0);
+eq('4 名牺牲：放一边 2 只', (unseen4.storyAssets || []).filter((a) => a.key === 'broodReserve').length, 2);
+eq('4 名牺牲：移除 3 只不入牌库', unseen4.flags.uauSacrificedCount, 4);
+eq('4 名牺牲：战役日志幸存者 1 人', unseen4.flags.uauSurvivors, 1);
+
+let unseen2 = newUnseen({ sacrificedToYog: ['a', 'b'] });
+eq('2 名牺牲：场上 1 只子嗣', (unseen2.enemies || []).filter((e) => e.key === 'brood').length, 1);
+eq('2 名牺牲：放一边 3 只', (unseen2.storyAssets || []).filter((a) => a.key === 'broodReserve').length, 3);
+eq('2 名牺牲：移出游戏 1 只', unseen2.flags.uauRemovedCount, 1);
+
+let unseen3 = newUnseen({ sacrificedToYog: ['a', 'b', 'c'] });
+eq('3 名牺牲：场上 1 只子嗣', (unseen3.enemies || []).filter((e) => e.key === 'brood').length, 1);
+eq('3 名牺牲：放一边 2 只', (unseen3.storyAssets || []).filter((a) => a.key === 'broodReserve').length, 2);
+eq('3 名牺牲：移出游戏 2 只', unseen3.flags.uauRemovedCount, 2);
+
+/* 官方遭遇组：UAU + Whippoorwills + Beast-thralls + Dunwich + Striking Fear */
+const uauDeck = unseen.encounter.deck || [];
+eq('02236 遭遇牌库共 36 张', uauDeck.length, 36);
+eq('夜鹰 3 张', uauDeck.filter((c) => c.id === '02090').length, 3);
+eq('鸟之奴仆 2 张', uauDeck.filter((c) => c.id === '02094').length, 2);
+eq('狼之奴仆 2 张', uauDeck.filter((c) => c.id === '02095').length, 2);
+eq('变异野兽 2 张', uauDeck.filter((c) => c.id === '02096').length, 2);
+eq('不洁之地 2 张', uauDeck.filter((c) => c.id === '02088').length, 2);
+eq('忍气吞声 2 张', uauDeck.filter((c) => c.id === '02089').length, 2);
+eq('腐烂的尸体 3 张', uauDeck.filter((c) => c.id === '01163').length, 3);
+eq('远古恶魔 3 张', uauDeck.filter((c) => c.id === '01166').length, 3);
+const thrallDef = E.SCENARIOS.oa_02236.enemies.avianThrall;
+eq('鸟之奴仆 4 血 / 5 武力 / 3 躲避', thrallDef.health + '/' + thrallDef.fight + '/' + thrallDef.evade, '4/5/3');
+eq('鸟之奴仆猎物为智力最低', thrallDef.preyLowestStat, 'int');
+const wolfDef = E.SCENARIOS.oa_02236.enemies.wolfThrall;
+eq('狼之奴仆 3 血 / 4 武力 / 4 躲避', wolfDef.health + '/' + wolfDef.fight + '/' + wolfDef.evade, '3/4/4');
+eq('狼之奴仆在离你最远的地点生成', wolfDef.spawnAt, 'farthest');
+
+/* 02255 卡面数值与关键词 */
+const broodDef = E.SCENARIOS.oa_02236.enemies.brood;
+eq('子嗣 1 基础生命', broodDef.health, 1);
+eq('子嗣每调查员 +1 生命', !!broodDef.healthBonusPerInvestigator, true);
+eq('子嗣 6 武力 / 3 躲避', broodDef.fight + '/' + broodDef.evade, '6/3');
+eq('子嗣 2 伤害 / 2 恐惧', broodDef.damage + '/' + broodDef.horror, '2/2');
+eq('子嗣庞大', !!broodDef.massive, true);
+eq('子嗣胜利 1', broodDef.victory, 1);
+eq('子嗣只吃深奥咒文', broodDef.immuneExcept, 'arcane');
+
+/* 普通攻击与任意伤害都被拦截 */
 const brood = unseen.enemies.find((e) => e.key === 'brood');
-ok('议程背面向场上放子嗣', !!brood, unseen.enemies.length);
 unseen.inv.location = brood.location;
 unseen.inv.actions = 3;
-eq('没有咒文不能打子嗣', E.act(unseen, { type: 'fight', enemy: brood.id }, unseen.inv.id, rng).ok, false);
+eq('普通攻击不能打子嗣', E.act(unseen, { type: 'fight', enemy: brood.id }, unseen.inv.id, rng).ok, false);
+eq('普通伤害不能伤子嗣', E.helpers.damageEnemy(unseen, brood, 5), 0);
 
-/* 第一幕背面给每人咒文 */
+/* 第一幕背面：每人 1 张深奥的咒文 */
+const ruins = ['02250', '02251'].find((id) => unseen.locations[id]);
 unseen.inv.stats.int = 12;
 unseen.inv.clues = 4;
 unseen.inv.actions = 3;
-unseen.locations[['02250', '02251'].find((id) => unseen.locations[id])].clues = 2;
-unseen.inv.location = ['02250', '02251'].find((id) => unseen.locations[id]);
+unseen.locations[ruins].clues = 2;
+unseen.inv.location = ruins;
 unseen = E.act(unseen, { type: 'advanceAct' }, unseen.inv.id, rng).state;
 if (unseen.act.stage === 1) {
   unseen.inv.clues = 8;
+  unseen.locations[ruins].clues = 4;
   unseen = E.act(unseen, { type: 'advanceAct' }, unseen.inv.id, rng).state;
 }
 eq('推进到第二幕', unseen.act.stage, 2);
-ok('每人拿到深奥的咒文', unseen.inv.arcaneSpells > 0, unseen.inv.arcaneSpells);
-unseen.inv.location = brood.location;
-unseen.inv.actions = 3;
-ok('有咒文后可以打子嗣', E.act(unseen, { type: 'fight', enemy: brood.id }, unseen.inv.id, rng).ok, true);
+const formula = (unseen.storyAssets || []).find((a) => a.cardId === '02254' && a.controller === unseen.inv.id);
+ok('每人拿到一张可见的深奥的咒文', !!formula, formula && formula.location);
+eq('深奥的咒文仍在遭遇/剧情区', (unseen.storyAssets || []).filter((a) => a.cardId === '02254').length, 4);
 
-/* 地点快速能力：把线索放到子嗣身上 */
-let clueOn = newGame('oa_02236');
-const hub = clueOn.inv.location;
-E.SCENARIOS.oa_02236.hooks.agendaAdvanced(clueOn, { stage: 2, terminal: false });
-const cbrood = clueOn.enemies.find((e) => e.key === 'brood' && e.health > 0);
-const trickLoc = Object.keys(clueOn.locations).find((id) => {
-  const ab = clueOn.locations[id].ability;
-  return ab && /线索/.test(ab.label || '') && /异形/.test(ab.label || '') && !/供应堆/.test(ab.label || '');
-});
-clueOn.inv.location = trickLoc;
-clueOn.inv.actions = 3;
-cbrood.location = trickLoc;
-clueOn.inv.clues = 1;
-E.act(clueOn, { type: 'locationAbility' }, clueOn.inv.id, rng);
-eq('线索放到子嗣身上', cbrood.clues, 1);
-eq('调查员线索减少', clueOn.inv.clues, 0);
+/* 02254 专用意志攻击：1 线索 +2 意志，击杀子嗣得 1 胜利 */
+const target = seenBroods()[0];
+target.location = unseen.inv.location;
+target.clues = 1;
+target.health = 1;
+unseen.inv.stats.will = 20;
+unseen.inv.actions = 3;
+unseen.inv.clues = 0;
+unseen = E.act(unseen, { type: 'storyAbility', key: formula.key }, unseen.inv.id, rng).state;
+ok('深奥的咒文击杀了子嗣', target.health <= 0 || !(unseen.enemies || []).some((e) => e.id === target.id), target.health);
+eq('子嗣胜利 1 进入胜利区', unseen.victoryXp, 1);
+
+/* 地点能力：02242 任意异形放线索 */
+let trick = E.createInitial([], () => 0.001, { scenario: 'oa_02236', flags: {} });
+if (!trick.locations['02242']) {
+  trick.locations['02242'] = Object.assign({}, trick.locations['02243'], { id: '02242', name: '敦威治村' });
+}
+trick.locations['02242'].inPlay = true;
+trick.inv.location = '02242';
+trick.inv.clues = 1;
+trick.inv.actions = 3;
+const onlyBrood = trick.enemies.find((e) => e.key === 'brood');
+onlyBrood.location = ['02248', '02249'].find((id) => trick.locations[id]) || '02249';
+trick.enemies.forEach((e) => { if (e !== onlyBrood) e.health = 0; });
+trick = E.act(trick, { type: 'locationAbility', slot: 0 }, trick.inv.id, rng).state;
+eq('02242 把 1 个自己的线索放到任意异形', onlyBrood.clues, 1);
+eq('02242 支付后自己线索归零', trick.inv.clues, 0);
+eq('02242 团队每场一次', trick.flags.uauVillageTrick, true);
+
+/* 02244/02245 共同支付最多 2 线索 */
+let glen = newUnseen();
+const glenLoc = ['02244', '02245'].find((id) => glen.locations[id] && glen.locations[id].inPlay !== false);
+glen.inv.location = glenLoc;
+glen.inv.clues = 2;
+glen.inv.actions = 3;
+const gb = glen.enemies.find((e) => e.key === 'brood');
+gb.location = glenLoc;
+glen.enemies.forEach((e) => { if (e !== gb) e.health = 0; });
+glen = E.act(glen, { type: 'locationAbility', slot: 0 }, glen.inv.id, rng).state;
+ok('冷泉幽谷弹出 1/2 线索选择', !!(glen.pendingChoice && glen.pendingChoice.options.length >= 2), glen.pendingChoice && glen.pendingChoice.options.length);
+if (glen.pendingChoice) {
+  const chosen = glen.pendingChoice.options[glen.pendingChoice.options.length - 1].key;
+  glen = E.act(glen, { type: 'choose', choice: chosen }, glen.inv.id, rng).state;
+}
+eq('02244 共同放 2 个线索', gb.clues, 2);
+eq('02244 两名调查员共同池支付后归零', glen.inv.clues, 0);
+
+/* 混乱标记与遭遇涌动 */
+const tokStd = newUnseen();
+eq('标准 skull：每只子嗣 -1', E.SCENARIOS.oa_02236.tokenRules.skull(tokStd), -2);
+const tokHard = E.createInitial([], rng, { scenario: 'oa_02236', difficulty: 'hard' });
+eq('困难 skull：每只子嗣 -2', E.SCENARIOS.oa_02236.tokenRules.skull(tokHard), -4);
+const flow = { token: 'tablet', mod: 0 };
+E.SCENARIOS.oa_02236.adjustTestFlow(tokStd, flow);
+eq('标准 tablet 未移除线索则 -4', flow.mod, -4);
+const flowHard = { token: 'tablet', mod: 0 };
+E.SCENARIOS.oa_02236.adjustTestFlow(tokHard, flowHard);
+eq('困难 tablet 未移除线索则自动失败', !!flowHard.beginAutoFail, true);
+eq('02258 印刷涌动', E.SCENARIOS.oa_02236.encounterSurge(tokStd, tokStd.inv, { id: '02258' }), true);
+tokStd.inv.location = '02242';
+eq('02257 无人与子嗣同地点时涌动', E.SCENARIOS.oa_02236.encounterSurge(tokStd, tokStd.inv, { id: '02257' }), true);
+
+/* 02256 附属 +1 攻击 +1 生命，同地点受 1 伤害 */
+let tower = newUnseen();
+tower.inv.location = '02248';
+tower.inv.damage = 0;
+const tb = tower.enemies.find((e) => e.key === 'brood');
+tb.location = '02248';
+tower.enemies.forEach((e) => { if (e !== tb) e.health = 0; });
+const beforeTower = { fight: tb.fight, hp: tb.maxHealth, invDmg: tower.inv.damage };
+E.helpers.runEncounterEffect('uauTowering', tower, { id: '02256' }, rng, tower.inv);
+eq('02256 附属到子嗣', tb.attached.indexOf('高耸的野兽') >= 0, true);
+eq('02256 +1 攻击', tb.fight, beforeTower.fight + 1);
+eq('02256 +1 生命', tb.maxHealth, beforeTower.hp + 1);
+eq('02256 同地点调查员受 1 伤害', tower.inv.damage, beforeTower.invDmg + 1);
+
+/* 02094 鸟之奴仆：远程/枪械/法术支援攻击时 -3 武力 */
+let thrall = newUnseen();
+const avian = E.helpers.spawnEnemy(thrall, 'avianThrall', '02242');
+thrall.inv.assets = ['01016'];
+eq('鸟之奴仆持枪攻击时武力 -3', E.SCENARIOS.oa_02236.enemyFightBonus(thrall, avian, thrall.inv), -3);
+thrall.inv.assets = ['01020'];
+eq('鸟之奴仆近战攻击时不减武力', E.SCENARIOS.oa_02236.enemyFightBonus(thrall, avian, thrall.inv), 0);
+
+/* 02096 变异野兽：治愈异形并附属；进入/敌人进入触发恐惧 */
+let wicked = newUnseen();
+wicked.enemies.forEach((e) => { e.health = 0; });
+const beastLoc = wicked.inv.location;
+const beastTarget = E.helpers.spawnEnemy(wicked, 'avianThrall', beastLoc);
+beastTarget.health = 1;
+beastTarget.maxHealth = 4;
+beastTarget.location = beastLoc;
+E.helpers.runEncounterEffect('uauWickedBeast', wicked, { id: '02096' }, rng, wicked.inv);
+eq('变异野兽治愈异形全部伤害', beastTarget.health, 4);
+eq('变异野兽附属到异形', (beastTarget.attached || []).indexOf('变异野兽') >= 0, true);
+eq('02096 有异形时不涌动', E.SCENARIOS.oa_02236.encounterSurge(wicked, wicked.inv, { id: '02096' }), false);
+const wHorror = wicked.inv.horror;
+wicked.inv.location = beastLoc;
+E.SCENARIOS.oa_02236.hooks.enterLocation(wicked, { inv: wicked.inv, to: wicked.locations[beastLoc], from: wicked.locations[beastLoc] });
+eq('进入附属异形地点受 1 恐惧', wicked.inv.horror, wHorror + 1);
+beastTarget.location = Object.keys(wicked.locations).find((id) => id !== beastLoc);
+const wHorror2 = wicked.inv.horror;
+E.SCENARIOS.oa_02236.hooks.enemyEnterLocation(wicked, { enemy: beastTarget, from: beastTarget.location, to: beastLoc });
+eq('附属异形进入你地点受 1 恐惧', wicked.inv.horror, wHorror2 + 1);
+beastTarget.health = 0;
+eq('02096 无异形时涌动', E.SCENARIOS.oa_02236.encounterSurge(wicked, wicked.inv, { id: '02096' }), true);
+
+/* 02088 不洁之地 / 02089 忍气吞声 */
+let unhallowed = newUnseen();
+E.helpers.runEncounterEffect('uauUnhallowedCountry', unhallowed, { id: '02088' }, rng, unhallowed.inv);
+eq('不洁之地进入威胁区', (unhallowed.inv.threats || []).filter((t) => t.kind === 'unhallowed').length, 1);
+eq('不洁之地禁止打出盟友', E.SCENARIOS.oa_02236.playBlocked(unhallowed, unhallowed.inv, { type: 'asset', traits: '盟友. 警察' }), true);
+unhallowed.inv.stats.will = 9;
+unhallowed.chaos = ['0'];
+E.SCENARIOS.oa_02236.hooks.playerTurnEnd(unhallowed, { inv: unhallowed.inv });
+eq('不洁之地回合末意志成功弃掉', (unhallowed.inv.threats || []).filter((t) => t.kind === 'unhallowed').length, 0);
+
+let uauSordid = newUnseen();
+E.helpers.runEncounterEffect('botaSordidSilent', uauSordid, { id: '02089', name: '忍气吞声' }, rng, uauSordid.inv);
+const uauSordidLoc = uauSordid.inv.location;
+const sHorror = uauSordid.inv.horror;
+E.SCENARIOS.oa_02236.hooks.roundEnd(uauSordid);
+eq('忍气吞声轮末 1 恐惧', uauSordid.inv.horror, sHorror + 1);
+E.SCENARIOS.oa_02236.hooks.agendaAdvanced(uauSordid);
+eq('议程推进弃掉忍气吞声', uauSordid.locations[uauSordidLoc].sordid, false);
+
+/* 02239 恐惧爆发：异形 +1 武力；第一幕起敌军阶段末也会移动 */
+let rage = newUnseen();
+rage.agenda.stage = 3;
+const rageTarget = E.helpers.spawnEnemy(rage, 'avianThrall', '02242');
+rage.inv.location = '02242';
+rage.inv.stats.combat = 12;
+rage.inv.actions = 3;
+rage.chaos = ['0'];
+let rageAct = E.act(rage, { type: 'fight', enemy: rageTarget.id }, rage.inv.id, rng);
+eq('02239 异形 +1 武力', rageAct.state.lastTest && rageAct.state.lastTest.difficulty, 6);
+
+let moveEarly = newUnseen();
+moveEarly.agenda.stage = 1;
+const mover = moveEarly.enemies.find((e) => e.key === 'brood' && e.health > 0);
+const moveFrom = mover.location;
+const forcedTarget = ((moveEarly.locations[moveFrom] || {}).links || [])
+  .find((id) => id !== moveFrom && moveEarly.locations[id]);
+const oldChoose = E.SCENARIOS.oa_02236.chooseRandomLocation;
+E.SCENARIOS.oa_02236.chooseRandomLocation = () => forcedTarget;
+E.SCENARIOS.oa_02236.hooks.enemyPhaseEnd(moveEarly);
+E.SCENARIOS.oa_02236.chooseRandomLocation = oldChoose;
+ok('第一幕敌军阶段末子嗣也会移动', mover.location !== moveFrom, moveFrom + ' -> ' + mover.location);
+
+/* 02259 险境二选一 */
+let tracks = newUnseen();
+tracks.inv.location = '02242';
+E.helpers.runEncounterEffect('uauTracks', tracks, { id: '02259' }, rng, tracks.inv);
+ok('02259 弹出恐惧/生成子嗣二选一', !!(tracks.pendingChoice && tracks.pendingChoice.options.length === 2), tracks.pendingChoice && tracks.pendingChoice.options.length);
 
 /* ---------------- 02274 毁灭之地 ---------------- */
 let doom = newGame('oa_02274');
@@ -1099,7 +1289,7 @@ doomDead = r.state;
 eq('毕晓普死后第二幕推进到第三幕', doomDead.act.stage, 3);
 eq('毕晓普死后不生成赛斯', doomDead.enemies.filter((e) => e.key === 'silas2').length, 0);
 eq('02274 声明跨章标记', E.SCENARIOS.oa_02274.campaignFlags.join(','), 'silasDead,silasAngry');
-eq('02195 声明跨章标记', E.SCENARIOS.oa_02195.campaignFlags.join(','), 'silasDead,silasRestored,silasAngry,silasBanished,ritualCompleted');
+eq('02195 声明跨章标记', E.SCENARIOS.oa_02195.campaignFlags.join(','), 'silasDead,silasRestored,silasAngry,silasBanished,ritualCompleted,sacrificedToYog');
 eq('R2 记录赛斯愤怒标记', E.SCENARIOS.oa_02195.resolutions.R2.flags.silasAngry, true);
 const carried = E.createInitial([], rng, { scenario: 'oa_02274', flags: { silasDead: true } });
 eq('开局带入跨章标记', carried.flags.silasDead, true);

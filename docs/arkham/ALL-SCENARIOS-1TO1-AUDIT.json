@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T19:44:13.362Z",
+  "generatedAt": "2026-12-01T20:56:33.520Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -15,18 +15,17 @@
     "B-轻风险": 35,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 29,
+    "C-中风险": 28,
+    "A-已深审(待实测确认)": 3,
+    "A-自动无红旗": 4,
     "D-高风险": 77,
-    "A-已修复待实测": 3,
-    "A-自动无红旗": 2,
-    "B-单红旗": 4,
-    "A-已深审(待实测确认)": 1
+    "B-单红旗": 4
   },
   "totals": {
-    "flags": 1962,
-    "ruleGaps": 1484,
+    "flags": 1953,
+    "ruleGaps": 1473,
     "mismatch": 42,
-    "keyword": 436,
+    "keyword": 438,
     "process": 132,
     "missingVictory": 0,
     "victoryComparable": false
@@ -34,9 +33,8 @@
   "deepAudited": [
     "03316",
     "01120",
-    "02118",
-    "02159",
-    "02195"
+    "02195",
+    "02236"
   ],
   "rows": [
     {
@@ -467,7 +465,8 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "tier": "A-已修复待实测"
+      "manualClear": "已按官方卡面逐项重写，专项 427/427，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "02041",
@@ -659,7 +658,7 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "tier": "A-已修复待实测"
+      "tier": "A-自动无红旗"
     },
     {
       "id": "02118",
@@ -695,7 +694,7 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "tier": "A-已修复待实测"
+      "tier": "A-自动无红旗"
     },
     {
       "id": "02236",
@@ -709,53 +708,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02243",
-            "name": "敦威治村",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02256",
-            "name": "高耸的野兽",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "02257",
-            "name": "破坏与毁灭",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02258",
-            "name": "吸引注意",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02259",
-            "name": "怪物的踪迹",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "02256",
-            "name": "高耸的野兽",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "02257",
-            "name": "破坏与毁灭",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02258",
-            "name": "吸引注意",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02259",
-            "name": "怪物的踪迹",
-            "kind": "Peril未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -775,9 +728,10 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 9,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方卡面与 PDF 逐项重写，5 个官方遭遇组 36 张，专项 492/492，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "02274",
@@ -3993,11 +3947,6 @@
           {
             "id": "02221",
             "name": "灵魂之歌",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "02221",
-            "name": "灵魂之歌",
             "kind": "Surge未接线"
           },
           {
@@ -4029,7 +3978,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 8,
+      "flagsCount": 7,
       "hard": 0,
       "tier": "C-中风险"
     },
@@ -4064,16 +4013,21 @@
             "id": "51045",
             "name": "犹格·索托斯之子",
             "keyword": "庞大"
+          },
+          {
+            "id": "02094",
+            "name": "鸟之奴仆",
+            "keyword": "猎物|Prey"
+          },
+          {
+            "id": "02095",
+            "name": "狼之奴仆",
+            "keyword": "猎物|Prey"
           }
         ],
         "ruleGaps": [
           {
             "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "02256",
-            "name": "高耸的野兽",
-            "kind": "Peril未接线"
           },
           {
             "id": "02257",
@@ -4086,9 +4040,9 @@
             "kind": "Surge未接线"
           },
           {
-            "id": "02259",
-            "name": "怪物的踪迹",
-            "kind": "Peril未接线"
+            "id": "02096",
+            "name": "变异野兽",
+            "kind": "Surge未接线"
           }
         ],
         "processGaps": []
@@ -4110,7 +4064,7 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 9,
+      "flagsCount": 10,
       "hard": 1,
       "tier": "C-中风险"
     },

@@ -1683,6 +1683,7 @@
     const loc = state.locations[inv.location];
     if (loc) {
       loc.sordid = true;
+      loc.sordidCount = (Number(loc.sordidCount) || 0) + 1;
       loc.sordidCard = card.id || card.code || '02089';
       log18(state, card.name + ' 被附属到' + loc.name + '。');
     }
@@ -1803,7 +1804,7 @@
     campaign: 'The Dunwich Legacy',
     name: '血色祭坛', subtitle: 'Blood on the Altar',
     order: 20105, next: 'oa_02236', xp: 2,
-    campaignFlags: ['silasDead', 'silasRestored', 'silasAngry', 'silasBanished', 'ritualCompleted'],
+    campaignFlags: ['silasDead', 'silasRestored', 'silasAngry', 'silasBanished', 'ritualCompleted', 'sacrificedToYog'],
     start: '02201', startLabel: '从公共空地进村',
     canResign: true, resignAt: ['02201'],
     bossResolveOnDefeat: false,
@@ -2190,14 +2191,28 @@
     chapter: 'The Dunwich Legacy · 第六章',
     campaign: 'The Dunwich Legacy',
     name: '无人知晓', subtitle: 'Undimensioned and Unseen',
-    order: 20106, next: 'oa_02274', xp: 2,
+    order: 20106, next: 'oa_02274', xp: 0,
+    campaignFlags: ['sacrificedToYog', 'broodEscaped', 'townsfolkCalmed'],
     start: '02242', startLabel: '从敦威治村出发',
     canResign: true, resignAt: ['02242', '02243'],
     bossResolveOnDefeat: false,
     alienRage: true,
     intro: '阿米蒂奇译出的咒文能伤到那些看不见的东西。你们必须赶在它们毁掉整个敦威治前动手。',
     how: '官方流程：六个地点各两种版本随机保留；第一幕在沃特雷家废墟组队付 2 线索，背面给每人 1 张深奥的咒文；第二幕尽可能多地击败犹格·索托斯之子，场上和放一边都没有时进 R2；每张密谋到阈值都会从放一边的子嗣里再放一只出来。',
-    map: '02242>02244,02245,02246,02247,02248,02249,02250,02251,02252,02253;02243>02244,02245,02246,02247,02248,02249,02250,02251,02252,02253',
+    map: [
+      '02242>02244,02245,02246,02247,02248,02249',
+      '02243>02244,02245,02246,02247,02248,02249',
+      '02244>02242,02243,02246,02247',
+      '02245>02242,02243,02246,02247',
+      '02246>02242,02243,02244,02245,02250,02251',
+      '02247>02242,02243,02244,02245,02250,02251',
+      '02248>02242,02243,02252,02253',
+      '02249>02242,02243,02252,02253',
+      '02250>02246,02247,02252,02253',
+      '02251>02246,02247,02252,02253',
+      '02252>02248,02249,02250,02251',
+      '02253>02248,02249,02250,02251'
+    ].join(';'),
     setup: [
       { op: 'variant', cards: ['02242', '02243'], pick: 1 },
       { op: 'variant', cards: ['02244', '02245'], pick: 1 },
@@ -2205,51 +2220,43 @@
       { op: 'variant', cards: ['02248', '02249'], pick: 1 },
       { op: 'variant', cards: ['02250', '02251'], pick: 1 },
       { op: 'variant', cards: ['02252', '02253'], pick: 1 },
-      { op: 'startAtAny', cards: ['02242', '02243'] },
-      { op: 'spawnReserve', enemy: 'brood', count: 4 }
+      { op: 'startAtAny', cards: ['02242', '02243'] }
     ],
     locations: {
       '02242': {
-        ability: { label: '快速：放 1 个自己的线索到异形敌人身上（团队一次）', cost: 0, once: 'houndTrick', ops: [{ clueToEnemy: { upTo: 1 } }] }
+        ability: { label: '快速：放 1 个自己的线索到任意异形敌人身上（团队一次）', cost: 0, once: 'uauVillageTrick' }
       },
-      '02244': {
-        enemyEvadeBonus: -1,
-        ability: { label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'springTrick', ops: [{ clueToEnemy: { upTo: 2 } }] }
+      '02243': {
+        ability: { label: '行动：将一个犹格·索托斯之子朝敦威治村移动一次', cost: 1 }
       },
-      '02246': {
-        ability: { label: '快速：从供应堆放 1 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'pastureTrick', ops: [{ clue: 1 }, { clueToEnemy: { upTo: 1 } }] }
-      },
-      '02248': {
-        ability: { label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'wildsTrick', ops: [{ clueToEnemy: { upTo: 2 } }] }
-      },
-      '02250': {
-        ability: { label: '快速：放最多 3 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'ruinsTrick', ops: [{ clueToEnemy: { upTo: 3 } }] }
-      },
-      '02252': {
-        ability: { label: '快速：放最多 2 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'gardenTrick', ops: [{ clueToEnemy: { upTo: 2 } }] }
-      },
-      '02245': {
-        enemyEvadeBonus: -1,
-        ability: { label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'springTrickB', ops: [{ clueToEnemy: { upTo: 2 } }] }
-      },
-      '02247': {
-        ability: { label: '快速：放最多 1 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'wildsTrickB', ops: [{ clueToEnemy: { upTo: 1 } }] }
-      },
-      '02249': {
-        ability: { label: '快速：放最多 2 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'wildsTrickC', ops: [{ clueToEnemy: { upTo: 2 } }] }
-      },
-      '02251': {
-        ability: { label: '快速：放最多 3 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'ruinsTrickB', ops: [{ clueToEnemy: { upTo: 3 } }] }
-      },
-      '02253': {
-        ability: { label: '快速：放最多 2 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'gardenTrickB', ops: [{ clueToEnemy: { upTo: 2 } }] }
-      }
+      '02244': { enemyEvadeBonus: -1, ability: { label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauGlenTrick' } },
+      '02245': { enemyEvadeBonus: -1, ability: { label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauGlenTrickB' } },
+      '02246': { ability: { label: '快速：从供应堆放 1 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauMeadowTrick' } },
+      '02247': { ability: { label: '快速：每位在此地的调查员各放 1 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauMeadowTrickB' } },
+      '02248': { ability: { label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauHeathTrick' } },
+      '02249': {},
+      '02250': { ability: { label: '快速：放最多 3 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauRuinsTrick' } },
+      '02251': { ability: { label: '行动：检定智力(4)；成功将一个子嗣朝任意方向移动一个地点', cost: 1 } },
+      '02252': { ability: { label: '快速：放最多 2 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauGardenTrick' } },
+      '02253': { ability: { label: '快速：每位在此地的调查员各放 1 个自己的线索到此处异形敌人身上（团队一次）', cost: 0, once: 'uauGardenTrickB' } }
     },
     enemies: {
       brood: {
         card: '02255', name: '犹格·索托斯之子',
         massive: true, health: 1, healthBonusPerInvestigator: 1, fight: 6, evade: 3,
-        damage: 2, horror: 2, traits: '怪物. 异形', immuneExcept: 'arcane'
+        damage: 2, horror: 2, traits: '怪物. 异形', immuneExcept: 'arcane', victory: 1
+      },
+      whippoorwill: {
+        card: '02090', name: '夜鹰', fight: 2, evade: 4, health: 1, damage: 0, horror: 1,
+        aloof: true, hunter: true, traits: '生物'
+      },
+      avianThrall: {
+        card: '02094', name: '鸟之奴仆', fight: 5, evade: 3, health: 4, damage: 1, horror: 1,
+        hunter: true, preyLowestStat: 'int', traits: '生物. 怪物. 异形'
+      },
+      wolfThrall: {
+        card: '02095', name: '狼之奴仆', fight: 4, evade: 4, health: 3, damage: 1, horror: 1,
+        hunter: true, retaliate: true, preyLowestStat: 'agi', spawnAt: 'farthest', traits: '生物. 怪物. 异形'
       }
     },
     act: [
@@ -2258,13 +2265,13 @@
         groupAt: ['02250', '02251'], objective: '沃特雷家废墟的调查员共同付线索',
         onAdvance: [
           { arcane: 1, each: true },
-          { if: { flag: 'armitageLost' }, then: [{ doom: 1 }], else: [{ log: '阿米蒂奇译出了咒文的最后段落。' }] },
+          { if: { flag: 'uauArmitageSacrificed' }, then: [{ doom: 1 }], else: [{ log: '阿米蒂奇译出了咒文的最后段落。' }] },
           { label: '第二幕 · 消灭他们！' }
         ]
       },
       {
         id: '02241', name: '消灭他们！', clues: 0,
-        autoAdvance: { flag: 'noBrood' },
+        autoAdvance: { custom: (state) => uauNoBroodsLeft(state) },
         resolution: 'R2', resolutionTitle: '敦威治暂时安全了',
         resolutionText: '最后一只子嗣在咒文里化成了灰。'
       }
@@ -2278,8 +2285,8 @@
         id: '02238', name: '等待时机', doom: 6,
         onAdvance: [
           { shuffleDiscard: true },
-          { spawnReserve: { enemy: 'brood', at: 'here' } },
-          { testAndAttack: { stat: 'agility', difficulty: 4, enemy: 'brood' } }
+          { spawnReserve: { enemy: 'brood', at: 'lead' } },
+          { testAndAttack: { stat: 'agility', difficulty: 4, enemy: 'brood', lastSpawned: true, at: 'lead' } }
         ]
       },
       { id: '02239', name: '恐惧爆发', doom: 7, terminal: true, onAdvance: [{ resolve: { choices: ['R1'], title: '敦威治沦陷', text: '子嗣们把整座村庄拖进了看不见的维度。' } }] }
@@ -2293,30 +2300,1017 @@
             then: [{ flag: 'noBrood' }, { advanceAct: true }]
           }]
         }
-      ],
-      enemyPhaseEnd: [
-        { ops: [{ moveSpawnsRandom: { enemy: 'brood' } }] }
       ]
     },
     encounters: [
-      { id: '02256', name: '高耸的野兽', ops: [{ attachToBrood: { enemy: 'brood', name: '高耸的野兽', damage: 1, health: 1, hitDamage: 1 } }] },
-      {
-        id: '02257', name: '破坏与毁灭',
-        ops: [{ if: { noEnemy: 'brood' }, then: [{ doom: 1 }], else: [{ testEachHere: { stat: 'agility', difficulty: 3, damage: 1 } }] }]
-      },
-      { id: '02258', name: '吸引注意', ops: [{ moveSpawnsToMe: { enemy: 'brood' } }] },
-      {
-        id: '02259', name: '怪物的踪迹',
-        ops: [{ if: { noReserve: 'brood' }, then: [{ horror: 2 }], else: [{ spawnReserve: { enemy: 'brood', at: 'random' } }, { horror: 2 }] }]
-      }
+      { id: '02256', name: '高耸的野兽', quantity: 4, effect: 'uauTowering', peril: true },
+      { id: '02257', name: '破坏与毁灭', quantity: 3, effect: 'uauRuin' },
+      { id: '02258', name: '吸引注意', quantity: 2, ops: [{ moveSpawnsToMe: { enemy: 'brood' } }] },
+      { id: '02259', name: '怪物的踪迹', quantity: 2, effect: 'uauTracks', peril: true },
+      { id: '02090', name: '夜鹰', quantity: 3, enemy: 'whippoorwill' },
+      { id: '02091', name: '渴望死亡', quantity: 2, effect: 'botaEagerDeath' },
+      { id: '02094', name: '鸟之奴仆', quantity: 2, enemy: 'avianThrall' },
+      { id: '02095', name: '狼之奴仆', quantity: 2, enemy: 'wolfThrall' },
+      { id: '02096', name: '变异野兽', quantity: 2, effect: 'uauWickedBeast' },
+      { id: '02088', name: '不洁之地', quantity: 2, effect: 'uauUnhallowedCountry' },
+      { id: '02089', name: '忍气吞声', quantity: 2, effect: 'botaSordidSilent' },
+      { id: '01163', name: '腐烂的尸体', quantity: 3, effect: 'oa62Rotting' },
+      { id: '01164', name: '呆若木鸡', quantity: 2, effect: 'oa62Frozen' },
+      { id: '01165', name: '刺耳之声', quantity: 2, effect: 'oa62Dissonant' },
+      { id: '01166', name: '远古恶魔', quantity: 3, effect: 'botaAncientEvils' }
     ],
     resolutions: {
-      R1: { label: 'R1 · 敦威治沦陷', text: '子嗣们把整座村庄拖进了看不见的维度。', result: 'lose' },
-      R2: { label: 'R2 · 全部消灭', text: '最后一只子嗣被咒文撕碎。', result: 'win' }
+      R1: {
+        label: 'R1 · 敦威治沦陷', text: '子嗣们把整座村庄拖进了看不见的维度。', result: 'lose',
+        apply(state) {
+          const escaped = uauBroodsInPlay(state).length + uauReserveCount(state);
+          state.flags = state.flags || {};
+          state.flags.broodEscaped = escaped;
+          state.flags.townsfolkCalmed = false;
+          log18(state, '战役日志：' + escaped + ' 只犹格·索托斯之子逃入荒野。');
+        }
+      },
+      R2: {
+        label: 'R2 · 全部消灭', text: '最后一只子嗣被咒文撕碎，敦威治的镇民终于安定下来。', result: 'win',
+        flags: { broodEscaped: 0, townsfolkCalmed: true }
+      }
     },
     winText: '你们把那些看不见的东西赶回了它们该待的地方。',
     loseText: '敦威治在你们眼前消失了。'
   });
+
+  /* ---------------- 02236 无人知晓：官方逐卡补强 ---------------- */
+
+  const sc36 = E.SCENARIOS && E.SCENARIOS.oa_02236;
+  const UAU_FORMULA = '02254';
+  const UAU_ALIEN_TRAIT = '异形';
+
+  function uauBroodsInPlay(state) {
+    return (state.enemies || []).filter((e) => e && e.health > 0 && e.key === 'brood');
+  }
+
+  function uauReserveCount(state) {
+    return (state.storyAssets || []).filter((a) => a && a.key === 'broodReserve').length;
+  }
+
+  function uauNoBroodsLeft(state) {
+    return uauBroodsInPlay(state).length === 0 && uauReserveCount(state) === 0;
+  }
+
+  function uauHard(state) {
+    const d = String((state && state.difficulty) || 'standard').toLowerCase();
+    return d === 'hard' || d === 'expert';
+  }
+
+  function uauEffectiveFight(state, e, formula) {
+    let f = Number(e && e.fight) || 0;
+    if (state.agenda && Number(state.agenda.stage) >= 3 && /异形/.test(String((e && e.traits) || ''))) f += 1;
+    if (formula && e && (e.cardId === '02094' || e.card === '02094')) f -= 3;
+    return f;
+  }
+
+  function uauBroodAt(state, locId) {
+    return uauBroodsInPlay(state).find((e) => e.location === locId);
+  }
+
+  function uauAllAlienEnemies(state) {
+    return (state.enemies || []).filter((e) => e && e.health > 0
+      && (e.key === 'brood' || String(e.traits || '').indexOf(UAU_ALIEN_TRAIT) >= 0));
+  }
+
+  function uauBroodVillage(state) {
+    return state.locations['02242'] ? '02242' : (state.locations['02243'] ? '02243' : null);
+  }
+
+  function uauAddReserve(state, n) {
+    state.storyAssets = state.storyAssets || [];
+    for (let i = 0; i < n; i++) state.storyAssets.push({ key: 'broodReserve', name: '放在一边的子嗣' });
+  }
+
+  function uauSpawnBrood(state, locId) {
+    if (!state.locations[locId]) return null;
+    const e = E.helpers.spawnEnemy(state, 'brood', locId);
+    if (e) log18(state, e.name + ' 在' + state.locations[locId].name + '现身');
+    return e;
+  }
+
+  function uauAddFormulaSetAside(state) {
+    state.storyAssets = state.storyAssets || [];
+    for (let i = 1; i <= 4; i++) {
+      if (state.storyAssets.some((a) => a && a.key === 'uauFormula:' + i)) continue;
+      state.storyAssets.push({
+        key: 'uauFormula:' + i, cardId: UAU_FORMULA, code: UAU_FORMULA,
+        name: '深奥的咒文', location: 'setAside', setAside: true, controller: null
+      });
+    }
+  }
+
+  function uauPair(state, a, b) {
+    return state.locations[a] && state.locations[a].inPlay !== false ? a
+      : (state.locations[b] && state.locations[b].inPlay !== false ? b : a);
+  }
+
+  function uauSetup36(state, payload) {
+    const rng = (payload && payload.rng) || state.rng || Math.random;
+    const names = Array.isArray(state.flags && state.flags.sacrificedToYog)
+      ? state.flags.sacrificedToYog.slice() : [];
+    const count = names.length;
+    state.flags = state.flags || {};
+    state.rng = rng;
+    state.flags.uauSacrificedCount = count;
+    state.flags.uauSurvivors = Math.max(0, 5 - count);
+    state.flags.uauArmitageSacrificed = names.some((n) => /阿米蒂奇|Armitage/i.test(String(n || '')));
+    state.flags.uauRemovedCount = 0;
+
+    state.storyAssets = (state.storyAssets || []).filter((a) => a && a.key !== 'broodReserve');
+    state.enemies = (state.enemies || []).filter((e) => e.key !== 'brood');
+    uauAddFormulaSetAside(state);
+
+    if (count <= 1) {
+      uauSpawnBrood(state, uauPair(state, '02244', '02245'));
+      uauSpawnBrood(state, uauPair(state, '02248', '02249'));
+      uauAddReserve(state, 3);
+      state.flags.uauRemovedCount = 0;
+      log18(state, '战役日志：牺牲名单不超过 1 人——2 只子嗣在场，另外 3 只放在一边。');
+    } else if (count === 2) {
+      uauSpawnBrood(state, uauPair(state, '02244', '02245'));
+      uauAddReserve(state, 3);
+      state.flags.uauRemovedCount = 1;
+      log18(state, '战役日志：牺牲名单 2 人——1 只子嗣在冷泉幽谷，3 只放在一边，1 只移出游戏。');
+    } else if (count === 3) {
+      uauSpawnBrood(state, uauPair(state, '02244', '02245'));
+      uauAddReserve(state, 2);
+      state.flags.uauRemovedCount = 2;
+      log18(state, '战役日志：牺牲名单 3 人——1 只子嗣在冷泉幽谷，2 只放在一边，2 只移出游戏。');
+    } else {
+      uauAddReserve(state, 2);
+      state.flags.uauRemovedCount = 3;
+      log18(state, '战役日志：牺牲名单 4 人及以上——3 只子嗣移出游戏，剩下 2 只放在一边，初始场上没有子嗣。');
+    }
+
+    // Powder of Ibn-Ghazi：在牌库中则可搜索并直接入场；X = 幸存者人数。
+    (state.players || []).forEach((inv) => {
+      inv.assetInstances = inv.assetInstances || [];
+      let had = (inv.assets || []).indexOf('02219') >= 0;
+      if (!had) {
+        const idx = (inv.deck || []).indexOf('02219');
+        if (idx >= 0) {
+          inv.deck.splice(idx, 1);
+          E.helpers.enterAssetInPlay(state, inv, '02219', { free: true, source: 'deck' });
+          had = true;
+          log18(state, inv.name + ' 从牌库中找到「伊本巴奇之粉末」并放置入场');
+        }
+      }
+      if (had) {
+        const inst = (inv.assetInstances || []).filter((x) => x && x.id === '02219').slice(-1)[0];
+        if (inst) {
+          inst.uses = Number(state.flags.uauSurvivors) || 0;
+          inst.usesMax = inst.uses;
+          inst.usesName = '线索';
+        }
+      }
+    });
+
+    // 每位调查员从收藏中随机获得 1 个基础疯狂/损伤/契约弱点，加入本战役剩余牌库。
+    const weaknessPool = Object.keys(E.CARDS || {}).map((id) => E.CARDS[id]).filter((c) => c
+      && c.subtype === 'basicweakness'
+      && /损伤|疯狂|契约/.test(String(c.traits || '') + ' ' + String(c.text || '')));
+    (state.players || []).forEach((inv) => {
+      if (inv.flags && inv.flags.uauExtraWeakness) return;
+      const pool = weaknessPool.filter((c) => (inv.deck || []).indexOf(c.id) < 0 && (inv.hand || []).indexOf(c.id) < 0);
+      if (!pool.length) return;
+      const pick = pool[Math.floor(rng() * pool.length)];
+      inv.deck = inv.deck || [];
+      inv.deck.push(pick.id);
+      inv.flags = inv.flags || {};
+      inv.flags.uauExtraWeakness = true;
+      log18(state, inv.name + ' 获得随机基础弱点「' + pick.name + '」');
+    });
+  }
+
+  if (sc36) {
+    const prevSetup36 = sc36.hooks && sc36.hooks.setup;
+    sc36.hooks = sc36.hooks || {};
+    sc36.hooks.setup = function (state, payload) {
+      if (prevSetup36) prevSetup36(state, payload);
+      uauSetup36(state, payload);
+    };
+
+    sc36.chooseRandomLocation = function (state, pool, ctx, picked) {
+      let loc = picked || pool[Math.floor(Math.random() * Math.max(1, pool.length))];
+      if (loc !== '02245' || !state.locations['02245']) return loc;
+      const here = E.helpers.livingPlayers(state).filter((p) => p.location === '02245');
+      if (!here.length) return loc;
+      const p = here[0];
+      const ok = E.helpers.runTest(state, 'agi', 3, state.rng || Math.random, { inv: p, label: '冷泉幽谷：随机地点反应（敏捷 3）' });
+      if (ok) {
+        const alts = pool.filter((id) => id !== '02245');
+        if (alts.length) {
+          const alt = alts[Math.floor(Math.random() * alts.length)];
+          log18(state, p.name + ' 在冷泉幽谷成功反应，随机地点改为' + state.locations[alt].name);
+          return alt;
+        }
+      } else {
+        log18(state, p.name + ' 在冷泉幽谷的反应失败，保留冷泉幽谷');
+      }
+      return loc;
+    };
+
+    sc36.encounterSurge = function (state, inv, card) {
+      const id = String((card && (card.id || card.key)) || '');
+      if (id === '02258') return true;
+      if (id === '02096') return !uauAllAlienEnemies(state).length;
+      if (id === '02257') {
+        return !E.helpers.livingPlayers(state).some((p) => !!uauBroodAt(state, p.location));
+      }
+      return false;
+    };
+
+    sc36.statModifier = function (state, inv, key) {
+      const loc = state.locations && state.locations[inv.location];
+      let mod = 0;
+      if (loc && (loc.id === '02250' || loc.id === '02251') && key === 'will') mod -= 1;
+      const n = (state.enemies || []).filter((e) => e && e.health > 0
+        && (e.card === '02090' || e.cardId === '02090') && e.location === inv.location).length;
+      if (n) mod -= n;
+      return mod;
+    };
+
+    sc36.enemyFightBonus = function (state, e, inv) {
+      if (!e || (e.card !== '02094' && e.cardId !== '02094')) return 0;
+      const actor = inv || state.inv;
+      const hasGear = (actor && actor.assets || []).some((id) => {
+        const c = E.CARDS && E.CARDS[id];
+        return !!(c && /远程|枪械|法术/.test(String(c.traits || '')));
+      });
+      return hasGear ? -3 : 0;
+    };
+
+    sc36.playBlocked = function (state, inv, card) {
+      if (!botaHasThreat95(inv, 'unhallowed')) return false;
+      const c = card || {};
+      return c.type === 'asset' && /盟友/.test(String(c.traits || '') + ' ' + String(c.subtype || ''));
+    };
+
+    sc36.assetUseBlocked = function (state, inv, card) {
+      if (!botaHasThreat95(inv, 'unhallowed')) return false;
+      return /盟友/.test(String((card && card.traits) || ''));
+    };
+
+    sc36.tokenRules = {
+      skull(state) {
+        const n = uauBroodsInPlay(state).length;
+        return -(uauHard(state) ? 2 : 1) * n;
+      },
+      cultist: () => 0,
+      tablet: () => 0,
+      elder_thing: (state) => (uauHard(state) ? -5 : -3),
+      auto_fail: -99
+    };
+
+    sc36.revealAnotherToken = (state, token) => token === 'cultist';
+
+    sc36.testTokenOptions = function (state, flow, inv) {
+      if (!flow || flow.token !== 'tablet') return [];
+      const options = uauBroodsInPlay(state).filter((e) => (Number(e.clues) || 0) > 0).map((e) => ({
+        key: 'scn:uauTablet:' + e.id,
+        label: '从' + e.name + '上移除全部 ' + (Number(e.clues) || 0) + ' 个线索'
+      }));
+      return options;
+    };
+
+    sc36.testTokenChoice = function (state, flow, inv, choice) {
+      const m = /^scn:uauTablet:(.+)$/.exec(String(choice || ''));
+      if (!m) return;
+      const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]));
+      if (!e) return;
+      const n = Number(e.clues) || 0;
+      e.clues = 0;
+      flow.uauTabletHandled = true;
+      log18(state, '石板标记：从' + e.name + '上移除 ' + n + ' 个线索，本次检定修正为 0。');
+    };
+
+    sc36.adjustTestFlow = function (state, flow, inv) {
+      if (flow.token !== 'tablet' || flow.uauTabletHandled || flow.uauTabletApplied) return;
+      flow.uauTabletApplied = true;
+      if (uauHard(state)) {
+        flow.beginAutoFail = true;
+        log18(state, '石板标记未移除子嗣身上的线索：本次检定自动失败。');
+      } else {
+        flow.mod = -4;
+        log18(state, '石板标记未移除子嗣身上的线索：本次检定修正值改为 -4。');
+      }
+    };
+
+    sc36.hooks.testResolved = function (state, ctx) {
+      const tokens = [ctx && ctx.token, ctx && ctx.token2].filter(Boolean);
+      if (tokens.indexOf('cultist') >= 0 && ctx && !ctx.success) {
+        E.helpers.takeHorror(state, ctx.inv, 1);
+        if (uauHard(state)) {
+          E.helpers.takeDamage(state, ctx.inv, 1);
+          log18(state, '邪教徒标记失败：受到 1 点恐惧和 1 点伤害。');
+        } else {
+          log18(state, '邪教徒标记失败：受到 1 点恐惧。');
+        }
+      }
+      if (tokens.indexOf('elder_thing') >= 0 && ctx && ctx.inv
+        && (state.testAction === 'fight' || state.testAction === 'evade')) {
+        const lt = state.lastTest || {};
+        const e = (state.enemies || []).find((x) => String(x.id) === String(lt.enemyId));
+        if (e && e.key === 'brood' && e.health > 0) {
+          const bonus = (state.agenda && Number(state.agenda.stage) >= 3 && /异形/.test(String(e.traits || ''))) ? 1 : 0;
+          log18(state, '旧日标记：' + e.name + '立刻攻击' + ctx.inv.name);
+          E.helpers.enemyAttackNow(state, e, ctx.inv, (Number(e.damage) || 0) + bonus, (Number(e.horror) || 0) + bonus);
+        }
+      }
+    };
+
+    /* ---- 地点能力：02242 / 02243 / 02244–02253 ---- */
+
+    function uauChoice(state, inv, title, text, options, data) {
+      state.pendingChoice = {
+        id: 'uau-' + (data && data.type || 'choice') + '-' + (state.round || 1),
+        inv: inv.id, invName: inv.name, title: title, text: text, options: options, data: data || {}
+      };
+    }
+
+    function uauTakeOwnClue(inv, n) {
+      if (!inv) return 0;
+      const take = Math.min(Number(n) || 0, Number(inv.clues) || 0);
+      inv.clues = (Number(inv.clues) || 0) - take;
+      return take;
+    }
+
+    function uauGiveClue(e, n) {
+      if (!e) return 0;
+      e.clues = (Number(e.clues) || 0) + n;
+      return n;
+    }
+
+    function uauOptionsForOwn(state, inv, e, max, prefix) {
+      const opts = [];
+      for (let n = 1; n <= max; n++) {
+        if (n > (Number(inv.clues) || 0)) break;
+        opts.push({ key: prefix + ':' + n + ':' + e.id, label: '放 ' + n + ' 个自己的线索到' + e.name });
+      }
+      return opts;
+    }
+
+    function uauOptionsForGroup(state, locId, e, max, prefix) {
+      const opts = [];
+      const available = E.helpers.livingPlayers(state).filter((p) => p.location === locId)
+        .reduce((n, p) => n + (Number(p.clues) || 0), 0);
+      for (let n = 1; n <= max; n++) {
+        if (n > available) break;
+        opts.push({ key: prefix + ':' + n + ':' + e.id, label: '共同放 ' + n + ' 个线索到' + e.name });
+      }
+      return opts;
+    }
+
+    function uauLocationAbility(state, loc, inv) {
+      const id = loc && loc.id;
+      const here = id;
+      const at = uauAllAlienEnemies(state).filter((e) => e.location === here);
+      if (id === '02242') {
+        return {
+          label: '快速：放 1 个自己的线索到任意异形敌人身上（团队一次）', cost: 0,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (s2.flags.uauVillageTrick) return '本能力本场游戏已经用过';
+            if (!(Number(i2.clues) || 0)) return '你没有线索';
+            if (!uauAllAlienEnemies(s2).length) return '场上没有异形敌人';
+            return null;
+          },
+          use(s2, i2) {
+            s2.flags.uauVillageTrick = true;
+            const targets = uauAllAlienEnemies(s2);
+            if (targets.length === 1) {
+              uauGiveClue(targets[0], uauTakeOwnClue(i2, 1));
+              return { ok: true, state: s2, text: '把 1 个线索放到' + targets[0].name + '身上' };
+            }
+            uauChoice(s2, i2, '敦威治村', '选择要把 1 个线索放到哪只异形敌人身上。',
+              targets.map((e) => ({ key: 'uau:any:' + e.id, label: e.name + '（' + (s2.locations[e.location] || {}).name + '）' })),
+              { type: 'uauAnyClue' });
+            return { ok: true, state: s2 };
+          }
+        };
+      }
+      if (id === '02243') {
+        return {
+          label: '行动：将一个犹格·索托斯之子朝敦威治村移动一次', cost: 1,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (!uauBroodsInPlay(s2).length) return '场上没有子嗣';
+            return null;
+          },
+          use(s2, i2) {
+            const targets = uauBroodsInPlay(s2);
+            if (targets.length === 1) {
+              uauMoveBroodTowardVillage(s2, targets[0]);
+              return { ok: true, state: s2 };
+            }
+            uauChoice(s2, i2, '敦威治村', '选择要朝敦威治村移动的子嗣。',
+              targets.map((e) => ({ key: 'uau:toward:' + e.id, label: e.name + '（' + (s2.locations[e.location] || {}).name + '）' })),
+              { type: 'uauTowardVillage' });
+            return { ok: true, state: s2 };
+          }
+        };
+      }
+      if (['02244', '02245', '02248'].indexOf(id) >= 0) {
+        const onceKey = id === '02248' ? 'uauHeathTrick' : (id === '02245' ? 'uauGlenTrickB' : 'uauGlenTrick');
+        return {
+          label: '快速：共同放最多 2 个线索到此处异形敌人身上（团队一次）', cost: 0,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (s2.flags[onceKey]) return '本能力本场游戏已经用过';
+            const sum = E.helpers.livingPlayers(s2).filter((p) => p.location === id).reduce((n, p) => n + (Number(p.clues) || 0), 0);
+            if (!sum) return '这里没有可支付的线索';
+            if (!uauAllAlienEnemies(s2).some((e) => e.location === id)) return '这里没有异形敌人';
+            return null;
+          },
+          use(s2, i2) {
+            s2.flags[onceKey] = true;
+            const targets = uauAllAlienEnemies(s2).filter((e) => e.location === id);
+            const max = Math.min(2, E.helpers.livingPlayers(s2).filter((p) => p.location === id).reduce((n, p) => n + (Number(p.clues) || 0), 0));
+            const opts = [];
+            targets.forEach((e) => { uauOptionsForGroup(s2, id, e, max, 'uau:group:' + id).forEach((o) => opts.push(o)); });
+            if (!opts.length) return { ok: false, msg: '线索不够' };
+            if (opts.length === 1) {
+              uauGroupClue(s2, id, opts[0].key, i2);
+              return { ok: true, state: s2 };
+            }
+            uauChoice(s2, i2, '共同放线索', '共同支付最多 2 个线索，选择目标子嗣和数量。', opts, { type: 'uauGroupClue', locId: id });
+            return { ok: true, state: s2 };
+          }
+        };
+      }
+      if (id === '02246') {
+        return {
+          label: '快速：从供应堆放 1 个线索到此处异形敌人身上（团队一次）', cost: 0,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (s2.flags.uauMeadowTrick) return '本能力本场游戏已经用过';
+            if (!uauAllAlienEnemies(s2).some((e) => e.location === id)) return '这里没有异形敌人';
+            return null;
+          },
+          use(s2, i2) {
+            s2.flags.uauMeadowTrick = true;
+            const targets = uauAllAlienEnemies(s2).filter((e) => e.location === id);
+            if (targets.length === 1) {
+              uauGiveClue(targets[0], 1);
+              s2.flags.uauPastureEnemyId = targets[0].id;
+              return { ok: true, state: s2, text: '从供应堆放 1 个线索到' + targets[0].name + '（轮末移除）' };
+            }
+            uauChoice(s2, i2, '十里牧场', '选择要从供应堆放 1 个线索的子嗣。',
+              targets.map((e) => ({ key: 'uau:supply:' + e.id, label: e.name })), { type: 'uauSupplyClue' });
+            return { ok: true, state: s2 };
+          }
+        };
+      }
+      if (id === '02247' || id === '02253') {
+        const onceKey = id === '02247' ? 'uauMeadowTrickB' : 'uauGardenTrickB';
+        return {
+          label: '快速：每位在此地的调查员各放 1 个自己的线索到此处异形敌人身上（团队一次）', cost: 0,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (s2.flags[onceKey]) return '本能力本场游戏已经用过';
+            if (!E.helpers.livingPlayers(s2).some((p) => p.location === id && (Number(p.clues) || 0) > 0)) return '这里没有可支付的线索';
+            if (!uauAllAlienEnemies(s2).some((e) => e.location === id)) return '这里没有异形敌人';
+            return null;
+          },
+          use(s2, i2) {
+            s2.flags[onceKey] = true;
+            const targets = uauAllAlienEnemies(s2).filter((e) => e.location === id);
+            if (targets.length === 1) {
+              uauAskContributors(s2, i2, id, targets[0]);
+              return { ok: true, state: s2 };
+            }
+            uauChoice(s2, i2, '放置线索', '选择目标子嗣，随后选择哪些调查员各放 1 个线索。',
+              targets.map((e) => ({ key: 'uau:eachTarget:' + e.id, label: e.name })), { type: 'uauEachTarget', locId: id });
+            return { ok: true, state: s2 };
+          }
+        };
+      }
+      if (id === '02250' || id === '02252') {
+        const onceKey = id === '02250' ? 'uauRuinsTrick' : 'uauGardenTrick';
+        const max = id === '02250' ? 3 : 2;
+        return {
+          label: '快速：放最多 ' + max + ' 个自己的线索到此处异形敌人身上（团队一次）', cost: 0,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (s2.flags[onceKey]) return '本能力本场游戏已经用过';
+            if (!(Number(i2.clues) || 0)) return '你没有线索';
+            if (!uauAllAlienEnemies(s2).some((e) => e.location === id)) return '这里没有异形敌人';
+            return null;
+          },
+          use(s2, i2) {
+            s2.flags[onceKey] = true;
+            const targets = uauAllAlienEnemies(s2).filter((e) => e.location === id);
+            const opts = [];
+            targets.forEach((e) => { uauOptionsForOwn(s2, i2, e, max, 'uau:own:' + id).forEach((o) => opts.push(o)); });
+            if (!opts.length) return { ok: false, msg: '线索不够' };
+            if (opts.length === 1) {
+              uauOwnClue(s2, i2, opts[0].key, i2);
+              return { ok: true, state: s2 };
+            }
+            uauChoice(s2, i2, s2.locations[id].name, '选择目标子嗣与要放置的自己的线索数量。', opts, { type: 'uauOwnClue' });
+            return { ok: true, state: s2 };
+          }
+        };
+      }
+      if (id === '02251') {
+        return {
+          label: '行动：检定智力(4)；成功将一个子嗣朝任意方向移动一个地点', cost: 1,
+          can(s2, i2) {
+            if (i2.location !== id) return '必须在本地点';
+            if (!uauBroodsInPlay(s2).length) return '场上没有子嗣';
+            return null;
+          },
+          use(s2, i2) {
+            return E.helpers.runTestThen(s2, 'int', 4, s2.rng || Math.random, { inv: i2, label: '沃特雷家的废墟（智力 4）' }, (ok) => {
+              if (!ok) {
+                log18(s2, i2.name + ' 没能找到子嗣的移动方向。');
+                return { ok: true, state: s2 };
+              }
+              const targets = uauBroodsInPlay(s2);
+              if (targets.length === 1) {
+                uauSetMoveDirection(s2, i2, targets[0]);
+              } else {
+                uauChoice(s2, i2, '沃特雷家的废墟', '选择要移动的子嗣。',
+                  targets.map((e) => ({ key: 'uau:moveBrood:' + e.id, label: e.name + '（' + (s2.locations[e.location] || {}).name + '）' })),
+                  { type: 'uauMoveBrood' });
+              }
+              return { ok: true, state: s2 };
+            });
+          }
+        };
+      }
+      return null;
+    }
+
+    function uauMoveBroodTowardVillage(state, e) {
+      const village = uauBroodVillage(state);
+      if (!village || !e) return;
+      const stepInfo = E.helpers.nextStepToward(state, e.location, village);
+      const step = stepInfo && stepInfo.step;
+      if (step && step !== e.location) {
+        E.helpers.enterEnemyLocation(state, e, step);
+        log18(state, e.name + ' 朝敦威治村移动到' + state.locations[step].name);
+      } else {
+        log18(state, e.name + ' 已在敦威治村，无法再朝它移动。');
+      }
+    }
+
+    function uauGroupClue(state, locId, key, inv) {
+      const m = /^uau:group:(02244|02245|02248):(\d+):(.+)$/.exec(String(key || ''));
+      if (!m) return;
+      const n = Number(m[2]) || 0;
+      const e = (state.enemies || []).find((x) => String(x.id) === String(m[3]) && x.health > 0);
+      if (!e) return;
+      let due = n;
+      E.helpers.livingPlayers(state).filter((p) => p.location === locId).forEach((p) => {
+        if (!due) return;
+        const take = Math.min(due, Number(p.clues) || 0);
+        p.clues = (Number(p.clues) || 0) - take;
+        due -= take;
+      });
+      uauGiveClue(e, n - due);
+      log18(state, (n - due) + ' 个线索被共同放到' + e.name + '身上');
+    }
+
+    function uauAskContributors(state, inv, locId, e) {
+      const ps = E.helpers.livingPlayers(state).filter((p) => p.location === locId && (Number(p.clues) || 0) > 0);
+      if (!ps.length) return;
+      if (ps.length === 1) {
+        const p = ps[0];
+        p.clues -= 1;
+        uauGiveClue(e, 1);
+        log18(state, p.name + ' 放 1 个线索到' + e.name + '身上。');
+        return;
+      }
+      state.pendingChoice = {
+        id: 'uau-each-' + (state.round || 1), inv: inv.id, invName: inv.name,
+        title: '各自放置线索', text: '选择哪些调查员各放 1 个自己的线索到' + e.name + '身上（可不选）。',
+        options: ps.map((p) => ({ key: 'uau:eachp:' + p.id, label: p.name + '（线索 ' + (Number(p.clues) || 0) + '）' })),
+        multi: { min: 0, max: ps.length },
+        data: { type: 'uauEachClue', locId: locId, enemyId: e.id }
+      };
+    }
+
+    function uauEachOwnClue(state, locId, e, ids) {
+      let n = 0;
+      const chosen = Array.isArray(ids) && ids.length ? ids : E.helpers.livingPlayers(state)
+        .filter((p) => p.location === locId && (Number(p.clues) || 0) > 0).map((p) => String(p.id));
+      chosen.forEach((id) => {
+        const p = (state.players || []).find((x) => String(x.id) === String(id) && x.location === locId);
+        if (p && (Number(p.clues) || 0) > 0) { p.clues -= 1; n += 1; }
+      });
+      if (n) {
+        uauGiveClue(e, n);
+        log18(state, n + ' 位调查员各放 1 个线索到' + e.name + '身上。');
+      }
+    }
+
+    function uauOwnClue(state, inv, key) {
+      const m = /^uau:own:(02250|02252):(\d+):(.+)$/.exec(String(key || ''));
+      if (!m) return;
+      const n = Number(m[2]) || 0;
+      const e = (state.enemies || []).find((x) => String(x.id) === String(m[3]) && x.health > 0);
+      if (!e) return;
+      const take = uauTakeOwnClue(inv, n);
+      uauGiveClue(e, take);
+      log18(state, take + ' 个线索被放到' + e.name + '身上');
+    }
+
+    function uauSetMoveDirection(state, inv, e) {
+      const links = ((state.locations[e.location] || {}).links || []).filter((id) => state.locations[id]);
+      if (!links.length) {
+        log18(state, e.name + ' 无处可移动。');
+        return;
+      }
+      uauChoice(state, inv, '沃特雷家的废墟', '选择' + e.name + '移动一个地点的方向。',
+        links.map((id) => ({ key: 'uau:moveDest:' + e.id + ':' + id, label: '移动到' + state.locations[id].name })),
+        { type: 'uauMoveDest', enemyId: e.id });
+    }
+
+    sc36.locationAbilitiesFor = function (state, loc, inv) {
+      const ab = uauLocationAbility(state, loc, inv);
+      return ab ? [ab] : [];
+    };
+
+    /* ---- 02254 深奥的咒文 ---- */
+
+    function uauFormulaDamage(state, inv, e) {
+      const dmg = 1;
+      e.health = (Number(e.health) || 0) - dmg;
+      e.damageTaken = (Number(e.damageTaken) || 0) + dmg;
+      log18(state, '深奥的咒文命中：' + e.name + ' 受到 ' + dmg + ' 点伤害');
+      E.helpers.runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: inv, amount: dmg });
+      if (e.health <= 0) {
+        E.helpers.defeatEnemy(state, e);
+        E.helpers.checkAct(state);
+      }
+    }
+
+    function uauStartFormulaAttack(state, inv, e, sa) {
+      if (!e || !inv || e.health <= 0) return;
+      state.testAction = 'fight';
+      state.lastTestEnemyTraits = e.traits || '';
+      state.lastTestEnemyElite = !!e.elite;
+      E.helpers.runTestThen(state, 'will', uauEffectiveFight(state, e, true), state.rng || Math.random, {
+        inv: inv, enemyId: e.id, bonus: 2 * (Number(e.clues) || 0), label: '深奥的咒文（意志，每线索 +2）'
+      }, (ok) => {
+        if (!ok) {
+          log18(state, inv.name + ' 的深奥咒文没有命中' + e.name);
+          return { ok: true, state: state };
+        }
+        if (!inv.defeated) uauFormulaDamage(state, inv, e);
+        return { ok: true, state: state };
+      });
+    }
+
+    sc36.storyAbilityFor = function (state, sa, inv) {
+      if (!sa || String(sa.cardId || sa.code || '') !== UAU_FORMULA) return null;
+      return {
+        label: '行动：攻击（使用意志；目标每有 1 个线索，本次 +2 意志）', cost: 1,
+        can(s2, i2) {
+          if (String(sa.controller) !== String(i2.id)) return '你不控制这张深奥的咒文';
+          if (sa.location !== i2.location) return '深奥的咒文不在你所在地点';
+          if (!uauAllAlienEnemies(s2).some((e) => e.location === i2.location)) return '你所在地点没有异形敌人';
+          return null;
+        },
+        use(s2, i2) {
+          const targets = uauAllAlienEnemies(s2).filter((e) => e.location === i2.location);
+          if (targets.length === 1) {
+            uauStartFormulaAttack(s2, i2, targets[0], sa);
+            return { ok: true, state: s2, text: '念诵深奥的咒文，攻击' + targets[0].name };
+          }
+          uauChoice(s2, i2, '深奥的咒文', '选择攻击你所在地点的哪只异形敌人。',
+            targets.map((e) => ({ key: 'uau:formula:' + sa.key + ':' + e.id, label: e.name + '（线索 ' + (Number(e.clues) || 0) + '）' })),
+            { type: 'uauFormula', assetKey: sa.key });
+          return { ok: true, state: s2 };
+        }
+      };
+    };
+
+    /* ---- 02219 伊本巴奇之粉末 ---- */
+
+    const powder = E.CARDS && E.CARDS['02219'];
+    if (powder) {
+      powder.actionEffect = 'uauPowder';
+      powder.actionCost = 0;
+      powder.exhaust = false;
+      powder.actionLabel = '快速：移动 1 个线索到横置的子嗣';
+      powder.actionCanUse = function (state, inv, inst) {
+        if (!inst || (Number(inst.uses) || 0) <= 0) return false;
+        return (state.enemies || []).some((e) => e.key === 'brood' && e.health > 0
+          && e.location === inv.location && e.exhausted);
+      };
+      E.registerAssetEffect('uauPowder', function (state, inv, card, inst) {
+        const e = (state.enemies || []).find((x) => x.key === 'brood' && x.health > 0
+          && x.location === inv.location && x.exhausted);
+        if (!e) return;
+        e.clues = (Number(e.clues) || 0) + 1;
+        log18(state, inv.name + ' 用伊本巴奇之粉末把 1 个线索移到' + e.name + '身上（剩余 '
+          + Math.max(0, Number(inst.uses) || 0) + ' 个）。');
+      });
+    }
+
+    /* ---- 遭遇卡 ---- */
+
+    E.registerEncounterEffect('uauTowering', function (state, card, rng, inv) {
+      const targets = uauBroodsInPlay(state);
+      if (!targets.length) {
+        log18(state, '高耸的野兽：场上没有可附属的子嗣，弃掉此卡。');
+        return;
+      }
+      if (targets.length === 1) {
+        uauAttachTowering(state, inv, targets[0]);
+        return;
+      }
+      uauChoice(state, inv, '高耸的野兽', '选择要让「高耸的野兽」附属到哪只子嗣。',
+        targets.map((e) => ({ key: 'uau:towering:' + e.id, label: e.name + '（' + (state.locations[e.location] || {}).name + '）' })),
+        { type: 'uauTowering', invId: inv.id });
+    });
+
+    function uauAttachTowering(state, inv, e) {
+      if (!e) return;
+      e.attached = (e.attached || []).concat(['高耸的野兽']);
+      e.fight = (Number(e.fight) || 0) + 1;
+      e.health = (Number(e.health) || 0) + 1;
+      e.maxHealth = (Number(e.maxHealth) || 0) + 1;
+      log18(state, '高耸的野兽附属到' + e.name + '（+1 攻击，+1 生命）');
+      if (inv && e.location === inv.location) {
+        E.helpers.takeDamage(state, inv, 1);
+        log18(state, '高耸的野兽：' + inv.name + ' 受到 1 点伤害。');
+      }
+    }
+
+    E.registerEncounterEffect('uauUnhallowedCountry', function (state, card, rng, inv) {
+      botaAddThreat95(state, inv, 'unhallowed', card,
+        '你不能打出盟友支援；你控制的盟友支援的印刷文本被视为空白。在你的回合结束时，检定意志(3)。成功则弃掉此卡。');
+    });
+
+    E.registerEncounterEffect('uauWickedBeast', function (state, card, rng, inv) {
+      const aliens = uauAllAlienEnemies(state);
+      if (!aliens.length) {
+        log18(state, '变异野兽：场上没有异形敌人，获得涌动。');
+        return;
+      }
+      if (aliens.length === 1) {
+        uauAttachWickedBeast(state, inv, aliens[0]);
+        return;
+      }
+      uauChoice(state, inv, '变异野兽', '选择一个异形敌人：治愈其所有伤害，并将变异野兽附属到它。',
+        aliens.map((e) => ({ key: 'uau:wicked:' + e.id, label: e.name + '（' + (state.locations[e.location] || {}).name + '）' })),
+        { type: 'uauWickedBeast', invId: inv.id });
+    });
+
+    function uauAttachWickedBeast(state, inv, e) {
+      if (!e) return;
+      e.health = Number(e.maxHealth) || Number(e.health) || 0;
+      e.damageTaken = 0;
+      e.attached = (e.attached || []).concat(['变异野兽']);
+      log18(state, '变异野兽：治愈' + e.name + '的所有伤害并附属到它。');
+    }
+
+    E.registerEncounterEffect('uauRuin', function (state, card, rng, inv) {
+      const atBrood = E.helpers.livingPlayers(state).filter((p) => !!uauBroodAt(state, p.location));
+      if (!atBrood.length) {
+        log18(state, '破坏与毁灭：没有调查员与子嗣同地点，涌动。');
+        return;
+      }
+      const queue = atBrood.slice();
+      const next = () => {
+        const p = queue.shift();
+        if (!p) return;
+        E.helpers.runTestThen(state, 'agility', 3, rng, { inv: p, label: '破坏与毁灭（敏捷 3）' }, (ok) => {
+          if (!ok) {
+            const by = Math.max(1, Number((state.lastTest && state.lastTest.by) || 1));
+            E.helpers.takeDamage(state, p, by);
+            log18(state, p.name + ' 失败 ' + by + ' 点，受到 ' + by + ' 点伤害。');
+          }
+          next();
+        });
+      };
+      next();
+    });
+
+    E.registerEncounterEffect('uauTracks', function (state, card, rng, inv) {
+      if (!uauReserveCount(state)) {
+        E.helpers.takeHorror(state, inv, 2);
+        log18(state, '怪物的踪迹：没有放在一边的子嗣，只能受到 2 点恐惧。');
+        return;
+      }
+      uauChoice(state, inv, '怪物的踪迹', '你必须选择一项：受到 2 点恐惧，或在随机地点生成 1 只放在一边的子嗣。',
+        [
+          { key: 'uau:tracks:horror', label: '受到 2 点恐惧' },
+          { key: 'uau:tracks:spawn', label: '在随机地点生成 1 只放在一边的子嗣' }
+        ], { type: 'uauTracks', invId: inv.id });
+    });
+
+    /* ---- 选择结算 ---- */
+
+    sc36.hooks.choiceResolved = function (state, ctx) {
+      if (!state || !ctx || !ctx.data) return;
+      const inv = (state.players || []).find((p) => String(p.id) === String(ctx.invId || ctx.inv)) || state.inv;
+      const key = ctx.choice;
+      if (ctx.data.type === 'uauAnyClue') {
+        const m = /^uau:any:(.+)$/.exec(String(key || ''));
+        if (!m || !inv) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (!e) return;
+        uauGiveClue(e, uauTakeOwnClue(inv, 1));
+        log18(state, inv.name + ' 把 1 个线索放到' + e.name + '身上。');
+      } else if (ctx.data.type === 'uauTowardVillage') {
+        const m = /^uau:toward:(.+)$/.exec(String(key || ''));
+        if (!m) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (e) uauMoveBroodTowardVillage(state, e);
+      } else if (ctx.data.type === 'uauGroupClue') {
+        uauGroupClue(state, ctx.data.locId, key, inv);
+      } else if (ctx.data.type === 'uauEachClue') {
+        const e = (state.enemies || []).find((x) => String(x.id) === String(ctx.data.enemyId) && x.health > 0);
+        if (!e) return;
+        const raw = Array.isArray(ctx.choice) ? ctx.choice : [ctx.choice];
+        const ids = raw.map((k) => String(k || '').replace(/^uau:eachp:/, ''));
+        uauEachOwnClue(state, ctx.data.locId, e, ids);
+      } else if (ctx.data.type === 'uauEachTarget') {
+        const m = /^uau:eachTarget:(.+)$/.exec(String(key || ''));
+        if (!m || !inv) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (e) uauAskContributors(state, inv, ctx.data.locId, e);
+      } else if (ctx.data.type === 'uauOwnClue') {
+        uauOwnClue(state, inv, key);
+      } else if (ctx.data.type === 'uauSupplyClue') {
+        const m = /^uau:supply:(.+)$/.exec(String(key || ''));
+        if (!m) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (e) {
+          uauGiveClue(e, 1);
+          state.flags.uauPastureEnemyId = e.id;
+          log18(state, '从供应堆放 1 个线索到' + e.name + '（轮末移除）。');
+        }
+      } else if (ctx.data.type === 'uauMoveBrood') {
+        const m = /^uau:moveBrood:(.+)$/.exec(String(key || ''));
+        if (!m || !inv) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (e) uauSetMoveDirection(state, inv, e);
+      } else if (ctx.data.type === 'uauMoveDest') {
+        const m = /^uau:moveDest:(.+):(.+)$/.exec(String(key || ''));
+        if (!m) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        const to = state.locations[m[2]];
+        if (e && to) {
+          E.helpers.enterEnemyLocation(state, e, to.id);
+          log18(state, e.name + ' 移动到' + to.name);
+        }
+      } else if (ctx.data.type === 'uauFormula') {
+        const m = /^uau:formula:(.+):(.+)$/.exec(String(key || ''));
+        if (!m || !inv) return;
+        const sa = (state.storyAssets || []).find((a) => a.key === m[1]);
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[2]) && x.health > 0);
+        if (sa && e) uauStartFormulaAttack(state, inv, e, sa);
+      } else if (ctx.data.type === 'uauTowering') {
+        const m = /^uau:towering:(.+)$/.exec(String(key || ''));
+        if (!m) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (e) uauAttachTowering(state, inv, e);
+      } else if (ctx.data.type === 'uauTracks') {
+        if (key === 'uau:tracks:spawn') {
+          const idx = (state.storyAssets || []).findIndex((a) => a.key === 'broodReserve');
+          if (idx >= 0) {
+            state.storyAssets.splice(idx, 1);
+            const pool = Object.keys(state.locations).filter((id) => state.locations[id].inPlay !== false);
+            let loc = pool[Math.floor(Math.random() * pool.length)];
+            if (typeof sc36.chooseRandomLocation === 'function') loc = sc36.chooseRandomLocation(state, pool, {}, loc) || loc;
+            E.helpers.spawnEnemy(state, 'brood', loc);
+            log18(state, '怪物的踪迹：在随机地点（' + ((state.locations[loc] || {}).name || loc) + '）生成 1 只放在一边的子嗣。');
+          } else {
+            E.helpers.takeHorror(state, inv, 2);
+            log18(state, '怪物的踪迹：已经没有放在一边的子嗣，改为受到 2 点恐惧。');
+          }
+        } else {
+          E.helpers.takeHorror(state, inv, 2);
+          log18(state, '怪物的踪迹：' + inv.name + ' 受到 2 点恐惧。');
+        }
+      } else if (ctx.data.type === 'uauWickedBeast') {
+        const m = /^uau:wicked:(.+)$/.exec(String(key || ''));
+        if (!m) return;
+        const e = (state.enemies || []).find((x) => String(x.id) === String(m[1]) && x.health > 0);
+        if (e) uauAttachWickedBeast(state, inv, e);
+      }
+    };
+
+    /* ---- 持续/强制效果 ---- */
+
+    sc36.hooks.enemyPhaseEnd = function (state) {
+      uauBroodsInPlay(state).forEach((e) => {
+        const pool = Object.keys(state.locations).filter((id) => state.locations[id].inPlay !== false);
+        if (!pool.length) return;
+        let target = pool[Math.floor(Math.random() * pool.length)];
+        target = sc36.chooseRandomLocation(state, pool, {}, target) || target;
+        if (!state.locations[target]) return;
+        const stepInfo = E.helpers.nextStepToward(state, e.location, target);
+        const step = stepInfo && stepInfo.step;
+        if (step && step !== e.location && state.locations[step]) {
+          E.helpers.enterEnemyLocation(state, e, step);
+          log18(state, e.name + ' 朝' + state.locations[target].name + '的方向移动到' + state.locations[step].name);
+        }
+      });
+    };
+
+    sc36.hooks.roundEnd = function (state) {
+      Object.keys(state.locations || {}).forEach((id) => {
+        const loc = state.locations[id];
+        if (!loc || !loc.sordid || loc.inPlay === false) return;
+        const n = Math.max(1, Number(loc.sordidCount) || 1);
+        E.helpers.livingPlayers(state).filter((p) => p.location === id).forEach((p) => {
+          E.helpers.takeHorror(state, p, n);
+          log18(state, '忍气吞声：' + p.name + ' 在' + loc.name + '受到 ' + n + ' 点恐惧。');
+        });
+      });
+      const enemyId = state.flags && state.flags.uauPastureEnemyId;
+      if (enemyId != null) {
+        const e = (state.enemies || []).find((x) => String(x.id) === String(enemyId) && x.health > 0);
+        if (e && (Number(e.clues) || 0) > 0) {
+          e.clues -= 1;
+          log18(state, '十里牧场：轮末从' + e.name + '上移除 1 个线索。');
+        }
+        state.flags.uauPastureEnemyId = null;
+      }
+    };
+
+    sc36.hooks.agendaAdvanced = function (state) {
+      Object.keys(state.locations || {}).forEach((id) => {
+        const loc = state.locations[id];
+        if (!loc || !loc.sordid) return;
+        loc.sordid = false;
+        loc.sordidCount = 0;
+        loc.sordidCard = null;
+        log18(state, '密谋推进：弃掉附属在' + loc.name + '的忍气吞声。');
+      });
+    };
+
+    sc36.hooks.playerTurnEnd = function (state, payload) {
+      const inv = payload && payload.inv;
+      if (!inv) return;
+      if (inv.location === '02249') {
+        E.helpers.takeDamage(state, inv, 1);
+        log18(state, '憎恶荒野：' + inv.name + ' 回合结束受到 1 点伤害。');
+      }
+      if (botaHasThreat95(inv, 'unhallowed')) {
+        E.helpers.runTestThen(state, 'will', 3, state.rng || Math.random, { inv: inv, label: '不洁之地（意志 3）' }, (ok) => {
+          if (ok) {
+            botaRemoveThreat95(state, inv, 'unhallowed');
+            log18(state, inv.name + ' 成功摆脱不洁之地。');
+          }
+          return { ok: true, state: state };
+        });
+      }
+    };
+
+    sc36.hooks.enterLocation = function (state, payload) {
+      const inv = payload && payload.inv;
+      const to = payload && payload.to;
+      if (!inv || !to) return;
+      const n = (state.enemies || []).filter((e) => e && e.health > 0 && e.location === to.id
+        && (e.attached || []).indexOf('变异野兽') >= 0).length;
+      if (n) {
+        E.helpers.takeHorror(state, inv, n);
+        log18(state, '变异野兽：' + inv.name + ' 进入' + to.name + '，受到 ' + n + ' 点恐惧。');
+      }
+    };
+
+    sc36.hooks.enemyEnterLocation = function (state, payload) {
+      const e = payload && payload.enemy;
+      const rawTo = payload && payload.to;
+      const to = typeof rawTo === 'string' ? state.locations[rawTo] : rawTo;
+      const toId = to && to.id ? to.id : rawTo;
+      if (!e || !toId || payload.from === toId) return;
+      if ((e.attached || []).indexOf('变异野兽') < 0) return;
+      E.helpers.livingPlayers(state).filter((p) => p.location === toId).forEach((p) => {
+        E.helpers.takeHorror(state, p, 1);
+        log18(state, '变异野兽：' + e.name + ' 进入' + (to.name || toId) + '，' + p.name + ' 受到 1 点恐惧。');
+      });
+    };
+
+    sc36.hooks.end = function (state, payload) {
+      state.flags = state.flags || {};
+      if (payload && payload.result === 'win') {
+        state.flags.broodEscaped = 0;
+        state.flags.townsfolkCalmed = true;
+      } else if (payload && payload.result === 'lose' && state.flags.broodEscaped == null) {
+        state.flags.broodEscaped = uauBroodsInPlay(state).length + uauReserveCount(state);
+        state.flags.townsfolkCalmed = false;
+      }
+    };
+
+    // 供后续剧本与测试读取的战役标记。
+    sc36.hooks.gameEnd = function (state) {
+      if (state && state.flags && state.flags.broodEscaped == null) state.flags.broodEscaped = 0;
+    };
+  }
 
   /* ---------------- 02274 毁灭之地 ---------------- */
 

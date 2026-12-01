@@ -373,9 +373,15 @@
   function spawnAt(state, key, at, ctx) {
     let locId = at;
     if (!locId || locId === 'here') locId = (ctx.location && ctx.location.id) || state.inv.location;
+    if (locId === 'lead') locId = (state.players && state.players[0] && state.players[0].location) || state.inv.location;
     if (locId === 'random') {
       const pool = Object.keys(state.locations).filter((k) => state.locations[k].inPlay !== false);
+      const sc = E.SCENARIOS && E.SCENARIOS[state.scenario];
       locId = pool[Math.floor(Math.random() * pool.length)] || state.inv.location;
+      if (sc && typeof sc.chooseRandomLocation === 'function') {
+        const picked = sc.chooseRandomLocation(state, pool, ctx || {}, locId);
+        if (picked && state.locations[picked]) locId = picked;
+      }
     } else if (locId === 'anyEmpty' || locId === 'empty') {
       const pool = Object.keys(state.locations).filter((k) => state.locations[k].inPlay !== false
         && !(state.enemies || []).some((e) => e.location === k && e.health > 0)
@@ -389,7 +395,12 @@
       locId = pool[Math.floor(Math.random() * pool.length)] || state.inv.location;
     }
     const e = E.helpers.spawnEnemy(state, key, locId);
-    if (e) log(state, e.name + ' 出现在' + (state.locations[locId] ? state.locations[locId].name : locId));
+    if (e) {
+      state.flags = state.flags || {};
+      state.flags.lastSpawnedEnemyId = e.id;
+      state.flags.lastSpawnedEnemyKey = e.key;
+      log(state, e.name + ' 出现在' + (state.locations[locId] ? state.locations[locId].name : locId));
+    }
     return e;
   }
 
@@ -1155,9 +1166,22 @@
     }
     if (op.arcane != null) {
       const n = num(op.arcane, 1);
-      if (op.each) living(state).forEach((p) => { p.arcaneSpells = (Number(p.arcaneSpells) || 0) + n; });
-      else if (inv) inv.arcaneSpells = (Number(inv.arcaneSpells) || 0) + n;
-      log(state, '获得深奥的咒文');
+      const grant = (p) => {
+        p.arcaneSpells = (Number(p.arcaneSpells) || 0) + n;
+        state.storyAssets = state.storyAssets || [];
+        let sa = state.storyAssets.find((a) => a && a.cardId === '02254'
+          && String(a.location) === 'setAside' && !a.controller);
+        if (!sa) {
+          sa = { key: '02254:' + p.id + ':' + Math.random().toString(36).slice(2, 7), cardId: '02254', code: '02254', name: '深奥的咒文', controller: null, location: 'setAside' };
+          state.storyAssets.push(sa);
+        }
+        sa.controller = p.id;
+        sa.location = p.location;
+        sa.setAside = false;
+        log(state, p.name + ' 将「深奥的咒文」放置入场');
+      };
+      if (op.each) living(state).forEach(grant);
+      else if (inv) grant(inv);
       return;
     }
     if (op.spawnReserve) {
@@ -1169,7 +1193,12 @@
         return;
       }
       const idx = state.storyAssets.findIndex((a) => a.key === key + 'Reserve');
-      if (idx < 0) { log(state, '没有放在一边的子嗣了'); return; }
+      if (idx < 0) {
+        state.flags = state.flags || {};
+        state.flags.lastSpawnedEnemyId = null;
+        log(state, '没有放在一边的子嗣了');
+        return;
+      }
       state.storyAssets.splice(idx, 1);
       const at = spec.at || 'random';
       const e = spawnAt(state, key, at, ctx);
@@ -1178,12 +1207,20 @@
     }
     if (op.moveSpawnsRandom) {
       const key = op.moveSpawnsRandom.enemy || 'brood';
+      const sc = E.SCENARIOS && E.SCENARIOS[state.scenario];
       (state.enemies || []).filter((e) => e.key === key && e.health > 0).forEach((e) => {
-        const links = (state.locations[e.location] || {}).links || [];
-        if (!links.length) return;
-        const to = links[Math.floor(Math.random() * links.length)];
-        e.location = to;
-        log(state, e.name + ' 朝' + (state.locations[to] ? state.locations[to].name : to) + '移动一次');
+        const pool = Object.keys(state.locations).filter((k) => state.locations[k].inPlay !== false);
+        if (!pool.length) return;
+        let target = pool[Math.floor(Math.random() * pool.length)];
+        if (sc && typeof sc.chooseRandomLocation === 'function') {
+          target = sc.chooseRandomLocation(state, pool, {}, target) || target;
+        }
+        const to = E.helpers.nextStepToward(state, e.location, target) || e.location;
+        if (!to || to === e.location) return;
+        if (E.helpers.enterEnemyLocation) E.helpers.enterEnemyLocation(state, e, to);
+        else e.location = to;
+        log(state, e.name + ' 朝' + (state.locations[target] ? state.locations[target].name : target)
+          + '的方向移动到' + (state.locations[to] ? state.locations[to].name : to));
       });
       return;
     }
@@ -1247,8 +1284,18 @@
     }
     if (op.testAndAttack) {
       const spec = op.testAndAttack;
-      const here = (ctx.location && ctx.location.id) || (inv && inv.location);
-      const e = (state.enemies || []).find((x) => x.key === (spec.enemy || 'brood') && x.location === here && x.health > 0);
+      let e = null;
+      if (spec.lastSpawned) {
+        const id = state.flags && state.flags.lastSpawnedEnemyId;
+        e = (state.enemies || []).find((x) => String(x.id) === String(id) && x.health > 0);
+        if (!e) log(state, '没有新生成子嗣：仍进行检定，但失败不会被攻击');
+      }
+      const leadLoc = (state.players && state.players[0] && state.players[0].location) || (state.inv && state.inv.location);
+      const here = spec.at === 'lead' ? leadLoc
+        : ((e && e.location) || (ctx.location && ctx.location.id) || (inv && inv.location));
+      if (!spec.lastSpawned) {
+        e = (state.enemies || []).find((x) => x.key === (spec.enemy || 'brood') && x.location === here && x.health > 0);
+      }
       const waitAttack = living(state).filter((p) => p.location === here).slice();
       const nextAttack = () => {
         const p = waitAttack.shift();
@@ -1277,7 +1324,8 @@
       (state.enemies || []).filter((e) => e.key === key && e.health > 0).forEach((e) => {
         const step = nextStep(state, e.location, dest);
         if (step && step !== e.location) {
-          e.location = step;
+          if (E.helpers.enterEnemyLocation) E.helpers.enterEnemyLocation(state, e, step);
+          else e.location = step;
           log(state, e.name + ' 朝你移动到' + (state.locations[step] ? state.locations[step].name : step));
         }
       });

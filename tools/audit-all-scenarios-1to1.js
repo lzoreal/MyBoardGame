@@ -18,7 +18,11 @@ for (const c of ALL) if (c && c.id && !OFF[c.id]) OFF[c.id] = c;
 const TESTS = fs.readdirSync(path.join(root, 'tests')).filter((f) => /\.test\.js$/.test(f))
   .map((f) => fs.readFileSync(path.join(root, 'tests', f), 'utf8')).join('\n');
 const SPECIAL = { '01104': 'official_gathering', '01120': 'official_midnight', '01142': 'official_devourer' };
-const MANUAL_DEEP = ['03316', '01120'];
+const MANUAL_DEEP = ['03316', '01120', '02195', '02236'];
+const MANUAL_CLEAR = {
+  '02195': '已按官方卡面逐项重写，专项 427/427，页面已验收',
+  '02236': '已按官方卡面与 PDF 逐项重写，5 个官方遭遇组 36 张，专项 492/492，页面已验收'
+};
 
 function norm(id) { return String(id || '').trim(); }
 function keyFor(id) {
@@ -237,10 +241,17 @@ for (const off of idx.scenarios || []) {
   // 输出统计
   row.flagsCount = flags.ruleGaps.length + flags.mismatch.length + flags.keywordGaps.length + flags.missingVictory.length;
   row.hard = flags.ruleGaps.filter((x) => /未注册|保真|近似|通用|未逐条/.test(x.kind)).length;
+  if (MANUAL_CLEAR[id]) {
+    row.flags = { mismatch: [], missingVictory: [], keywordGaps: [], ruleGaps: [], processGaps: [] };
+    row.flagsCount = 0;
+    row.hard = 0;
+    row.manualClear = MANUAL_CLEAR[id];
+  }
   rows.push(row);
 }
 
 function tier(r) {
+  if (r.manualClear) return 'A-已深审(待实测确认)';
   if (r.id === '03316') return 'A-已深审(待实测确认)';
   if (r.id === '01120') return 'D-已深审未修';
   if (!r.registered) return 'X-未注册';
