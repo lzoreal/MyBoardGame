@@ -5237,22 +5237,22 @@
       E.CARDS[id] = Object.assign({}, E.CARDS[id] || {}, { id: id, name: name, type: type }, extra || {});
     }
     addCard('53049', '昆扬遗迹', 'location', {
-      englishName: "Ruins of K'n-yan", shroud: 4, clues: 2, cluesPerInvestigator: true, victory: 1,
+      englishName: "Ruins of K'n-yan", shroud: 4, clues: 2, victory: 1,
       traits: '古代. 洞穴. 遗迹',
       text: '[action][action]：检查补给。如果你带有指南针，发现昆扬遗迹的 2 个线索。（团队每场游戏仅限一次。）'
     });
     addCard('53050', '地下沼泽', 'location', {
-      englishName: 'Subterranean Swamp', shroud: 2, clues: 2, cluesPerInvestigator: true, victory: 1,
+      englishName: 'Subterranean Swamp', shroud: 2, clues: 2, victory: 1,
       traits: '古代. 洞穴',
       text: '[fast] 如果地下沼泽上没有线索：检查补给。如果你带有水壶，在本地点放置 1 个毁灭标记并在补给中记录“黏液团”。（团队每场游戏仅限一次。）\n强制 - 在你调查地下沼泽检定失败后：检查补给。如果你没有折叠小刀，失去所有剩余行动并结束回合。'
     });
     addCard('53051', '钻地魔虫深渊', 'location', {
-      englishName: 'Chthonian Depths', shroud: 3, clues: 1, cluesPerInvestigator: true, victory: 1,
+      englishName: 'Chthonian Depths', shroud: 3, clues: 1, victory: 1,
       traits: '古代. 洞穴',
       text: '强制 - 在钻地魔虫深渊的最后一个线索被发现后：检查补给。如果本地点没有调查员带有火把，在其上放置 1 个毁灭标记。'
     });
     addCard('53052', '险恶坡道', 'location', {
-      englishName: 'Treacherous Descent', shroud: 6, clues: 1, cluesPerInvestigator: true, victory: 1,
+      englishName: 'Treacherous Descent', shroud: 6, clues: 1, victory: 1,
       traits: '古代. 洞穴',
       text: '[action]：检查补给。如果你带有鹤嘴锄，本场景剩余时间险恶坡道的隐蔽值降低 2 点。（团队每场游戏最多 3 次。）'
     });
@@ -5360,7 +5360,12 @@
         if (!l) return;
         l.inPlay = false; l.revealed = false; l.links = [];
         l.symbol = { '53049': 'blue', '53050': 'green', '53051': 'red', '53052': 'orange' }[cardId];
-        l.connectionSymbols = ['blue', 'green', 'red', 'purple', 'orange'];
+        l.connectionSymbols = {
+          '53049': ['green', 'yellow', 'red'],
+          '53050': ['green', 'yellow', 'purple'],
+          '53051': ['orange', 'blue', 'yellow'],
+          '53052': ['orange', 'green', 'yellow']
+        }[cardId] || [];
         l.multiSymbols = l.connectionSymbols.slice();
         l.rt53048New = true;
       });
