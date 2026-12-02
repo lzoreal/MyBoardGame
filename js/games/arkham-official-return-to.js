@@ -1848,7 +1848,7 @@
 
     merged.hooks = Object.assign({}, merged.hooks || {});
     merged.locationAbilities = Object.assign({}, merged.locationAbilities || {});
-    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025');
+    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017');
     if (added.length) merged.returnToAddedLocations = added;
     if (key === 'oa_51020') install51020ReturnSetup(merged);
     merged.returnToLocationCards = {};
@@ -7557,6 +7557,394 @@
     sc.officialLocationCards.push({
       id: '54028', name: '酒窖', clues: 2, shroud: 5, traits: '幽灵', text: E.CARDS['54028'].text
     });
+  })();
+
+  /* 54017《重返巫异时刻》
+   * 官方设置沿用 05050，但：移除 01150 静谧空地；从 9 张女巫作祟之林（05058–05064 + 54019/54020）
+   * 中按人数随机选 5 张；54021–54023 与可选 01151–01155 放一边；场景 4 使用 05056 与 54018 两版，
+   * 两张同时在场、文本同时生效。54019–54023 是本剧新增地点，不能按同名合并进基础树林。
+   */
+  (function install54017ReturnContent() {
+    var sc = E.SCENARIOS.oa_54017;
+    if (!sc) return;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+    sc.resolutions = Object.assign({}, sc.resolutions || {});
+
+    var BASE_WOODS = ['05058', '05059', '05060', '05061', '05062', '05063', '05064'];
+    var NEW_WOODS = ['54019', '54020'];
+    var POOL = BASE_WOODS.concat(NEW_WOODS);
+    var SET_ASIDE = ['54021', '54022', '54023', '01151', '01152', '01153', '01154', '01155'];
+    var CIRCLE = '05055b';
+    var ALL_NEW = ['54019', '54020', '54021', '54022', '54023'];
+
+    function mix(list, rng) {
+      var a = (list || []).slice();
+      var r = typeof rng === 'function' ? rng : Math.random;
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(r() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function living(state) {
+      return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; });
+    }
+    function cardIdOf(loc) {
+      return String((loc && (loc.returnToCardId || loc.cardId)) || '');
+    }
+    function isWitch(e) {
+      return !!e && /女巫|Witch/i.test(String((e.traits || '') + ' ' + (e.name || '')));
+    }
+    function traitsOfCard(card) {
+      if (!card) return '';
+      var id = String(card.cardId || card.id || '');
+      var fact = (E.SCENARIO_FACTS || {})[id] || {};
+      var def = (E.CARDS || {})[id] || {};
+      return String(card.traits || fact.traits || def.traits || '');
+    }
+    function isHex(card) {
+      return !!card && /巫术|Hex/i.test(traitsOfCard(card));
+    }
+    function factOf(id) {
+      return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {});
+    }
+    function locText(id) { return factOf(id).text || ''; }
+    function locName(id) { return factOf(id).name || id; }
+
+    /* 1. 清理 mergeReturnLocations 因同名产生的畸形键，建立五张官方新地点。 */
+    Object.keys(sc.locations || {}).forEach(function (id) {
+      if (String(id).indexOf('oa_54017_rt_') === 0) delete sc.locations[id];
+    });
+    var pos = {
+      '54019': [0.16, 0.50], '54020': [0.48, 0.18], '54021': [0.78, 0.46],
+      '54022': [0.32, 0.78], '54023': [0.66, 0.80]
+    };
+    ALL_NEW.forEach(function (id) {
+      var c = factOf(id);
+      sc.locations[id] = {
+        id: id, cardId: id, name: locName(id), englishName: c.englishName || '',
+        text: locText(id), traits: c.traits || '树林',
+        shroud: c.shroud != null ? c.shroud : 2,
+        clues: c.clues != null ? c.clues : 1,
+        victory: c.victory || 0,
+        inPlay: false, revealed: false, links: [],
+        x: pos[id][0], y: pos[id][1]
+      };
+    });
+    sc.locations['54019'].returnToCardId = '54019';
+    sc.locations['54020'].returnToCardId = '54020';
+    sc.returnToReplacedLocations = [];
+    sc.returnToAddedLocations = ALL_NEW;
+    sc.returnToLocationCards = {};
+    ALL_NEW.forEach(function (id) { sc.returnToLocationCards[id] = id; });
+    sc.officialLocationCards = (sc.officialLocationCards || []).filter(function (l) {
+      return ALL_NEW.indexOf(String(l && l.id)) < 0;
+    });    ALL_NEW.forEach(function (id) {
+      var c = factOf(id);
+      sc.officialLocationCards.push({
+        id: id, name: c.name, clues: c.clues, shroud: c.shroud,
+        traits: c.traits, text: c.text, victory: c.victory || 0
+      });
+    });
+
+    /* 2. 设置：移除静谧空地，9 选 5，两版阿卡姆密林放一边。 */
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      var n = (state.players || []).length || 1;
+      var counts = n >= 4 ? [2, 1, 1, 1] : (n === 3 ? [2, 2, 1] : (n === 2 ? [3, 2] : [5]));
+      POOL.concat(SET_ASIDE, ['01150']).forEach(function (id) {
+        var loc = state.locations && state.locations[id];
+        if (!loc) return;
+        loc.inPlay = false; loc.revealed = false; loc.frontOf = null;
+        loc.links = []; loc.usedBy = null;
+      });
+      var pool = mix(POOL, rng);
+      var fronts = [];
+      var idx = 0;
+      counts.forEach(function (count, pi) {
+        for (var k = 0; k < count; k++) {
+          var id = pool[idx++];
+          if (!id) continue;
+          var loc = state.locations[id];
+          loc.inPlay = true; loc.frontOf = pi; loc.revealed = false;
+          fronts[pi] = fronts[pi] || [];
+          fronts[pi].push(id);
+        }
+      });
+      Object.keys(fronts).forEach(function (pi) {
+        var ids = fronts[pi] || [];
+        ids.forEach(function (id) {
+          state.locations[id].links = ids.filter(function (x) { return x !== id; });
+        });
+        if (ids.length) {
+          var owner = (state.players || [])[Number(pi)];
+          if (owner) owner.location = ids[Math.floor(rng() * ids.length)];
+        }
+      });
+      var inPlay = [];
+      POOL.forEach(function (id) {
+        if (state.locations[id] && state.locations[id].inPlay) inPlay.push(id);
+      });
+      inPlay.forEach(function (id) {
+        var loc = state.locations[id];
+        loc.links = (loc.links || []).filter(function (x) { return x !== CIRCLE; }).concat(CIRCLE);
+      });
+      if (state.locations[CIRCLE]) {
+        state.locations[CIRCLE].inPlay = false;
+        state.locations[CIRCLE].revealed = false;
+        state.locations[CIRCLE].links = inPlay.slice();
+      }
+      state.flags.tcuSeparated = true;
+      state.flags.rt54017QuietGladeRemoved = true;
+      state.flags.rt54017SetupDone = true;
+      E.helpers.log(state, '54017 设置：01150 静谧空地移出游戏；从 9 张女巫作祟之林随机放置 5 张；54021–54023 放在一边。');
+    };
+
+    /* 3. 第一幕背面：每人进入 54021–54023 / 01151–01155 中的一张阿卡姆密林。 */
+    var woodsDone = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.from !== 1) {
+        if (woodsDone) woodsDone(state, payload);
+        return;
+      }
+      var rng = state.rng || Math.random;
+      (state.players || []).forEach(function (p, i) {
+        if (!p || p.defeated || p.resigned) return;
+        var options = SET_ASIDE.filter(function (id) {
+          return state.locations[id] && !state.locations[id].usedBy;
+        });
+        var pick = options[Math.floor(rng() * options.length)] || options[0];
+        if (!pick) return;
+        var loc = state.locations[pick];
+        loc.inPlay = true; loc.revealed = true; loc.frontOf = i; loc.usedBy = p.id;
+        var ownFront = POOL.filter(function (id) {
+          return state.locations[id] && state.locations[id].inPlay !== false
+            && Number(state.locations[id].frontOf) === i;
+        });
+        loc.links = ownFront.slice();
+        ownFront.forEach(function (id) {
+          state.locations[id].links = (state.locations[id].links || []).filter(function (x) { return x !== pick; }).concat(pick);
+        });
+        p.location = pick;
+      });
+      var waiting = (state.players || []).slice();
+      var nextSpawn = function () {
+        var p = waiting.shift();
+        if (!p) return;
+        if (p.defeated || p.resigned || !p.location) { nextSpawn(); return; }
+        var e = E.helpers.spawnEnemy(state, 'e01180', p.location);
+        if (e && (state.players || []).length === 4 && p === state.players[0]) {
+          e.name = '坚韧的黑山羊幼崽';
+          e.fight = 4; e.evade = 2; e.health = 5; e.damage = 2; e.horror = 2;
+        }
+        E.helpers.runTestThen(state, 'will', 3, state.rng, { inv: p }, function (ok) {
+          if (ok && e) { e.exhausted = true; e.engaged = false; e.engagedWith = []; }
+          nextSpawn();
+        });
+      };
+      nextSpawn();
+      state.flags.tcuSeparated = true;
+      state.act.clues = 0;
+      E.helpers.log(state, '第一幕背面：每人进入一张阿卡姆密林，黑山羊眷族出现。');
+    };
+
+    /* 4. 场景 4：05056 与 54018 同时生效。 */
+    var act4 = sc.act && sc.act[3];
+    if (act4) {
+      act4.cardId = '05056';
+      act4.clues = 0;
+      act4.label = '场景 4 · 未毁之环（05056 + 54018 两版同场）';
+      act4.text = (factOf('05056').text || '')
+        + '\n\n【54018 未毁之环】' + (factOf('54018').text || '');
+      act4.resolutionByFlag = Object.assign({}, act4.resolutionByFlag || {}, { rt54017CircleForged: 'R5' });
+    }
+    sc._actSpec = (sc._actSpec || (sc.act || []).slice()).slice();
+    sc._actSpec.push({
+      id: '54018', cardId: '54018', stage: 4, clues: 2,
+      label: '场景 4 · 未毁之环（54018）',
+      text: factOf('54018').text || ''
+    });
+    sc.resolutions.R5 = {
+      label: 'R5 · 未毁之环', result: 'win', xp: 3,
+      text: '你们看着安妮特重新聚集她的女巫同伴。她们一起完成咒语最后的仪式，冰冷的风变成暴风雪，吟唱响彻整片森林。'
+        + '仪式完成后，一阵黑风熄灭了圆环中央的篝火；树线后的影子扭动着涌入空地，拖住每个女巫的斗篷，把她们一个个拉进黑暗——只留下一个。'
+        + '红发女巫艾琳站在原地，凝视你们的眼睛，仿佛在判断你们的意图：“如果你们说的是真的，就到我们祖先埋葬的地方来见我。我们可以在那里谈谈。”随后她也消失了。\n\n'
+        + '在战役日志中记录：女巫施放了咒语；艾琳想见调查员。'
+        + '在“发现的纪念物”中记录：迷魂长笛、奇异咒文。每位调查员获得 3 点额外经验。'
+        + '每位调查员再获得等于胜利区每张卡牌胜利 X 值的经验。',
+      flags: {
+        tcuCircleForged: true, tcuSpellCast: true,
+        tcuErynnWantsMeeting: true,
+        tcuMementoFlute: true, tcuMementoStrangeIncantation: true
+      }
+    };
+
+    /* 5. 54018 目标：女巫圆环需 >1/人 个横置女巫；圆环调查员共同花 2 线索推进。 */
+    sc.canAdvanceAct = function (state, def) {
+      if (!state.act || Number(state.act.stage) !== 4) return null;
+      if (state.flags.tcuAnetteDefeated || state.flags.tcuCircleBroken || state.flags.rt54017CircleForged) return null;
+      var n = (state.players || []).length || 1;
+      var need = n + 1;
+      var witches = (state.enemies || []).filter(function (e) {
+        return e && e.health > 0 && String(e.location) === CIRCLE && e.exhausted && isWitch(e);
+      }).length;
+      if (witches < need) {
+        return '需要女巫圆环上超过每名调查员 1 个（至少 ' + need + ' 个）被横置的女巫敌人';
+      }
+      var payers = living(state).filter(function (p) { return String(p.location) === CIRCLE; });
+      var available = payers.reduce(function (sum, p) { return sum + (Number(p.clues) || 0); }, 0);
+      if (available < 2) return '女巫圆环的调查员需要共同花费 2 个线索';
+      var due = 2;
+      payers.forEach(function (p) {
+        if (!due) return;
+        var take = Math.min(due, Number(p.clues) || 0);
+        p.clues -= take; due -= take;
+      });
+      state.flags.rt54017CircleForged = true;
+      E.helpers.log(state, '未毁之环：圆环调查员共同花费 2 个线索，女巫同意让仪式继续。');
+      return null;
+    };
+
+    /* 6. 54019 女巫树：团队每轮一次，受 1 直接伤害/恐惧，治愈另一片树林的调查员。 */
+    sc.locationAbilities['54019'] = {
+      label: '女巫树：受 1 直接伤害和 1 直接恐惧，治愈另一片女巫作祟之林的一位调查员（团队每轮一次）',
+      cost: 0, oncePerRound: 'rt54017WitchTree',
+      can: function (state, inv, loc) {
+        var others = living(state).filter(function (p) {
+          if (p === inv || String(p.location) === String(inv.location)) return false;
+          var l = state.locations[p.location];
+          return l && l.inPlay !== false && /女巫作祟之林/.test(String(l.name || ''));
+        });
+        return others.length ? null : '另一片女巫作祟之林没有可治疗的调查员';
+      },
+      use: function (state, inv) {
+        E.helpers.takeDamage(state, inv, 1, { direct: true });
+        E.helpers.takeHorror(state, inv, 1, { direct: true });
+        if (inv.defeated) return { text: '女巫树的代价击败了你。' };
+        var others = living(state).filter(function (p) {
+          if (p === inv || String(p.location) === String(inv.location)) return false;
+          var l = state.locations[p.location];
+          return l && l.inPlay !== false && /女巫作祟之林/.test(String(l.name || ''));
+        });
+        var options = others.map(function (p) {
+          return { key: String(p.id), label: (p.name || '调查员') + ' @ ' + ((state.locations[p.location] || {}).name || p.location) };
+        });
+        state.pendingChoice = {
+          id: 'rt54017WitchTreeTarget', inv: inv.id, invName: inv.name,
+          title: '女巫树', text: '选择另一片女巫作祟之林的一位调查员，治愈其 1 点伤害和 1 点恐惧。',
+          data: {}, options: options
+        };
+        return { text: '女巫树的汁液灼伤了你，也把治愈送给另一片树林。' };
+      }
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (!payload || payload.id !== 'rt54017WitchTreeTarget') return;
+      var inv = payload.inv && typeof payload.inv === 'object' ? payload.inv : (state.players || []).find(function (p) { return String(p.id) === String(payload.inv); });
+      var target = (state.players || []).find(function (p) { return String(p.id) === String(payload.choice); });
+      if (!target) return;
+      E.healInvestigator(state, target, 'damage', 1);
+      E.healInvestigator(state, target, 'horror', 1);
+      E.helpers.log(state, (inv ? inv.name : '调查员') + ' 通过女巫树治愈了 ' + (target.name || '调查员') + '。');
+    };
+
+    /* 7. 54020 最后线索：抽遭遇弃牌堆顶的巫术诡计；没有则从牌库顶弃到巫术。 */
+    function drawHex(state, inv) {
+      var discard = state.encounter.discard || [];
+      var idx = -1;
+      for (var i = discard.length - 1; i >= 0; i--) {
+        if (isHex(discard[i])) { idx = i; break; }
+      }
+      var card = null;
+      if (idx >= 0) card = discard.splice(idx, 1)[0];
+      if (!card) {
+        while ((state.encounter.deck || []).length) {
+          var c = state.encounter.deck.pop();
+          state.encounter.discard.push(c);
+          if (isHex(c)) { card = c; break; }
+        }
+      }
+      if (!card) {
+        E.helpers.log(state, '女巫作祟之林：遭遇牌库与弃牌堆都没有巫术诡计。');
+        if ((state.encounter.deck || []).length === 0) encounterEmpty(state);
+        return;
+      }
+      if (state.encounter.discard.indexOf(card) < 0) state.encounter.discard.push(card);
+      E.helpers.log(state, '女巫作祟之林：抽出巫术诡计 ' + (card.name || card.id) + '。');
+      E.helpers.resolveEncounterCard(state, card, state.rng || Math.random, inv);
+    }
+    var baseClueGained = sc.hooks.clueGained;
+    sc.hooks.clueGained = function (state, payload) {
+      if (baseClueGained) baseClueGained(state, payload);
+      var loc = payload && payload.location;
+      if (!loc || cardIdOf(loc) !== '54020' || (Number(loc.clues) || 0) > 0) return;
+      drawHex(state, (payload && payload.inv) || state.inv);
+    };
+
+    /* 8. 54021：引擎的地点点数 groupAttackTrait 会在标准“敌人攻击”步骤让本地重整女巫
+     * 依次攻击在场每位调查员，并在攻击后不横置；这里只声明地点属性，不再另起提前群攻。 */
+    sc.locations['54021'].groupAttackTrait = '女巫';
+
+    /* 9. 54022：抽到的遭遇获得险境；不可取消由引擎 cardId 54022 判定。 */
+    var baseDrawn = sc.hooks.encounterDrawn;
+    sc.hooks.encounterDrawn = function (state, payload) {
+      if (baseDrawn) baseDrawn(state, payload);
+      var inv = payload && payload.inv;
+      var loc = inv && state.locations && state.locations[inv.location];
+      if (loc && cardIdOf(loc) === '54022' && payload && payload.card) {
+        payload.card.peril = true;
+        E.helpers.log(state, '阿卡姆密林：' + (payload.card.name || payload.card.id) + ' 获得险境。');
+      }
+      if (state.encounter && (state.encounter.deck || []).length === 0) encounterEmpty(state);
+    };
+
+    /* 10. 54023：成功调查按超过难度弃遭遇牌库顶；遭遇牌库耗尽时本地每人 2 伤害。 */
+    function encounterEmpty(state) {
+      var loc = state.locations && state.locations['54023'];
+      if (!loc || loc.inPlay === false) return;
+      living(state).filter(function (p) { return String(p.location) === '54023'; }).forEach(function (p) {
+        E.helpers.takeDamage(state, p, 2);
+      });
+      E.helpers.log(state, '阿卡姆密林：遭遇牌库耗尽，本地点的调查员各受 2 点伤害。');
+    }
+    var baseAfterInvestigate = sc.hooks.afterInvestigate;
+    sc.hooks.afterInvestigate = function (state, payload) {
+      if (baseAfterInvestigate) baseAfterInvestigate(state, payload);
+      if (!payload || !payload.success) return;
+      var loc = payload.location || (payload.inv && state.locations[payload.inv.location]);
+      if (!loc || cardIdOf(loc) !== '54023') return;
+      var margin = Number(state.flags.lastTestMargin) || 0;
+      for (var i = 0; i < margin; i++) {
+        if (!(state.encounter.deck || []).length) break;
+        state.encounter.discard.push(state.encounter.deck.pop());
+      }
+      E.helpers.log(state, '阿卡姆密林：成功调查超过难度 ' + margin + ' 点，弃掉遭遇牌库顶 ' + margin + ' 张。');
+      if ((state.encounter.deck || []).length === 0) encounterEmpty(state);
+    };
+
+    sc.setup = [
+      { op: 'inPlay', cards: ['01150'], value: false },
+      { op: 'inPlay', cards: SET_ASIDE, value: false }
+    ];
+    sc.rt54017Pool = { woods: POOL.slice(), setAside: SET_ASIDE.slice() };
+    (sc.encounters || []).forEach(function (e) {
+      if (!e) return;
+      if (String(e.id || e.cardId || '') === '05089') e.surge = true;
+      if (String(e.id || e.cardId || '') === '05098') e.surgeIf = '已有同名诅咒在威胁区';
+    });
+    sc.encounterSurge = function (state, inv, card) {
+      return !!(card && String(card.cardId || card.id || '') === '05089');
+    };
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：设置沿用 05050，移除 01150 静谧空地；从 05058–05064 与 54019/54020 共 9 张中按人数随机放置 5 张；'
+      + '54021–54023 与可选择加入的 01151–01155 放一边；第一幕背面从这批阿卡姆密林中为每人选 1 张并生成黑山羊眷族；'
+      + '场景 4 同时使用 05056 与 54018，54018 目标为圆环上超过每名调查员 1 个横置女巫、圆环调查员共同花 2 线索，新增 R5；'
+      + '54019 女巫树、54020 最后线索抽巫术、54021 女巫群攻不横置、54022 险境与不可取消、54023 弃遭遇牌与耗尽伤害均已逐条接入。';
   })();
 
   E.returnToBaseMap = RETURN_TO_BASE;

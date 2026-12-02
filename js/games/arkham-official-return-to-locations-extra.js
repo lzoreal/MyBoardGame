@@ -745,6 +745,9 @@
   Object.keys(E.returnToBaseMap || {}).forEach(function (key) {
     var sc = E.SCENARIOS[key];
     if (!sc || !sc.returnToLocationCards || seen[key]) return;
+    /* 54017 的五张新地点、双第四幕与 R5 在 arkham-official-return-to.js 内逐条手工接入，
+       不能再套用通用地点规格，否则 54019/54020/54023 会被通用占位覆盖。 */
+    if (key === 'oa_54017') return;
     seen[key] = true;
     sc.hooks = sc.hooks || {};
     EVENTS.forEach(function (e) { wrap(sc, e); });

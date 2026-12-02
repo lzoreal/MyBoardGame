@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T21:56:44.227Z",
+  "generatedAt": "2026-12-02T22:22:54.631Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 18,
+    "B-轻风险": 17,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 27,
-    "A-已深审(待实测确认)": 31,
+    "C-中风险": 28,
+    "A-已深审(待实测确认)": 32,
     "A-自动无红旗": 4,
-    "D-高风险": 68,
+    "D-高风险": 67,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1753,
-    "ruleGaps": 1337,
-    "mismatch": 36,
+    "flags": 1746,
+    "ruleGaps": 1331,
+    "mismatch": 35,
     "keyword": 380,
-    "process": 102,
+    "process": 101,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -62,7 +62,8 @@
     "53059",
     "53061",
     "53066",
-    "54016"
+    "54016",
+    "54017"
   ],
   "rows": [
     {
@@ -4549,42 +4550,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "54020",
-            "name": "女巫作祟之林",
-            "field": "shroud",
-            "official": 0,
-            "engine": 2
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "54018",
-            "name": "未毁之环",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "05098",
-            "name": "邪恶往昔",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05089",
-            "name": "魔鬼的笛声",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4603,9 +4573,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 5,
-      "hard": 2,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：移除 01150、9 选 5 女巫作祟之林、54019–54023 新地点、54021–54023 与 01151–01155 场外、第一幕背面新阿卡姆密林、05056 与 54018 双第四幕、超过 1/人 横置女巫共同花 2 线索、R5 结局；54019 治疗、54020 最后线索抽巫术、54021 群攻不横置、54022 险境/不可取消、54023 弃遭遇/耗尽伤害与 05089 涌动全部接入；专项 49/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54024",
@@ -8465,16 +8436,6 @@
             "id": "05064",
             "name": "女巫作祟之林",
             "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05098",
-            "name": "邪恶往昔",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05089",
-            "name": "魔鬼的笛声",
-            "kind": "Surge未接线"
           }
         ],
         "processGaps": [
@@ -8500,9 +8461,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 11,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "05065",
