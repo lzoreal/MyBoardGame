@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T23:23:04.444Z",
+  "generatedAt": "2026-12-02T23:41:13.020Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 15,
+    "B-轻风险": 14,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 28,
-    "A-已深审(待实测确认)": 36,
+    "C-中风险": 26,
+    "A-已深审(待实测确认)": 39,
     "A-自动无红旗": 4,
     "D-高风险": 65,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1707,
-    "ruleGaps": 1294,
+    "flags": 1690,
+    "ruleGaps": 1277,
     "mismatch": 35,
     "keyword": 378,
-    "process": 93,
+    "process": 89,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -67,7 +67,10 @@
     "54024",
     "54029",
     "54034",
-    "54042"
+    "54042",
+    "54046",
+    "54049",
+    "54056"
   ],
   "rows": [
     {
@@ -4742,46 +4745,10 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "54047",
-            "name": "迷雾彼端(版本五)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "05269",
-            "name": "灵魂之歌",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05269",
-            "name": "灵魂之歌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05270",
-            "name": "死期临近",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05270",
-            "name": "死期临近",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 1,
@@ -4798,9 +4765,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 6,
-      "hard": 2,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：会所+伊琳条件启用新版第三幕 54047 雾外(v.V)，快速行动花 1 线索使下次 Circle 难度 -2；第三幕背面揭示幽魂陷阱并生成守望者后，把无人岛其他地点调查员移至 05257 并生成安妮特 e05057，安妮特生命按存活人数每人 -2；专项 11/0，全量 241/0，页面 10/10、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54049",
@@ -4814,26 +4782,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "05310",
-            "name": "异界之秘",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05312",
-            "name": "不惮辛劳不惮烦",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4852,9 +4802,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 3,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：六城区各三版 FH/RT/SS/UP/SC/MD，开局每城区随机移除一版、剩余一版 active 一版放一边并重建裂口连接；54050–54055 新地点能力接入意志/智力/敏捷检定、裂口移动与额外移动；专项 9/0，全量 241/0，页面 7/7、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54056",
@@ -4868,51 +4819,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "54057",
-            "name": "必竟之事(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "05342",
-            "name": "究极混沌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05343",
-            "name": "耳语契约",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05345",
-            "name": "黑暗世界",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05089",
-            "name": "魔鬼的笛声",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4931,9 +4839,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 8,
-      "hard": 2,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：Cosmos 加入 54058 梦魇裂隙、54059 星际深渊、54060 蜿蜒海湾；第三幕替换为 54057 必须完成之事(v.II)；夜色坐骑支付 2 资源给每名存活调查员 54061 三生命坐骑；专项 11/0，全量 241/0，页面 7/7、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "53016",

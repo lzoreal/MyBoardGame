@@ -9061,6 +9061,261 @@
     sc.fidelity = 'manual';
     sc.how = '官方 1:1：两张休息室随机选一放入场，另一张移出游戏；秘密通道 54044b、圣堂门廊 54045b 放一边；休息室可共同花 1/人线索打开秘密通道；遗物储藏室揭示放随机钥匙；隐秘档案室可交换钥匙；四把符号钥匙全部入场后空位用 +/- 混乱标记替代，结束时受控 +/- 标记每个胜利 1。';
   })();
+  /* 54046《重返聚合幻灭》：Lodge + Erynn 加入时启用新版第三幕/束缚仪式。 */
+  (function install54046ReturnContent() {
+    var sc = E.SCENARIOS.oa_54046;
+    var base = E.SCENARIOS.oa_05238;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    function factOf(id) { return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {}); }
+    function living(state) { return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }); }
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locations = Object.assign({}, sc.locations || {});
+    var f47 = factOf('54047');
+    function useNewActs(state) {
+      return !!(state.flags && state.flags.uadLodge && (state.flags.tcuErynnJoined || state.flags.tcuErynnWantsMeeting));
+    }
+    function installAct3(state) {
+      if (!state.actDefs || !state.actDefs.length) state.actDefs = (sc.act || []).slice();
+      var act = (state.actDefs || [])[2];
+      if (!act) return;
+      act.cardId = '54047'; act.id = '54047'; act.label = '场景 3 · 雾外 (v. V)';
+      act.text = (f47.text || '') + '\n目标：每张在场的无人岛地点均已揭示且火盆均已点燃。';
+      act.action = {
+        label: '快速 Circle · 花费 1 线索，本次检定难度 -2', cost: 0,
+        can: function (st, inv) { return (Number(inv.clues) || 0) > 0 ? null : '需要至少 1 个线索'; },
+        use: function (st, inv) {
+          inv.clues = (Number(inv.clues) || 0) - 1;
+          st.flags = st.flags || {};
+          st.flags.uadCircleDiscount = true;
+          return { text: '你花费 1 线索，下一次 Circle 检定难度 -2。' };
+        }
+      };
+      state.flags.uadNewActs = true;
+      if (E.helpers.log) E.helpers.log(state, '伊琳加入调查员：启用 54047《雾外(版本五)》与束缚仪式。');
+    }
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      if (useNewActs(state)) installAct3(state);
+    };
+    var baseAct = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 3 || !useNewActs(state)) {
+        if (baseAct) baseAct(state, payload);
+        return;
+      }
+      if (baseAct) baseAct(state, payload);
+      var trap = state.locations['05257'];
+      if (trap) { trap.inPlay = true; trap.revealed = true; }
+      var n = Math.max(1, living(state).length);
+      living(state).forEach(function (p) {
+        if (p.location && p.location !== '05249' && p.location !== '05250' && state.locations[p.location] && state.locations[p.location].inPlay !== false) p.location = '05257';
+      });
+      var old = (state.enemies || []).find(function (e) { return e.cardId === '05057' && e.health > 0; });
+      var anette = old || E.helpers.spawnEnemy(state, 'e05057', '05257');
+      if (anette) {
+        anette.health = Math.max(1, (Number(anette.maxHealth) || Number(anette.health) || 1) - 2 * n);
+        anette.maxHealth = Math.max(anette.maxHealth || anette.health, anette.health);
+        anette.rt54046Damage = 2 * n;
+        if (E.helpers.log) E.helpers.log(state, '安妮特在幽魂陷阱现身，带着 ' + (2 * n) + ' 点伤害。');
+      }
+    };
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：会所路线且伊琳加入调查员时，第三幕替换为 54047《雾外(版本五)》，第四幕使用束缚仪式；第三幕背面揭示幽魂陷阱、把所有无人岛调查员移到陷阱，并生成带 2/人伤害的安妮特。';
+  })();
+  /* 54049《重返混沌魔掌》：六个城区各三版随机移除一版，新增 54050–54055。 */
+  (function install54049ReturnContent() {
+    var sc = E.SCENARIOS.oa_54049;
+    var base = E.SCENARIOS.oa_05284;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    function factOf(id) { return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {}); }
+    function living(state) { return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }); }
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+    sc.locations = Object.assign({}, sc.locations || {});
+    Object.keys(sc.locations).forEach(function (id) { if (String(id).indexOf('oa_54049_rt_') === 0) delete sc.locations[id]; });
+    var GROUPS = {
+      FH: ['05290', '05291', '54050'], RT: ['05292', '05293', '54051'], SS: ['05294', '05295', '54052'],
+      UP: ['05296', '05297', '54053'], SC: ['05298', '05299', '54054'], MD: ['05300', '05301', '54055']
+    };
+    var LINKS = { FH: ['RT','SS','ST'], RT: ['FH','SS','MD','HH'], SS: ['FH','RT','UP','HH','SC','MD'], UP: ['SS','MD','HH'], SC: ['SS'], MD: ['RT','SS','UP'], HH: ['RT','SS','UP','FH','ST'], ST: ['FH','HH'] };
+    var NEW = { '54050':['FH','54050',36,18], '54051':['RT','54051',64,18], '54052':['SS','54052',50,48], '54053':['UP','54053',30,48], '54054':['SC','54054',50,78], '54055':['MD','54055',36,18] };
+    Object.keys(NEW).forEach(function (id) {
+      var f = factOf(id), meta = NEW[id];
+      sc.locations[id] = Object.assign({}, f, {
+        id:id, cardId:id, name:f.name || id, englishName:f.englishName || '', text:f.text || '',
+        shroud:Number(f.shroud) || 2, clues:Number(f.clues) || 0, cluesPerInvestigator:false,
+        traits:f.traits || 'Arkham', inPlay:false, revealed:false, links:[], x:meta[2], y:meta[3], returnToCardId:id
+      });
+    });
+    sc.returnToAddedLocations = Object.keys(NEW);
+    sc.returnToLocationCards = Object.keys(NEW).reduce(function (o, id) { o[id] = id; return o; }, {});
+
+    function rebuild(state) {
+      var ids = [];
+      Object.keys(GROUPS).forEach(function (role) { ids = ids.concat(GROUPS[role]); });
+      ids.forEach(function (id) { if (state.locations[id]) state.locations[id].links = []; });
+      Object.keys(LINKS).forEach(function (role) {
+        var from = state.flags.chaosActiveIds[role], loc = state.locations[from];
+        if (!loc) return;
+        LINKS[role].forEach(function (toRole) {
+          var to = state.flags.chaosActiveIds[toRole];
+          if (!to || !state.locations[to] || loc.links.indexOf(to) >= 0) return;
+          loc.links.push(to); state.locations[to].links.push(from);
+        });
+      });
+    }
+    function setupThirdCopies(state, rng) {
+      var r = typeof rng === 'function' ? rng : Math.random;
+      var setAside = [];
+      Object.keys(GROUPS).forEach(function (role) {
+        var group = GROUPS[role];
+        var removed = group[Math.floor(r() * group.length)] || group[0];
+        var remaining = group.filter(function (id) { return id !== removed; });
+        var current = state.flags.chaosActiveIds[role];
+        var active = remaining.indexOf(current) >= 0 ? current : remaining[0];
+        var twin = remaining.find(function (id) { return id !== active; }) || remaining[0];
+        state.flags.chaosActiveIds[role] = active;
+        group.forEach(function (id) { if (state.locations[id]) { state.locations[id].inPlay = false; state.locations[id].revealed = false; state.locations[id].breaches = 0; } });
+        if (state.locations[active]) { state.locations[active].inPlay = true; state.locations[active].revealed = state.locations[active].revealed || false; }
+        state.flags.chaosTwin[twin] = active;
+        setAside.push(twin);
+        state.flags['rt54049Removed' + role] = removed;
+      });
+      state.flags.chaosSetAside = setAside;
+      rebuild(state);
+    }
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      setupThirdCopies(state, (payload && payload.rng) || Math.random);
+      if (E.helpers.log) E.helpers.log(state, '重返混沌魔掌：六个城区各从三版中随机移除一版。');
+    };
+
+    function moveBreaches(state, id, n) {
+      var loc = state.locations[id];
+      if (!loc) return 0;
+      var moved = Math.min(Math.max(0, Number(n) || 0), Number(loc.breaches) || 0);
+      loc.breaches -= moved; state.act.breaches = (Number(state.act.breaches) || 0) + moved;
+      if (moved && E.helpers.log) E.helpers.log(state, '从 ' + loc.name + ' 移动 ' + moved + ' 个裂口到当前场景。');
+      return moved;
+    }
+    function action(locId, stat, plusOne, failType) {
+      sc.locationAbilities[locId] = {
+        label: '行动 · 移动任意数量裂口并检定' + stat + '(X)', cost: 1,
+        use: function (state, inv, loc, rng) {
+          var n = Number(loc.breaches) || 0;
+          if (!n) return { ok: false, msg: '这里没有裂口' };
+          var moved = moveBreaches(state, locId, n);
+          var diff = moved + (plusOne ? 1 : 0);
+          var skill = Number(inv[stat]) || 0;
+          var token = Math.floor(((rng || Math.random)()) * 3);
+          var total = skill + token;
+          if (total >= diff) return { text: '移动 ' + moved + ' 个裂口（' + total + ' ≥ ' + diff + '）。' };
+          var failBy = diff - total;
+          if (failType === 'horror') { inv.horror = (Number(inv.horror) || 0) + failBy; }
+          else if (failType === 'damage') { inv.damage = (Number(inv.damage) || 0) + failBy; }
+          else { inv.horror = (Number(inv.horror) || 0) + Math.ceil(failBy / 2); inv.damage = (Number(inv.damage) || 0) + Math.floor(failBy / 2); }
+          return { text: '移动 ' + moved + ' 个裂口，检定失败 ' + failBy + ' 点。' };
+        }
+      };
+    }
+    action('54050', 'will', false, 'horror');
+    action('54051', 'intellect', true, 'either');
+    action('54053', 'agility', false, 'damage');
+    sc.locationAbilities['54054'] = {
+      label: '行动行动 · 移动全部裂口到当前场景', cost: 1,
+      use: function (state) { var n = moveBreaches(state, '54054', Number(state.locations['54054'].breaches) || 0); return { text: '南教堂的 ' + n + ' 个裂口全部移到当前场景。' }; }
+    };
+    sc.locationAbilities['54055'] = {
+      label: '行动 · 移动 1 个裂口，可付费额外移动', cost: 1,
+      use: function (state, inv, loc) { var n = moveBreaches(state, '54055', 1); return { text: '商人区移动 ' + n + ' 个裂口。' }; }
+    };
+    sc.locationAbilities['54052'] = {
+      label: '行动 · 躲避任意敌人；成功改为移动全部裂口', cost: 1,
+      use: function (state, inv, loc, rng) {
+        var enemies = (state.enemies || []).filter(function (e) { return e.health > 0; });
+        if (!enemies.length) return { ok: false, msg: '场上没有敌人' };
+        var e = enemies[0];
+        var total = (Number(inv.agility) || 0) + Math.floor(((rng || Math.random)()) * 3);
+        if (total < (Number(e.evade) || 0)) {
+          inv.damage = (Number(inv.damage) || 0) + (Number(e.damage) || 0);
+          inv.horror = (Number(inv.horror) || 0) + (Number(e.horror) || 0);
+          return { text: '躲避 ' + (e.name || '敌人') + ' 失败，遭到攻击。' };
+        }
+        var n = moveBreaches(state, '54052', Number(loc.breaches) || 0);
+        return { text: '躲避成功，南区的 ' + n + ' 个裂口移到当前场景。' };
+      }
+    };
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：六个城区各有三份地点，设置时各随机移除一份，剩下两份按基础规则一版入场、一版放一边；54050/54051/54052/54053/54054/54055 的行动分别按意志 X、智力 X+1、躲避、敏捷 X、双行动移动全部、移动 1 个裂口接入。';
+  })();
+  /* 54056《重返黑色王座》：三张新 Cosmos、54057 第三幕与夜魇坐骑。 */
+  (function install54056ReturnContent() {
+    var sc = E.SCENARIOS.oa_54056;
+    var base = E.SCENARIOS.oa_05325;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    function factOf(id) { return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {}); }
+    function living(state) { return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }); }
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locations = Object.assign({}, sc.locations || {});
+    Object.keys(sc.locations).forEach(function (id) { if (String(id).indexOf('oa_54056_rt_') === 0) delete sc.locations[id]; });
+    ['54058','54059','54060'].forEach(function (id) {
+      var f = factOf(id);
+      sc.locations[id] = Object.assign({}, f, {
+        id:id, cardId:id, name:f.name || id, englishName:f.englishName || '', text:f.text || '',
+        shroud:Number(f.shroud) || 5, clues:Number(f.clues) || 0, cluesPerInvestigator:false,
+        traits:f.traits || '异界 · 虚空', inPlay:false, revealed:false, links:[], gx:null, gy:null,
+        returnToCardId:id, victory:Number(f.victory) || 0
+      });
+    });
+    sc.returnToAddedLocations = ['54058','54059','54060'];
+    sc.returnToLocationCards = { '54058':'54058', '54059':'54059', '54060':'54060' };
+    sc.returnToReplacedLocations = [{ id:'54057', cardId:'54057', replacedCardId:'05331' }];
+
+    function installAct3(state) {
+      if (!state.actDefs || !state.actDefs.length) state.actDefs = (sc.act || []).slice();
+      var act = state.actDefs[2];
+      if (!act) return;
+      act.cardId = '54057'; act.id = '54057'; act.label = '场景 3 · 必须完成之事 (v. II)';
+      var f = factOf('54057');
+      act.text = f.text || '';
+      act.action = act.action || { label: '行动 · 花费 X 线索，抽 Cosmos 并放置', cost: 1, use: null };
+      act.autoAdvance = { custom: function (st) {
+        var lead = living(st)[0], throne = st.locations['05335'];
+        return !!(lead && throne && throne.inPlay !== false && lead.location === '05335' && (Number(throne.clues) || 0) === 0);
+      } };
+      act.resolutionByFlag = { bbtR2: 'R2', bbtR3: 'R3' };
+      act.resolution = 'R4';
+      state.flags.rt54056Act3 = true;
+    }
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags.bbtCosmos = (state.flags.bbtCosmos || []).concat(['54058','54059','54060']);
+      // 新 Cosmos 与基础 Cosmos 一起洗；bbtShuffleCosmos 会重新随机化整个牌堆。
+      var extra = ['54058','54059','54060'];
+      state.flags.bbtCosmos = state.flags.bbtCosmos.filter(function (id) { return extra.indexOf(id) < 0; });
+      var pool = state.flags.bbtCosmos.concat(extra);
+      for (var i = pool.length - 1; i > 0; i--) { var k = Math.floor(((payload && payload.rng) || Math.random)() * (i + 1)), t = pool[i]; pool[i] = pool[k]; pool[k] = t; }
+      state.flags.bbtCosmos = pool;
+      installAct3(state);
+      state.storyAssets = (state.storyAssets || []).filter(function (a) { return a.key !== 'bbtNightgauntSteed'; });
+      if ((Number(state.flags.bbtResources) || 0) >= 2) {
+        state.flags.bbtResources -= 2;
+        living(state).forEach(function (p) {
+          state.storyAssets.push({ key:'bbtNightgauntSteed', cardId:'54061', name:'夜魇坐骑', controller:p.id, location:p.location, health:3, maxHealth:3, exhaust:false });
+        });
+        state.flags.rt54056Steed = true;
+        if (E.helpers.log) E.helpers.log(state, '调查员花费 2 点场景资源，每人获得 1 张夜魇坐骑；其余夜魇坐骑移出游戏。');
+      }
+    };
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：第三幕替换为 54057《必须完成之事(版本二)》，Cosmos 加入 54058 梦魇裂隙、54059 星际深渊、54060 蜿蜒海湾；游戏开始时若场景资源 ≥2，可花 2 点让每名调查员获得夜魇坐骑。';
+  })();
 })();
 
 
