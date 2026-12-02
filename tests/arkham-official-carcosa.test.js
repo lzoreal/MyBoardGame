@@ -998,6 +998,42 @@ eq('队列结算完毕', lkSt.pendingChoice, null);
   eq('03130 调查时投入智力图标被取消', eoNoIntFlow.commitBonus, 0);
 
   st = newEO(1);
+  st.inv.assets = ['03143'];
+  st.inv.sanityPenalty = 1;
+  st.inv.maxSanity = 6;
+  st.inv.horror = 3;
+  eq('褴褛披风剩余神智≤3时 +1 意志', EO.statModifier(st, st.inv, 'will'), 1);
+  st.inv.horror = 1;
+  eq('褴褛披风剩余神智>3时不加值', EO.statModifier(st, st.inv, 'will'), 0);
+
+  st = newEO(1);
+  E.enterAssetInPlay(st, st.inv, '03143', {});
+  eq('褴褛披风入场降低 1 点神智上限', Number(st.inv.sanityPenalty) || 0, 1);
+
+  st = newEO(1);
+  st.inv.hand = ['03142', '01021'];
+  eq('黑玛瑙扣环在手时其他卡费用 +1', EO.cardCostModifier(st, st.inv, E.CARDS['01021']), 1);
+  eq('黑玛瑙扣环自身不增加费用', EO.cardCostModifier(st, st.inv, E.CARDS['03142']), 0);
+
+  const eoCamp = { flags: {} };
+  st = newEO(1);
+  st.flags.tookClasp = true;
+  EO.campaignAfter(eoCamp, st);
+  eq('R1 扣环归属写入战役档', eoCamp.flags.eoClaspOwner, st.inv.id);
+  eq('战役混沌袋写入战役档', Array.isArray(eoCamp.flags.campaignChaosBag), true);
+
+  st = newEO(1);
+  st.locations['03139'].inPlay = true;
+  st.locations['03139'].revealed = true;
+  st.locations['03139'].traits = '';
+  EO.hooks.enemyPhaseStart(st);
+  eq('03139 敌军阶段开始时不直接获得通道', /通道/.test(st.locations['03139'].traits), false);
+  EO.hooks.enemyMoving(st, { phase: 'before' });
+  eq('03139 敌人移动期间获得通道', /通道/.test(st.locations['03139'].traits), true);
+  EO.hooks.enemyMoving(st, { phase: 'after' });
+  eq('03139 敌人移动结束后移除通道', /通道/.test(st.locations['03139'].traits), false);
+
+  st = newEO(1);
   st.enemies = [{ key: 'eoFanatic', name: '狂徒', location: st.inv.location, health: 2, doom: 0, cultist: true, traits: '异教徒' }];
   st.inv.hand = ['01021', '01022'];
   EO.hooks.testResolved(st, { token: 'cultist', success: false, inv: st.inv });

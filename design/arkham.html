@@ -806,7 +806,29 @@ button:disabled{cursor:not-allowed;opacity:.42}
   }
   function customDecksFor(roster){
     const out = {};
-    roster.forEach((id) => { const d = deckForStart(id); if (d) out[id] = d; });
+    const camp = readCampaign();
+    const flags = campaignFlagsWithCompleted(camp);
+    let changed = false;
+    const ownerFor = (flagKey) => {
+      let owner = camp.flags[flagKey];
+      if (!owner || roster.indexOf(owner) < 0) {
+        owner = roster[0];
+        camp.flags[flagKey] = owner;
+        changed = true;
+      }
+      return owner;
+    };
+    const extras = {};
+    if (flags.tookClasp && roster.length) extras[ownerFor('eoClaspOwner')] = (extras[ownerFor('eoClaspOwner')] || []).concat('03142');
+    if (flags.eoTatteredCloak && roster.length) extras[ownerFor('eoCloakOwner')] = (extras[ownerFor('eoCloakOwner')] || []).concat('03143');
+    roster.forEach((id) => {
+      let d = deckForStart(id);
+      if (!d) d = defaultDeckFor(investigatorById(id));
+      d = d.slice();
+      (extras[id] || []).forEach((card) => { if (d.indexOf(card) < 0) d.push(card); });
+      out[id] = d;
+    });
+    if (changed) localStorage.setItem(STORE, JSON.stringify(camp));
     return out;
   }
   function deckLabel(id){
@@ -1153,6 +1175,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
           }).join('')}
         </div>
         <p>${esc(sc.intro)}</p>
+        ${camp.flags.uoR1NeedsNewRoster && pickedChapter === 'oa_03200' ? '<p style="color:#8b3a2a;font-size:12.5px"><b>R1 后续：</b>上一章所有调查员都已发疯，必须换一组新调查员；若队伍携带黑玛瑙扣环，扣环由新队伍继承。</p>' : ''}
         <p style="color:#7a6a52;font-size:12.5px">战役记录：经验 <b>${camp.xp}</b> · 创伤 <b>${camp.trauma}</b> · 时间 <b>${camp.time}</b> · 已完成 <b>${(camp.chapters || []).length}</b> 章${((Number(camp.flags.bsConviction) || 0) || (Number(camp.flags.bsDoubt) || 0)) ? ` · 确信 <b>${Number(camp.flags.bsConviction) || 0}</b> · 疑惑 <b>${Number(camp.flags.bsDoubt) || 0}</b>` : ''}${done ? ' · 本章已通关，可再挑战' : ''}</p>
         ${camp.trauma ? `<p style="color:#8b5a4a;font-size:11.5px">创伤 ${camp.trauma}：每 2 点创伤会让开局生命或理智上限 -1，失败会继续累积。</p>` : ''}
         <h3>调查员人数</h3>
@@ -1390,6 +1413,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
         traumas: camp.traumas,
         flags: startFlags
       });
+      if (camp.flags.uoR1NeedsNewRoster && pickedChapter === 'oa_03200') {
+        camp.flags.uoR1NeedsNewRoster = false;
+        localStorage.setItem(STORE, JSON.stringify(camp));
+      }
       seenTest = ''; seenEnc = ''; endShown = false; interKey = '';
       mapSig = ''; seenReveal = new Set(); seenEnemy = new Set(); lastHere = '';
       lastRound = 0; lastGauge = { res: null, clues: null, actions: null, damage: null, horror: null };
@@ -2453,6 +2480,20 @@ button:disabled{cursor:not-allowed;opacity:.42}
     againHandler = () => {
       const next = canNext ? nextId : state.scenario;
       pickedChapter = next;
+      if (sc.id === 'oa_03159' && r.key === 'R1') {
+        const oldRoster = (state.players || []).map((p) => p.id);
+        const fresh = E.INVESTIGATORS.filter((x) => !x.hidden && oldRoster.indexOf(x.id) < 0);
+        partySize = Math.max(1, Number(partySize) || oldRoster.length);
+        picked = (fresh[0] || E.INVESTIGATORS[0]).id;
+        pickedSecond = (fresh[1] || fresh[0] || E.INVESTIGATORS[1]).id;
+        pickedThird = (fresh[2] || fresh[0] || E.INVESTIGATORS[2]).id;
+        pickedFourth = (fresh[3] || fresh[0] || E.INVESTIGATORS[3]).id;
+        state = null;
+        endShown = false;
+        showStart();
+        toast('R1：所有调查员发疯，必须重新选择调查员阵容');
+        return;
+      }
       const roster = state.players.map((p) => p.id);
       const ups = {};
       roster.forEach((id) => { ups[id] = currentUpgrades(id); });

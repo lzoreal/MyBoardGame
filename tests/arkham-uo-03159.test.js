@@ -412,5 +412,40 @@ exhaustedPossessed.engagedWith = [st.players[0].id];
 const evadeExhausted = S.locationAbilities['03170'][0].use(st, st.players[0]);
 eq('03170 可躲避已横置附身敌人', !!evadeExhausted.text && exhaustedPossessed.exhausted, true);
 
+/* ---------- 跨章、硬/专家与丹尼尔快速行动 ---------- */
+st = E.createInitial([], () => 0.2, {
+  scenario: 'oa_03159', investigators: ['detective'],
+  flags: { campaignChaosBag: ['cultist', '+1'] }
+});
+eq('跨章混沌袋优先使用战役袋', st.chaos.slice(0, 2).join(','), 'cultist,+1');
+eq('03159 保留本章永久标记', st.chaos.indexOf('-3') >= 0, true);
+
+const camp = { flags: {} };
+st = newState();
+st.flags.tookClasp = true;
+st.flags.uoR1 = true;
+S.campaignAfter(camp, st);
+eq('R1 后战役标记要求重选调查员', camp.flags.uoR1NeedsNewRoster, true);
+eq('R1 后战役袋保存', Array.isArray(camp.flags.campaignChaosBag), true);
+
+const hardFlow = { token: 'skull', token2: 'elder_thing' };
+eq('Hard/Expert skull 的第二个 elder 也弹二选一', S.testTokenOptions(st, hardFlow).length, 2);
+
+st = newState();
+st.inv.assets = ['book'];
+const baseInt = st.inv.stats.int;
+E.helpers.totalStat(st, st.inv, 'int');
+eq('资产 intellect 字段计入 totalStat', E.helpers.totalStat(st, st.inv, 'int') - baseInt, 2);
+
+/* 丹尼尔快速移交：同地点另一名调查员接管 */
+st = newState({ investigators: ['detective', 'scholar'] });
+st.players[0].location = '03168';
+st.players[1].location = '03168';
+st.storyAssets = [{ key: 'uoDanielAlly', controller: st.players[0].id, location: '03168', health: 1, maxHealth: 1, sanity: 3, maxSanity: 3 }];
+const danielAbility = S.storyAbilityFor(st, st.storyAssets[0], st.players[0]);
+eq('丹尼尔提供快速移交', !!danielAbility && danielAbility.cost === 0, true);
+danielAbility.use();
+eq('丹尼尔移交给同地点调查员', st.storyAssets[0].controller, st.players[1].id);
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);

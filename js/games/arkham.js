@@ -508,9 +508,30 @@ window.ArkhamEngine = (function () {
 
   function totalStat(state, inv, key) {
     let v = inv.stats[key] - (Number(inv[key + 'Penalty']) || 0) - (Number(inv.allSkillPenalty) || 0);
-    (inv.assets || []).forEach((a) => { if (CARDS[a] && CARDS[a][key]) v += CARDS[a][key]; });
+    const aliases = {
+      int: ['int', 'intellect'], will: ['will', 'willpower'],
+      combat: ['combat', 'fight'], agi: ['agi', 'agility']
+    };
+    const keys = aliases[key] || [key];
+    const bonusWord = {
+      int: '智力|Intellect', will: '意志|Willpower',
+      combat: '战斗|Combat', agi: '敏捷|Agility'
+    }[key];
+    const cardVal = (c) => {
+      let n = Number(c && c[key]) || 0;
+      if (!n && keys[1] && Number(c && c[keys[1]])) {
+        /* 官方卡数据把技能图标存成 intellect/willpower 等字段；
+           只有卡面文本明确写了对应属性加值时，才当作被动加值。 */
+        const word = bonusWord
+          ? new RegExp('(?:' + bonusWord + ')[^。\\n]{0,6}\\+\\s*\\d|\\+\\s*\\d[^。\\n]{0,6}(?:' + bonusWord + ')', 'i')
+          : null;
+        if (word && word.test(String((c && c.text) || ''))) n = Number(c[keys[1]]) || 0;
+      }
+      return n;
+    };
+    (inv.assets || []).forEach((a) => { if (CARDS[a]) v += cardVal(CARDS[a]); });
     (state.storyAssets || []).forEach((sa) => {
-      if (sa.location === inv.location && sa.buffs && sa.buffs[key]) v += sa.buffs[key];
+      if (sa.location === inv.location && sa.buffs) v += keys.reduce((n, k) => n || (Number(sa.buffs[k]) || 0), 0);
     });
     const sc = SCENARIOS[state.scenario] || {};
     if (typeof sc.statModifier === 'function') {
@@ -597,6 +618,7 @@ window.ArkhamEngine = (function () {
     const moveReq = { enemy: enemy, from: from, to: locId, blocked: false };
     runHooks('enemyWouldMove', state, moveReq);
     if (moveReq.blocked) {
+      runScenarioHook(state, 'enemyMoving', { enemy: enemy, from: from, to: locId, phase: 'cancel' });
       log(state, enemy.name + ' 不能移动。');
       return false;
     }
@@ -604,11 +626,14 @@ window.ArkhamEngine = (function () {
     const entryReq = { enemy: enemy, from: from, to: locId, blocked: false };
     runHooks('enemyWouldEnterLocation', state, entryReq);
     if (entryReq.blocked) {
+      runScenarioHook(state, 'enemyMoving', { enemy: enemy, from: from, to: locId, phase: 'cancel' });
       log(state, enemy.name + ' 不能进入' + ((state.locations[locId] && state.locations[locId].name) || locId));
       return false;
     }
+    runScenarioHook(state, 'enemyMoving', { enemy: enemy, from: from, to: locId, phase: 'before' });
     enemy.location = locId;
     runScenarioHook(state, 'enemyMoved', { enemy: enemy, from: from, to: locId });
+    runScenarioHook(state, 'enemyMoving', { enemy: enemy, from: from, to: locId, phase: 'after' });
     runScenarioHook(state, 'enemyEnterLocation', { enemy: enemy, from: from, to: locId });
     runHooks('enemyEnterLocation', state, { enemy: enemy, from: from, to: locId });
     if (typeof enemy.onEnterLocation === 'string' && enemy.onEnterLocation === 'flipClueToDoom') {
@@ -950,6 +975,8 @@ window.ArkhamEngine = (function () {
     if (i >= 0) inv.soakAssets.splice(i, 1);
     const a = inv.assets.indexOf(sa.id);
     if (a >= 0) inv.assets.splice(a, 1);
+    const c = CARDS[sa.id] || {};
+    if (Number(c.sanityPenalty)) inv.sanityPenalty = Math.max(0, (Number(inv.sanityPenalty) || 0) - Number(c.sanityPenalty));
     inv.discard.push(sa.id);
     log(state, sa.name + ' 已耗尽，离场');
   }
@@ -1446,8 +1473,13 @@ window.ArkhamEngine = (function () {
     });
     extra.forEach((o) => options.push(o));
     options.push({ key: 'tst:token-skip', label: '不处理，继续结算' });
+    let tokenSeq = state.testSeq;
+    if (!tokenSeq) {
+      state._testWindowSeq = (Number(state._testWindowSeq) || 0) + 1;
+      tokenSeq = 'w' + state._testWindowSeq;
+    }
     state.pendingChoice = {
-      id: 'test-token-' + state.testSeq,
+      id: 'test-token-' + tokenSeq,
       inv: peril ? inv.id : null, invName: peril ? inv.name : '标记揭示反应',
       title: '符号标记揭示后',
       text: '揭示了 ' + tokenText(flow.token) + '。是否处理标记反应或调整投入卡牌？',
@@ -3759,6 +3791,7 @@ window.ArkhamEngine = (function () {
     inv.assetInstances = inv.assetInstances || [];
     if ((inv.assets || []).indexOf(id) >= 0 && opts && opts.noDuplicate) return false;
     inv.assets.push(id);
+    if (Number(c.sanityPenalty)) inv.sanityPenalty = (Number(inv.sanityPenalty) || 0) + Number(c.sanityPenalty);
     let usesMax = Number(c.uses) || 0;
     let usesName = String(c.usesName || '');
     if (!usesMax && c.text) {
@@ -4294,11 +4327,13 @@ window.ArkhamEngine = (function () {
     const agendaSpecs = Array.isArray(sc.agenda) ? sc.agenda : [];
     const noAgenda = !!sc.noAgenda || !agendaSpecs.length;
     const firstAgenda = agendaSpecs[0] || {};
+    const campaignChaos = (opts && opts.flags && Array.isArray(opts.flags.campaignChaosBag))
+      ? opts.flags.campaignChaosBag : null;
     const state = {
       phase: 'investigation', round: 1, active: 0, inv: invs[0], players: invs, trauma: trauma,
       rng: rng,
       locations: locs, enemies: [], nextEnemyId: 0, storyAssets: [], keys: [],
-      chaos: (sc.chaosBag || CHAOS).slice(), tokenRules: sc.tokenRules || {},
+      chaos: (campaignChaos || sc.chaosBag || CHAOS).slice(), tokenRules: sc.tokenRules || {},
       encounter: { deck: shuffle(sc.encounters.slice(), rng), discard: [] },
       scenario: sc.id, scenarioName: sc.name, chapterLabel: sc.chapter, subtitle: sc.subtitle,
       difficulty: String((opts && opts.difficulty) || 'standard').toLowerCase(),

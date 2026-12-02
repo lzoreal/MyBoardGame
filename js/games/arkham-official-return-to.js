@@ -895,16 +895,21 @@
       return out;
     }
     function removeRandom(state, ids, count) {
-      var pool = ids.slice();
-      // 基础设置可能已经移除过其中一张；这里保证两类地点最终各只保留 3 张。
-      var present = pool.filter(function (id) { return !!state.locations[id]; }).length;
-      var remove = Math.max(0, present - 3);
+      // 基础设置可能已经移除过其中一张；只从仍在场的地点里抽，保证两类最终各保留 3 张。
+      var pool = ids.filter(function (id) { return !!state.locations[id]; });
+      var remove = Math.max(0, pool.length - 3);
       if (remove > count) remove = count;
       for (var i = 0; i < remove && pool.length; i++) {
         var idx = Math.floor(Math.random() * pool.length);
         var id = pool.splice(idx, 1)[0];
-        if (state.locations[id]) delete state.locations[id];
-        state.storyAssets = (state.storyAssets || []).filter(function (a) { return a && a.key !== id; });
+        var loc = state.locations[id];
+        if (!loc) continue;
+        var cardId = String(loc.cardId || id);
+        delete state.locations[id];
+        state.storyAssets = (state.storyAssets || []).filter(function (a) {
+          return a && a.key !== id && String(a.code || '') !== cardId
+            && String(a.key || '').indexOf(cardId) < 0 && a.name !== loc.name;
+        });
         Object.keys(state.locations || {}).forEach(function (bid) {
           var l = state.locations[bid];
           l.links = (l.links || []).filter(function (x) { return x !== id; });

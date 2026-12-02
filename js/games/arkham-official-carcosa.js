@@ -16,6 +16,8 @@
     '03340': { name: '恶灵附身（叛变）', type: 'treachery', hidden: true, hiddenMode: 'traitorous', hiddenActionLabel: '投入下一次检定（自动失败）', hiddenActionActions: 0, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。可投入你所在地点的一次技能检定：该检定自动失败。' },
     '03341': { name: '恶灵附身（折磨）', type: 'treachery', hidden: true, hiddenMode: 'torturous', hiddenActionLabel: '花费 5 资源弃掉', hiddenActionActions: 1, hiddenActionResources: 5, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。行动：花费 5 资源，从手牌弃掉。' },
     '03342': { name: '恶灵附身（凶杀）', type: 'treachery', hidden: true, hiddenMode: 'murderous', hiddenActionLabel: '对同地点调查员造成 2 伤害', hiddenActionActions: 1, text: 'Peril. Hidden. 秘密加入手牌。恐惧超过神智两倍时立即淘汰并死亡。行动：对同地点的一名调查员造成 2 伤害，从手牌弃掉。' },
+    '03142': { name: '黑玛瑙扣环', type: 'asset', cost: 1, slot: '', traits: '道具. 遗物', text: '在你手中时，你手中其他卡牌的费用 +1。' },
+    '03143': { name: '褴褛披风', type: 'asset', cost: 2, slot: 'Body', traits: '道具. 服饰', healthSoak: 1, sanityPenalty: 1, text: '你拥有 1 点更少的神智。若你剩余神智不超过 3 点，你得到 +1 意志、+1 战斗、+1 敏捷。' },
     '03084a': { name: '脑海中的低语（沮丧）', type: 'treachery', hidden: true, hiddenMode: 'dismay', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能将技能卡投入技能检定。行动×2：从手牌弃掉。' },
     '03084b': { name: '脑海中的低语（恐惧）', type: 'treachery', hidden: true, hiddenMode: 'dread', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你每回合不能移动超过一次。行动×2：从手牌弃掉。' },
     '03084c': { name: '脑海中的低语（焦虑）', type: 'treachery', hidden: true, hiddenMode: 'anxiety', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能触发快速能力。行动×2：从手牌弃掉。' },
@@ -2355,7 +2357,7 @@
         flags: { eoR4: true }
       }
     },
-    campaignFlags: ['lkInterviewed', 'lkSlain', 'lkEscaped', 'lkSebastienSlain', 'tookClasp', 'eoDestroyed', 'eoLeftClasp', 'eoR4'],
+    campaignFlags: ['lkInterviewed', 'lkSlain', 'lkEscaped', 'lkSebastienSlain', 'tookClasp', 'eoDestroyed', 'eoLeftClasp', 'eoR4', 'eoTatteredCloak'],
     canResign: true,
     resignAt: ['03127'],
     resignResolution: 'R4',
@@ -2506,13 +2508,6 @@
   };
 
   eo.hooks.enemyPhaseStart = function (state) {
-    const lib = state.locations['03139'];
-    if (lib && lib.inPlay !== false && !lib.eoEnemyPass) {
-      lib.eoEnemyPass = true;
-      lib.eoOldTraits = lib.traits || '';
-      if (!eoHasTrait(lib, '通道')) lib.traits = (lib.traits ? lib.traits + ' ' : '') + '通道.';
-      eoRefreshLinks(state);
-    }
     const oath = eoOathspeaker(state);
     if (!oath) return;
     const choice = {
@@ -2531,13 +2526,26 @@
   };
 
   eo.hooks.enemyPhaseEnd = function (state) {
+    // 03139 的“通道”只在敌人移动期间成立，由 enemyMoving 钩子临时赋予。
+  };
+
+  eo.hooks.enemyMoving = function (state, payload) {
     const lib = state.locations['03139'];
-    if (lib && lib.eoEnemyPass) {
-      lib.eoEnemyPass = false;
-      if (lib.eoOldTraits != null) lib.traits = lib.eoOldTraits;
-      delete lib.eoOldTraits;
-      eoRefreshLinks(state);
+    if (!lib || lib.inPlay === false || !payload || !payload.phase) return;
+    if (payload.phase === 'before') {
+      if (!lib.eoEnemyPass) {
+        lib.eoEnemyPass = true;
+        lib.eoOldTraits = lib.traits || '';
+        if (!eoHasTrait(lib, '通道')) lib.traits = (lib.traits ? lib.traits + ' ' : '') + '通道.';
+      }
+    } else if (payload.phase === 'after' || payload.phase === 'cancel') {
+      if (lib.eoEnemyPass) {
+        lib.eoEnemyPass = false;
+        if (lib.eoOldTraits != null) lib.traits = lib.eoOldTraits;
+        delete lib.eoOldTraits;
+      }
     }
+    eoRefreshLinks(state);
   };
 
   eo.hooks.roundEnd = function (state) {
@@ -2928,8 +2936,14 @@
 
   eo.statModifier = function (state, inv, key) {
     const loc = inv && state.locations[inv.location];
-    if (key !== 'int' || state.testAction !== 'investigate') return 0;
-    if (!loc || (loc.id !== '03130' && loc.id !== '03132')) return 0;
+    let mod = 0;
+    const cloak = (inv && inv.assets || []).indexOf('03143') >= 0;
+    if (cloak && ['will', 'combat', 'agi'].indexOf(key) >= 0) {
+      const left = Math.max(0, (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0) - (Number(inv.horror) || 0));
+      if (left <= 3) mod += 1;
+    }
+    if (key !== 'int' || state.testAction !== 'investigate') return mod;
+    if (!loc || (loc.id !== '03130' && loc.id !== '03132')) return mod;
     let boost = 0;
     (inv.assetInstances || []).forEach((a) => {
       const c = E.CARDS[a.id] || {};
@@ -2939,7 +2953,20 @@
       if (String(sa.controller) !== String(inv.id) || String(sa.location) !== String(inv.location)) return;
       boost += Math.max(0, Number(sa.buffs && sa.buffs.int) || 0);
     });
-    return -boost;
+    return mod - boost;
+  };
+
+  eo.cardCostModifier = function (state, inv, c) {
+    if (!inv || !c) return 0;
+    if (c === E.CARDS['03142'] || String(c.id) === '03142' || String(c.name) === '黑玛瑙扣环') return 0;
+    return (inv.hand || []).some((id) => String(id) === '03142') ? 1 : 0;
+  };
+
+  eo.campaignAfter = function (camp, state) {
+    camp.flags = camp.flags || {};
+    if (state.flags && state.flags.tookClasp && !camp.flags.eoClaspOwner) camp.flags.eoClaspOwner = state.inv && state.inv.id;
+    if (state.flags && state.flags.eoTatteredCloak && !camp.flags.eoCloakOwner) camp.flags.eoCloakOwner = state.inv && state.inv.id;
+    camp.flags.campaignChaosBag = (state.chaos || []).slice();
   };
 
   eo.afterCommit = function (state, inv, flow, entries) {
@@ -6736,7 +6763,7 @@
     cluesPerInvestigator: true,
     intro: '你们以探视的名义进入阿卡姆疯人院。铁门在身后锁上时，走廊尽头传来一声不属于病人的笑。',
     how: '官方 1:1：六组遭遇；7 个 Monster 与 7 个 Possessed 单独 set aside；东西两侧 Asylum Halls 各随机移除 1 张；第一幕共同花 3 线索/人取得钥匙；第二幕按是否携带黑玛瑙扣环使用 v.I/v.II；第三幕完成 6 项出逃准备中的 4 项；第四幕在花园撤退。',
-    campaignFlags: ['tookClasp', 'lkInterviewed', 'lkSlain', 'lkConstanceSlain', 'uoR1', 'uoR2', 'uoR3'],
+    campaignFlags: ['tookClasp', 'lkInterviewed', 'lkSlain', 'lkConstanceSlain', 'uoR1', 'uoR2', 'uoR3', 'uoKingClaimed', 'uoNewInvestigatorWithClasp', 'uoChaosBagReset'],
     map: '03168>03169,03170,03171,03172,03173,03174,03175;03169>03168,03170,03171,03172,03173,03174,03175;03170>03168,03169,03171,03172,03173,03174,03175;03171>03168,03169,03170,03172,03173,03174,03175;03172>03168,03169,03170,03171,03173,03174;03173>03168,03169,03170,03171,03172,03174;03174>03168,03169,03170,03171,03172,03173;03175>03168,03169,03170,03171,03176,03177;03176>03175;03177>03175,03178,03179,03180,03181;03178>03177;03179>03177;03180>03177;03181>03177',
     locations: {
       '03168': { name: '疯人院大厅', clues: 0, shroud: 2, traits: '阿卡姆疯人院' },
@@ -6939,7 +6966,7 @@
 
   /* elder_thing：0。选择随机怪物置于幕牌库下，或本次检定自动失败。 */
   uo.testTokenOptions = (state, flow) => {
-    if (!flow || flow.token !== 'elder_thing') return [];
+    if (!flow || (flow.token !== 'elder_thing' && flow.token2 !== 'elder_thing')) return [];
     return [
       { key: 'scn:uo-elder-monster', label: '随机怪物置于幕牌库下' },
       { key: 'scn:uo-elder-fail', label: '本次检定自动失败' }
@@ -6947,7 +6974,7 @@
   };
 
   uo.testTokenChoice = (state, flow, inv, choice) => {
-    if (!flow || flow.token !== 'elder_thing') return;
+    if (!flow || (flow.token !== 'elder_thing' && flow.token2 !== 'elder_thing')) return;
     if (choice === 'scn:uo-elder-monster') {
       uoPlaceMonsterBeneathAct(state, state.uoRng, 'elder_thing');
       flow.uoElderChoice = 'monster';
@@ -6958,6 +6985,39 @@
 
   uo.adjustTestFlow = (state, flow) => {
     if (flow && flow.uoElderChoice === 'fail') flow.beginAutoFail = true;
+  };
+
+  uo.campaignAfter = function (camp, state) {
+    camp.flags = camp.flags || {};
+    camp.flags.campaignChaosBag = (state.chaos || []).slice();
+    if (state.flags && state.flags.uoR1) {
+      camp.flags.uoNewInvestigatorWithClasp = !!state.flags.tookClasp;
+      camp.flags.uoR1NeedsNewRoster = true;
+    }
+  };
+
+  uo.storyAbilityFor = function (state, sa, inv) {
+    if (!sa || sa.key !== 'uoDanielAlly' || String(sa.controller) !== String(inv && inv.id)) return null;
+    const targets = (state.players || []).filter((p) => p && !p.defeated && !p.resigned
+      && String(p.id) !== String(inv.id) && String(p.location) === String(inv.location));
+    return {
+      label: '快速：移交丹尼尔', cost: 0,
+      can: () => targets.length ? null : '同地点没有其他调查员',
+      use: () => {
+        if (targets.length === 1) {
+          const target = targets[0];
+          sa.controller = target.id;
+          sa.location = target.location;
+          return { text: inv.name + ' 将丹尼尔移交给 ' + target.name + '。' };
+        }
+        state.pendingChoice = {
+          id: 'uoDanielPass', inv: inv.id, invName: inv.name,
+          title: '移交丹尼尔', text: '选择同地点的一名调查员接管丹尼尔。',
+          options: targets.map((p) => ({ key: String(p.id), label: p.name }))
+        };
+        return { text: '选择丹尼尔的接管者。' };
+      }
+    };
   };
 
   uo.encounterSurge = (state, card) => {
@@ -7198,6 +7258,15 @@
           uoOpenKeysChoice(state, inv, state.uoRng);
         }
       });
+    }
+    if (payload && payload.id === 'uoDanielPass') {
+      const daniel = (state.storyAssets || []).find((sa) => sa.key === 'uoDanielAlly');
+      const target = (state.players || []).find((p) => String(p.id) === String(choice));
+      if (daniel && target && String(target.location) === String(daniel.location)) {
+        daniel.controller = target.id;
+        logAdd(state, target.name + ' 接管了丹尼尔。');
+      }
+      return;
     }
     if (payload && payload.id === 'uoCorrosion') {
       const inv = uoChoiceInv(state, payload);
