@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T02:33:53.604Z",
+  "generatedAt": "2026-12-02T02:48:53.695Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -3588,7 +3588,7 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "manualClear": "已按官方规则书与卡面逐项重写，6 个官方遭遇组 38 张、14 个地点、7 Monster/7 Possessed/Daniel set aside、四幕三议程与 R1-R3，专项 118/118，页面已验收；边界近似见 03159-AUDIT.md",
+      "manualClear": "已按官方规则书与卡面逐项重写，6 个官方遭遇组 38 张、14 个地点、7 Monster/7 Possessed/Daniel set aside、四幕三议程与 R1-R3，专项 132/132，页面已验收；边界近似见 03159-AUDIT.md",
       "tier": "A-已深审(待实测确认)"
     },
     {

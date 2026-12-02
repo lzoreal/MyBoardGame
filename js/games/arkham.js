@@ -1853,6 +1853,9 @@ window.ArkhamEngine = (function () {
       } else if (/^scn:/.test(choice)) {
         const scWin = SCENARIOS[state.scenario] || {};
         if (typeof scWin.testTokenChoice === 'function') scWin.testTokenChoice(state, flow, inv, choice);
+      } else if (choice === 'tst:token-skip') {
+        const scWinSkip = SCENARIOS[state.scenario] || {};
+        if (typeof scWinSkip.testTokenChoice === 'function') scWinSkip.testTokenChoice(state, flow, inv, choice);
       }
       flow.tokenWindowDone = true;
       flow.step = 'calc';

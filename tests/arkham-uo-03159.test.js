@@ -342,5 +342,75 @@ eq('软泥使隐蔽 +1', E.helpers.effectiveLocationShroud(st, st.players[0], st
 S.hooks.roundEnd(st);
 eq('回合末软泥消失', E.helpers.effectiveLocationShroud(st, st.players[0], st.locations['03172']), 2);
 
+/* ---------- 残留边界收口 ---------- */
+/* elder_thing：随机怪物置于幕下 / 自动失败 二选一 */
+st = newState();
+st.players[0].stats.will = 9;
+st.chaos = ['elder_thing'];
+st.tokenRules = S.tokenRules;
+let elderSuccess = null;
+E.helpers.runTestThen(st, 'will', 1, () => 0.2, { inv: st.players[0] }, (success) => { elderSuccess = success; });
+eq('elder_thing 弹出二选一', st.pendingChoice && st.pendingChoice.options.some((o) => o.key === 'scn:uo-elder-monster')
+  && st.pendingChoice.options.some((o) => o.key === 'scn:uo-elder-fail'), true);
+let elderPile = st.uoMonsterPile.length;
+choose(st, 'scn:uo-elder-monster');
+eq('elder_thing 选择置怪物后检定成功', elderSuccess, true);
+eq('elder_thing 怪物离开 set-aside', st.uoMonsterPile.length, elderPile - 1);
+
+st = newState();
+st.players[0].stats.will = 9;
+st.chaos = ['elder_thing'];
+st.tokenRules = S.tokenRules;
+let elderFailSuccess = null;
+E.helpers.runTestThen(st, 'will', 1, () => 0.2, { inv: st.players[0] }, (success) => { elderFailSuccess = success; });
+choose(st, 'scn:uo-elder-fail');
+eq('elder_thing 选择自动失败', elderFailSuccess, false);
+
+/* 丹尼尔：恐惧未分配给他时改为 1 伤害 */
+st = newState();
+st.players[0].location = '03168';
+st.storyAssets = [{ key: 'uoDanielAlly', controller: st.players[0].id, location: '03168', health: 1, maxHealth: 1, sanity: 0, maxSanity: 3 }];
+E.helpers.takeHorror(st, st.players[0], 1);
+eq('丹尼尔无法吸收恐惧时改为伤害', st.storyAssets[0].health, 0);
+
+/* 勇气：2 神智 soak */
+st = newState({ flags: { lkInterviewed: ['康斯坦丝·杜梅因'] } });
+st.storyAssets = st.storyAssets.filter((a) => a.key !== 'uoCourage' + String(st.players[0].id));
+st.storyAssets.push({ key: 'uoCourage' + String(st.players[0].id), name: '勇气', controller: st.players[0].id, sanity: 2, maxSanity: 2 });
+E.helpers.takeHorror(st, st.players[0], 3);
+eq('勇气吸收 2 点恐惧', st.storyAssets.find((a) => a.name === '勇气').sanity, 0);
+eq('勇气吸收后调查员只受 1 恐惧', st.players[0].horror, 1);
+
+/* 腐蚀：逐张选择，不是按费用顺序自动弃 */
+st = newState();
+st.players[0].location = '03176';
+st.players[0].hand = ['10013', '10020'];
+st.players[0].assets = [];
+E.helpers.runEncounterEffect('uoCorrosion', st, {}, () => 0.2, st.players[0]);
+eq('腐蚀弹出逐张选择', st.pendingChoice && st.pendingChoice.id, 'uoCorrosion');
+choose(st, 'h:0');
+eq('腐蚀第一张后继续选择', st.pendingChoice && st.pendingChoice.id, 'uoCorrosion');
+choose(st, 'h:0');
+eq('腐蚀满足总费用后结束', st.pendingChoice, null);
+eq('腐蚀按选择弃掉两张道具', st.players[0].hand.length + '/' + st.players[0].discard.length, '0/2');
+
+/* 议程 3b：先切到第四幕 b，再进入 R2/R3 */
+st = newState();
+st.players[0].resigned = true;
+st.flags.uoKeysTakenByForce = true;
+S.hooks.agendaAdvanced(st, { stage: 3, terminal: true });
+eq('议程 3b 切到第四幕', st.act.stage + '/' + st.act.cardId, '4/03167');
+eq('议程 3b 进入 R2', st.pendingResolution && st.pendingResolution.choices.join(','), 'R2');
+
+/* 03170：可自动躲避已横置的附身敌人 */
+st = newState();
+st.players[0].location = '03170';
+const exhaustedPossessed = E.helpers.spawnEnemy(st, 'uoHaunted', '03170');
+exhaustedPossessed.exhausted = true;
+exhaustedPossessed.engaged = true;
+exhaustedPossessed.engagedWith = [st.players[0].id];
+const evadeExhausted = S.locationAbilities['03170'][0].use(st, st.players[0]);
+eq('03170 可躲避已横置附身敌人', !!evadeExhausted.text && exhaustedPossessed.exhausted, true);
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);

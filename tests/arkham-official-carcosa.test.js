@@ -987,6 +987,17 @@ eq('队列结算完毕', lkSt.pendingChoice, null);
   eq('困难信徒 -4', EO.tokenRules.cultist(Object.assign({}, st, { difficulty: 'expert' })), -4);
 
   st = newEO(1);
+  st.inv.location = '03130';
+  st.testAction = 'investigate';
+  st.inv.assets = ['book'];
+  st.inv.assetInstances = [{ id: 'book' }];
+  eq('03130 调查时资产智力加成被取消', EO.statModifier(st, st.inv, 'int'), -2);
+  let eoNoIntFlow = { statKey: 'int', bonus: 2, commitBonus: 2 };
+  EO.afterCommit(st, st.inv, eoNoIntFlow, [{ id: '01022' }]);
+  eq('03130 调查时临时加值被取消', eoNoIntFlow.bonus, 0);
+  eq('03130 调查时投入智力图标被取消', eoNoIntFlow.commitBonus, 0);
+
+  st = newEO(1);
   st.enemies = [{ key: 'eoFanatic', name: '狂徒', location: st.inv.location, health: 2, doom: 0, cultist: true, traits: '异教徒' }];
   st.inv.hand = ['01021', '01022'];
   EO.hooks.testResolved(st, { token: 'cultist', success: false, inv: st.inv });

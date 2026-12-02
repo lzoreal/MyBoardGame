@@ -2849,8 +2849,12 @@
       out.push({
         label: '横置一个盟友：发现 1 个线索（每轮一次）', oncePerRound: 'eo028',
         use(s, i, l) {
-          const inst = (i.assetInstances || []).find((a) => a && !a.exhausted && E.CARDS[a.id] && E.CARDS[a.id].type === 'asset'
-            && String(E.CARDS[a.id].slot || '').indexOf('Ally') >= 0);
+          const inst = (i.assetInstances || []).find((a) => {
+            if (!a || a.exhausted) return false;
+            const c = E.CARDS[a.id] || {};
+            return c.type === 'asset' && (c.ally || c.isAlly || /Ally|盟友/i.test(String(c.slot || ''))
+              || /盟友/i.test(String(c.traits || c.subtype || '')));
+          });
           if (!inst) return { ok: false, msg: '没有可横置的盟友资产' };
           inst.exhausted = true;
           if ((Number(l.clues) || 0) > 0) {
@@ -2929,9 +2933,32 @@
     let boost = 0;
     (inv.assetInstances || []).forEach((a) => {
       const c = E.CARDS[a.id] || {};
-      boost += Math.max(0, Number(c.int) || 0);
+      boost += Math.max(0, Number(c.int || c.intellect) || 0);
+    });
+    (state.storyAssets || []).forEach((sa) => {
+      if (String(sa.controller) !== String(inv.id) || String(sa.location) !== String(inv.location)) return;
+      boost += Math.max(0, Number(sa.buffs && sa.buffs.int) || 0);
     });
     return -boost;
+  };
+
+  eo.afterCommit = function (state, inv, flow, entries) {
+    const loc = inv && state.locations[inv.location];
+    if (!loc || (loc.id !== '03130' && loc.id !== '03132')) return;
+    if (!flow || flow.statKey !== 'int' || state.testAction !== 'investigate') return;
+    let removed = 0;
+    (entries || []).forEach((e) => {
+      const c = E.CARDS[e && e.id] || {};
+      removed += Math.max(0, Number(c.icons && c.icons.int) || 0);
+    });
+    if (removed) {
+      flow.commitBonus = Math.max(0, (Number(flow.commitBonus) || 0) - removed);
+      logAdd(state, loc.name + '：调查时智力不能被提高，投入卡的智力图标不生效。');
+    }
+    if (Number(flow.bonus)) {
+      flow.bonus = 0;
+      logAdd(state, loc.name + '：调查时智力不能被提高，临时检定加值不生效。');
+    }
   };
 
   eo.encounterSurge = function (state, inv, card) {
@@ -6910,6 +6937,29 @@
     return !!(hard && token === 'skull');
   };
 
+  /* elder_thing：0。选择随机怪物置于幕牌库下，或本次检定自动失败。 */
+  uo.testTokenOptions = (state, flow) => {
+    if (!flow || flow.token !== 'elder_thing') return [];
+    return [
+      { key: 'scn:uo-elder-monster', label: '随机怪物置于幕牌库下' },
+      { key: 'scn:uo-elder-fail', label: '本次检定自动失败' }
+    ];
+  };
+
+  uo.testTokenChoice = (state, flow, inv, choice) => {
+    if (!flow || flow.token !== 'elder_thing') return;
+    if (choice === 'scn:uo-elder-monster') {
+      uoPlaceMonsterBeneathAct(state, state.uoRng, 'elder_thing');
+      flow.uoElderChoice = 'monster';
+    } else if (choice === 'scn:uo-elder-fail' || choice === 'tst:token-skip') {
+      flow.uoElderChoice = 'fail';
+    }
+  };
+
+  uo.adjustTestFlow = (state, flow) => {
+    if (flow && flow.uoElderChoice === 'fail') flow.beginAutoFail = true;
+  };
+
   uo.encounterSurge = (state, card) => {
     if (!card) return false;
     if (String(card.cardId) === '03085') return true;
@@ -7073,10 +7123,15 @@
         }
       });
       if (resigned.length) {
+        state.act.stage = 4;
+        state.act.cardId = '03167';
+        state.act.label = '第四幕 · 告别疯人院';
+        state.act.clues = 0;
+        state.flags.uoAct4b = true;
         state.pendingResolution = {
           id: state.scenario + '-uo-terminal',
           title: '逃出疯人院',
-          text: '已撤退的调查员可以立即推进到第四幕 b，并按是否强行夺钥匙选择 R2 或 R3。',
+          text: '已撤退的调查员立即推进到第四幕 b，并按是否强行夺钥匙选择 R2 或 R3。',
           choices: state.flags.uoKeysTakenByForce ? ['R2'] : ['R3']
         };
       } else {
@@ -7143,6 +7198,23 @@
           uoOpenKeysChoice(state, inv, state.uoRng);
         }
       });
+    }
+    if (payload && payload.id === 'uoCorrosion') {
+      const inv = uoChoiceInv(state, payload);
+      if (!inv) return;
+      const m = /^([ha]):(\d+)$/.exec(String(choice));
+      const zone = m && m[1] === 'h' ? 'hand' : 'asset';
+      const ix = m ? Number(m[2]) : -1;
+      const list = inv[zone] || [];
+      const id = list[ix];
+      if (id == null) return;
+      list.splice(ix, 1);
+      inv.discard.push(id);
+      const cost = Number((E.CARDS[id] || {}).cost) || 0;
+      const total = (Number(data.total) || 0) + cost;
+      logAdd(state, '腐蚀：' + inv.name + ' 弃掉「' + ((E.CARDS[id] || {}).name || id) + '」（费用 ' + cost + '，累计 ' + total + '）。');
+      uoCorrosionOpen(state, inv, total, Number(data.need) || 0, true);
+      return;
     }
     if (payload && payload.id === 'uoWalls') {
       const inv = uoChoiceInv(state, payload);
@@ -7261,11 +7333,7 @@
       logAdd(state, 'Hard/Expert：' + (token === 'cultist' ? 'cultist' : 'tablet') + ' 检定失败，额外受到 1 点恐惧。');
     }
     if (token === 'elder_thing') {
-      if (payload && payload.success) {
-        uoPlaceMonsterBeneathAct(state, state.uoRng, 'elder_thing（保留成功）');
-      } else {
-        logAdd(state, 'elder_thing：本次检定视为自动失败。');
-      }
+      logAdd(state, 'elder_thing：已按标记揭示时的选择结算。');
     }
     if (state.testAction === 'fight' && state.lastTestEnemyId) {
       const e = (state.enemies || []).find((x) => String(x.id) === String(state.lastTestEnemyId));
@@ -7274,6 +7342,18 @@
         logAdd(state, '被附身的病人：攻击它时受到 1 点恐惧。');
       }
     }
+  };
+
+  uo.hooks.horrorChanged = (state, payload) => {
+    const inv = payload && payload.inv;
+    if (!inv || !(Number(payload.amount) > 0) || inv.defeated || inv.uoDanielHorrorTrigger) return;
+    const daniel = (state.storyAssets || []).find((sa) => sa.key === 'uoDanielAlly'
+      && String(sa.controller) === String(inv.id));
+    if (!daniel) return;
+    inv.uoDanielHorrorTrigger = true;
+    E.helpers.takeDamage(state, inv, 1);
+    inv.uoDanielHorrorTrigger = false;
+    logAdd(state, '丹尼尔：你没有把恐惧分配给他，改为受到 1 点伤害。');
   };
 
   uo.hooks.playerTurnEnd = (state, payload) => {
@@ -7315,7 +7395,7 @@
   };
 
   uoAbility('03170', '行动：受 1 恐惧，自动躲避本地点一个附身敌人', (state, inv) => {
-    const e = (state.enemies || []).find((x) => x.health > 0 && x.location === inv.location && uoCardIs(x, '附身') && !x.exhausted);
+    const e = (state.enemies || []).find((x) => x.health > 0 && x.location === inv.location && uoCardIs(x, '附身'));
     if (!e) return { ok: false, msg: '这里没有可躲避的附身敌人' };
     E.helpers.takeHorror(state, inv, 1);
     if (inv.defeated) return { text: '你承受恐惧后崩溃了。' };
@@ -7524,29 +7604,39 @@
     }
   });
 
-  E.registerEncounterEffect('uoCorrosion', (state, card, rng, inv) => {
-    const need = Number((state.locations[inv.location] || {}).shroud) || 0;
-    let total = 0;
-    const gone = [];
+  function uoCorrosionOpen(state, inv, total, need, discarded) {
     const isItem = (id) => /道具/i.test(String((E.CARDS[id] || {}).traits || ''));
-    const take = (id) => {
-      const c = E.CARDS[id] || {};
-      total += Number(c.cost) || 0;
-      gone.push(id);
-    };
-    inv.hand.slice().forEach((id) => { if (total < need && isItem(id)) take(id); });
-    (inv.assets || []).slice().forEach((id) => { if (total < need && isItem(id)) take(id); });
-    gone.forEach((id) => {
-      inv.hand = (inv.hand || []).filter((x) => x !== id);
-      inv.assets = (inv.assets || []).filter((x) => x !== id);
-      inv.discard.push(id);
+    const items = [];
+    (inv.hand || []).forEach((id, ix) => {
+      if (isItem(id)) items.push({ zone: 'hand', ix: ix, id: id, cost: Number((E.CARDS[id] || {}).cost) || 0 });
     });
-    if (!gone.length) {
-      E.helpers.drawEncounter(state, rng, inv);
-      logAdd(state, '腐蚀：没有道具可弃，获得涌动。');
-    } else {
-      logAdd(state, '腐蚀：弃掉总费用 ' + total + ' 的道具（需要 ' + need + '）。');
+    (inv.assets || []).forEach((id, ix) => {
+      if (isItem(id)) items.push({ zone: 'asset', ix: ix, id: id, cost: Number((E.CARDS[id] || {}).cost) || 0 });
+    });
+    if (total >= need || !items.length) {
+      if (!items.length && !discarded) {
+        E.helpers.drawEncounter(state, state.uoRng || Math.random, inv);
+        logAdd(state, '腐蚀：没有道具可弃，获得涌动。');
+      } else {
+        logAdd(state, '腐蚀：弃掉总费用 ' + total + ' 的道具（需要 ' + need + '）。');
+      }
+      return;
     }
+    E.helpers.queueChoice(state, {
+      id: 'uoCorrosion', kind: 'custom', inv: inv.id, invName: inv.name,
+      title: '腐蚀', text: '选择一张道具弃掉；已弃总费用 ' + total + '，需要至少 ' + need + '。',
+      options: items.map((it) => ({
+        key: (it.zone === 'hand' ? 'h:' : 'a:') + it.ix,
+        label: ((E.CARDS[it.id] || {}).name || it.id) + '（费用 ' + it.cost + '）'
+      })),
+      data: { cardId: '03102', total: total, need: need, discarded: discarded }
+    });
+  }
+
+  E.registerEncounterEffect('uoCorrosion', (state, card, rng, inv) => {
+    state.uoRng = rng || state.uoRng || Math.random;
+    const need = Number((state.locations[inv.location] || {}).shroud) || 0;
+    uoCorrosionOpen(state, inv, 0, need, false);
   });
 
   E.registerEncounterEffect('uoOoze', (state, card, rng, inv) => {

@@ -896,7 +896,11 @@
     }
     function removeRandom(state, ids, count) {
       var pool = ids.slice();
-      for (var i = 0; i < count && pool.length; i++) {
+      // 基础设置可能已经移除过其中一张；这里保证两类地点最终各只保留 3 张。
+      var present = pool.filter(function (id) { return !!state.locations[id]; }).length;
+      var remove = Math.max(0, present - 3);
+      if (remove > count) remove = count;
+      for (var i = 0; i < remove && pool.length; i++) {
         var idx = Math.floor(Math.random() * pool.length);
         var id = pool.splice(idx, 1)[0];
         if (state.locations[id]) delete state.locations[id];
@@ -1037,7 +1041,17 @@
         }
       }
       var pool = state._51041BroodPool;
-      var v = layoutVariant(pool.length ? pool.shift() : variants[Math.floor(Math.random() * variants.length)].card);
+      var card = '';
+      if (pool.length) {
+        card = pool.shift();
+      } else {
+        var recent = state._51041BroodRecent || [];
+        var candidates = variants.filter(function (v) { return recent.indexOf(v.card) < 0; });
+        var pickFrom = candidates.length ? candidates : variants;
+        card = pickFrom[Math.floor(Math.random() * pickFrom.length)].card;
+      }
+      state._51041BroodRecent = (state._51041BroodRecent || []).concat(card).slice(-3);
+      var v = layoutVariant(card);
       var n = Math.max(1, (state.players || []).length);
       e.cardId = v.card;
       e.fight = v.fight;
@@ -1332,6 +1346,11 @@
     };
     sc.hooks.setup = function (state, p) {
       if (oldSetup) oldSetup(state, p);
+      // 保证两张受雇枪手都在遭遇牌库：基础设置可能按卡名清理重复遭遇。
+      var hiredEntries = [{ key: 'rt51040', id: '51040', name: hired.name, text: hired.text, traits: hired.traits },
+        { key: 'rt51040', id: '51040', name: hired.name, text: hired.text, traits: hired.traits }];
+      var hiredNow = (state.encounter && state.encounter.deck ? state.encounter.deck : []).filter(function (c) { return c && String(c.key) === 'rt51040'; }).length;
+      for (var h = hiredNow; h < 2; h++) state.encounter.deck.push(JSON.parse(JSON.stringify(hiredEntries[h])));
       var village = ['02202', '02204', '02206', '02208', '02210', '02212'];
       var drop = ['02203', '02205', '02207', '02209', '02211', '02213'];
       village.concat(['02201']).forEach(function (id) {
@@ -1379,6 +1398,19 @@
     var l59 = locByCard['51059'];
     var l60 = locByCard['51060'];
     if (!l57 || !l58 || !l59 || !l60) return;
+
+    // 第三幕推进时“将宇宙的边缘从游戏中移除，并将时间缝隙放入场”。
+    var oldActAdvanced = sc.hooks && sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, p) {
+      if (oldActAdvanced) oldActAdvanced(state, p);
+      if (!state || !p || p.from !== 3) return;
+      if (state.locations[edge]) {
+        if (E.helpers.runScenarioHook) E.helpers.runScenarioHook(state, 'locationLeftPlay', { location: state.locations[edge], inv: state.inv });
+        delete state.locations[edge];
+      }
+      var gaps = state.locations['02322'];
+      if (gaps) { gaps.inPlay = true; gaps.revealed = true; }
+    };
 
     E.registerContent({
       enemies: {
