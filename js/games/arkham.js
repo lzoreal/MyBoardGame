@@ -3780,6 +3780,15 @@ window.ArkhamEngine = (function () {
     return /(^|[.\s])hand([.\s]|$)/i.test(slot) ? 1 : 0;
   }
 
+  function bodySlotCost(c) {
+    const slot = String((c && c.slot) || '');
+    return /(^|[.\s])(body|身体)([.\s]|$)/i.test(slot) ? 1 : 0;
+  }
+
+  function bodySlotsUsed(inv) {
+    return (inv.assetInstances || []).reduce((sum, a) => sum + Math.max(0, bodySlotCost(CARDS[a.id]) - (Number(a.slotReduced) || 0)), 0);
+  }
+
   function handSlotsUsed(inv) {
     return (inv.assetInstances || []).reduce((sum, a) => sum + Math.max(0, handSlotCost(CARDS[a.id]) - (Number(a.slotReduced) || 0)), 0);
   }
@@ -3898,6 +3907,12 @@ window.ArkhamEngine = (function () {
     }
     if (inv.maxPlaysPerRound && (Number(inv.playsThisRound) || 0) >= Number(inv.maxPlaysPerRound)) {
       return { ok: false, msg: '繁文缛节：你每轮不能打出超过 ' + inv.maxPlaysPerRound + ' 张卡牌' };
+    }
+    if (c.type === 'asset' && bodySlotCost(c) > 0) {
+      const costSlots = bodySlotCost(c);
+      const limit = Math.max(0, (Number(inv.bodySlots) || 1) - (Number(inv.bodySlotPenalty) || 0)
+        - (Number(state.flags.bodySlotPenalty) || 0));
+      if (bodySlotsUsed(inv) + costSlots > limit) return { ok: false, msg: '身体槽位不够（' + bodySlotsUsed(inv) + '/' + limit + '，需要 ' + costSlots + '）' };
     }
     if (c.type === 'asset' && handSlotCost(c) > 0) {
       const costSlots = handSlotCost(c);
@@ -4249,7 +4264,9 @@ window.ArkhamEngine = (function () {
       damage: 0, horror: 0, resources: 5 + (Number(up.resources) || 0), clues: 0, location: sc.start,
       soakHealth: 0, soakSanity: 0, soakAssets: [],
       deck: shuffle(finalDeck, rng), hand: [], discard: [], assets: [], assetInstances: [],
-      handSlots: 2 + (Number(def.handSlots) || 0), handSlotPenalty: 0,      deckWarnings: unknown.length ? ['未知卡牌：' + unknown.join('、')] : [],
+      handSlots: 2 + (Number(def.handSlots) || 0), handSlotPenalty: 0,
+      bodySlots: 1 + (Number(def.bodySlots) || 0), bodySlotPenalty: 0,
+      deckWarnings: unknown.length ? ['未知卡牌：' + unknown.join('、')] : [],
       actions: 3, defeated: false, turnDone: false, movedThisTurn: false,
       elderSignBonus: Number(def.elderSignBonus) || 0,
       allySlots: def.allySlots == null ? null : Number(def.allySlots),

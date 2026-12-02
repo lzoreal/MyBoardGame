@@ -1780,6 +1780,27 @@ E.act(st, { type: 'enemyAbility', enemy: pm.id }, st.inv.id, rng);
 eq('离开暗影坟墓后可被行动能力击败', pm.health, 0);
 eq('行动能力击败推动第三幕', st.act.stage, 3);
 
+/* 身体槽位 */
+st = newGame('oa_03240');
+st.phase = 'investigation';
+st.inv.actions = 3;
+st.inv.resources = 30;
+st.inv.hand = ['03143', '03143'];
+const body1 = E.act(st, { type: 'play', index: 0 }, st.inv.id, rng);
+const body2 = E.act(st, { type: 'play', index: 0 }, st.inv.id, rng);
+eq('第一件身体资产可以打出', body1.ok, true);
+eq('第二件身体资产被身体槽位阻止', body2.ok, false);
+eq('身体槽位提示包含身体', /身体槽位/.test(body2.msg || ''), true);
+
+st = newGame('oa_03240');
+st.phase = 'investigation';
+st.inv.actions = 3;
+st.inv.resources = 30;
+st.inv.hand = ['03143'];
+st.inv.bodySlotPenalty = 1;
+const bodyLocked = E.act(st, { type: 'play', index: 0 }, st.inv.id, rng);
+eq('约束衣锁住身体槽位时不能打出身体资产', bodyLocked.ok, false);
+
 /* 手部槽位 */
 st = newGame('oa_03240');
 st.phase = 'investigation';

@@ -295,11 +295,18 @@ eq('Hard cultist 失败额外 1 恐惧', st.players[0].horror, 3);
 st = newState();
 st.players[0].location = '03172';
 st.players[0].actions = 3;
+E.enterAssetInPlay(st, st.players[0], '03143', {});
+eq('披风入场先降低神智上限', st.players[0].sanityPenalty, 1);
 E.helpers.runEncounterEffect('uoStraitjacket', st, {}, () => 0.2, st.players[0]);
 eq('约束衣进入威胁区', st.players[0].threats.some((t) => t.type === 'uoStraitjacket'), true);
 eq('约束衣锁 2 手槽', st.players[0].handSlotPenalty, 2);
+eq('约束衣锁身体槽', st.players[0].bodySlotPenalty, 2);
+eq('约束衣把披风退回手牌', st.players[0].hand.indexOf('03143') >= 0, true);
+eq('退回的披风不再占身体槽', (st.players[0].assetInstances || []).some((a) => a.id === '03143'), false);
+eq('退回的披风移除神智惩罚', st.players[0].sanityPenalty, 0);
 E.act(st, { type: 'resolveThreat', index: st.players[0].threats[0].id }, st.players[0].id, () => 0.2);
 eq('2 行动摆脱约束衣', st.players[0].handSlotPenalty, 0);
+eq('摆脱后身体槽恢复', st.players[0].bodySlotPenalty, 0);
 eq('约束衣已弃掉', st.players[0].threats.length, 0);
 
 st = newState();

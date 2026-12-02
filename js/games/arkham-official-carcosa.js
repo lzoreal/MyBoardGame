@@ -7608,6 +7608,11 @@
     });
     returned.forEach((id) => {
       inv.assets = inv.assets.filter((x) => x !== id);
+      inv.assetInstances = (inv.assetInstances || []).filter((x) => String(x && x.id) !== String(id));
+      const returnedCard = E.CARDS[id] || {};
+      if (Number(returnedCard.sanityPenalty)) {
+        inv.sanityPenalty = Math.max(0, (Number(inv.sanityPenalty) || 0) - Number(returnedCard.sanityPenalty));
+      }
       inv.hand.push(id);
     });
     inv.handSlotPenalty = (Number(inv.handSlotPenalty) || 0) + 2;
