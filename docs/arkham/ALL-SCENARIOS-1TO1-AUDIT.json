@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T23:35:49.372Z",
+  "generatedAt": "2026-12-02T00:26:29.323Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,26 +12,27 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 30,
+    "B-轻风险": 29,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 30,
-    "A-已深审(待实测确认)": 6,
+    "A-已深审(待实测确认)": 7,
     "A-自动无红旗": 4,
     "D-高风险": 77,
     "B-单红旗": 4
   },
   "totals": {
-    "flags": 1950,
-    "ruleGaps": 1467,
+    "flags": 1944,
+    "ruleGaps": 1461,
     "mismatch": 42,
     "keyword": 441,
-    "process": 132,
+    "process": 131,
     "missingVictory": 0,
     "victoryComparable": false
   },
   "deepAudited": [
     "03043",
+    "03061",
     "03316",
     "01120",
     "02195",
@@ -3464,38 +3465,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "03071",
-            "name": "舞厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "03072",
-            "name": "客厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "03068b",
-            "name": "塞巴斯蒂安·莫罗",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "03082",
-            "name": "正式晚宴",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03082",
-            "name": "正式晚宴",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -3514,9 +3485,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 5,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 PDF 与卡面逐项重写，5 个官方遭遇组 22 张、6 个地点、5 名旁人、5 张令人作呕的现实与 R1-R3，专项 528/528，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03240",
@@ -4410,11 +4382,6 @@
             "id": "52022",
             "name": "宁缺毋迟",
             "kind": "议程未注册"
-          },
-          {
-            "id": "03082",
-            "name": "正式晚宴",
-            "kind": "Peril未接线"
           }
         ],
         "processGaps": [
@@ -4443,7 +4410,7 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 4,
+      "flagsCount": 3,
       "hard": 2,
       "tier": "B-轻风险"
     },

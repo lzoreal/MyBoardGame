@@ -2384,12 +2384,14 @@ button:disabled{cursor:not-allowed;opacity:.42}
     const r = state.resolution;
     const sc = E.SCENARIOS[state.scenario] || E.SCENARIOS[ORDER[0]] || E.SCENARIOS.gathering;
     const camp = readCampaign();
-    let gain = 0;    if (r.result === 'win' || r.result === 'resign') {
+    let gain = 0;
+    if (r.result === 'win' || r.result === 'resign' || sc.xpOnLose) {
       gain = state.xpAward != null ? Number(state.xpAward) || 0
         : (r.result === 'resign' ? Math.min(3, state.cultistsFound || 0) : (sc.xp != null ? sc.xp : (sc.id === 'abyss' ? 4 : (sc.id === 'midnight' ? 3 : 2))));
       camp.xp += gain;
-      if ((r.result === 'win' || ((sc.resolutions || {})[r.key] || {}).advance) && camp.chapters.indexOf(sc.id) < 0) camp.chapters.push(sc.id);
-    } else {
+    }
+    if ((r.result === 'win' || ((sc.resolutions || {})[r.key] || {}).advance) && camp.chapters.indexOf(sc.id) < 0) camp.chapters.push(sc.id);
+    if (r.result !== 'win' && r.result !== 'resign') {
       camp.trauma += 1;
       const fallen = (state.players || []).filter((p) => p.defeated);
       (fallen.length ? fallen : (state.players || [])).forEach((p) => {

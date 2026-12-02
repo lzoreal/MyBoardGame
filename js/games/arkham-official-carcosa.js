@@ -987,44 +987,179 @@
 
   const LK_LOCS = ['03070', '03071', '03072', '03073', '03074', '03075'];
   const LK_GUESTS = [
-    { key: 'lkConstance', name: '康斯坦丝·杜梅因', enemy: 'lkConstanceE', stat: 'int', diff: 3, card: '03065b' },
-    { key: 'lkJordan', name: '乔丹·佩里', enemy: 'lkJordanE', stat: 'will', diff: 3, card: '03066b' },
-    { key: 'lkHaruko', name: '石丸春子', enemy: 'lkHarukoE', stat: 'will', diff: 2, card: '03067b' },
-    { key: 'lkSebastien', name: '塞巴斯蒂安·莫罗', enemy: 'lkSebastienE', stat: 'will', diff: 3, card: '03068b' },
-    { key: 'lkAshleigh', name: '阿什莉·克拉克', enemy: 'lkAshleighE', stat: 'agi', diff: 2, card: '03069b' }
+    { key: 'lkConstance', name: '康斯坦丝·杜梅因', stat: 'int', diff: 3, cost: 1, story: '03065', enemy: 'lkConstanceE', card: '03065b', gate: null },
+    { key: 'lkJordan', name: '乔丹·佩里', stat: 'int', diff: 2, cost: 1, story: '03066', enemy: 'lkJordanE', card: '03066b', gate: 'resources10' },
+    { key: 'lkHaruko', name: '石丸春子', stat: 'will', diff: 2, cost: 1, story: '03067', enemy: 'lkHarukoE', card: '03067b', gate: 'hand6' },
+    { key: 'lkSebastien', name: '塞巴斯蒂安·莫罗', stat: 'will', diff: 3, cost: 1, story: '03068', enemy: 'lkSebastienE', card: '03068b', gate: null },
+    { key: 'lkAshleigh', name: '阿什莉·克拉克', stat: null, diff: 0, cost: 2, story: '03069', enemy: 'lkAshleighE', card: '03069b', gate: null }
   ];
+  const LK_SICKENING = ['03065', '03066', '03067', '03068', '03069'];
+
+  function lkShuffle(list, rng) {
+    const r = rng || Math.random;
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    return list;
+  }
+
+  function lkLiving(state) {
+    return E.helpers.livingPlayers(state).filter((p) => p && !p.defeated && !p.resigned);
+  }
+
+  function lkPossessed(state) {
+    return (state.enemies || []).filter((e) => e && Number(e.health) > 0
+      && (/附身|Possessed/.test(String(e.traits || ''))));
+  }
+
+  function lkDianaAt(state, locId) {
+    return (state.enemies || []).some((e) => e && e.key === 'lkDianne'
+      && Number(e.health) > 0 && e.location === locId);
+  }
+
+  function lkClueBonus(state) {
+    return Math.floor((Number(state.act && state.act.clues) || 0) / 2);
+  }
+
+  function lkResetChaosSymbols(state) {
+    state.chaos = (state.chaos || []).filter((t) => ['cultist', 'tablet', 'elder_thing'].indexOf(t) < 0);
+    state.chaos.push('cultist', 'tablet', 'elder_thing');
+    logAdd(state, '混沌袋：移除所有信徒、石碑、古神标记，然后各加入 1 个。');
+  }
+
+  function lkApplyResolution(state, key) {
+    state.flags = state.flags || {};
+    state.flags.lkResolution = key;
+    state.xpAwardOverride = lkClueBonus(state);
+    if (key === 'R2' || key === 'R3') lkResetChaosSymbols(state);
+    if (key === 'R3') {
+      state.flags.lkForgotten = true;
+      logAdd(state, 'R3：你们忘记了那晚与宾客的会谈内容。');
+    }
+    if (key === 'R2') state.flags.lkDefeated = true;
+    if (key === 'R1') state.flags.lkEscaped = true;
+  }
+
+  function lkMoveCluesToAct(state, inv) {
+    const n = Math.max(0, Number(inv && inv.clues) || 0);
+    if (!n) return;
+    state.act.clues = (Number(state.act.clues) || 0) + n;
+    inv.clues = 0;
+    logAdd(state, inv.name + ' 的 ' + n + ' 个线索被放到幕牌上。');
+  }
 
   E.defineScenario({
     key: 'oa_03061', scenarioId: '03061',
     chapter: 'The Path to Carcosa · 第二章',
     campaign: 'The Path to Carcosa',
     name: '最后的王者', subtitle: 'The Last King',
-    order: 30002, next: 'oa_03120', xp: 2,
+    order: 30002, next: 'oa_03120', xp: 0, xpOnLose: true,
     start: '03070', startLabel: '进入杜梅因宅邸',
-    canResign: true, resignAt: ['03070'], resignResolution: 'R1',
+    canResign: true, resignAt: ['03070'], resignMark: true,
     intro: '你们受邀来到康斯坦丝·杜梅因的宅邸参加《黄衣之王》的庆功宴。宾客们举止优雅，但这座房子正在慢慢露出它的真相。',
-    how: '官方流程：门厅出发，五个旁人在除门厅外的五个地点；每个地点有 1+调查员人数的线索和一次谈判。线索拿空时旁人翻面成附身怪物。议程 1 推进生成黛安娜·迪瓦恩；议程 2 每次到阈值改为翻开一张“令人作呕的现实”，五名旁人全部翻面后进入 R3。',
-    map: '03070>03071,03072,03073;03071>03072,03075;03072>03074;03073>03074;03075>03074',
+    how: '官方流程：门厅出发；五名旁人随机放入除门厅外的五个地点，每人带 1+调查员人数的线索。访谈拿空线索只记录“会谈”，不会立刻变成敌人。议程 1 推进时戴安娜出现在线索最少的旁人处；议程 2 达到阈值时改为移除全部毁灭并随机结算一张“令人作呕的现实”，该旁人翻成敌人。五张现实全部结算后，下一次议程 2 阈值才进入 R3。',
+    map: '03070>03071,03072,03073;03071>03070,03075;03072>03070,03074;03073>03070,03074;03075>03071,03074;03074>03072,03073,03075',
     locations: {
-      '03070': { ability: { label: '撤退：离开宅邸', op: 'resign', ops: [{ log: '你离开宅邸，带着所知的信息准备下一步。' }] } },
-      '03071': {},
-      '03072': {},
-      '03073': { onLeave: [{ test: { stat: 'will', difficulty: 2, label: '画廊的凝视', onFail: [{ horror: 1 }] } }] },
-      '03074': { onEnter: [{ discardTopHorror: true }, { log: '庭院：你踩到湿冷的草丛，弃掉遭遇牌库顶 1 张。' }] },
-      '03075': { ability: { label: '行动：治愈 1 恐惧，然后揭示混乱标记', ops: [{ horror: -1 }, { tokenReady: { symbols: ['skull', 'auto_fail'], horror: 1, doom: 1 } }] } }
+      '03070': {
+        name: '门厅', clues: 1, shroud: 2, revealed: true,
+        links: ['03071', '03072', '03073'],
+        text: '[行动]：撤退。若每位未被击败的调查员都已撤退，进入“如果未达成任何结局”。',
+        flavor: '大门虚掩着，门外是湿冷的秋夜。'
+      },
+      '03071': {
+        name: '舞厅', clues: 0, shroud: 4, revealed: true,
+        links: ['03070', '03075'],
+        text: '[反应] 你在舞厅执行谈判行动后：获得 2 资源（团队每阶段一次）。',
+        flavor: '留声机还在转，舞池里却一个人也没有。'
+      },
+      '03072': {
+        name: '客厅', clues: 0, shroud: 3, revealed: true,
+        links: ['03070', '03074'],
+        text: '[反应] 你在客厅执行谈判行动后：抽 1 张卡（团队每阶段一次）。',
+        flavor: '壁炉里的火早就熄了，沙发上还留着体温。'
+      },
+      '03073': {
+        name: '画廊', clues: 0, shroud: 1, revealed: true,
+        links: ['03070', '03074'],
+        text: '强制 - 你在画廊结束回合后：意志(2)。若失败，把你的 1 个线索放到画廊。',
+        flavor: '每一幅画都像在从画框里看你。'
+      },
+      '03074': {
+        name: '庭院', clues: 0, shroud: 5, revealed: true,
+        links: ['03072', '03073', '03075'],
+        text: '强制 - 你进入庭院后：弃掉遭遇牌库顶 1 张。若是敌人，抽取它。',
+        flavor: '草丛湿冷，黑暗里有什么东西在动。'
+      },
+      '03075': {
+        name: '餐厅', clues: 0, shroud: 2, revealed: true,
+        links: ['03071', '03074'],
+        text: '[行动]：治愈 1 恐惧，然后揭示一个随机混沌标记。若为骷髅或自动失败，受到 1 恐惧并在餐厅放置 1 毁灭。',
+        ability: {
+          label: '行动：治愈 1 恐惧，然后揭示随机标记',
+          cost: 1,
+          use(state, inv) {
+            inv.horror = Math.max(0, (Number(inv.horror) || 0) - 1);
+            const token = E.helpers.pickToken(state, state.rng || Math.random);
+            logAdd(state, inv.name + ' 在餐厅治愈 1 恐惧，揭示 ' + E.helpers.tokenText(token) + '。');
+            if (token === 'skull' || token === 'auto' || token === 'auto_fail') {
+              E.helpers.takeHorror(state, inv, 1);
+              const loc = state.locations['03075'];
+              loc.doom = (Number(loc.doom) || 0) + 1;
+              logAdd(state, '餐厅：骷髅/自动失败，受到 1 恐惧并放置 1 毁灭。');
+            }
+            return { text: '餐厅的残羹冷炙让你反胃。' };
+          }
+        }
+      }
     },
     setup: [],
-    /* 官方五名旁人在谈判清空线索后翻面，生成入口：
-       spawn: { enemy: 'lkConstanceE' } / spawn: { enemy: 'lkJordanE' }
-       spawn: { enemy: 'lkHarukoE' } / spawn: { enemy: 'lkSebastienE' }
-       spawn: { enemy: 'lkAshleighE' } */
     enemies: {
-      lkConstanceE: { card: '03065b', name: '康斯坦丝·杜梅因', fight: 4, evade: 1, health: 6, damage: 2, horror: 0, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
-      lkJordanE: { card: '03066b', name: '乔丹·佩里', fight: 2, evade: 2, health: 8, damage: 1, horror: 1, hunter: true, elite: true, enemyPhaseStartHeal: 1, traits: '怪物. 附身. 精英' },
-      lkHarukoE: { card: '03067b', name: '石丸春子', fight: 6, evade: 3, health: 4, damage: 1, horror: 1, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
-      lkSebastienE: { card: '03068b', name: '塞巴斯蒂安·莫罗', fight: 3, evade: 3, health: 5, damage: 2, horror: 2, hunter: true, retaliate: true, elite: true, traits: '怪物. 附身. 精英' },
-      lkAshleighE: { card: '03069b', name: '阿什莉·克拉克', fight: 2, evade: 4, health: 5, damage: 0, horror: 2, hunter: true, elite: true, traits: '怪物. 附身. 精英' },
-      lkDianne: { card: '03081', name: '黛安娜·迪瓦恩', fight: 2, evade: 2, health: 3, damage: 1, horror: 1, aloof: true, elite: true, traits: '类人. 异教徒. 精英' }
+      lkConstanceE: {
+        card: '03065b', name: '康斯坦丝·杜梅因', fight: 4, evade: 1, health: 6, damage: 2, horror: 0,
+        hunter: true, elite: true, traits: '怪物. 附身. 精英',
+        text: '猎手。精英。横置时 +3 战斗。'
+      },
+      lkJordanE: {
+        card: '03066b', name: '乔丹·佩里', fight: 2, evade: 2, health: 8, damage: 1, horror: 1,
+        hunter: true, elite: true, traits: '怪物. 附身. 精英',
+        text: '猎手。精英。敌军阶段开始时治愈 1 伤害。'
+      },
+      lkHarukoE: {
+        card: '03067b', name: '石丸春子', fight: 6, evade: 3, health: 4, damage: 1, horror: 1,
+        hunter: true, elite: true, traits: '怪物. 附身. 精英',
+        text: '猎手。精英。受到非攻击效果伤害后，抽取遭遇牌库顶 1 张。'
+      },
+      lkSebastienE: {
+        card: '03068b', name: '塞巴斯蒂安·莫罗', fight: 3, evade: 3, health: 5, damage: 2, horror: 2,
+        hunter: true, retaliate: true, elite: true, traits: '怪物. 附身. 精英',
+        text: '猎手。反击。精英。塞巴斯蒂安的攻击不能被取消。'
+      },
+      lkAshleighE: {
+        card: '03069b', name: '阿什莉·克拉克', fight: 2, evade: 4, health: 5, damage: 0, horror: 2,
+        hunter: true, elite: true, traits: '怪物. 附身. 精英',
+        text: '猎手。精英。补给阶段开始时，其所在地点的每位调查员不抽卡。'
+      },
+      lkDianne: {
+        card: '03081', name: '黛安娜·迪瓦恩', fight: 2, evade: 2, health: 3, damage: 0, horror: 0,
+        aloof: true, elite: true, traits: '类人. 异教徒. 精英',
+        text: '冷漠。精英。其所在地点的调查员不能发现或控制线索。敌军阶段开始时，移动到线索最少的旁人所在地点。'
+      },
+      lkSeer: {
+        card: '03095', name: '征兆先知', fight: 3, evade: 1, health: 4, damage: 1, horror: 0,
+        traits: '类人. 附身',
+        text: '强制 - 征兆先知与你交战后：你受到 1 伤害，并对它造成 1 伤害。'
+      },
+      lkPuppet: {
+        card: '03096', name: '哈斯塔的傀儡', fight: 2, evade: 3, health: 2, damage: 1, horror: 1,
+        traits: '类人. 附身',
+        text: '强制 - 哈斯塔的傀儡与你交战后：你受到 1 恐惧，或它直到调查阶段结束获得 +3 战斗。'
+      },
+      lkRoach: {
+        card: '03103', name: '蟑螂群', fight: -2, evade: 3, health: 2, damage: 1, horror: 0,
+        traits: '生物',
+        text: 'X 为蟑螂群所在地点的隐蔽值。'
+      }
     },
     agenda: [
       {
@@ -1032,155 +1167,831 @@
         onAdvance: [{ log: '礼节性迟到：黛安娜·迪瓦恩来到现场。' }]
       },
       {
-        id: '03063', doom: 3, resolution: 'R3'
+        id: '03063', doom: 3, resolution: 'R3',
+        text: '强制 - 当本议程因达到毁灭阈值而将要推进时，改为移除场上所有毁灭，并随机结算一张“令人作呕的现实”。若其下没有牌，才推进到 2b。'
       }
     ],
     act: [
-      { id: '03064', clues: 99 }
+      {
+        id: '03064', clues: 0, autoAdvance: false,
+        text: '目标：尽可能找出线索，然后从门厅逃出。强制 - 当一名调查员被击败或撤退时，把他所有的线索放到本幕上。'
+      }
     ],
     encounters: [
-      { id: '03082', cardId: '03082', name: '正式晚宴', ops: [{ horror: 1 }, { damage: 1 }, { log: '正式晚宴：你被迫在众人面前失态，受到 1 点恐惧和 1 点伤害。' }] },
-      { id: '03083', cardId: '03083', name: '难缠的客人', ops: [{ action: -1 }, { log: '难缠的客人：额外花 1 个行动才能谈判。' }] }
+      { id: '03082#1', cardId: '03082', name: '正式晚宴', type: 'treachery', traits: '恐怖', effect: 'lkFineDining', peril: true, quantity: 2 },
+      { id: '03083#1', cardId: '03083', name: '难缠的客人', type: 'treachery', traits: '险境', effect: 'lkToughCrowd', quantity: 2 },
+      { id: '03095#1', cardId: '03095', name: '征兆先知', type: 'enemy', enemy: 'lkSeer', traits: '类人. 附身', quantity: 2 },
+      { id: '03096#1', cardId: '03096', name: '哈斯塔的傀儡', type: 'enemy', enemy: 'lkPuppet', traits: '类人. 附身', quantity: 2 },
+      { id: '03097#1', cardId: '03097', name: '黄衣之王的舞蹈', type: 'treachery', traits: '契约', effect: 'lkDance', quantity: 2 },
+      { id: '03101#1', cardId: '03101', name: '黏液与污物', type: 'treachery', traits: '险境', effect: 'lkOoze', quantity: 2 },
+      { id: '03102#1', cardId: '03102', name: '腐蚀', type: 'treachery', traits: '险境', effect: 'lkCorrosion', quantity: 2 },
+      { id: '03103#1', cardId: '03103', name: '蟑螂群', type: 'enemy', enemy: 'lkRoach', traits: '生物', quantity: 2 },
+      { id: '03104#1', cardId: '03104', name: '被印记标记', type: 'treachery', traits: '契约', effect: 'lkMarked', peril: true, quantity: 2 },
+      { id: '03105#1', cardId: '03105', name: '苍白面具在召唤', type: 'treachery', traits: '征兆. 契约', effect: 'lkPaleMask', quantity: 1 },
+      { id: '01166#1', cardId: '01166', name: '远古邪恶', type: 'treachery', traits: '征兆', effect: 'lkAncientEvils', quantity: 3 }
     ],
     resolutions: {
-      R1: { label: 'R1 · 带着情报离开', text: '你们逃出了宅邸，记住了那些宾客的名字。', result: 'win', flags: { lkEscaped: true } },
-      R2: { label: 'R2 · 全员被击败', text: '你们醒来时宅邸已经恢复原样，但记忆里只剩下尖叫。', result: 'lose', flags: { lkDefeated: true } },
-      R3: { label: 'R3 · 真相吞噬一切', text: '五位宾客全部变成怪物，宅邸里的现实被彻底撕开。', result: 'lose', flags: { lkAllMonsters: true } }
+      R1: {
+        label: 'R1 · 带着情报离开', result: 'win', advance: true,
+        text: '你们从门厅离开宅邸。至少一名调查员撤退，且没有达成其他结局。记录 VIPs Interviewed 与 VIPs Slain，再进入 Interlude I。',
+        flags: { lkEscaped: true },
+        apply: (state) => lkApplyResolution(state, 'R1')
+      },
+      R2: {
+        label: 'R2 · 全员被击败', result: 'lose', advance: true,
+        text: '你们在宅邸中醒来，宾客已经不见。仍记录 VIPs Interviewed 与 VIPs Slain，获得经验，移除并重置混沌袋符号，跳过 Interlude I 直接进入第三章。',
+        apply: (state) => lkApplyResolution(state, 'R2')
+      },
+      R3: {
+        label: 'R3 · 忘记那晚', result: 'resign', advance: true,
+        text: '数日后你们只记得一场愉快的宴会。记录 VIPs Interviewed 后划掉，记录 VIPs Slain，获得经验，重置混沌袋符号，跳过 Interlude I 直接进入第三章。',
+        apply: (state) => lkApplyResolution(state, 'R3')
+      }
     },
     winText: '你们从门厅离开宅邸，身后传来酒杯碎裂的声音。',
     loseText: '宅邸里的灯光一盏盏熄灭，你们没能再走出门厅。',
+    tokenRules: {
+      skull: () => 0,
+      cultist: (state) => (lkIsHard(state) ? -3 : -2),
+      tablet: () => -4,
+      elder_thing: (state, inv) => {
+        const loc = inv && state.locations[inv.location];
+        return -(Number(loc ? E.helpers.effectiveLocationShroud(state, inv, loc) : 0) || 0);
+      }
+    },
+    revealAnotherToken: (state, token) => token === 'skull',
     campaignFlags: ['lkConstanceSlain', 'lkJordanSlain', 'lkHarukoSlain', 'lkSebastienSlain', 'lkAshleighSlain']
   });
 
   const lk = E.SCENARIOS.oa_03061;
+  lk.xpOnLose = true;
+  lk.tokenRules = {
+    skull: () => 0,
+    cultist: (state) => (lkIsHard(state) ? -3 : -2),
+    tablet: () => -4,
+    elder_thing: (state, inv) => {
+      const loc = inv && state.locations[inv.location];
+      return -(Number(loc ? E.helpers.effectiveLocationShroud(state, inv, loc) : 0) || 0);
+    }
+  };
+  lk.revealAnotherToken = (state, token) => token === 'skull';
 
-  const LK_SLAIN_FLAGS = {
-    lkConstanceE: 'lkConstanceSlain', lkJordanE: 'lkJordanSlain', lkHarukoE: 'lkHarukoSlain',
-    lkSebastienE: 'lkSebastienSlain', lkAshleighE: 'lkAshleighSlain'
-  };
-  const lkBaseEnemyDefeated = lk.hooks.enemyDefeated;
-  lk.hooks.enemyDefeated = (state, payload) => {
-    if (lkBaseEnemyDefeated) lkBaseEnemyDefeated(state, payload);
-    const enemy = payload && payload.enemy;
-    const flag = enemy && LK_SLAIN_FLAGS[enemy.key];
-    if (!flag) return;
+  function lkIsHard(state) {
+    return state && (state.difficulty === 'hard' || state.difficulty === 'expert');
+  }
+
+  function lkGuestByStory(code) {
+    return LK_GUESTS.find((g) => g.story === code) || null;
+  }
+
+  function lkGuestAt(state, locId) {
+    const loc = state.locations[locId];
+    return loc && loc.bystander ? loc.bystander : null;
+  }
+
+  function lkRecordInterview(state, guest) {
     state.flags = state.flags || {};
-    state.flags[flag] = true;
-    logAdd(state, enemy.name + ' 被击败，记入“VIPs Slain”。');
+    state.flags.lkInterviewed = state.flags.lkInterviewed || [];
+    if (state.flags.lkInterviewed.indexOf(guest.name) < 0) state.flags.lkInterviewed.push(guest.name);
+    state.flags['lkTalked_' + guest.key] = true;
+    logAdd(state, '记住：与 ' + guest.name + ' 进行过会谈。');
+  }
+
+  function lkInterviewGuest(state, loc, guest) {
+    if (!guest) return;
+    lkRecordInterview(state, guest);
+    logAdd(state, guest.name + ' 的线索被拿空：翻到访谈故事面，随后翻回旁人面；她不会因此变成敌人。');
+  }
+
+  function lkTakeGuestClue(state, inv, loc, guest) {
+    if (!guest || !loc || Number(loc.clues) <= 0) return 0;
+    if (lkDianaAt(state, loc.id)) {
+      logAdd(state, '黛安娜在' + loc.name + '：调查员不能发现或控制这里的线索。');
+      return 0;
+    }
+    loc.clues = Math.max(0, (Number(loc.clues) || 0) - 1);
+    if (guest.clues != null) guest.clues = Math.max(0, Number(guest.clues) - 1);
+    E.helpers.gainClues(state, inv, 1, loc);
+    logAdd(state, inv.name + ' 从 ' + guest.name + ' 处控制 1 个线索。');
+    if (Number(loc.clues) <= 0) lkInterviewGuest(state, loc, guest);
+    return 1;
+  }
+
+  function lkParleyReward(state, inv, loc) {
+    if (!loc || (loc.id !== '03071' && loc.id !== '03072')) return;
+    state.flags = state.flags || {};
+    const key = 'lkParleyReward_' + loc.id + '_' + state.round + '_' + state.phase;
+    if (state.flags[key]) return;
+    state.flags[key] = true;
+    if (loc.id === '03071') {
+      inv.resources = (Number(inv.resources) || 0) + 2;
+      logAdd(state, '舞厅：谈判后获得 2 资源。');
+    } else {
+      E.helpers.drawCards(state, inv, 1);
+      logAdd(state, '客厅：谈判后抽 1 张卡。');
+    }
+  }
+
+  function lkGuestAbility(guest) {
+    const statName = { int: '智力', will: '意志', agi: '敏捷' }[guest.stat] || '';
+    return {
+      label: '谈判：' + guest.name + (guest.stat ? '（' + statName + ' ' + guest.diff + '）' : '（' + guest.cost + ' 行动，无检定）'),
+      cost: guest.cost,
+      parley: true,
+      testStat: guest.stat,
+      testDiff: guest.diff,
+      can(state, inv, loc) {
+        if (!loc || !loc.bystander || loc.bystander.key !== guest.key) return '这里已经没有可谈判的旁人';
+        if (Number(loc.clues) <= 0) return guest.name + ' 身上没有线索了';
+        if (lkDianaAt(state, loc.id)) return '黛安娜在这里，不能控制线索';
+        if (guest.gate === 'resources10' && (Number(inv.resources) || 0) < 10) return '需要至少 10 资源';
+        if (guest.gate === 'hand6' && (inv.hand || []).length < 6) return '需要至少 6 张手牌';
+        return null;
+      },
+      use(state, inv, loc) {
+        const here = state.locations[inv.location];
+        if (!here || !here.bystander || here.bystander.key !== guest.key) return { ok: false, msg: '这里没有可谈判的旁人' };
+        lkParleyReward(state, inv, here);
+        const take = () => {
+          const n = lkTakeGuestClue(state, inv, here, here.bystander || guest);
+          return { text: n ? ('你从' + guest.name + '处得到 1 个线索。') : (guest.name + '没有更多线索。') };
+        };
+        if (!guest.stat) return take();
+        return E.helpers.runTestThen(state, guest.stat, guest.diff, state.rng || Math.random, { inv: inv, label: '与' + guest.name + '谈判' }, (ok) => {
+          if (!ok) {
+            logAdd(state, guest.name + ' 没有回答你的问题，谈判失败。');
+            return { text: guest.name + '拒绝回答。' };
+          }
+          return take();
+        });
+      }
+    };
+  }
+
+  function lkBuildGuestAbilities(state) {
+    const sc = E.SCENARIOS.oa_03061;
+    sc.locationAbilities = sc.locationAbilities || {};
+    Object.keys(sc.locationAbilities).forEach((id) => {
+      if (id !== '03075') delete sc.locationAbilities[id];
+    });
+  }
+
+  lk.locationAbilitiesFor = (state, loc, inv) => {
+    const list = [];
+    if (!loc) return list;
+    const base = lk.locationAbilities && lk.locationAbilities[loc.id];
+    if (base) list.push(base);
+    if (loc.bystander) list.push(lkGuestAbility(loc.bystander));
+    return list;
   };
+
+  function lkRemoveAllDoom(state) {
+    if (state.agenda) state.agenda.doom = 0;
+    Object.keys(state.locations || {}).forEach((id) => {
+      if (state.locations[id]) state.locations[id].doom = 0;
+    });
+    (state.enemies || []).forEach((e) => { if (e) e.doom = 0; });
+    logAdd(state, '移除场上所有毁灭标记。');
+  }
+
+  function lkResolveSickening(state, code) {
+    const guest = (state.lkGuests || []).find((g) => g && g.story === code) || lkGuestByStory(code);
+    if (!guest || !guest.location) return false;
+    const loc = state.locations[guest.location];
+    if (!loc || !loc.bystander || loc.bystander.key !== guest.key) return false;
+    const clues = Number(loc.clues) || 0;
+    loc.bystander = null;
+    guest.clues = 0;
+    lkLiving(state).forEach((p) => {
+      if (p.location === loc.id) {
+        E.helpers.takeHorror(state, p, 1);
+        logAdd(state, '令人作呕的现实：' + p.name + ' 在' + loc.name + '受到 1 恐惧。');
+      }
+    });
+    E.helpers.spawnEnemy(state, guest.enemy, loc.id);
+    state.flags = state.flags || {};
+    state.flags.lkTransformed = (Number(state.flags.lkTransformed) || 0) + 1;
+    state.flags['lkSlain_' + guest.key] = false;
+    logAdd(state, '令人作呕的现实：' + guest.name + ' 身上的 ' + clues + ' 个线索留在此地，她翻面成为敌人。');
+    return true;
+  }
+
+  function lkResolveRandomSickening(state) {
+    if (!state.lkSickening) state.lkSickening = LK_SICKENING.slice();
+    while (state.lkSickening.length) {
+      const r = state.rng || Math.random;
+      const ix = Math.floor(r() * state.lkSickening.length);
+      const code = state.lkSickening.splice(ix, 1)[0];
+      if (lkResolveSickening(state, code)) return true;
+    }
+    return false;
+  }
+
+  function lkShuffleEncounterDiscard(state) {
+    const ec = state.encounter || {};
+    if (!ec.discard || !ec.discard.length) return;
+    ec.deck = (ec.deck || []).concat(ec.discard.splice(0));
+    lkShuffle(ec.deck, state.rng || Math.random);
+    logAdd(state, '遭遇弃牌堆洗回遭遇牌库。');
+  }
+
+  lk.hooks = lk.hooks || {};
 
   lk.hooks.setup = (state) => {
     state.flags = state.flags || {};
+    const r = state.rng || Math.random;
+    const per = 1 + Math.max(1, lkLiving(state).length);
     state.lkGuests = [];
+    state.lkSickening = LK_SICKENING.slice();
+    state.flags.lkInterviewed = [];
+    state.flags.lkSlain = [];
+    state.flags.lkTransformed = 0;
+    state.flags.lkResolution = null;
+    state.flags.lkForgotten = false;
+    state.flags.lkOoze = 0;
+    state.flags.lkToughCrowd = 0;
+    LK_LOCS.forEach((id) => {
+      const loc = state.locations[id];
+      if (!loc) return;
+      loc.inPlay = true;
+      loc.revealed = true;
+      loc.bystander = null;
+      loc.doom = 0;
+      if (id !== '03070') loc.clues = 0;
+    });
+    state.locations['03070'].clues = 1;
     const targets = LK_LOCS.filter((id) => id !== '03070');
-    const guestCopy = LK_GUESTS.slice();
-    const guests = [];
-    targets.forEach((loc) => {
-      const g = guestCopy.splice(Math.floor(Math.random() * guestCopy.length), 1)[0];
-      if (!g) return;
-      const l = state.locations[loc];
-      l.inPlay = true;
-      l.revealed = true;
-      l.clues = 1 + living(state).length;
-      l.bystander = Object.assign({}, g, { location: loc, clues: l.clues });
-      state.lkGuests.push(l.bystander);
-      guests.push(g.name + '@' + l.name);
+    const pool = LK_GUESTS.slice();
+    targets.forEach((locId) => {
+      const ix = Math.floor(r() * pool.length);
+      const guest = pool.splice(ix, 1)[0];
+      if (!guest) return;
+      const loc = state.locations[locId];
+      loc.clues = per;
+      const copy = Object.assign({}, guest, { location: locId, clues: per });
+      loc.bystander = copy;
+      state.lkGuests.push(copy);
     });
-    state.locations['03070'].inPlay = true;
-    state.locations['03070'].revealed = true;
-    logAdd(state, '旁人随机入场：' + guests.join('，'));
-    buildGuestAbilities(state);
+    logAdd(state, '准备：6 个地点全部入场；5 张“令人作呕的现实”放在场景参考卡下。');
+    logAdd(state, '旁人随机入场：' + state.lkGuests.map((g) => g.name + '@' + state.locations[g.location].name).join('，'));
+    lkBuildGuestAbilities(state);
   };
 
-  function buildGuestAbilities(state) {
-    const sc = E.SCENARIOS.oa_03061;
-    const seen = {};
-    Object.keys(state.locations).forEach((id) => {
-      const l = state.locations[id];
-      if (!l.bystander || seen[l.bystander.key]) return;
-      seen[l.bystander.key] = true;
-      const g = l.bystander;
-      const base = sc.locationAbilities && sc.locationAbilities[id];
-      if (base) return;
-      sc.locationAbilities = sc.locationAbilities || {};
-      sc.locationAbilities[id] = {
-        label: '谈判：' + g.name + '（' + ({ int: '智力', will: '意志', agi: '敏捷' }[g.stat]) + ' ' + g.diff + '）',
-        cost: 1,
-        use(state2, inv, _loc, rng) {
-          const here = state2.locations[inv.location];
-          if (!here || !here.bystander) return { ok: false, msg: '这里已经没有可谈判的旁人' };
-          return E.helpers.runTestThen(state2, g.stat, g.diff, rng || Math.random, { inv: inv }, (ok) => {
-          if (!ok) {
-            logAdd(state2, g.name + '没有理你，谈判失败。');
-            return { text: g.name + '拒绝回答。' };
-          }
-          const take = Math.min(1, Number(here.clues) || 0);
-          here.clues -= take;
-          if (take) E.helpers.gainClues(state2, inv, take, here);
-          if (here.bystander) here.bystander.clues = here.clues;
-          logAdd(state2, '你从' + g.name + '处得到 ' + take + ' 个线索。');
-          if (Number(here.clues) <= 0) flipGuest(state2, here);
-          return { text: '你从' + g.name + '处得到 ' + take + ' 个线索。' };
-          });
-        }
-      };
-    });
-  }
-
-  function flipGuest(state, loc) {
-    const g = loc.bystander;
-    if (!g) return;
-    loc.bystander = null;
-    const allAt = living(state).filter((p) => p.location === loc.id);
-    allAt.forEach((p) => E.helpers.takeHorror(state, p, 1));
-    E.helpers.spawnEnemy(state, g.enemy, loc.id);
-    state.flags.lkTransformed = (Number(state.flags.lkTransformed) || 0) + 1;
-    logAdd(state, '令人作呕的现实：' + g.name + '在' + loc.name + '翻面成怪物。');
-  }
-
-  /* 议程 1 推进：黛安娜出现在线索最少的旁人所在地点。 */
   lk.hooks.agendaAdvanced = (state, payload) => {
-    if (!payload || payload.stage !== 2) return;
-    const pool = (state.lkGuests || []).filter((g) => {
-      const l = state.locations[g.location];
-      return l && l.bystander && l.bystander.key === g.key;
+    if (!payload || payload.stage !== 2 || state.flags.lkDianaSpawned) return;
+    const candidates = (state.lkGuests || []).filter((g) => {
+      const loc = state.locations[g.location];
+      return loc && loc.bystander && loc.bystander.key === g.key;
     }).sort((a, b) => (Number(state.locations[a.location].clues) || 0) - (Number(state.locations[b.location].clues) || 0));
-    const target = pool.length ? pool[0].location : '03070';
+    const target = candidates.length ? candidates[0].location : '03070';
     E.helpers.spawnEnemy(state, 'lkDianne', target);
-    const ec = state.encounter || {};
-    if (ec.discard && ec.discard.length) {
-      ec.deck = (ec.deck || []).concat(ec.discard);
-      ec.discard = [];
-      logAdd(state, '遭遇弃牌堆洗回遭遇牌库。');
-    }
-    logAdd(state, '黛安娜·迪瓦恩出现在' + state.locations[target].name + '。');
+    state.flags.lkDianaSpawned = true;
+    logAdd(state, '黛安娜·迪瓦恩出现在' + (state.locations[target] ? state.locations[target].name : target) + '。');
+    lkShuffleEncounterDiscard(state);
   };
 
-  /* 议程 2 到阈值：不推进，改为翻开随机一张“令人作呕的现实”。 */
   lk.agendaDoomGuard = (state) => {
-    if (state.agenda.stage !== 2) { E.helpers.advanceAgenda(state); return; }
-    const remaining = (state.lkGuests || []).filter((g) => {
-      const l = state.locations[g.location];
-      return l && l.bystander && l.bystander.key === g.key;
-    });
-    if (!remaining.length) { E.helpers.advanceAgenda(state); return; }
-    const pick = remaining[Math.floor(Math.random() * remaining.length)];
-    const loc = state.locations[pick.location];
-    flipGuest(state, loc);
-    state.agenda.doom = 0;
-    logAdd(state, '可怕的真相在阈值前发作：移除所有毁灭，翻开一张令人作呕的现实。');
-    const still = (state.lkGuests || []).filter((g) => {
-      const l = state.locations[g.location];
-      return l && l.bystander && l.bystander.key === g.key;
-    });
-    if (!still.length) {
-      logAdd(state, '五名旁人全部翻面：宅邸的现实彻底崩塌。');
+    if (!state.agenda || state.agenda.stage !== 2) {
       E.helpers.advanceAgenda(state);
+      return;
+    }
+    if (!state.lkSickening) state.lkSickening = LK_SICKENING.slice();
+    if (!state.lkSickening.length) {
+      logAdd(state, '场景参考卡下已没有“令人作呕的现实”：议程 2 推进到 R3。');
+      E.helpers.advanceAgenda(state);
+      return;
+    }
+    lkRemoveAllDoom(state);
+    const before = state.lkSickening.length;
+    const ok = lkResolveRandomSickening(state);
+    if (ok) {
+      logAdd(state, '可怕的真相：随机结算一张“令人作呕的现实”（剩余 ' + state.lkSickening.length + ' 张）。');
+    } else {
+      logAdd(state, '“令人作呕的现实”无法结算，跳过。');
+    }
+    if (!state.lkSickening.length) {
+      logAdd(state, '五张“令人作呕的现实”已全部结算；下一次议程 2 达到阈值时才进入 R3。');
+    } else if (before === state.lkSickening.length) {
+      logAdd(state, '没有可结算的旁人。');
     }
   };
 
-  lk.resignGuard = (state, inv) => inv.location === '03070';
+  lk.hooks.enemyDefeated = (state, payload) => {
+    const enemy = payload && payload.enemy;
+    if (!enemy) return;
+    const guest = LK_GUESTS.find((g) => g.enemy === enemy.key);
+    if (!guest) return;
+    state.flags = state.flags || {};
+    state.flags.lkSlain = state.flags.lkSlain || [];
+    if (state.flags.lkSlain.indexOf(guest.name) < 0) state.flags.lkSlain.push(guest.name);
+    state.flags['lkSlain_' + guest.key] = true;
+    state.flags[guest.key + 'Slain'] = true;
+    logAdd(state, guest.name + ' 被击败，记入 VIPs Slain。');
+  };
+
+  lk.hooks.investigatorDefeated = (state, payload) => {
+    if (payload && payload.inv) lkMoveCluesToAct(state, payload.inv);
+  };
+
+  lk.hooks.investigatorResigned = (state, payload) => {
+    if (payload && payload.inv) lkMoveCluesToAct(state, payload.inv);
+  };
+
+  lk.hooks.enemyStatModifiers = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'lkConstanceE' && e.exhausted) {
+      payload.fight = (Number(payload.fight) || 0) + 3;
+    }
+    if (e.key === 'lkRoach') {
+      const loc = state.locations[e.location];
+      payload.fight = Number(E.helpers.effectiveLocationShroud(state, state.inv, loc)) || 0;
+    }
+    if (e.key === 'lkPuppet' && e.lkPuppetFight && state.phase === 'investigation') {
+      payload.fight = (Number(payload.fight) || 0) + 3;
+    }
+  };
+
+  lk.hooks.phaseStarted = (state, payload) => {
+    if (payload && payload.phase !== 'investigation') {
+      (state.enemies || []).forEach((e) => { if (e) delete e.lkPuppetFight; });
+    }
+  };
+
+  lk.hooks.enemyPhaseStart = (state) => {
+    (state.enemies || []).forEach((e) => {
+      if (!e || Number(e.health) <= 0) return;
+      if (e.key === 'lkJordanE' && Number(e.health) < Number(e.maxHealth)) {
+        e.health = Math.min(Number(e.maxHealth), Number(e.health) + 1);
+        logAdd(state, '乔丹·佩里在敌军阶段开始时治愈 1 伤害。');
+      }
+    });
+    const d = (state.enemies || []).find((e) => e && e.key === 'lkDianne' && Number(e.health) > 0);
+    if (!d) return;
+    const pool = (state.lkGuests || []).filter((g) => {
+      const loc = state.locations[g.location];
+      return loc && loc.bystander && loc.bystander.key === g.key;
+    }).sort((a, b) => (Number(state.locations[a.location].clues) || 0) - (Number(state.locations[b.location].clues) || 0));
+    if (!pool.length) return;
+    const target = pool[0].location;
+    if (d.location === target) return;
+    E.helpers.enterEnemyLocation(state, d, target);
+    logAdd(state, '黛安娜在敌军阶段开始时移动到' + state.locations[target].name + '（线索最少的旁人处）。');
+  };
+
+  lk.hooks.enemySpawned = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'lkSeer') {
+      const targetId = (e.engagedWith && e.engagedWith[0]) || (state.inv && state.inv.id);
+      const inv = (state.players || []).find((p) => String(p.id) === String(targetId));
+      if (!inv) return;
+      E.helpers.takeDamage(state, inv, 1);
+      E.helpers.damageEnemy(state, e, 1, { source: 'effect' });
+      logAdd(state, '征兆先知交战：' + inv.name + ' 受到 1 伤害，征兆先知受到 1 伤害。');
+      return;
+    }
+    if (e.key === 'lkPuppet') {
+      const targetId = (e.engagedWith && e.engagedWith[0]) || (state.inv && state.inv.id);
+      if (state.pendingChoice) {
+        e.lkPuppetFight = true;
+        return;
+      }
+      state.pendingChoice = {
+        id: 'lkPuppet', inv: targetId, invName: ((state.players || []).find((p) => String(p.id) === String(targetId)) || {}).name || '',
+        title: '哈斯塔的傀儡', q: '它与你交战：受到 1 恐惧，还是让它直到调查阶段结束获得 +3 战斗？',
+        options: [
+          { key: 'horror', label: '受到 1 恐惧' },
+          { key: 'fight', label: '它获得 +3 战斗' }
+        ],
+        data: { enemyId: e.id, resumeMythos: !!state.mythosCtx }
+      };
+    }
+  };
+
+  lk.hooks.enemyDamaged = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (!e || e.key !== 'lkHarukoE' || payload.source === 'attack') return;
+    const inv = payload.inv || state.inv || lkLiving(state)[0];
+    if (!inv) return;
+    logAdd(state, '石丸春子受到非攻击效果伤害：抽取遭遇牌库顶 1 张。');
+    E.helpers.drawEncounter(state, state.rng || Math.random, inv, {});
+  };
+
+  lk.hooks.enemyWouldAttack = (state, payload) => {
+    if (payload && payload.enemy && payload.enemy.key === 'lkSebastienE') {
+      payload.cancel = false;
+      payload.redirectTo = null;
+    }
+  };
+
+  lk.hooks.wouldGainClues = (state, ctx) => {
+    if (!ctx || !ctx.location || !ctx.inv) return;
+    if (lkDianaAt(state, ctx.location.id)) {
+      ctx.handled = true;
+      logAdd(state, '黛安娜在' + ctx.location.name + '：调查员不能发现或控制线索。');
+    }
+  };
+
+  lk.upkeepDrawBlocked = (state, inv) => {
+    return (state.enemies || []).some((e) => e && e.key === 'lkAshleighE'
+      && Number(e.health) > 0 && e.location === inv.location);
+  };
+
+  lk.shroudModifier = (state, inv, loc, base) => base + (Number(state.flags && state.flags.lkOoze) || 0);
+
+  lk.locationActionCost = (state, inv, loc, ab) => {
+    return (ab && ab.parley && Number(state.flags && state.flags.lkToughCrowd) || 0);
+  };
+
+  lk.hooks.enterLocation = (state, payload) => {
+    const to = payload && payload.to;
+    const inv = payload && payload.inv;
+    if (!to || to.id !== '03074' || !inv) return;
+    const ec = state.encounter || {};
+    if (!ec.deck || !ec.deck.length) {
+      if (!ec.discard || !ec.discard.length) return;
+      ec.deck = lkShuffle(ec.discard.splice(0), state.rng || Math.random);
+    }
+    const card = ec.deck.pop();
+    if (!card) return;
+    ec.discard = ec.discard || [];
+    ec.discard.push(card);
+    logAdd(state, '庭院：弃掉遭遇牌库顶牌“' + card.name + '”。');
+    if (card.enemy || card.type === 'enemy') {
+      logAdd(state, '庭院：弃牌是敌人，抽取它。');
+      E.helpers.resolveEncounterCard(state, card, state.rng || Math.random, inv);
+    }
+  };
+
+  lk.hooks.playerTurnEnd = (state, payload) => {
+    const inv = payload && payload.inv;
+    if (!inv || inv.location !== '03073' || state.flags.lkGalleryDone === state.round + ':' + inv.id) return;
+    state.flags.lkGalleryDone = state.round + ':' + inv.id;
+    E.helpers.runTestThen(state, 'will', 2, state.rng || Math.random, { inv: inv, label: '画廊的凝视' }, (ok) => {
+      if (!ok) {
+        const n = Math.min(1, Number(inv.clues) || 0);
+        if (n) {
+          inv.clues -= n;
+          state.locations['03073'].clues = (Number(state.locations['03073'].clues) || 0) + n;
+          logAdd(state, '画廊：意志检定失败，把 1 个线索放到画廊。');
+        } else {
+          logAdd(state, '画廊：意志检定失败，但你没有线索可放。');
+        }
+      }
+      return { ok: true, state: state };
+    });
+    logAdd(state, '画廊：回合结束，必须进行意志(2)检定。');
+  };
+
+  lk.hooks.testResolved = (state, payload) => {
+    if (!payload) return;
+    const inv = payload.inv;
+    if (!inv) return;
+    const tokens = [];
+    if (payload.token) tokens.push(payload.token);
+    if (payload.token2 && payload.token2 !== payload.token) tokens.push(payload.token2);
+    tokens.forEach((t) => lkTokenFailure(state, inv, t, !!payload.success));
+  };
+
+  function lkTokenFailure(state, inv, token, success) {
+    const hard = lkIsHard(state);
+    if (token === 'skull') {
+      if (success) return;
+      const pool = lkPossessed(state);
+      if (!pool.length) return;
+      let pick = pool[0];
+      if (hard) {
+        pick = pool.slice().sort((a, b) => (Number(b.health) || 0) - (Number(a.health) || 0))[0];
+      }
+      pick.doom = (Number(pick.doom) || 0) + 1;
+      logAdd(state, '骷髅：在附身敌人 ' + pick.name + ' 上放置 1 毁灭。');
+      return;
+    }
+    if (token === 'cultist') {
+      if (hard || success) return;
+      const n = Math.min(1, Number(inv.clues) || 0);
+      if (!n) return;
+      inv.clues -= n;
+      const loc = state.locations[inv.location];
+      if (loc) loc.clues = (Number(loc.clues) || 0) + n;
+      logAdd(state, '信徒：把 1 个自己的线索放到' + (loc ? loc.name : '所在地点') + '。');
+      return;
+    }
+    if (token === 'tablet') {
+      if (hard || success) return;
+      E.helpers.takeHorror(state, inv, 1);
+      logAdd(state, '石碑：受到 1 恐惧。');
+      return;
+    }
+    if (token === 'elder_thing') {
+      if (hard && !success) {
+        E.helpers.takeDamage(state, inv, 1);
+        logAdd(state, '古神：困难/专家难度失败，受到 1 伤害。');
+      }
+    }
+  }
+
+  lk.hooks.choiceResolved = (state, payload) => {
+    if (!payload) return;
+    const inv = (state.players || []).find((p) => String(p.id) === String(payload.inv)) || state.inv;
+    if (payload.id === 'lkFineDining') {
+      const choice = String(payload.choice || '');
+      if (choice.indexOf('lkFD:') === 0) {
+        const loc = state.locations[choice.slice(5)];
+        if (loc && loc.bystander && inv && Number(inv.clues) > 0) {
+          inv.clues -= 1;
+          loc.clues = (Number(loc.clues) || 0) + 1;
+          if (loc.bystander) loc.bystander.clues = (Number(loc.bystander.clues) || 0) + 1;
+          logAdd(state, '正式晚宴：把 1 个线索放到 ' + loc.bystander.name + ' 身上。');
+          return;
+        }
+      }
+      if (inv) {
+        E.helpers.takeHorror(state, inv, 1);
+        E.helpers.takeDamage(state, inv, 1);
+        logAdd(state, '正式晚宴：受到 1 恐惧和 1 伤害。');
+      }
+      return;
+    }
+    if (payload.id === 'lkPuppet') {
+      const e = (state.enemies || []).find((x) => String(x.id) === String((payload.data || {}).enemyId) || x.key === 'lkPuppet');
+      if (!e) return;
+      if (payload.choice === 'horror') {
+        if (inv) E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '哈斯塔的傀儡：你受到 1 恐惧。');
+      } else {
+        e.lkPuppetFight = true;
+        logAdd(state, '哈斯塔的傀儡：直到调查阶段结束获得 +3 战斗。');
+      }
+      return;
+    }
+    if (payload.id === 'lkCorrosion') {
+      lkCorrosionChoose(state, payload, inv);
+    }
+  };
+
+  E.registerEncounterEffect('lkFineDining', function (state, card, rng, inv) {
+    const options = [];
+    LK_LOCS.forEach((id) => {
+      const loc = state.locations[id];
+      if (loc && loc.bystander && Number(inv.clues) > 0) {
+        options.push({ key: 'lkFD:' + id, label: '把 1 线索放到 ' + loc.bystander.name + '（' + loc.name + '）' });
+      }
+    });
+    if (!options.length) {
+      E.helpers.takeHorror(state, inv, 1);
+      E.helpers.takeDamage(state, inv, 1);
+      logAdd(state, '正式晚宴：没有可用旁人，受到 1 恐惧和 1 伤害。');
+      return;
+    }
+    options.push({ key: 'lkFD:self', label: '受到 1 恐惧和 1 伤害' });
+    state.pendingChoice = {
+      id: 'lkFineDining', inv: inv.id, invName: inv.name,
+      title: '正式晚宴', q: '你必须在旁人身上放 1 个自己的线索，或受到 1 恐惧和 1 伤害。',
+      options: options, data: { resumeMythos: !!state.mythosCtx }
+    };
+  });
+
+  E.registerEncounterEffect('lkToughCrowd', function (state, card, rng, inv) {
+    state.flags = state.flags || {};
+    state.flags.lkToughCrowd = (Number(state.flags.lkToughCrowd) || 0) + 1;
+    logAdd(state, '难缠的客人进入场边：谈判额外花费 1 行动（本轮 ' + state.flags.lkToughCrowd + ' 张）。');
+  });
+
+  E.registerEncounterEffect('lkOoze', function (state, card, rng, inv) {
+    state.flags = state.flags || {};
+    state.flags.lkOoze = (Number(state.flags.lkOoze) || 0) + 1;
+    logAdd(state, '黏液与污物进入场边：每个地点隐蔽 +' + state.flags.lkOoze + '。');
+  });
+
+  E.registerEncounterEffect('lkAncientEvils', function (state, card, rng, inv) {
+    logAdd(state, '远古邪恶：在当前议程上放置 1 毁灭。');
+    E.helpers.addDoom(state, 1);
+  });
+
+  E.registerEncounterEffect('lkDance', function (state, card, rng, inv) {
+    const possessed = lkPossessed(state);
+    if (!possessed.length) {
+      logAdd(state, '黄衣之王的舞蹈：场上没有附身敌人，获得涌动。');
+      E.helpers.drawEncounter(state, rng || state.rng || Math.random, inv, {});
+      return;
+    }
+    E.helpers.runTestThen(state, 'will', 3, rng || state.rng || Math.random, { inv: inv, label: '黄衣之王的舞蹈' }, (ok) => {
+      if (ok) {
+        logAdd(state, '黄衣之王的舞蹈：意志检定成功。');
+        return { ok: true, state: state };
+      }
+      let best = null;
+      possessed.forEach((e) => {
+        if (!e || Number(e.health) <= 0) return;
+        const path = e.location === inv.location ? { dist: 0 } : E.helpers.nextStepToward(state, e.location, inv.location);
+        if (!path) return;
+        if (!best || path.dist < best.dist) best = { enemy: e, dist: path.dist };
+      });
+      if (!best) return { ok: true, state: state };
+      const e = best.enemy;
+      e.exhausted = false;
+      let guard = 0;
+      while (e.location !== inv.location && guard < 12) {
+        guard++;
+        const step = E.helpers.nextStepToward(state, e.location, inv.location);
+        if (!step) break;
+        E.helpers.enterEnemyLocation(state, e, step.step);
+      }
+      e.engaged = true;
+      e.engagedWith = [inv.id];
+      inv.engagedWith = inv.engagedWith || [];
+      if (inv.engagedWith.indexOf(e.id) < 0) inv.engagedWith.push(e.id);
+      logAdd(state, '黄衣之王的舞蹈：' + e.name + ' 移动到' + (state.locations[inv.location] || {}).name + '、与你交战并立即攻击。');
+      E.helpers.enemyAttackNow(state, e, inv);
+      return { ok: true, state: state };
+    });
+  });
+
+  E.registerEncounterEffect('lkMarked', function (state, card, rng, inv) {
+    const man = (state.enemies || []).find((e) => e && Number(e.health) > 0
+      && (e.key === 'ccMan' || String(e.cardId || '') === '03059'));
+    const diff = 2 + (man ? 2 : 0);
+    E.helpers.runTestThen(state, 'will', diff, rng || state.rng || Math.random, { inv: inv, label: '被印记标记' }, (ok) => {
+      if (ok) {
+        logAdd(state, '被印记标记：意志检定成功。');
+        return { ok: true, state: state };
+      }
+      E.helpers.takeHorror(state, inv, 2, { direct: !!man });
+      logAdd(state, '被印记标记：受到 2 恐惧' + (man ? '（直接恐惧）' : '') + '。');
+      return { ok: true, state: state };
+    });
+  });
+
+  function lkFarthestLocation(state, from) {
+    const dist = {};
+    const queue = [from];
+    dist[from] = 0;
+    while (queue.length) {
+      const cur = queue.shift();
+      ((state.locations[cur] || {}).links || []).forEach((n) => {
+        if (dist[n] == null && state.locations[n] && state.locations[n].inPlay !== false) {
+          dist[n] = dist[cur] + 1;
+          queue.push(n);
+        }
+      });
+    }
+    let best = from;
+    let bestD = -1;
+    Object.keys(dist).forEach((id) => {
+      if (dist[id] > bestD && state.locations[id] && state.locations[id].inPlay !== false) {
+        bestD = dist[id];
+        best = id;
+      }
+    });
+    return best;
+  }
+
+  E.registerEncounterEffect('lkPaleMask', function (state, card, rng, inv) {
+    const man = (state.enemies || []).find((e) => e && Number(e.health) > 0
+      && (e.key === 'ccMan' || String(e.cardId || '') === '03059'));
+    if (man) {
+      const order = lkLiving(state);
+      for (let i = 0; i < order.length; i++) {
+        if (state.phase === 'ended') break;
+        E.helpers.enemyAttackNow(state, man, order[i]);
+      }
+      logAdd(state, '苍白面具在召唤：苍白面具下的男子按玩家顺序攻击每位调查员。');
+      return;
+    }
+    let bearer = null;
+    let from = null;
+    (state.players || []).forEach((p) => {
+      if (bearer) return;
+      const di = (p.deck || []).indexOf('03059');
+      if (di >= 0) { bearer = p; from = '牌库'; p.deck.splice(di, 1); return; }
+      const ci = (p.discard || []).indexOf('03059');
+      if (ci >= 0) { bearer = p; from = '弃牌堆'; p.discard.splice(ci, 1); }
+    });
+    if (!bearer) {
+      logAdd(state, '苍白面具在召唤：没有找到苍白面具下的男子。');
+      return;
+    }
+    lkShuffle(bearer.deck, rng || state.rng || Math.random);
+    const loc = lkFarthestLocation(state, bearer.location);
+    E.helpers.spawnEnemy(state, 'ccMan', loc);
+    logAdd(state, '苍白面具在召唤：从' + bearer.name + '的' + from + '找到他，抽取并在' + state.locations[loc].name + '生成。');
+  });
+
+  function lkItemCards(inv) {
+    const out = [];
+    (inv.assetInstances || []).forEach((a) => {
+      const card = E.CARDS[String(a && a.id)] || {};
+      if (!/物品|道具|Item/.test(String(card.traits || ''))) return;
+      out.push({ kind: 'asset', id: String(a.id), cost: Number(card.cost) || 0, label: '弃掉场上的 ' + (card.name || a.id) + '（费用 ' + (Number(card.cost) || 0) + '）' });
+    });
+    (inv.hand || []).forEach((id) => {
+      const card = E.CARDS[String(id)] || {};
+      if (!/物品|道具|Item/.test(String(card.traits || ''))) return;
+      out.push({ kind: 'hand', id: String(id), cost: Number(card.cost) || 0, label: '弃掉手牌 ' + (card.name || id) + '（费用 ' + (Number(card.cost) || 0) + '）' });
+    });
+    return out;
+  }
+
+  function lkDiscardItem(state, inv, opt) {
+    if (!inv || !opt) return false;
+    if (opt.kind === 'hand') {
+      const ix = (inv.hand || []).findIndex((id) => String(id) === opt.id);
+      if (ix < 0) return false;
+      const id = inv.hand.splice(ix, 1)[0];
+      inv.discard.push(id);
+      return true;
+    }
+    const ix = (inv.assetInstances || []).findIndex((a) => String(a && a.id) === opt.id);
+    if (ix < 0) return false;
+    inv.assetInstances.splice(ix, 1);
+    const ai = (inv.assets || []).findIndex((id) => String(id) === opt.id);
+    if (ai >= 0) inv.assets.splice(ai, 1);
+    inv.discard.push(opt.id);
+    return true;
+  }
+
+  function lkCorrosionPrompt(state, inv) {
+    const data = state.flags && state.flags.lkCorrosion;
+    if (!data) return;
+    if (data.remaining <= 0) { lkCorrosionFinish(state, inv); return; }
+    const items = lkItemCards(inv);
+    if (!items.length) {
+      if (Number(data.discarded) === 0) {
+        logAdd(state, '腐蚀：没有可弃的物品，获得涌动。');
+        E.helpers.drawEncounter(state, state.rng || Math.random, inv, {});
+      } else {
+        logAdd(state, '腐蚀：已弃掉印刷费用合计 ' + (data.need - data.remaining) + ' 的物品，但达不到 X=' + data.need + '。');
+      }
+      state.flags.lkCorrosion = null;
+      return;
+    }
+    data.options = items.map((it, ix) => Object.assign({ key: 'lkC' + ix }, it));
+    state.pendingChoice = {
+      id: 'lkCorrosion', inv: inv.id, invName: inv.name,
+      title: '腐蚀', q: '还需弃掉印刷费用至少 ' + data.remaining + ' 的物品（X=' + data.need + '）。',
+      options: data.options.map((o) => ({ key: o.key, label: o.label })),
+      data: { resumeMythos: !!state.mythosCtx }
+    };
+  }
+
+  function lkCorrosionFinish(state, inv) {
+    const data = state.flags && state.flags.lkCorrosion;
+    state.flags.lkCorrosion = null;
+    if (!data) return;
+    if (Number(data.discarded) > 0) {
+      logAdd(state, '腐蚀：共弃掉印刷费用 ' + (data.need - Math.max(0, data.remaining)) + ' 的物品。');
+    }
+  }
+
+  E.registerEncounterEffect('lkCorrosion', function (state, card, rng, inv) {
+    const loc = state.locations[inv.location];
+    const need = Number(E.helpers.effectiveLocationShroud(state, inv, loc)) || 0;
+    state.flags = state.flags || {};
+    state.flags.lkCorrosion = { invId: inv.id, need: need, remaining: need, discarded: 0, options: [] };
+    logAdd(state, '腐蚀：需要弃掉印刷费用合计至少 ' + need + ' 的物品。');
+    lkCorrosionPrompt(state, inv);
+  });
+
+  function lkCorrosionChoose(state, payload, inv) {
+    const data = state.flags && state.flags.lkCorrosion;
+    if (!data || !inv) return;
+    const opt = (data.options || []).find((o) => o.key === payload.choice);
+    if (!opt) return;
+    if (!lkDiscardItem(state, inv, opt)) return;
+    data.remaining -= Number(opt.cost) || 0;
+    data.discarded = (Number(data.discarded) || 0) + 1;
+    logAdd(state, '腐蚀：弃掉 ' + opt.label.replace(/^弃掉(场上的|手牌) /, '') + '。');
+    if (data.remaining <= 0) lkCorrosionFinish(state, inv);
+    else lkCorrosionPrompt(state, inv);
+  }
+
+  lk.hooks.roundEnd = (state) => {
+    state.flags = state.flags || {};
+    if (Number(state.flags.lkOoze) > 0) {
+      logAdd(state, '轮末：弃掉“黏液与污物”，隐蔽加值结束。');
+      state.flags.lkOoze = 0;
+    }
+    if (Number(state.flags.lkToughCrowd) > 0) {
+      logAdd(state, '轮末：弃掉“难缠的客人”，谈判额外行动结束。');
+      state.flags.lkToughCrowd = 0;
+    }
+  };
+
+  lk.resignGuard = (state, inv) => inv && inv.location === '03070';
   lk.resignGuardText = '只能在门厅撤退。';
+
+  lk.resignResolution = (state) => {
+    lkApplyResolution(state, 'R1');
+    return 'R1';
+  };
+
+  lk.onAllDefeated = (state) => {
+    lkApplyResolution(state, 'R2');
+    state.resolution = { key: 'R2', result: 'lose', text: (lk.resolutions && lk.resolutions.R2 && lk.resolutions.R2.text) || '全员被击败。' };
+    E.helpers.endGame(state, 'lose', (lk.resolutions && lk.resolutions.R2 && lk.resolutions.R2.text) || '全员被击败。');
+  };
 
   /* ---------------- 03120 往事回声 Echoes of the Past ---------------- */
 

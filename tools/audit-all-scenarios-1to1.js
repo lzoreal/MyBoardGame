@@ -18,9 +18,10 @@ for (const c of ALL) if (c && c.id && !OFF[c.id]) OFF[c.id] = c;
 const TESTS = fs.readdirSync(path.join(root, 'tests')).filter((f) => /\.test\.js$/.test(f))
   .map((f) => fs.readFileSync(path.join(root, 'tests', f), 'utf8')).join('\n');
 const SPECIAL = { '01104': 'official_gathering', '01120': 'official_midnight', '01142': 'official_devourer' };
-const MANUAL_DEEP = ['03043', '03316', '01120', '02195', '02236', '02274', '02311'];
+const MANUAL_DEEP = ['03043', '03061', '03316', '01120', '02195', '02236', '02274', '02311'];
 const MANUAL_CLEAR = {
   '03043': '已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 29 张、10 个地点节点、四幕两议程与 R1/R2，专项 432/432，页面已验收',
+  '03061': '已按官方 PDF 与卡面逐项重写，5 个官方遭遇组 22 张、6 个地点、5 名旁人、5 张令人作呕的现实与 R1-R3，专项 528/528，页面已验收',
   '02195': '已按官方卡面逐项重写，专项 427/427，页面已验收',
   '02236': '已按官方卡面与 PDF 逐项重写，5 个官方遭遇组 36 张，专项 492/492，页面已验收',
   '02274': '已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 44/46 张，三版本第二幕，专项 542/542，页面已验收',

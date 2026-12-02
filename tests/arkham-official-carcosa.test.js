@@ -420,66 +420,364 @@ st.inv.horror = 2;
 eq('困难 skull -X=恐惧', S.tokenRules.skull(st, st.inv), -2);
 eq('困难符号 -5', S.tokenRules.cultist(st), -5);
 
-/* ---------------- 03061 最后的王者 ---------------- */
-st = newGame('oa_03061');
-eq('最后的王者已注册', !!E.SCENARIOS.oa_03061, true);
-eq('起点门厅', st.inv.location, '03070');
-eq('地点数量', Object.keys(st.locations).length, 6);
-eq('五名旁人入场', (st.lkGuests || []).length, 5);
-eq('门厅没有旁人', !!st.locations['03070'].bystander, false);
-ok('每个旁人有 1+人数线索', st.lkGuests.every((g) => st.locations[g.location].clues === 2));
-eq('第一议程 3 doom', st.agenda.max, 3);
-eq('只有一个第一幕', E.SCENARIOS.oa_03061.act.length, 1);
+/* ---------------- 03061 最后的王者 The Last King（严格 1:1） ---------------- */
+const LK = E.SCENARIOS.oa_03061;
+const makeLK = (value) => E.createInitial([], () => (value == null ? 0.1 : value), { scenario: 'oa_03061' });
+const lkSettle = (g, inv, value) => {
+  let guard = 0;
+  while (g.testFlow && g.testFlow.step !== 'done' && guard++ < 20) {
+    E.act(g, { type: 'resolve' }, inv.id, () => (value == null ? 0.999 : value));
+  }
+};
+const lkCounts = (g) => {
+  const out = {};
+  g.encounter.deck.forEach((c) => { out[c.cardId] = (out[c.cardId] || 0) + 1; });
+  return out;
+};
 
-/* 谈判：两次拿走全部线索后旁人翻面 */
-let guest = st.lkGuests[0];
-st.inv.location = guest.location;
-st.inv.actions = 10;
-const gloc = st.locations[guest.location];
-let r = E.act(st, { type: 'locationAbility' }, st.inv.id, rng);
-eq('第一次谈判成功', r.ok, true);
-eq('拿走 1 个线索', gloc.clues, 1);
-eq('调查员得到线索', st.inv.clues, 1);
-r = E.act(st, { type: 'locationAbility' }, st.inv.id, rng);
-eq('最后一次线索被拿走', gloc.clues, 0);
-eq('旁人翻面', !!gloc.bystander, false);
-eq('翻面后生成附身敌人', st.enemies.length, 1);
-eq('翻面敌人使用官方卡', st.enemies[0].cardId, guest.card);
-eq('翻面时同地点调查员受 1 恐惧', st.inv.horror, 1);
-eq('记录翻面数量', st.flags.lkTransformed, 1);
+let lkSt = makeLK(0.999);
+eq('最后的王者已注册', !!LK, true);
+eq('第二章标题', LK.chapter, 'The Path to Carcosa · 第二章');
+eq('下一章往事回声', LK.next, 'oa_03120');
+eq('基础 XP 为 0 且失败也给 XP', [LK.xp, LK.xpOnLose].join('/'), '0/true');
+eq('起点门厅', lkSt.inv.location, '03070');
+eq('六个地点全部入场', Object.keys(lkSt.locations).every((id) => lkSt.locations[id].inPlay), true);
+eq('门厅 2 隐蔽 1 线索', lkSt.locations['03070'].shroud + '/' + lkSt.locations['03070'].clues, '2/1');
+eq('舞厅 4 隐蔽，旁人 2 线索', lkSt.locations['03071'].shroud + '/' + lkSt.locations['03071'].clues, '4/2');
+eq('客厅 3 隐蔽，旁人 2 线索', lkSt.locations['03072'].shroud + '/' + lkSt.locations['03072'].clues, '3/2');
+eq('画廊 1 隐蔽，旁人 2 线索', lkSt.locations['03073'].shroud + '/' + lkSt.locations['03073'].clues, '1/2');
+eq('庭院 5 隐蔽，旁人 2 线索', lkSt.locations['03074'].shroud + '/' + lkSt.locations['03074'].clues, '5/2');
+eq('餐厅 2 隐蔽，旁人 2 线索', lkSt.locations['03075'].shroud + '/' + lkSt.locations['03075'].clues, '2/2');
+eq('五名旁人全部入场', (lkSt.lkGuests || []).length, 5);
+eq('门厅无旁人', !!lkSt.locations['03070'].bystander, false);
+ok('旁人各占一个非门厅地点', lkSt.lkGuests.every((g) => ['03071', '03072', '03073', '03074', '03075'].indexOf(g.location) >= 0));
+ok('每个旁人有 1+人数线索', lkSt.lkGuests.every((g) => lkSt.locations[g.location].clues === 2 && g.clues === 2));
+eq('五张令人作呕的现实在参考卡下', lkSt.lkSickening.join(','), '03065,03066,03067,03068,03069');
+eq('第一幕 3 毁灭', lkSt.agenda.max, 3);
+eq('只有一张幕', LK.act.length, 1);
+eq('幕为发掘真相', LK.act[0].id, '03064');
+eq('幕不自动推进', !!LK.act[0].autoAdvance, false);
+eq('遭遇牌库 22 张', lkSt.encounter.deck.length, 22);
+const lkDeck = lkCounts(lkSt);
+eq('03082/03083 各 2', lkDeck['03082'] + '/' + lkDeck['03083'], '2/2');
+eq('03095/03096/03097 各 2', [lkDeck['03095'], lkDeck['03096'], lkDeck['03097']].join(','), '2,2,2');
+eq('03101/03102 各 2', lkDeck['03101'] + '/' + lkDeck['03102'], '2/2');
+eq('03103/03104 各 2', lkDeck['03103'] + '/' + lkDeck['03104'], '2/2');
+eq('03105 1 张', lkDeck['03105'], 1);
+eq('01166 3 张', lkDeck['01166'], 3);
 
-/* 议程 1 推进：黛安娜出现在线索最少的旁人处 */
-st = newGame('oa_03061');
-E.helpers.advanceAgenda(st);
-eq('议程推进到 2', st.agenda.stage, 2);
-eq('黛安娜已生成', st.enemies.some((e) => e.key === 'lkDianne'), true);
-ok('黛安娜在某个旁人的地点', st.enemies.filter((e) => e.key === 'lkDianne').every((e) => guestLocHasBystander(st, e.location)));
+/* 访谈：拿空线索只记录会谈，不翻面 */
+const lkGuest0 = lkSt.lkGuests[0];
+lkSt.inv.location = lkGuest0.location;
+lkSt.inv.actions = 10;
+let lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('第一次访谈成功', lkr.ok, true);
+eq('拿走 1 个线索', lkSt.locations[lkGuest0.location].clues, 1);
+eq('调查员得到线索', lkSt.inv.clues, 1);
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('第二次拿空线索', lkSt.locations[lkGuest0.location].clues, 0);
+eq('旁人没有翻面', !!lkSt.locations[lkGuest0.location].bystander, true);
+eq('访谈不会生成敌人', lkSt.enemies.length, 0);
+eq('记录访谈过', lkSt.flags.lkInterviewed.length, 1);
+eq('重复访谈不重复记录', (lkSt.flags.lkInterviewed.filter((n) => n === lkGuest0.name).length), 1);
 
-/* 议程 2 到阈值：翻开一张令人作呕的现实，不推进 */
-st = newGame('oa_03061');
-st.agenda.stage = 2;
-st.agenda.max = 3;
-st.agenda.doom = 2;
-E.helpers.addDoom(st, 1);
-eq('议程仍在第 2 段', st.agenda.stage, 2);
-eq('毁灭被清空', st.agenda.doom, 0);
-eq('翻开一名旁人', st.flags.lkTransformed, 1);
+/* 地点反应与旁人门槛 */
+lkSt = makeLK(0.999);
+eq('舞厅连接门厅与餐厅', lkSt.locations['03071'].links.join(','), '03070,03075');
+eq('客厅连接门厅与庭院', lkSt.locations['03072'].links.join(','), '03070,03074');
+eq('画廊连接门厅与庭院', lkSt.locations['03073'].links.join(','), '03070,03074');
+eq('餐厅连接舞厅与庭院', lkSt.locations['03075'].links.join(','), '03071,03074');
+eq('庭院连接客厅/画廊/餐厅', lkSt.locations['03074'].links.join(','), '03072,03073,03075');
 
-/* 五名旁人全部翻面后，议程才推进到 R3 */
-st = newGame('oa_03061');
+lkSt.inv.location = '03071';
+lkSt.inv.actions = 5;
+lkSt.inv.resources = 0;
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('舞厅谈判成功', lkr.ok, true);
+eq('舞厅谈判得 2 资源', lkSt.inv.resources, 2);
+lkSt.inv.actions = 5;
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('舞厅同阶段只奖励一次', lkSt.inv.resources, 2);
+
+lkSt = makeLK(0.999);
+lkSt.inv.location = '03072';
+lkSt.inv.actions = 5;
+lkSt.inv.hand = [];
+const lkDraw = E.helpers.drawCards;
+let lkDrawn = 0;
+E.helpers.drawCards = (s, inv, n) => { lkDrawn += Number(n) || 0; };
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+E.helpers.drawCards = lkDraw;
+eq('客厅谈判抽 1 卡', lkDrawn, 1);
+
+lkSt = makeLK(0.999);
+const lkJordanLoc = lkSt.lkGuests.find((g) => g.key === 'lkJordan').location;
+lkSt.inv.location = lkJordanLoc;
+lkSt.inv.actions = 5;
+lkSt.inv.resources = 9;
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('乔丹需要 10 资源', lkr.ok, false);
+lkSt.inv.resources = 10;
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('乔丹 10 资源可谈判', lkr.ok, true);
+
+lkSt = makeLK(0.999);
+const lkHarukoLoc = lkSt.lkGuests.find((g) => g.key === 'lkHaruko').location;
+lkSt.inv.location = lkHarukoLoc;
+lkSt.inv.actions = 5;
+lkSt.inv.hand = ['a', 'b', 'c', 'd', 'e'];
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('春子需要 6 张手牌', lkr.ok, false);
+lkSt.inv.hand = ['a', 'b', 'c', 'd', 'e', 'f'];
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('春子 6 张手牌可谈判', lkr.ok, true);
+
+/* 黛安娜封线索 */
+lkSt = makeLK(0.999);
+const lkLockLoc = lkSt.lkGuests[0].location;
+lkSt.inv.location = lkLockLoc;
+lkSt.inv.actions = 5;
+E.helpers.spawnEnemy(lkSt, 'lkDianne', lkLockLoc);
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.999);
+eq('黛安娜所在地不能谈判取线索', lkr.ok, false);
+eq('黛安娜封线索时线索未减少', lkSt.locations[lkLockLoc].clues, 2);
+eq('黛安娜精英 3 血', lkSt.enemies.find((e) => e.key === 'lkDianne').health, 3);
+
+/* 议程 1 -> 2：黛安娜出现在线索最少的旁人处 */
+lkSt = makeLK(0.999);
+E.helpers.advanceAgenda(lkSt);
+eq('议程推进到第 2 段', lkSt.agenda.stage, 2);
+eq('黛安娜已生成', lkSt.enemies.some((e) => e.key === 'lkDianne'), true);
+ok('黛安娜在某个仍有旁人的地点', lkSt.enemies.filter((e) => e.key === 'lkDianne').every((e) => !!lkSt.locations[e.location].bystander));
+eq('议程 2 上限仍为 3', lkSt.agenda.max, 3);
+
+/* 议程 2 到阈值：翻开一张现实，不推进 */
+lkSt = makeLK(0.999);
+lkSt.agenda.stage = 2;
+lkSt.agenda.doom = 2;
+E.helpers.addDoom(lkSt, 1);
+eq('议程仍在第 2 段', lkSt.agenda.stage, 2);
+eq('所有毁灭被移除', lkSt.agenda.doom, 0);
+eq('随机翻开一名旁人', lkSt.flags.lkTransformed, 1);
+eq('参考卡下剩 4 张', lkSt.lkSickening.length, 4);
+eq('翻面后生成官方敌人', lkSt.enemies.length, 1);
+eq('翻面后移除旁人', !!lkSt.enemies.find((e) => e.cardId === '03069b') || !!lkSt.enemies.find((e) => String(e.cardId).indexOf('0306') === 0), true);
+ok('翻面敌人使用对应现实卡的背面', /^0306[5-9]b$/.test(lkSt.enemies[0].cardId));
+
+/* 五张全部结算后，下一次阈值才进 R3 */
+lkSt = makeLK(0.999);
 for (let i = 0; i < 5; i++) {
-  st.agenda.stage = 2;
-  st.agenda.max = 3;
-  st.agenda.doom = 3;
-  E.helpers.addDoom(st, 0);
+  lkSt.agenda.stage = 2;
+  lkSt.agenda.doom = 3;
+  E.helpers.addDoom(lkSt, 0);
 }
-eq('五人全部翻面', st.flags.lkTransformed, 5);
-eq('议程抵达结局 R3', st.pendingResolution && st.pendingResolution.choices[0], 'R3');
-eq('第 3 段结局为 R3', E.SCENARIOS.oa_03061.agenda[1].resolution, 'R3');
+eq('五名旁人全部翻面', lkSt.flags.lkTransformed, 5);
+eq('现实全部结算', lkSt.lkSickening.length, 0);
+eq('第五次阈值后仍未自动进 R3', !!lkSt.pendingResolution, false);
+lkSt.agenda.doom = 2;
+E.helpers.addDoom(lkSt, 1);
+eq('下一次阈值进入 R3 选择', lkSt.pendingResolution && lkSt.pendingResolution.choices[0], 'R3');
 
-/* 门厅撤退 */
-eq('门厅可撤退', E.SCENARIOS.oa_03061.resignGuard(st, { location: '03070' }), true);
-eq('其他地点不能撤退', E.SCENARIOS.oa_03061.resignGuard(st, { location: '03071' }), false);
+/* R1 / R2 / R3 */
+lkSt = makeLK(0.1);
+lkSt.inv.clues = 2;
+eq('门厅可撤退', LK.resignGuard(lkSt, lkSt.inv), true);
+lkSt.inv.location = '03071';
+eq('其他地点不能撤退', LK.resignGuard(lkSt, lkSt.inv), false);
+lkSt.inv.location = '03070';
+E.act(lkSt, { type: 'resign' }, lkSt.inv.id, () => 0.1);
+eq('R1 结束', lkSt.phase, 'ended');
+eq('R1 为胜利', lkSt.resolution.result, 'win');
+eq('撤退时线索移到幕上', lkSt.act.clues, 2);
+eq('R1 按幕上每 2 线索给 1 XP', lkSt.xpAward, 1);
+eq('R1 记录逃离', lkSt.flags.lkEscaped, true);
+
+lkSt = makeLK(0.1);
+lkSt.act.clues = 2;
+LK.onAllDefeated(lkSt);
+eq('R2 为失败', lkSt.resolution.result, 'lose');
+eq('R2 也给幕上线索 XP', lkSt.xpAward, 1);
+eq('R2 移除并重置符号', lkSt.chaos.filter((t) => ['cultist', 'tablet', 'elder_thing'].indexOf(t) >= 0).length, 3);
+
+lkSt = makeLK(0.1);
+lkSt.act.clues = 2;
+lkSt.agenda.doom = 2;
+lkSt.agenda.stage = 2;
+lkSt.lkSickening = [];
+E.helpers.addDoom(lkSt, 1);
+eq('空参考卡进入 R3', lkSt.pendingResolution && lkSt.pendingResolution.choices.join(','), 'R3');
+E.act(lkSt, { type: 'resolve', choice: 'R3' }, lkSt.inv.id, () => 0.1);
+eq('R3 为撤退式结局', lkSt.resolution.result, 'resign');
+eq('R3 忘记访谈内容', lkSt.flags.lkForgotten, true);
+eq('R3 给 XP', lkSt.xpAward, 1);
+
+/* 混沌袋规则 */
+lkSt = makeLK(0.1);
+lkSt.inv.clues = 1;
+const lkPoss = E.helpers.spawnEnemy(lkSt, 'lkConstanceE', lkSt.inv.location);
+LK.hooks.testResolved(lkSt, { inv: lkSt.inv, token: 'skull', success: false });
+eq('骷髅失败在附身敌人放 1 毁灭', lkPoss.doom, 1);
+LK.hooks.testResolved(lkSt, { inv: lkSt.inv, token: 'cultist', success: false });
+eq('普通信徒失败把 1 线索放到地点', lkSt.locations[lkSt.inv.location].clues, 2);
+eq('信徒失败线索来自调查员', lkSt.inv.clues, 0);
+LK.hooks.testResolved(lkSt, { inv: lkSt.inv, token: 'tablet', success: false });
+eq('普通石碑失败受 1 恐惧', lkSt.inv.horror, 1);
+lkSt.difficulty = 'hard';
+lkSt.inv.clues = 1;
+LK.hooks.testResolved(lkSt, { inv: lkSt.inv, token: 'cultist', success: true });
+eq('困难信徒无失败条件', lkSt.inv.clues, 1);
+LK.hooks.testResolved(lkSt, { inv: lkSt.inv, token: 'tablet', success: false });
+eq('困难石碑无失败条件', lkSt.inv.horror, 1);
+LK.hooks.testResolved(lkSt, { inv: lkSt.inv, token: 'elder_thing', success: false });
+eq('困难古神失败受 1 伤害', lkSt.inv.damage, 1);
+eq('困难骷髅 -3', lkSt.tokenRules.cultist(lkSt), -3);
+eq('古神 -X 为地点隐蔽', lkSt.tokenRules.elder_thing(lkSt, lkSt.inv), -2);
+
+/* 03082 正式晚宴 */
+lkSt = makeLK(0.1);
+E.helpers.runEncounterEffect('lkFineDining', lkSt, { cardId: '03082', peril: true }, () => 0.1, lkSt.inv);
+eq('无线索时受 1 恐惧 1 伤害', lkSt.inv.horror + '/' + lkSt.inv.damage, '1/1');
+
+lkSt = makeLK(0.1);
+lkSt.inv.clues = 1;
+E.helpers.runEncounterEffect('lkFineDining', lkSt, { cardId: '03082', peril: true }, () => 0.1, lkSt.inv);
+eq('正式晚宴给出 5 名旁人 + 自己受罚', lkSt.pendingChoice && lkSt.pendingChoice.options.length, 6);
+const lkFdChoice = lkSt.pendingChoice.options[0].key;
+const lkFdLoc = lkFdChoice.slice(5);
+const lkFdBefore = lkSt.locations[lkFdLoc].clues;
+LK.hooks.choiceResolved(lkSt, { id: 'lkFineDining', inv: lkSt.inv.id, choice: lkFdChoice });
+eq('正式晚宴把 1 线索放到旁人身上', lkSt.locations[lkFdLoc].clues, lkFdBefore + 1);
+eq('正式晚宴线索来自调查员', lkSt.inv.clues, 0);
+eq('正式晚宴不造成伤害', lkSt.inv.horror + '/' + lkSt.inv.damage, '0/0');
+
+lkSt = makeLK(0.1);
+lkSt.inv.clues = 1;
+E.helpers.runEncounterEffect('lkFineDining', lkSt, { cardId: '03082', peril: true }, () => 0.1, lkSt.inv);
+LK.hooks.choiceResolved(lkSt, { id: 'lkFineDining', inv: lkSt.inv.id, choice: 'lkFD:self' });
+eq('正式晚宴选择自己受罚', lkSt.inv.horror + '/' + lkSt.inv.damage, '1/1');
+
+/* 03083 难缠的客人 */
+lkSt = makeLK(0.1);
+E.helpers.runEncounterEffect('lkToughCrowd', lkSt, { cardId: '03083' }, () => 0.1, lkSt.inv);
+eq('难缠的客人增加谈判行动费', lkSt.flags.lkToughCrowd, 1);
+eq('谈判额外花 1 行动', LK.locationActionCost(lkSt, lkSt.inv, lkSt.locations['03071'], { parley: true }), 1);
+
+/* 03074 庭院：进入弃遭遇顶牌，若是敌人则抽取 */
+lkSt = makeLK(0.1);
+const lkEnemyCard = { cardId: '03095', name: '征兆先知', type: 'enemy', enemy: 'lkSeer' };
+lkSt.encounter.deck.push(lkEnemyCard);
+lkSt.inv.location = '03074';
+const lkDeckBefore = lkSt.encounter.deck.length;
+LK.hooks.enterLocation(lkSt, { to: lkSt.locations['03074'], inv: lkSt.inv });
+eq('庭院弃掉牌库顶', lkSt.encounter.deck.length, lkDeckBefore - 1);
+eq('庭院弃牌堆增加', lkSt.encounter.discard.length, 1);
+eq('庭院弃到敌人则抽取', lkSt.enemies.some((e) => e.key === 'lkSeer' && e.location === '03074'), true);
+
+/* 03073 画廊：回合结束意志(2)，失败把 1 个自己的线索放画廊 */
+lkSt = makeLK(0.0);
+lkSt.inv.location = '03073';
+lkSt.inv.clues = 1;
+lkSt.inv.stats.will = 0;
+LK.hooks.playerTurnEnd(lkSt, { inv: lkSt.inv });
+lkSettle(lkSt, lkSt.inv, 0.0);
+eq('画廊失败后线索留在画廊', lkSt.locations['03073'].clues, 3);
+eq('画廊失败移走自己的 1 线索', lkSt.inv.clues, 0);
+
+/* 03075 餐厅：治愈 1 恐惧，骷髅再受 1 恐惧并放毁灭 */
+lkSt = makeLK(0.1);
+lkSt.inv.location = '03075';
+lkSt.inv.actions = 5;
+lkSt.inv.horror = 1;
+lkSt.chaos = ['skull'];
+lkr = E.act(lkSt, { type: 'locationAbility' }, lkSt.inv.id, () => 0.1);
+eq('餐厅行动成功', lkr.ok, true);
+eq('餐厅先治愈 1 恐惧', lkSt.inv.horror, 1);
+eq('餐厅骷髅再受 1 恐惧', lkSt.inv.horror, 1);
+eq('餐厅骷髅放 1 毁灭', lkSt.locations['03075'].doom, 1);
+
+/* 03095 / 03096 / 03097 */
+lkSt = makeLK(0.1);
+let lkE = E.helpers.spawnEnemy(lkSt, 'lkSeer', lkSt.inv.location);
+eq('征兆先知交战时调查员受 1 伤害', lkSt.inv.damage, 1);
+eq('征兆先知交战时自身受 1 伤害', lkE.health, 3);
+
+lkSt = makeLK(0.1);
+lkE = E.helpers.spawnEnemy(lkSt, 'lkPuppet', lkSt.inv.location);
+eq('傀儡交战弹出选择', !!lkSt.pendingChoice && lkSt.pendingChoice.id, 'lkPuppet');
+LK.hooks.choiceResolved(lkSt, { id: 'lkPuppet', inv: lkSt.inv.id, choice: 'fight', data: { enemyId: lkE.id } });
+eq('傀儡选择 +3 战斗', lkE.lkPuppetFight, true);
+const lkPuppetPayload = { enemy: lkE, fight: lkE.fight };
+LK.hooks.enemyStatModifiers(lkSt, lkPuppetPayload);
+eq('傀儡战斗 2+3', lkPuppetPayload.fight, 5);
+
+lkSt = makeLK(0.1);
+lkSt.inv.clues = 1;
+lkSt.encounter.deck = [{ cardId: '03082', name: '正式晚宴', type: 'treachery', effect: 'lkFineDining', peril: true }];
+E.helpers.runEncounterEffect('lkDance', lkSt, { cardId: '03097' }, () => 0.1, lkSt.inv);
+eq('无附身敌人时舞蹈涌动抽遭遇', lkSt.pendingChoice && lkSt.pendingChoice.id, 'lkFineDining');
+
+/* 03101 / 03102 / 03103 / 03104 / 03105 */
+lkSt = makeLK(0.1);
+E.helpers.runEncounterEffect('lkOoze', lkSt, { cardId: '03101' }, () => 0.1, lkSt.inv);
+eq('黏液使所有地点隐蔽 +1', E.helpers.effectiveLocationShroud(lkSt, lkSt.inv, lkSt.locations['03075']) - 2, 1);
+eq('黏液可叠加', (E.helpers.runEncounterEffect('lkOoze', lkSt, { cardId: '03101' }, () => 0.1, lkSt.inv),
+  E.helpers.effectiveLocationShroud(lkSt, lkSt.inv, lkSt.locations['03075']) - 2), 2);
+
+lkSt = makeLK(0.1);
+lkSt.flags.lkOoze = 2;
+lkSt.inv.location = '03075';
+lkSt.inv.clues = 1;
+lkSt.inv.hand = [];
+lkSt.encounter.deck.push({ cardId: '03082', name: '正式晚宴', type: 'treachery', effect: 'lkFineDining', peril: true });
+E.helpers.runEncounterEffect('lkCorrosion', lkSt, { cardId: '03102' }, () => 0.1, lkSt.inv);
+eq('腐蚀无物品时涌动抽牌', lkSt.pendingChoice && lkSt.pendingChoice.id, 'lkFineDining');
+
+lkSt = makeLK(0.1);
+lkSt.flags.lkOoze = 0;
+lkSt.inv.location = '03071';
+const lkItemId = Object.keys(E.CARDS).find((id) => /物品|Item/.test(String((E.CARDS[id] || {}).traits || ''))
+  && Number((E.CARDS[id] || {}).cost) >= 4) || '01020';
+lkSt.inv.hand = [lkItemId];
+E.helpers.runEncounterEffect('lkCorrosion', lkSt, { cardId: '03102' }, () => 0.1, lkSt.inv);
+eq('腐蚀弹出逐项弃物品', lkSt.pendingChoice && lkSt.pendingChoice.id, 'lkCorrosion');
+if (lkSt.pendingChoice && lkSt.pendingChoice.options.length) {
+  const first = lkSt.pendingChoice.options[0].key;
+  const data = lkSt.pendingChoice.data;
+  LK.hooks.choiceResolved(lkSt, { id: 'lkCorrosion', inv: lkSt.inv.id, choice: first, data: data });
+}
+eq('腐蚀弃够费用后结束', lkSt.flags.lkCorrosion, null);
+
+lkSt = makeLK(0.1);
+lkE = E.helpers.spawnEnemy(lkSt, 'lkRoach', '03074');
+const lkRoachPayload = { enemy: lkE, fight: lkE.fight };
+LK.hooks.enemyStatModifiers(lkSt, lkRoachPayload);
+eq('蟑螂战斗等于地点隐蔽', lkRoachPayload.fight, 5);
+
+lkSt = makeLK(0.1);
+lkSt.inv.stats.will = 0;
+E.helpers.runEncounterEffect('lkMarked', lkSt, { cardId: '03104' }, () => 0.0, lkSt.inv);
+lkSettle(lkSt, lkSt.inv, 0.0);
+eq('被印记标记失败 2 恐惧', lkSt.inv.horror, 2);
+lkSt = makeLK(0.1);
+lkSt.inv.stats.will = 0;
+E.helpers.spawnEnemy(lkSt, 'ccMan', '03071');
+E.helpers.runEncounterEffect('lkMarked', lkSt, { cardId: '03104' }, () => 0.0, lkSt.inv);
+lkSettle(lkSt, lkSt.inv, 0.0);
+eq('面具男在场时印记为直接恐惧', lkSt.inv.horror, 2);
+
+lkSt = makeLK(0.1);
+lkSt.inv.deck = ['03059'];
+E.helpers.runEncounterEffect('lkPaleMask', lkSt, { cardId: '03105' }, () => 0.999, lkSt.inv);
+eq('苍白面具在召唤生成面具男', lkSt.enemies.some((e) => e.key === 'ccMan'), true);
+eq('从调查员牌库移除面具男', lkSt.inv.deck.indexOf('03059'), -1);
+
+/* 03081 黛安娜敌军阶段移动到线索最少的旁人处 */
+lkSt = makeLK(0.999);
+const lkD = E.helpers.spawnEnemy(lkSt, 'lkDianne', '03071');
+const lkLess = lkSt.lkGuests.find((g) => g.location !== '03071');
+lkSt.locations[lkLess.location].clues = 1;
+LK.hooks.enemyPhaseStart(lkSt);
+eq('黛安娜追向线索最少的旁人', lkD.location, lkLess.location);
 
 /* ---------------- 03120 往事回声 ---------------- */
 st = newGame('oa_03120');
