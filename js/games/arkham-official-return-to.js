@@ -3722,5 +3722,269 @@
     sc.officialLocationCards = (sc.officialLocationCards || []).concat(['52049', '52050', '52051', '52052', '52053']);
   })();
 
+
+  /* 52054《重返黑星升起》：回廊/骑士大厅双版本随机二选一与两张隐藏诡计。 */
+  (function install52054ReturnContent() {
+    var sc = E.SCENARIOS.oa_52054;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    E.CARDS['52057'] = {
+      name: '哈斯塔的凝视', englishName: "Hastur's Gaze", type: 'treachery', hidden: true, peril: true,
+      text: '险境。隐藏。启示：秘密加入手牌。强制 - 在“c”议程放置 1 个或更多毁灭后：受到 2 点恐惧并弃掉本卡。'
+    };
+    E.CARDS['52058'] = {
+      name: '哈斯塔的紧握', englishName: "Hastur's Grasp", type: 'treachery', hidden: true, peril: true,
+      text: '险境。隐藏。启示：秘密加入手牌。强制 - 在“a”议程放置 1 个或更多毁灭后：受到 2 点伤害并弃掉本卡。'
+    };
+    sc.encounters = sc.encounters || [];
+    [['52057', 'rt52057'], ['52058', 'rt52058']].forEach(function (pair) {
+      if (!sc.encounters.some(function (c) { return String(c.cardId) === pair[0]; })) {
+        sc.encounters.push({ key: pair[1], cardId: pair[0], name: E.CARDS[pair[0]].name, treachery: true, hidden: true, peril: true });
+      }
+    });
+
+    function rt52054ChoiceAbility(id, title, stats, difficulty, flag, locId) {
+      return {
+        label: '[行动]：' + title + '（' + stats.map(function (s) { return ({ will: '意志', int: '智力', combat: '战斗', agi: '敏捷' })[s]; }).join(' / ') + ' ' + difficulty + '）',
+        cost: 1, provokesAoO: true,
+        use: function (state, inv, loc) {
+          if (Number(loc.clues) > 0) return { ok: false, msg: loc.name + '还有线索，必须先取走线索' };
+          state.pendingChoice = {
+            id: id, inv: inv.id, invName: inv.name, title: title,
+            q: '选择用于本次检定的技能：',
+            options: stats.map(function (s) {
+              return { key: s, label: ({ will: '意志', int: '智力', combat: '战斗', agi: '敏捷' })[s] + '(' + difficulty + ')' };
+            }),
+            data: { locId: locId, flag: flag, difficulty: difficulty }
+          };
+          return { text: title + '：选择检定技能。' };
+        }
+      };
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      var useNew = rng() < 0.5;
+      state.flags = state.flags || {};
+      state.flags.rt52054Pile = useNew ? 'new' : 'original';
+      var cloister = state.locations['03294'];
+      var hall = state.locations['03295'];
+      if (cloister) {
+        cloister.cardId = useNew ? '52055' : '03294';
+        cloister.returnToCardId = cloister.cardId;
+        if (useNew) cloister.ability = rt52054ChoiceAbility('rt52054-cloister', '回廊：找塔楼钥匙', ['will', 'int'], 4, 'bsKey', '03294');
+      }
+      if (hall) {
+        hall.cardId = useNew ? '52056' : '03295';
+        hall.returnToCardId = hall.cardId;
+        if (useNew) hall.ability = rt52054ChoiceAbility('rt52054-hall', '骑士大厅：找向导', ['combat', 'agi'], 3, 'bsGuide', '03295');
+      }
+      H.log(state, '重返设置：回廊与骑士大厅随机使用' + (useNew ? '重返新版' : '原版') + '牌堆。');
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (!payload || !/^rt52054-/.test(String(payload.id || ''))) return;
+      state.pendingChoice = null;
+      var data = payload.data || {};
+      var inv = (state.players || []).find(function (p) { return String(p.id) === String(payload.inv); }) || state.inv;
+      if (!inv) return;
+      var stat = String(payload.choice || '');
+      return H.runTestThen(state, stat, Number(data.difficulty) || 0, Math.random, { inv: inv }, function (success) {
+        if (success) {
+          state.flags[data.flag] = true;
+          if (data.locId === '03294') state.flags.rtFoundTowerKey = true;
+          else state.flags.rtFoundGuide = true;
+          H.log(state, (data.locId === '03294' ? '回廊' : '骑士大厅') + '：你记住了“' +
+            (data.locId === '03294' ? '找到塔楼钥匙' : '找到向导') + '”。');
+          return { text: '检定成功，记住了新的线索。' };
+        }
+        H.log(state, (data.locId === '03294' ? '回廊' : '骑士大厅') + '：检定失败。');
+        return { text: '检定失败。' };
+      });
+    };
+
+    var baseDoom = sc.hooks.doomPlaced;
+    sc.hooks.doomPlaced = function (state, payload) {
+      if (baseDoom) baseDoom(state, payload);
+      var side = String((payload && payload.side) || (payload && payload.agenda) || '');
+      var invs = H.livingPlayers(state);
+      invs.forEach(function (inv) {
+        if (side.indexOf('c') >= 0 && (inv.hand || []).indexOf('52057') >= 0) {
+          inv.hand = inv.hand.filter(function (id) { return id !== '52057'; });
+          H.takeHorror(state, inv, 2);
+          H.log(state, inv.name + '：哈斯塔的凝视在 c 议程放置毁灭后触发，受 2 恐惧并弃卡。');
+        }
+        if (side.indexOf('a') >= 0 && (inv.hand || []).indexOf('52058') >= 0) {
+          inv.hand = inv.hand.filter(function (id) { return id !== '52058'; });
+          H.takeDamage(state, inv, 2);
+          H.log(state, inv.name + '：哈斯塔的紧握在 a 议程放置毁灭后触发，受 2 伤害并弃卡。');
+        }
+      });
+    };
+
+    sc.how = '重返版：场景正面额外使用重返遭遇组；回廊与骑士大厅按背面遭遇组图标分成原版/新版两堆，随机选一堆使用、另一堆移出游戏；52057/52058 为隐藏险境，分别在 c/a 议程放置毁灭后触发。其余两幕、四议程与黑星升起流程继承 03274。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['52055', '52056', '52057', '52058']);
+  })();
+
+  /* 52059《重返幽暗卡城》：新版王之宫殿、三张场外地点与哈斯塔生命下限。 */
+  (function install52059ReturnContent() {
+    var sc = E.SCENARIOS.oa_52059;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var PALACE = '03331';
+    var RECESS = 'oa_52059_rt_oa_52059_52061';
+    var THRONE = 'oa_52059_rt_oa_52059_52062';
+    var STAGE = 'oa_52059_rt_oa_52059_52063';
+
+    function revealSetAside(state, id) {
+      var loc = state.locations[id];
+      if (!loc) return null;
+      loc.inPlay = true;
+      loc.revealed = true;
+      state.locations[PALACE].links = state.locations[PALACE].links || [];
+      if (state.locations[PALACE].links.indexOf(id) < 0) state.locations[PALACE].links.push(id);
+      loc.links = loc.links || [];
+      if (loc.links.indexOf(PALACE) < 0) loc.links.push(PALACE);
+      return loc;
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      var palace = state.locations[PALACE];
+      if (palace) {
+        palace.cardId = '52060';
+        palace.returnToCardId = '52060';
+        palace.name = '王之宫殿';
+        palace.flipBlockedByHastur = true;
+        palace.rtHasturDomain = true;
+      }
+      [RECESS, THRONE, STAGE].forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.inPlay = false; l.revealed = false; l.links = [];
+        l.returnToCardId = l.cardId;
+      });
+      var recess = state.locations[RECESS];
+      if (recess) { recess.rtWillBaseZero = true; recess.rtSeparateCopies = true; }
+      var throne = state.locations[THRONE];
+      if (throne) { throne.rtHasturCannotLeave = true; throne.rtHasturCannotExhaust = true; throne.rtHasturNoAoO = true; }
+      var stage = state.locations[STAGE];
+      if (stage) { stage.rtHasturConnected = true; stage.rtNoAttackHastur = true; }
+      state.flags.rt52059SetAside = [RECESS, THRONE, STAGE];
+      H.log(state, '重返设置：新版王之宫殿替换原版；你的内心深处、王座之间、沃德剧院舞台置于场外。');
+    };
+
+    /* 官方背面：哈斯塔剩余生命不能低于 2/人，除非有调查员“知道秘密”。 */
+    var baseDamaged = sc.hooks.enemyDamaged;
+    sc.hooks.enemyDamaged = function (state, payload) {
+      if (baseDamaged) baseDamaged(state, payload);
+      var e = payload && payload.enemy;
+      if (!e || !/哈斯塔/.test(e.name || '') || state.flags.dcSecret) return;
+      var floor = 2 * Math.max(1, H.livingPlayers(state).length);
+      if (Number(e.health) < floor) {
+        e.health = floor;
+        H.log(state, '重返规则：哈斯塔的生命不能低于 ' + floor + '（2/人），本次伤害被截断。');
+      }
+    };
+
+    /* 第三幕翻面：新版宫殿不翻面，改为按在场哈斯塔版本放出对应场外地点。 */
+    var act3 = sc.act && sc.act[2];
+    var baseAction = act3 && act3.action;
+    if (act3 && baseAction && baseAction.use) {
+      act3.action = Object.assign({}, baseAction, {
+        use: function (state, inv) {
+          var loc = state.locations[inv.location];
+          if (!loc || loc.id !== PALACE) return baseAction.use.call(baseAction, state, inv);
+          if (Number(loc.clues) > 0) return { ok: false, msg: '这里还有线索，不能翻面。' };
+          if (loc.dcLocked) return { ok: false, msg: '王之宫殿已经锁定。' };
+          var h = (state.enemies || []).find(function (e) { return e && /哈斯塔/.test(e.name || '') && e.health > 0; });
+          var floor = 2 * Math.max(1, H.livingPlayers(state).length);
+          if (h && Number(h.health) > floor) {
+            return { ok: false, msg: '哈斯塔剩余生命仍多于 ' + floor + '，王之宫殿不能翻面。' };
+          }
+          var version = Number(state.flags.dcVersion) || 1;
+          var target = version === 2 ? RECESS : (version === 3 ? THRONE : STAGE);
+          var revealed = revealSetAside(state, target);
+          if (target === THRONE && h) {
+            h.location = THRONE;
+            h.cannotMove = true;
+            h.cannotExhaust = true;
+            h.noAoO = true;
+          }
+          loc.dcLocked = true;
+          loc.dcFace = (loc.dcFace || 0) + 1;
+          (state.players || []).forEach(function (p) { if (!p.defeated) p.clues = 0; });
+          H.log(state, '王之宫殿翻面：哈斯塔领域展开，' + (revealed ? revealed.name : target) + ' 入场。');
+          return { text: '王之宫殿翻面：' + (revealed ? revealed.name : target) };
+        }
+      });
+    }
+
+    E.CARDS['52064'] = {
+      name: '哈斯塔的高阶祭司', englishName: 'High Priest of Hastur', type: 'enemy', elite: true,
+      text: '生成：王之宫殿。猎物：手牌最多的调查员。猎手。强制 - 它攻击你时，若你手中有恶灵附身：揭示并淘汰你。'
+    };
+
+    /* 52064 哈斯塔的高阶祭司：生成于王之宫殿，猎物为手牌最多的调查员；攻击时若手中有恶灵附身则淘汰。 */
+    if (E.CARDS['52064']) {
+      sc.enemies = sc.enemies || {};
+      sc.enemies.rtHighPriest = {
+        key: 'rtHighPriest', card: '52064', cardId: '52064', name: '哈斯塔的高阶祭司',
+        fight: 6, evade: 2, health: 4, damage: 2, horror: 2,
+        hunter: true, preyMostCards: true, spawnAt: PALACE, elite: true,
+        traits: '类人. 邪教徒. 精英',
+        text: '生成：王之宫殿。猎物：手牌最多的调查员。猎手。强制 - 它攻击你时，若你手中有恶灵附身：揭示并淘汰你。'
+      };
+      sc.encounters = sc.encounters || [];
+      if (!sc.encounters.some(function (c) { return String(c.cardId) === '52064'; })) {
+        sc.encounters.push({ key: 'rt52064', cardId: '52064', name: '哈斯塔的高阶祭司', enemy: 'rtHighPriest' });
+      }
+    }
+    var baseAttacked = sc.hooks.enemyAttacked;
+    sc.hooks.enemyAttacked = function (state, payload) {
+      if (baseAttacked) baseAttacked(state, payload);
+      var e = payload && payload.enemy;
+      var inv = payload && payload.target;
+      if (!e || String(e.cardId) !== '52064' || !inv || inv.defeated) return;
+      var hand = inv.hand || [];
+      var pos = hand.find(function (id) { return ['03340', '03341', '03342'].indexOf(String(id)) >= 0; });
+      if (!pos) return;
+      H.log(state, inv.name + ' 手中的恶灵附身被高阶祭司揭示，被淘汰并陷入疯狂。');
+      H.defeatInvestigator(state, inv, 'horror');
+    };
+
+    /* 52061：位于你的内心深处的调查员基础意志为 0（其他加值仍生效）。 */
+    sc.statModifier = function (state, inv, key) {
+      if (key !== 'will') return 0;
+      var loc = state.locations && state.locations[RECESS];
+      if (loc && loc.inPlay !== false && inv.location === RECESS) return -(Number(inv.stats && inv.stats.will) || 0);
+      return 0;
+    };
+
+    /* 52062：哈斯塔在王座之间时不能离开、不能横置、不能趁乱攻击。 */
+    var baseMoving = sc.hooks.enemyMoving;
+    sc.hooks.enemyMoving = function (state, payload) {
+      if (baseMoving) baseMoving(state, payload);
+      var e = payload && payload.enemy;
+      if (!e || !/哈斯塔/.test(e.name || '')) return;
+      if (e.location === THRONE) {
+        e.cannotMove = true;
+        e.cannotExhaust = true;
+        e.noAoO = true;
+      }
+    };
+
+
+    sc.how = '重返版：新版 52060 王之宫殿替换原版，52061–52063 场外；哈斯塔生命不能低于 2/人，除非有调查员“知道秘密”；第三幕翻面按 52060 背面“哈斯塔的最后一战”按哈斯塔版本放出对应地点。新增 52064 哈斯塔的高阶祭司。其余三幕、三议程继承 03316。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['52060', '52061', '52062', '52063', '52064']);
+
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();

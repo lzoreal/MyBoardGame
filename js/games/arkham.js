@@ -852,6 +852,10 @@ window.ArkhamEngine = (function () {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(b.clues) || 0) - (Number(a.clues) || 0))[0];
       engagedWith = prey ? [prey.id] : [];
+    } else if (base.preyMostCards) {
+      const prey = playerList(state).filter((p) => !p.defeated)
+        .sort((a, b) => ((b.hand || []).length) - ((a.hand || []).length))[0];
+      engagedWith = prey ? [prey.id] : [];
     } else if (base.preyResources) {
       const prey = playerList(state).filter((p) => !p.defeated)
         .sort((a, b) => (Number(b.resources) || 0) - (Number(a.resources) || 0))[0];
@@ -889,7 +893,7 @@ window.ArkhamEngine = (function () {
       onAttackHeal: Number(base.onAttackHeal) || 0, parley: base.parley || null,
       bystander: !!base.bystander,
       preyStat: base.preyStat || null,
-      preyMostClues: !!base.preyMostClues,
+      preyMostClues: !!base.preyMostClues, preyMostCards: !!base.preyMostCards,
       preyLowestStat: base.preyLowestStat || null,
       preyMaxAlarm: !!base.preyMaxAlarm,
       ignoreAlarmBelow: Number(base.ignoreAlarmBelow) || 0,
@@ -6083,6 +6087,7 @@ window.ArkhamEngine = (function () {
       if (!state.preTestSkip && openAttackOrEvadeZeroWindow(state, inv, action,
         enemyStats.evade + enemyLocBonus(state, e, 'enemyEvadeBonus') + enemyLowSanityBonus(state, e))) return { ok: true, state: state };
       const scEvade = SCENARIOS[state.scenario] || {};
+      if (e.cannotExhaust) return { ok: false, msg: e.name + ' 不能被横置' };
       const evadeCardExtra = typeof scEvade.actionCost === 'function'
         ? Math.max(0, Number(scEvade.actionCost(state, inv, 'evade')) || 0)
         : 0;
