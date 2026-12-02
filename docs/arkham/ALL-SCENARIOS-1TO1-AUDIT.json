@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T20:21:13.103Z",
+  "generatedAt": "2026-12-02T21:12:53.058Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -16,17 +16,17 @@
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 27,
-    "A-已深审(待实测确认)": 29,
+    "A-已深审(待实测确认)": 30,
     "A-自动无红旗": 4,
-    "D-高风险": 69,
+    "D-高风险": 68,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1774,
-    "ruleGaps": 1349,
+    "flags": 1757,
+    "ruleGaps": 1341,
     "mismatch": 36,
-    "keyword": 389,
-    "process": 104,
+    "keyword": 380,
+    "process": 103,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -60,7 +60,8 @@
     "53048",
     "53053",
     "53059",
-    "53061"
+    "53061",
+    "53066"
   ],
   "rows": [
     {
@@ -5521,121 +5522,31 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "53071",
-            "name": "兄弟会侍僧",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "53072",
-            "name": "被窃取的思维",
-            "keyword": "反击"
-          },
-          {
-            "id": "53077",
-            "name": "廷达洛斯头犬",
-            "keyword": "反击"
-          },
-          {
-            "id": "53077",
-            "name": "廷达洛斯头犬",
-            "keyword": "警戒"
-          },
-          {
-            "id": "53078",
-            "name": "复仇蛇人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "53078",
-            "name": "复仇蛇人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "53079",
-            "name": "蛇族守卫",
-            "keyword": "猎手"
-          },
-          {
-            "id": "53079",
-            "name": "蛇族守卫",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "53079",
-            "name": "蛇族守卫",
-            "keyword": "猎手"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "04082",
-            "name": "补给短缺",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04092",
-            "name": "不祥之兆",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04093",
-            "name": "先祖恐惧",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04093",
-            "name": "先祖恐惧",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04101",
-            "name": "毒性蔓延",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04085",
-            "name": "伊格的诅咒",
-            "kind": "复杂遭遇文本无效果入口"
-          },
-          {
-            "id": "04085",
-            "name": "伊格的诅咒",
-            "kind": "遭遇条目只有静态文本"
-          },
-          {
-            "id": "53075",
-            "name": "最精心的计划",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
         "official": {
           "acts": 0,
           "agendas": 0,
-          "locations": 0,
-          "enemies": 0,
-          "treacheries": 0
+          "locations": 9,
+          "enemies": 6,
+          "treacheries": 5
         },
         "present": {
           "acts": 0,
           "agendas": 0,
-          "locations": 0,
-          "enemies": 0,
-          "treacheries": 0
+          "locations": 9,
+          "enemies": 6,
+          "treacheries": 5
         }
       },
-      "flagsCount": 17,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "D-高风险"
+      "manualClear": "已按官方 rttfa 卡面逐项重写，九张重返地点、七张探索牌库、3 张场外坑蝰蛇、4 张场外中毒、新预示者 53018 替换 04062，Cult of Pnakotus/Doomed Expedition/Temporal Hunters/Venomous Hate 四组按基础组替换，53071–53080 与 04092/04093/04085/04101 全部接入，专项 73/0 + 主流程 25/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "73001",

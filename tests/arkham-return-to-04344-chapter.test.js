@@ -100,6 +100,9 @@ ok('53066 入口可在任意地点检查火把', RET.locationAbilitiesFor(ret, r
   .some((a) => /火把/.test(a.label)));
 ok('53066 时间石室卡面胜利2复仇2', ret.locations.oa_04344_chamber.cardId === '53027'
   && ret.locations.oa_04344_chamber.victory === 2 && ret.locations.oa_04344_chamber.vengeance === 2);
+ret.locations.oa_04344_grand.inPlay = true;
+ret.locations.oa_04344_grand.revealed = true;
+E.helpers.runScenarioHook(ret, 'roundEnd', { round: 1 });
 ok('53066 大礼堂复仇计入胜利区', ret.victoryDisplay.some((v) => v.id === '53026' && v.source === 'location')
   && ret.vengeance === 1, ret.vengeance);
 const retInv = ret.inv;

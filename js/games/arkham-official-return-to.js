@@ -2752,7 +2752,7 @@
     }
     function syncThrone(state) {
       var loc = state.locations[ids.throne];
-      if (!loc) return;
+      if (!loc || loc.inPlay === false) return;
       state.victoryDisplay = state.victoryDisplay || [];
       var idx = state.victoryDisplay.findIndex(function (v) { return v && v.id === '53023' && v.source === 'location'; });
       var has = (Number(loc.doom) || 0) > 0;
@@ -2763,10 +2763,11 @@
         state.victoryDisplay.splice(idx, 1);
         state.vengeance = Math.max(0, (Number(state.vengeance) || 0) - 1);
       }
+      syncSerpentGuardians(state);
     }
     function syncGrand(state) {
       var loc = state.locations[ids.grand];
-      if (!loc) return;
+      if (!loc || loc.inPlay === false) return;
       state.victoryDisplay = state.victoryDisplay || [];
       var idx = state.victoryDisplay.findIndex(function (v) { return v && v.id === '53026' && v.source === 'location'; });
       if (idx < 0 && !state.flags.rt53066GrandFlipped) {
@@ -2777,6 +2778,7 @@
         state.victoryDisplay.splice(idx, 1);
         state.vengeance = Math.max(0, (Number(state.vengeance) || 0) - 1);
       }
+      syncSerpentGuardians(state);
     }
     function removeOneDoom(state, locId) {
       var loc = state.locations[locId];
@@ -2853,26 +2855,109 @@
     };
     sc.locations[ids.chamber] = {
       id: ids.chamber, cardId: '53027', name: '时间石室', englishName: 'Chamber of Time', shroud: 4, clues: 2, victory: 2, vengeance: 2,
-      traits: '被遗忘. 遗迹', x: 90, y: 52, revealed: false,
+      traits: '被遗忘. 遗迹', x: 90, y: 52, revealed: false, attachment: true,
       text: '强制 - 在时间石室进入场后：将放在一边的时代遗物支援附属到时间石室。在时间石室上放置1个毁灭标记。',
       links: [ids.grand, ids.sealed, ids.mosaic, ids.tomb, ids.throne, ids.snake, ids.hall], symbol: 'redHourglass', connectionSymbols: ['yellowCircle', 'blueTriangle', 'blueT']
     };
 
+    sc.enemies = sc.enemies || {};
+    sc.enemies.rt53066Harbinger = {
+      key: 'rt53066Harbinger', name: '瓦卢西亚的预示者（沉睡者归来）', englishName: 'Harbinger of Valusia (The Sleeper Returns)',
+      card: '53018', cardId: '53018', fight: 2, evade: 4, health: 10, healthPerInvestigator: true,
+      damage: 2, horror: 2, vengeance: 5, elite: true, alert: true, hunter: true, retaliate: true,
+      traits: '类人. 怪物. 蛇族. 精英',
+      text: '警戒。猎手。反击。\n当此敌人上累积了每调查员至少5点伤害时，它获得+2战力、-2闪避。\n强制 - 在一次对此敌人的成功攻击或闪避尝试结束后：在其上放置1个资源。然后，如果其上有每调查员2个资源，它嘶嘶作响地消失。（将其置于场外，保留所有伤害标记。）'
+    };
+    E.ENEMIES.rt53066Harbinger = sc.enemies.rt53066Harbinger;
+
+    function syncSerpentGuardians(state) {
+      var active = (Number(state.vengeance) || 0) >= 3;
+      (state.enemies || []).forEach(function (e) {
+        if (!e || e.cardId !== '53079' || e.health <= 0) return;
+        e.aloof = !active;
+        e.hunter = active;
+      });
+    }
+    function hasTorches(state, inv) {
+      return !!(hasSupply(state, inv, 'torches') || hasSupply(state, inv, 'torch'));
+    }
+    function shuffleInPlace(list) {
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = list[i]; list[i] = list[j]; list[j] = t;
+      }
+      return list;
+    }
+    function nearestAttachmentLocation(state, fromId) {
+      var locs = Object.keys(state.locations || {}).map(function (id) { return state.locations[id]; })
+        .filter(function (l) { return l && l.inPlay !== false; });
+      var byId = {};
+      locs.forEach(function (l) { byId[l.id] = l; });
+      var start = byId[fromId] ? fromId : (locs[0] && locs[0].id);
+      if (!start) return null;
+      var dist = {}; dist[start] = 0; var queue = [start];
+      while (queue.length) {
+        var cur = queue.shift();
+        (byId[cur].links || []).forEach(function (id) {
+          if (!byId[id] || dist[id] != null) return;
+          dist[id] = dist[cur] + 1; queue.push(id);
+        });
+      }
+      var candidates = locs.filter(function (l) {
+        var atts = l.attachments || [];
+        return !atts.some(function (a) { return a && (a.id === '53074' || a.cardId === '53074'); });
+      });
+      if (!candidates.length) return null;
+      candidates.sort(function (a, b) {
+        var da = dist[a.id] == null ? 999 : dist[a.id];
+        var db = dist[b.id] == null ? 999 : dist[b.id];
+        return da - db || ((Number(a.x) || 0) + (Number(a.y) || 0)) - ((Number(b.x) || 0) + (Number(b.y) || 0));
+      });
+      return candidates[0];
+    }
+    function moveResentfulWildsToVictory(state, loc) {
+      if (!loc || !Array.isArray(loc.attachments)) return false;
+      var ix = loc.attachments.findIndex(function (a) { return a && (a.id === '53074' || a.cardId === '53074'); });
+      if (ix < 0) return false;
+      loc.attachments.splice(ix, 1);
+      state.victoryDisplay = state.victoryDisplay || [];
+      state.victoryDisplay.push({ id: '53074', cardId: '53074', name: '怨恨的荒野', vengeance: 1, victory: 0, source: 'treachery' });
+      state.vengeance = (Number(state.vengeance) || 0) + 1;
+      syncSerpentGuardians(state);
+      E.helpers.log(state, '怨恨的荒野：在' + loc.name + '成功探索，加入胜利区（复仇1）');
+      return true;
+    }
+
     var entryAbility = {
       label: '检查补给品（火把）：查看探索牌库顶 2 张，弃掉 1 张诡计或敌人',
       cost: 1,
-      can: function (state, inv) { return hasSupply(state, inv, 'torches') ? null : '你的补给品里没有火把'; },
-      use: function (state) {
+      can: function (state, inv) {
+        if (!hasTorches(state, inv)) return '你的补给品里没有火把';
+        return (state.explorationDeck || []).length ? null : '探索牌库是空的';
+      },
+      use: function (state, inv) {
         var deck = state.explorationDeck || [];
         if (!deck.length) return { ok: false, msg: '探索牌库是空的' };
-        var looked = deck.splice(0, 2);
-        var ix = looked.findIndex(function (x) { return x && (x.kind === 'treachery' || x.kind === 'enemy'); });
-        var discarded = null;
-        if (ix >= 0) discarded = looked.splice(ix, 1)[0];
-        deck.push.apply(deck, looked);
-        shuffle(deck);
-        E.helpers.log(state, '检查补给品：查看 ' + (looked.length + (discarded ? 1 : 0)) + ' 张，弃掉 ' + (discarded ? discarded.key : '0 张'));
-        return { text: discarded ? ('弃掉 ' + discarded.key + '，其余放回并混洗') : '没有可弃掉的诡计或敌人，放回并混洗' };
+        var looked = deck.splice(0, Math.min(2, deck.length));
+        var eligible = looked.filter(function (x) { return x && (x.kind === 'treachery' || x.kind === 'enemy'); });
+        if (eligible.length <= 1) {
+          looked.forEach(function (x) { if (x !== eligible[0]) deck.push(x); });
+          shuffleInPlace(deck);
+          E.helpers.log(state, '检查补给品：查看 ' + looked.length + ' 张，弃掉 ' + (eligible[0] ? eligible[0].key : '0 张'));
+          return { text: eligible[0] ? ('弃掉 ' + eligible[0].key + '，其余放回并混洗') : '没有可弃掉的诡计或敌人，放回并混洗' };
+        }
+        state.flags.rt53066Torches = { all: looked, eligible: eligible };
+        queueChoice(state, 'rt53066TorchesPick', inv, '检查补给品：选择弃掉的诡计或敌人',
+          eligible.map(function (x) { return { key: String(looked.indexOf(x)), label: (x.name || x.key || '卡牌') }; }));
+        return { text: '选择要弃掉的诡计或敌人' };
+      }
+    };
+    var resignAbility = {
+      label: '入口：撤退', cost: 1,
+      can: function (state, inv) { return state.phase === 'ended' ? '游戏已结束' : null; },
+      use: function (state) {
+        E.helpers.endGame(state, 'resign', '你从遗迹入口撤退了……暂时。');
+        return { text: '撤退' };
       }
     };
     var sealedAbility = {
@@ -3004,6 +3089,7 @@
     sc.locationAbilitiesFor = function (state, loc, inv) {
       if (!loc) return [];
       var out = [entryAbility];
+      if (loc.id === ids.entry) out.unshift(resignAbility);
       if (loc.id === ids.sealed) out.push(sealedAbility);
       if (loc.id === ids.mosaic) out.push(mosaicAbility);
       if (loc.id === ids.tomb) out.push(tombAbility);
@@ -3012,18 +3098,41 @@
       if (loc.id === ids.grand) out.push(grandAbility);
       return out;
     };
+    sc.locationAbilities = {};
+    [ids.entry, ids.sealed, ids.mosaic, ids.tomb, ids.throne, ids.snake, ids.hall, ids.grand, ids.chamber].forEach(function (id) {
+      sc.locationAbilities[id] = true;
+    });
 
-    sc.setup = [];
+    sc.setup = [
+      { op: 'inPlay', cards: [ids.entry], value: true },
+      { op: 'inPlay', cards: [ids.sealed, ids.mosaic, ids.tomb, ids.throne, ids.snake, ids.hall, ids.grand, ids.chamber], value: false }
+    ];
     var oldSetup = sc.hooks && sc.hooks.setup;
     sc.hooks.setup = function (state, p) {
       if (oldSetup) oldSetup(state, p);
       state.flags = state.flags || {};
+      var allowed = {};
+      [ids.entry, ids.sealed, ids.mosaic, ids.tomb, ids.throne, ids.snake, ids.hall, ids.grand, ids.chamber].forEach(function (id) { allowed[id] = true; });
       Object.keys(state.locations || {}).forEach(function (id) {
+        if (!allowed[id]) { delete state.locations[id]; return; }
         var on = id === ids.entry;
         state.locations[id].inPlay = on;
         state.locations[id].revealed = on;
+        state.locations[id].doom = 0;
       });
       state.locations[ids.entry].revealed = true;
+      state.locations[ids.entry].inPlay = true;
+      state.gameRemoved = state.gameRemoved || [];
+      ['04344_burial', '04344_underground', '04344_secret'].forEach(function (old) {
+        if (state.gameRemoved.indexOf(old) < 0) state.gameRemoved.push(old);
+      });
+      state.flags.rt53066OriginalLocationsRemoved = ['Burial Pit', 'Underground Ruins', 'Secret Passage'];
+      state.flags.rt53066PitVipers = [
+        { key: 'tfaPitViper', cardId: '04078', name: '坑蝰蛇', setAside: true },
+        { key: 'tfaPitViper', cardId: '04078', name: '坑蝰蛇', setAside: true },
+        { key: 'tfaPitViper', cardId: '04078', name: '坑蝰蛇', setAside: true }
+      ];
+      state.flags.rt53066PoisonedAside = 4;
       state.explorationDeck = [];
       EXPLORE_LOCS.forEach(function (id) { state.explorationDeck.push({ kind: 'location', id: id }); });
       shuffle(state.explorationDeck);
@@ -3032,8 +3141,25 @@
       var relic = state.storyAssets.find(function (a) { return a && a.key === 'tfa04344Relic'; });
       if (!relic) state.storyAssets.push({ key: 'tfa04344Relic', name: '时代遗物', englishName: 'Relic of Ages', location: 'setAside', attachedTo: 'setAside' });
       else { relic.location = 'setAside'; relic.attachedTo = 'setAside'; relic.controller = null; }
-      state.tfaSupplies = state.tfaSupplies || { map: false, chalk: false, water: false, rope: false, torch: false, torches: false };
+      state.tfaSupplies = Object.assign({
+        map: false, chalk: false, water: false, rope: false, torch: false, torches: false,
+        canteen: false, binoculars: false, compass: false, keyEztli: false
+      }, state.tfaSupplies || {});
+      if (state.tfaSupplies.torch && !state.tfaSupplies.torches) state.tfaSupplies.torches = true;
+      state.encounter = state.encounter || {};
+      state.encounter.deck = (state.encounter.deck || []).filter(function (c) {
+        var cid = String((c && (c.cardId || c.id)) || '');
+        return cid !== '04062';
+      });
+      state.flags.rt53066HarbingerSpawned = false;
+      state.flags.rt53066HarbingerSetAside = null;
+      state.flags.rt53066HarbingerResources = 0;
+      state.flags.rt53066GrandFlipped = false;
+      state.flags.rt53066Scepter = false;
+      state.flags.rt53066TombLink = null;
+      state.flags.rt53078Spawning = false;
       syncGrand(state);
+      syncSerpentGuardians(state);
       resetMapLinks(state);
     };
 
@@ -3060,13 +3186,36 @@
       });
     }
 
+    function linkNewLocation(state, loc) {
+      if (!loc || loc.inPlay === false) return;
+      loc.links = loc.links || [];
+      Object.keys(state.locations || {}).forEach(function (id) {
+        var other = state.locations[id];
+        if (!other || other.id === loc.id || other.inPlay === false) return;
+        if (!linkedBySymbols(loc, other) && !linkedBySymbols(other, loc)) return;
+        if (loc.links.indexOf(other.id) < 0) loc.links.push(other.id);
+        other.links = other.links || [];
+        if (other.links.indexOf(loc.id) < 0) other.links.push(loc.id);
+      });
+    }
+
     add04344Hook(sc, 'explore', function (state, p) {
       if (!p || p.success !== true || !p.location) return;
+      moveResentfulWildsToVictory(state, p.location);
+      if (p.location.id === ids.grand) syncGrand(state);
+      if (p.location.id === ids.throne) syncThrone(state);
       var card = String(p.location.cardId || '');
       if (card === '53024') {
         var n = Math.min(3, (state.players || []).filter(function (x) { return !x.defeated; }).length || 1);
-        for (var i = 0; i < n; i++) E.helpers.spawnEnemy(state, 'tfaPitViper', ids.snake);
-        E.helpers.log(state, '蛇坑：生成 ' + n + ' 个坑蝰蛇');
+        var pool = state.flags.rt53066PitVipers || [];
+        var spawned = 0;
+        for (var i = 0; i < n && pool.length; i++) {
+          E.helpers.spawnEnemy(state, 'tfaPitViper', ids.snake);
+          pool.shift();
+          spawned++;
+        }
+        if (spawned) E.helpers.log(state, '蛇坑：生成 ' + spawned + ' 个放在一边的坑蝰蛇');
+        else E.helpers.log(state, '蛇坑：没有可用的放在一边的坑蝰蛇');
         if (hasSupply(state, p.inv, 'binoculars')) {
           var from = p.from || (p.inv && p.inv.exploredFrom);
           if (from && state.locations[from]) {
@@ -3113,10 +3262,13 @@
         p.location.doom = (Number(p.location.doom) || 0) + 1;
         chamberRelic(state, p.location);
       }
+      linkNewLocation(state, p.location);
     });
 
     add04344Hook(sc, 'roundEnd', function (state) {
       syncThrone(state);
+      syncGrand(state);
+      syncSerpentGuardians(state);
       if (state.flags.rt53066TombLink) {
         var pair = state.flags.rt53066TombLink;
         var a = state.locations[pair[0]], b = state.locations[pair[1]];
@@ -3128,10 +3280,82 @@
       }
     });
 
+    E.registerEncounterEffect('rt53066IllOmen', function (state, card, rng, inv) {
+      var locs = Object.keys(state.locations || {}).filter(function (id) {
+        var l = state.locations[id];
+        return l && l.inPlay !== false && (state.players || []).some(function (p) { return !p.defeated && p.location === id; });
+      });
+      if (!locs.length) return;
+      if (locs.length === 1) {
+        state.locations[locs[0]].doom = (Number(state.locations[locs[0]].doom) || 0) + 1;
+        (state.players || []).filter(function (p) { return p.location === locs[0]; }).forEach(function (p) {
+          E.helpers.takeHorror(state, p, 1);
+        });
+        syncThrone(state);
+        return;
+      }
+      queueChoice(state, 'rt53066IllOmenLoc', inv, '不祥之兆：选择放置毁灭的地点',
+        locs.map(function (id) { return { key: id, label: state.locations[id].name }; }));
+    });
+    E.registerEncounterEffect('rt53066AncestralFear', function (state, card, rng, inv) {
+      queueChoice(state, 'rt53066AncestralFear', inv, '先祖恐惧：选择一项', [
+        { key: 'doom', label: '在当前地点放置1个毁灭并弃掉此卡' },
+        { key: 'victory', label: '将此卡加入胜利区' }
+      ]);
+    });
+    E.registerEncounterEffect('rt53066CurseYig', function (state, card, rng, inv) {
+      inv.threats = inv.threats || [];
+      inv.threats.push({
+        id: '04085', cardId: '04085', name: '伊格的诅咒', type: 'test',
+        testStat: 'will', testDifficulty: 2, testPerVengeance: true, cost: 1,
+        maxHealthPenalty: 1, combatPenalty: 1,
+        text: '你得到-1战斗、-1生命，并获得蛇族特性。行动：检定意志(2)，胜利区每有1点复仇难度+1；成功则弃掉此卡。'
+      });
+      inv.maxHealth = Math.max(1, (Number(inv.maxHealth) || 0) - 1);
+      inv.combatPenalty = (Number(inv.combatPenalty) || 0) + 1;
+      inv.curseYig = true;
+      if (Array.isArray(inv.traits)) {
+        if (inv.traits.indexOf('蛇族') < 0) inv.traits.push('蛇族');
+      } else {
+        inv.traits = (String(inv.traits || '') + '. 蛇族').replace(/^\.\s*/, '');
+      }
+      E.helpers.log(state, '伊格的诅咒：进入威胁区，-1战斗/-1生命并获得蛇族');
+    });
+
     add04344Hook(sc, 'choiceResolved', function (state, p) {
       if (!p) return;
-      var inv = (state.players || []).find(function (x) { return x && String(x.id) === String(p.inv); }) || state.inv;
-      if (p.id === 'rt53066MosaicTarget' && removeOneDoom(state, p.choice)) {
+      var inv = (state.players || []).find(function (x) { return x && String(x.id) === String(p.inv || p.invId); }) || state.inv;
+      if (p.id === 'rt53066TorchesPick') {
+        var picked = state.flags.rt53066Torches || {};
+        var all = picked.all || [];
+        var ix = Number(p.choice);
+        all.forEach(function (x, i) {
+          if (i !== ix) (state.explorationDeck = state.explorationDeck || []).push(x);
+        });
+        shuffleInPlace(state.explorationDeck || []);
+        state.flags.rt53066Torches = null;
+        E.helpers.log(state, '检查补给品：弃掉 ' + ((all[ix] && (all[ix].name || all[ix].key)) || '1 张'));
+      } else if (p.id === 'rt53066IllOmenLoc' && state.locations[p.choice]) {
+        var loc = state.locations[p.choice];
+        loc.doom = (Number(loc.doom) || 0) + 1;
+        (state.players || []).filter(function (x) { return !x.defeated && x.location === loc.id; }).forEach(function (x) {
+          E.helpers.takeHorror(state, x, 1);
+        });
+        syncThrone(state);
+        E.helpers.log(state, '不祥之兆：' + loc.name + ' 获得1毁灭，所在地点调查员受到1恐惧');
+      } else if (p.id === 'rt53066AncestralFear') {
+        if (p.choice === 'doom') {
+          if (inv && inv.location && state.locations[inv.location]) {
+            state.locations[inv.location].doom = (Number(state.locations[inv.location].doom) || 0) + 1;
+            syncThrone(state);
+            E.helpers.log(state, '先祖恐惧：' + state.locations[inv.location].name + ' 获得1毁灭，弃掉此卡');
+          }
+        } else {
+          state.victoryDisplay = state.victoryDisplay || [];
+          state.victoryDisplay.push({ id: '04093', cardId: '04093', name: '先祖恐惧', victory: 0, vengeance: 0, source: 'treachery' });
+          E.helpers.log(state, '先祖恐惧：加入胜利区');
+        }
+      } else if (p.id === 'rt53066MosaicTarget' && removeOneDoom(state, p.choice)) {
         syncThrone(state);
         E.helpers.log(state, '镶嵌石室：从地点移除 1 个毁灭');
       } else if (p.id === 'rt53066TombTarget') {
@@ -3149,6 +3373,17 @@
       }
     });
 
+    add04344Hook(sc, 'threatDiscarded', function (state, p) {
+      var t = p && p.threat;
+      var inv = p && p.inv;
+      if (!t || !inv || String(t.cardId || '') !== '04085') return;
+      inv.curseYig = false;
+      if (Array.isArray(inv.traits)) inv.traits = inv.traits.filter(function (x) { return x !== '蛇族'; });
+      else inv.traits = String(inv.traits || '').replace(/\.\s*蛇族|蛇族\.?\s*/g, '');
+      E.helpers.log(state, '伊格的诅咒：已弃掉，恢复生命与战斗');
+    });
+
+    add04344Hook(sc, 'mythosEnd', function (state) { syncThrone(state); syncGrand(state); });
     add04344Hook(sc, 'gameStart', function (state) { syncGrand(state); syncThrone(state); resetMapLinks(state); });
     add04344Hook(sc, 'actAdvanced', function (state, p) {
       if (p && p.stage === 3 && state.flags.rt53066SealedLink) {
@@ -3173,19 +3408,18 @@
     add04344Hook(sc, 'enemySpawned', function (state, p) {
       var e = p && p.enemy;
       if (!e) return;
-      if (e.cardId === '53079' && (Number(state.vengeance) || 0) >= 3) {
-        e.aloof = false; e.hunter = true;
-        E.helpers.log(state, '蛇族守卫：复仇 ≥3，失去冷漠并获得猎手');
+      if (String(e.cardId || '') === '04062') {
+        var living = Math.max(1, (state.players || []).filter(function (x) { return !x.defeated; }).length);
+        e.card = '53018'; e.cardId = '53018'; e.key = 'rt53066Harbinger';
+        e.name = '瓦卢西亚的预示者（沉睡者归来）';
+        e.fight = 2; e.evade = 4; e.maxHealth = 10 * living; e.health = e.maxHealth;
+        e.damage = 2; e.horror = 2; e.vengeance = 5; e.elite = true;
+        e.alert = true; e.hunter = true; e.retaliate = true; e.healthPerInvestigator = true;
+        e.traits = '类人. 怪物. 蛇族. 精英'; e.resources = 0;
+        state.flags.rt53066HarbingerReplaced = true;
+        E.helpers.log(state, '原版瓦卢西亚的预示者被新版（沉睡者归来）替换');
       }
-      if (e.cardId === '53078' && !state.flags.rt53078Spawning) {
-        var copies = (state.victoryDisplay || []).filter(function (v) { return v && (v.id === '53078' || v.cardId === '53078'); }).length;
-        if (copies > 0) {
-          state.flags.rt53078Spawning = true;
-          for (var i = 0; i < copies; i++) E.helpers.spawnEnemy(state, 'tfa53078', e.location);
-          state.flags.rt53078Spawning = false;
-          E.helpers.log(state, '复仇巨蛇：额外抽出胜利区的 ' + copies + ' 张同名敌人');
-        }
-      }
+      if (e.cardId === '53079') syncSerpentGuardians(state);
       if (e.cardId === '53071') {
         (state.enemies || []).filter(function (x) {
           return x && x.location === e.location && String(x.traits || '').indexOf('教徒') >= 0;
@@ -3194,6 +3428,43 @@
         });
       }
     });
+    add04344Hook(sc, 'enemyStatModifiers', function (state, p) {
+      var e = p && p.enemy;
+      if (!e || e.cardId !== '53018') return;
+      var per = Math.max(1, (state.players || []).filter(function (x) { return !x.defeated; }).length);
+      var dmg = Math.max(0, (Number(e.maxHealth) || 10) - (Number(e.health) || 0));
+      if (dmg >= per * 5) {
+        p.fight = (Number(p.fight) || 0) + 2;
+        p.evade = Math.max(0, (Number(p.evade) || 0) - 2);
+      }
+    });
+    add04344Hook(sc, 'enemyAttackedByInvestigator', function (state, p) {
+      if (p && p.success && p.enemy && p.enemy.cardId === '53018') addHarbingerResource(state, p.enemy);
+    });
+    add04344Hook(sc, 'enemyEvaded', function (state, p) {
+      if (p && p.enemy && p.enemy.cardId === '53018') addHarbingerResource(state, p.enemy);
+    });
+
+    add04344Hook(sc, 'encounterDrawn', function (state, p) {
+      var card = p && p.card;
+      var inv = p && p.inv;
+      if (!card || String(card.cardId || card.id || '') !== '53078' || state.flags.rt53078Spawning) return;
+      var copies = (state.victoryDisplay || []).filter(function (v) { return v && (v.id === '53078' || v.cardId === '53078'); });
+      if (!copies.length) return;
+      state.victoryDisplay = (state.victoryDisplay || []).filter(function (v) {
+        return !(v && (v.id === '53078' || v.cardId === '53078'));
+      });
+      var veng = copies.reduce(function (n, v) { return n + (Number(v.vengeance) || 0); }, 0);
+      if (veng) state.vengeance = Math.max(0, (Number(state.vengeance) || 0) - veng);
+      state.flags.rt53078Spawning = true;
+      copies.forEach(function () {
+        E.helpers.spawnEnemy(state, 'tfa53078', (inv && inv.location) || (state.inv && state.inv.location));
+      });
+      state.flags.rt53078Spawning = false;
+      syncSerpentGuardians(state);
+      E.helpers.log(state, '复仇巨蛇：从胜利区抽出 ' + copies.length + ' 张同名敌人');
+    });
+
     function finishTindalosAsset(state, inv, asset, e) {
       if (asset && inv) {
         inv.assets = (inv.assets || []).filter(function (a) { return a !== asset; });
@@ -3229,32 +3500,120 @@
       return Number(base) || 0;
     };
     sc.statModifier = function (state, inv, key) {
-      if (key !== 'fight') return 0;
-      var e = (state.enemies || []).find(function (x) { return x && x.cardId === '53072' && x.health > 0 && x.engagedWith && x.engagedWith.indexOf(inv.id) >= 0; });
-      return e ? (Number(e.doom) || 0) : 0;
+      if (inv && inv.curseYig && (key === 'combat' || key === 'fight')) return -1;
+      return 0;
     };
-
     E.ENEMIES['tfaPitViper'] = E.ENEMIES['tfaPitViper'] || { name: '坑蝰蛇', card: '04078', cardId: '04078', fight: 3, evade: 3, health: 1, damage: 1, horror: 0, vengeance: 1, traits: '生物. 蛇族', text: '强制 - 坑蝰蛇的攻击造成伤害后：如果你未中毒，将中毒弱点放入威胁区。' };
-    E.ENEMIES['tfa53071'] = { name: '兄弟会侍僧', card: '53071', cardId: '53071', fight: 3, evade: 1, health: 1, damage: 2, horror: 1, aloof: true, traits: '类人. 教徒', text: '生成 - 教徒敌人最多的地点。冷漠。进入游戏后：在其所在地点的每个其他教徒敌人上放 1 毁灭。' };
-    E.ENEMIES['tfa53072'] = { name: '被窃心智', card: '53072', cardId: '53072', fight: 1, evade: 3, health: 4, damage: 2, horror: 0, retaliate: true, doomFightBonus: true, doomAtMythosEnd: true, traits: '类人. 教徒', text: '生成 - 任意无人地点。反击。其上每有 1 毁灭，战力 +1。神话阶段结束时放 1 毁灭。' };
-    E.ENEMIES['tfa53077'] = { name: '廷达洛斯首领', card: '53077', cardId: '53077', fight: 4, evade: 4, health: 3, damage: 1, horror: 1, alert: true, retaliate: true, traits: '怪物. 异次元. 廷达洛斯', text: '警戒。反击。攻击后把一张非剧情支援洗回牌库并弃掉本敌人。敌影阶段结束时弃掉。' };
-    E.ENEMIES['tfa53078'] = { name: '复仇巨蛇', card: '53078', cardId: '53078', fight: 2, evade: 2, health: 2, damage: 1, horror: 1, hunter: true, traits: '类人. 怪物. 蛇族', text: '猎手。抽到时同时抽出胜利区中的每张复仇巨蛇。' };
-    E.ENEMIES['tfa53079'] = { name: '蛇族守卫', card: '53079', cardId: '53079', fight: 4, evade: 1, health: 5, damage: 2, horror: 0, aloof: true, traits: '构造体. 蛇族', text: '生成 - 最近的有线索地点。冷漠。未交战时所在地点隐蔽 +2。胜利区复仇 ≥3 时失去冷漠并获得猎手。' };
+    E.ENEMIES['tfa53071'] = { name: '兄弟会侍僧', card: '53071', cardId: '53071', fight: 3, evade: 1, health: 1, damage: 0, horror: 1, aloof: true, spawnAt: 'mostCultists', traits: '类人. 教徒', text: '生成 - 教徒敌人最多的地点。冷漠。强制 - 兄弟会侍僧进入游戏后：在其所在地点的每个其他教徒敌人上放置1个毁灭。' };
+    E.ENEMIES['tfa53072'] = { name: '被窃心智', card: '53072', cardId: '53072', fight: 1, evade: 3, health: 4, damage: 2, horror: 0, retaliate: true, spawnAnyEmpty: true, doomFightBonus: true, doomOnSelfAtMythosEnd: true, traits: '类人. 教徒', text: '生成 - 任意无人地点。反击。被窃心智上每有1个毁灭，战力+1。强制 - 神话阶段结束时：在被窃心智上放置1个毁灭。' };
+    E.ENEMIES['tfa53077'] = { name: '廷达洛斯首领', card: '53077', cardId: '53077', fight: 4, evade: 4, health: 3, damage: 1, horror: 1, alert: true, retaliate: true, traits: '怪物. 异次元. 廷达洛斯', text: '警戒。反击。强制 - 攻击你后把一张非剧情支援洗回牌库并弃掉本敌人。强制 - 敌影阶段结束时弃掉。' };
+    E.ENEMIES['tfa53078'] = { name: '复仇巨蛇', card: '53078', cardId: '53078', fight: 2, evade: 2, health: 2, damage: 1, horror: 1, hunter: true, vengeance: 0, traits: '类人. 怪物. 蛇族', text: '猎手。强制 - 你抽到复仇巨蛇后：同时抽出胜利区中的每张复仇巨蛇。' };
+    E.ENEMIES['tfa53079'] = { name: '蛇族守卫', card: '53079', cardId: '53079', fight: 4, evade: 1, health: 5, damage: 2, horror: 0, aloof: true, hunter: true, spawnAt: 'nearestClues', traits: '构造体. 蛇族', text: '生成 - 最近的有线索地点。冷漠。未交战时所在地点隐蔽+2。胜利区复仇≥3时失去冷漠并获得猎手。' };
+
+    function hasAnyCopy(list, key) {
+      return (list || []).some(function (x) {
+        var cid = String((x && (x.cardId || x.id)) || '');
+        return cid === String(key) || (x && String(x.key || '') === String(key));
+      });
+    }
+    function countEncounterCopies(state, key) {
+      return (state.encounter && state.encounter.deck ? state.encounter.deck : []).filter(function (x) {
+        return String((x && (x.cardId || x.id)) || '') === String(key);
+      }).length;
+    }
+    function addHarbingerResource(state, e) {
+      if (!e || e.cardId !== '53018' || e.health <= 0) return;
+      e.resources = (Number(e.resources) || 0) + 1;
+      var per = Math.max(1, (state.players || []).filter(function (x) { return !x.defeated; }).length);
+      if (e.resources >= per * 2) {
+        var ix = (state.enemies || []).indexOf(e);
+        if (ix >= 0) state.enemies.splice(ix, 1);
+        state.flags.rt53066HarbingerSetAside = {
+          name: e.name, damage: Number(e.damageTaken) || (Number(e.maxHealth) - Number(e.health)),
+          resources: e.resources
+        };
+        E.helpers.log(state, '瓦卢西亚的预示者：资源达到每调查员 2 个，带着伤害遁去身影');
+      }
+    }
+
+    var BASE_QTY = {
+      '04076': 2, '04077': 2, '04078': 3, '04079': 1, '04080': 3, '04081': 3, '04082': 2,
+      '04083': 3, '04084': 1, '04085': 2, '04086': 2, '04087': 2, '04088': 3, '04089': 2,
+      '04090': 3, '04091': 2, '04092': 2, '04093': 2, '04094': 3, '04095': 2, '04096': 2,
+      '04097': 2, '04098': 2, '04099': 2, '04100': 1, '04101': 2, '01166': 3, '01167': 2
+    };
+    var REPLACED = {
+      '04078': 1, '04081': 1, '04082': 1, '04090': 1, '04091': 1, '04095': 1,
+      '04096': 1, '04097': 1, '04098': 1, '04099': 1, '04100': 1, '04062': 1
+    };
+    var rebuilt = [];
+    var seenBase = {};
+    (sc.encounters || []).forEach(function (c) {
+      var cid = String((c && (c.cardId || c.id)) || '');
+      if (!cid || !BASE_QTY[cid] || REPLACED[cid] || seenBase[cid]) return;
+      if (String(c.key || '').indexOf('oa_g_53066') === 0) return;
+      seenBase[cid] = true;
+      var q = BASE_QTY[cid] || 1;
+      for (var i = 0; i < q; i++) {
+        var clone = Object.assign({}, c);
+        if (cid === '04092') { clone.effect = 'rt53066IllOmen'; clone.peril = true; }
+        if (cid === '04093') { clone.effect = 'rt53066AncestralFear'; clone.peril = true; clone.surge = true; }
+        if (cid === '04085') { clone.effect = 'rt53066CurseYig'; }
+        if (cid === '04101') clone.surge = true;
+        rebuilt.push(clone);
+      }
+    });
 
     var extra = [
-      { key: '53071', id: '53071', name: '兄弟会侍僧', text: '生成 - 教徒敌人最多的地点。冷漠。进入游戏后：在其所在地点的每个其他教徒敌人上放 1 毁灭。', enemy: 'tfa53071', spawnAt: 'mostCultists' },
-      { key: '53072', id: '53072', name: '被窃心智', text: '生成 - 任意无人地点。反击。其上每有 1 毁灭，战力 +1。神话阶段结束时放 1 毁灭。', enemy: 'tfa53072', spawnAnyEmpty: true },
-      { key: '53073', id: '53073', name: '来自另一个时间', text: '显现 - 检定智力(4)。在场上每个教徒敌人上尽可能均匀地放置 X 毁灭。X 为你失败的差额。若失败且场上没有教徒敌人，改为从遭遇牌库和弃牌堆搜寻一个教徒敌人并抽出。', effect: 'rt53073FromAnotherTime' },
-      { key: '53074', id: '53074', name: '怨恨的荒野', text: '显现 - 受到 1 点恐惧，将怨恨的荒野附属到最近的没有同名附属的地点上。在附属地点成功探索后：将其放入胜利区。', effect: 'rt53074ResentfulWilds' },
-      { key: '53075', id: '53075', name: '周密计划', text: '险境。显现 - 你必须选择一项：失去 2 个行动；或将遭遇牌库顶牌洗入探索牌库。', effect: 'rt53075BestLaidPlans' },
-      { key: '53076', id: '53076', name: '时间线融合', text: '显现 - 弃掉你的牌库顶 5 张牌。你每有一张手牌与其中一张同名，弃掉该手牌并失去 1 个行动。此效果弃掉的弱点洗回牌库。', effect: 'rt53076MergingTimelines' },
-      { key: '53077', id: '53077', name: '廷达洛斯首领', text: '警戒。反击。攻击你后：把你控制的一张非剧情支援洗回牌库，将其伤害和恐惧移到你身上，弃掉本敌人。敌影阶段结束时弃掉本敌人。', enemy: 'tfa53077' },
-      { key: '53078', id: '53078', name: '复仇巨蛇', text: '猎手。抽到此卡时：同时抽出胜利区中的每张复仇巨蛇。', enemy: 'tfa53078' },
-      { key: '53079', id: '53079', name: '蛇族守卫', text: '生成 - 最近的有线索地点。冷漠。未交战时所在地点隐蔽 +2。胜利区复仇 ≥3 时失去冷漠并获得猎手。', enemy: 'tfa53079', spawnAt: 'nearestClues' },
-      { key: '53080', id: '53080', name: '伊格之怒', text: '显现 - 检定意志(2)，胜利区每有 1 点复仇难度 +1。失败则放置一张放在一边的中毒弱点到你的威胁区；若不能，受到 2 点伤害。', effect: 'rt53080WrathOfYig' }
+      { key: '53071', id: '53071', cardId: '53071', name: '兄弟会侍僧', englishName: 'Brotherhood Acolyte', qty: 3,
+        text: '生成 - 教徒敌人最多的地点。冷漠。强制 - 兄弟会侍僧进入游戏后：在其所在地点的每个其他教徒敌人上放置1个毁灭。',
+        enemy: 'tfa53071', spawnAt: 'mostCultists', fight: 3, evade: 1, health: 1, damage: 0, horror: 1,
+        aloof: true, traits: '类人. 教徒' },
+      { key: '53072', id: '53072', cardId: '53072', name: '被窃心智', englishName: 'Stolen Mind', qty: 1,
+        text: '生成 - 任意无人地点。反击。被窃心智上每有1个毁灭，战力+1。强制 - 神话阶段结束时：在被窃心智上放置1个毁灭。',
+        enemy: 'tfa53072', spawnAnyEmpty: true, fight: 1, evade: 3, health: 4, damage: 2, horror: 0,
+        retaliate: true, doomFightBonus: true, doomOnSelfAtMythosEnd: true, traits: '类人. 教徒' },
+      { key: '53073', id: '53073', cardId: '53073', name: '来自另一个时间', englishName: 'From Another Time', qty: 2,
+        text: '显现 - 检定智力(4)。在场上每个教徒敌人上尽可能均匀地放置X毁灭。X为你失败的差额。若失败且场上没有教徒敌人，改为从遭遇牌库和弃牌堆搜寻一个教徒敌人并抽出。混洗遭遇牌库。',
+        effect: 'rt53073FromAnotherTime' },
+      { key: '53074', id: '53074', cardId: '53074', name: '怨恨的荒野', englishName: 'Resentful Wilds', qty: 2,
+        text: '显现 - 受到1点恐惧，将怨恨的荒野附属到最近的没有同名附属的地点上。强制 - 在附属地点成功探索后：将怨恨的荒野加入胜利区。',
+        effect: 'rt53074ResentfulWilds', attach: true, vengeance: 1, traits: '险境' },
+      { key: '53075', id: '53075', cardId: '53075', name: '周密计划', englishName: 'Best-Laid Plans', qty: 3,
+        text: '险境。显现 - 你必须选择一项：失去2个行动；或将遭遇牌库顶牌洗入探索牌库。',
+        effect: 'rt53075BestLaidPlans', peril: true, traits: '失误' },
+      { key: '53076', id: '53076', cardId: '53076', name: '时间线融合', englishName: 'Merging Timelines', qty: 3,
+        text: '显现 - 弃掉你的牌库顶5张牌。你每有一张手牌与其中一张同名，弃掉该手牌并失去1个行动。此效果弃掉的弱点洗回牌库。',
+        effect: 'rt53076MergingTimelines', traits: '妖术' },
+      { key: '53077', id: '53077', cardId: '53077', name: '廷达洛斯首领', englishName: 'Tindalos Alpha', qty: 2,
+        text: '警戒。反击。强制 - 廷达洛斯首领攻击你后：把你控制的一张非剧情支援洗回牌库，将其伤害和恐惧移到你身上，弃掉本敌人。强制 - 敌影阶段结束时：弃掉廷达洛斯首领。',
+        enemy: 'tfa53077', fight: 4, evade: 4, health: 3, damage: 1, horror: 1, alert: true, retaliate: true,
+        traits: '怪物. 异次元. 廷达洛斯' },
+      { key: '53078', id: '53078', cardId: '53078', name: '复仇巨蛇', englishName: 'Vengeful Serpent', qty: 3,
+        text: '猎手。强制 - 你抽到复仇巨蛇后：同时抽出胜利区中的每张复仇巨蛇。',
+        enemy: 'tfa53078', fight: 2, evade: 2, health: 2, damage: 1, horror: 1, hunter: true, vengeance: 0,
+        traits: '类人. 怪物. 蛇族' },
+      { key: '53079', id: '53079', cardId: '53079', name: '蛇族守卫', englishName: 'Serpent Guardian', qty: 1,
+        text: '生成 - 最近的有线索地点。冷漠。未交战时所在地点隐蔽+2。胜利区复仇≥3时，蛇族守卫失去冷漠并获得猎手。',
+        enemy: 'tfa53079', spawnAt: 'nearestClues', fight: 4, evade: 1, health: 5, damage: 2, horror: 0,
+        aloof: true, hunter: true, traits: '构造体. 蛇族' },
+      { key: '53080', id: '53080', cardId: '53080', name: '伊格之怒', englishName: 'Wrath of Yig', qty: 1,
+        text: '显现 - 检定意志(2)，胜利区每有1点复仇难度+1。若失败，将一张放在一边的中毒弱点放入你的威胁区；若不能，受到2点伤害。',
+        effect: 'rt53080WrathOfYig', traits: '力量' },
+      { key: 'rt53066Harbinger', id: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）', englishName: 'Harbinger of Valusia (The Sleeper Returns)', qty: 1,
+        text: '警戒。猎手。反击。当此敌人上累积了每调查员至少5点伤害时，它获得+2战力、-2闪避。强制 - 在一次对此敌人的成功攻击或闪避尝试结束后：在其上放置1个资源。然后，如果其上有每调查员2个资源，它嘶嘶作响地消失。',
+        enemy: 'rt53066Harbinger', fight: 2, evade: 4, health: 10, healthPerInvestigator: true, damage: 2, horror: 2,
+        vengeance: 5, elite: true, alert: true, hunter: true, retaliate: true, traits: '类人. 怪物. 蛇族. 精英' }
     ];
-    var existing = (sc.encounters || []).filter(function (c) { return extra.every(function (x) { return x.key !== c.key; }); });
-    sc.encounters = existing.concat(extra);
+    extra.forEach(function (x) {
+      var q = Number(x.qty) || 1;
+      for (var i = 0; i < q; i++) {
+        var clone = Object.assign({}, x);
+        delete clone.qty;
+        rebuilt.push(clone);
+      }
+    });
+    sc.encounters = rebuilt;
 
     E.registerEncounterEffect('rt53073FromAnotherTime', function (state, card, rng, inv) {
       E.helpers.runTestThen(state, 'int', 4, rng || Math.random, { inv: inv }, function (ok, margin) {
@@ -3274,6 +3633,7 @@
           var drawn = null;
           if (deckCultist >= 0) drawn = state.encounter.deck.splice(deckCultist, 1)[0];
           else if (discardCultist >= 0) drawn = state.encounter.discard.splice(discardCultist, 1)[0];
+          shuffle(state.encounter.deck);
           if (drawn) E.helpers.resolveEncounterCard(state, drawn, rng || Math.random, inv);
           return;
         }
@@ -3283,19 +3643,15 @@
     });
     E.registerEncounterEffect('rt53074ResentfulWilds', function (state, card, rng, inv) {
       E.helpers.takeHorror(state, inv, 1);
-      var copy = 0; var placed = state.flags.rt53074Copies || [];
-      var pool = Object.keys(state.locations).filter(function (id) {
-        var l = state.locations[id];
-        return l && placed.indexOf(id) < 0;
-      });
-      pool.sort(function (a, b) {
-        var A = state.locations[a], B = state.locations[b];
-        return (A.inPlay === false ? 1 : 0) - (B.inPlay === false ? 1 : 0);
-      });
-      if (pool.length) {
-        placed.push(pool[0]); state.flags.rt53074Copies = placed;
-        E.helpers.log(state, '怨恨的荒野附属到 ' + state.locations[pool[0]].name);
+      var target = nearestAttachmentLocation(state, inv && inv.location);
+      if (!target) {
+        E.helpers.log(state, '怨恨的荒野：没有可附属的地点');
+        return;
       }
+      target.attachments = target.attachments || [];
+      target.attachments.push({ id: '53074', cardId: '53074', name: '怨恨的荒野', text: '在附属地点成功探索后加入胜利区（复仇1）。' });
+      state.flags.rt53074Copies = (state.flags.rt53074Copies || []).concat([target.id]);
+      E.helpers.log(state, '怨恨的荒野附属到 ' + target.name);
     });
     E.registerEncounterEffect('rt53075BestLaidPlans', function (state, card, rng, inv) {
       queueChoice(state, 'rt53075Choice', inv, '周密计划：选择一项', [
@@ -3304,29 +3660,50 @@
       ]);
     });
     E.registerEncounterEffect('rt53076MergingTimelines', function (state, card, rng, inv) {
-      var top = (inv.deck || []).splice(0, 5);
+      inv.discard = inv.discard || [];
+      inv.deck = inv.deck || [];
+      inv.hand = inv.hand || [];
+      var top = inv.deck.splice(Math.max(0, inv.deck.length - 5), Math.min(5, inv.deck.length));
+      top.forEach(function (id) { inv.discard.push(id); });
       var names = top.map(function (id) { return (E.CARDS[id] || {}).name || id; });
       var lost = 0;
+      var weaknesses = [];
       (inv.hand || []).slice().forEach(function (id) {
         var n = (E.CARDS[id] || {}).name || id;
         if (names.indexOf(n) >= 0) {
-          var ix = inv.hand.indexOf(id); if (ix >= 0) { inv.hand.splice(ix, 1); inv.discard.push(id); lost++; }
+          var ix = inv.hand.indexOf(id); if (ix >= 0) { inv.hand.splice(ix, 1); inv.discard.push(id); lost++; weaknesses.push(id); }
         }
       });
       inv.actions = Math.max(0, (Number(inv.actions) || 0) - lost);
-      top.forEach(function (id) { if ((E.CARDS[id] || {}).type === 'weakness') inv.deck.push(id); });
-      E.helpers.log(state, '时间线融合：弃掉牌库顶 5 张，弃手牌 ' + lost + ' 张并失去 ' + lost + ' 行动');
+      top.forEach(function (id) { weaknesses.push(id); });
+      var weakOnly = [];
+      weaknesses.forEach(function (id) {
+        var c = E.CARDS[id] || {};
+        if (c.type === 'weakness' || c.subtype === 'weakness' || c.subtypeCode === 'weakness') weakOnly.push(id);
+      });
+      weakOnly.forEach(function (id) {
+        var ix = inv.discard.indexOf(id);
+        if (ix >= 0) inv.discard.splice(ix, 1);
+        inv.deck.push(id);
+      });
+      if (weakOnly.length) shuffle(inv.deck);
+      E.helpers.log(state, '时间线融合：弃掉牌库顶 5 张，弃手牌 ' + lost + ' 张并失去 ' + lost + ' 行动；洗回弱点 ' + weakOnly.length + ' 张');
     });
     E.registerEncounterEffect('rt53080WrathOfYig', function (state, card, rng, inv) {
-      var diff = 2 + Math.min(9, (Number(state.vengeance) || 0));
+      var diff = 2 + Math.max(0, Number(state.vengeance) || 0);
       E.helpers.runTestThen(state, 'will', diff, rng || Math.random, { inv: inv }, function (ok) {
         if (ok) return;
-        inv.threats = inv.threats || [];
-        if (!inv.threats.some(function (t) { return t && t.id === '53080b'; })) {
-          inv.threats.push({ id: '53080b', name: '中毒', type: 'weakness', text: '显现 - 受到 1 点伤害。' });
-          E.helpers.log(state, '伊格之怒：中毒弱点进入威胁区');
+        var aside = Number(state.flags.rt53066PoisonedAside) || 0;
+        var poisoned = !!(inv.poisoned || (inv.threats || []).some(function (t) { return t && (t.cardId === '04102' || t.id === '04102'); }));
+        if (!poisoned && aside > 0) {
+          inv.poisoned = true;
+          inv.threats = inv.threats || [];
+          inv.threats.push({ id: '04102', cardId: '04102', name: '中毒', type: 'permanent', permanent: true, text: '你中毒了。' });
+          state.flags.rt53066PoisonedAside = aside - 1;
+          E.helpers.log(state, '伊格之怒：中毒弱点（04102）进入威胁区');
         } else {
           E.helpers.takeDamage(state, inv, 2);
+          E.helpers.log(state, '伊格之怒：无法放置中毒弱点，受到 2 点伤害');
         }
       });
     });

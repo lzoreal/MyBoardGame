@@ -156,6 +156,7 @@ const H = E.helpers;
   const r = retState;
   r.inv.supplies = { map: true };
   r.locations.oa_04344_grand.inPlay = true; r.locations.oa_04344_grand.clues = 0;
+  E.helpers.runScenarioHook(r, 'roundEnd', { round: 1 });
   const before = r.vengeance;
   const ab = RET.locationAbilitiesFor(r, r.locations.oa_04344_grand, r.inv).find((x) => /地图/.test(x.label));
   const out = ab.use(r, r.inv, r.locations.oa_04344_grand);
