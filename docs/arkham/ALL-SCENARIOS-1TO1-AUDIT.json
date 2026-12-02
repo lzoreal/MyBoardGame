@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T22:50:39.351Z",
+  "generatedAt": "2026-12-02T23:07:51.627Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 13,
+    "B-轻风险": 16,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 31,
-    "A-已深审(待实测确认)": 33,
+    "C-中风险": 28,
+    "A-已深审(待实测确认)": 34,
     "A-自动无红旗": 4,
-    "D-高风险": 67,
+    "D-高风险": 66,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1752,
-    "ruleGaps": 1338,
+    "flags": 1730,
+    "ruleGaps": 1316,
     "mismatch": 35,
     "keyword": 379,
-    "process": 99,
+    "process": 97,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -64,7 +64,8 @@
     "53066",
     "54016",
     "54017",
-    "54024"
+    "54024",
+    "54029"
   ],
   "rows": [
     {
@@ -3601,16 +3602,6 @@
         "keywordGaps": [],
         "ruleGaps": [
           {
-            "id": "51016",
-            "name": "俱乐部大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "51017",
-            "name": "俱乐部舞台",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "51018",
             "name": "骗术穿帮",
             "kind": "Surge未接线"
@@ -3640,7 +3631,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 4,
+      "flagsCount": 2,
       "hard": 1,
       "tier": "B-轻风险"
     },
@@ -3657,11 +3648,6 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [
-          {
-            "id": "51022",
-            "name": "展厅",
-            "kind": "地点行动无locationAbilities"
-          },
           {
             "id": "51023",
             "name": "黑暗指令",
@@ -3692,7 +3678,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 2,
       "hard": 0,
       "tier": "B-轻风险"
     },
@@ -3724,11 +3710,6 @@
             "kind": "how 自述近似/通用/未逐条"
           },
           {
-            "id": "51030",
-            "name": "行李车厢",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "51026b",
             "name": "列车主宰",
             "kind": "enemy复杂文本未发现显式字段"
@@ -3758,9 +3739,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 6,
+      "flagsCount": 5,
       "hard": 1,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "51032",
@@ -3802,36 +3783,6 @@
             "kind": "地点行动无locationAbilities"
           },
           {
-            "id": "51034",
-            "name": "毕晓普河",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "51035",
-            "name": "火灾废墟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "51036",
-            "name": "奥斯本杂货店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "51037",
-            "name": "自治教堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "51038",
-            "name": "芦苇屋",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "51039",
-            "name": "学校",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "02221",
             "name": "灵魂之歌",
             "kind": "Surge未接线"
@@ -3865,9 +3816,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 7,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "51041",
@@ -4127,11 +4078,6 @@
             "kind": "how 自述近似/通用/未逐条"
           },
           {
-            "id": "50013",
-            "name": "书房",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "50012",
             "name": "神秘通道",
             "kind": "幕未注册"
@@ -4156,7 +4102,7 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 5,
+      "flagsCount": 4,
       "hard": 2,
       "tier": "B-轻风险"
     },
@@ -4188,16 +4134,6 @@
             "kind": "how 自述近似/通用/未逐条"
           },
           {
-            "id": "50027",
-            "name": "东城区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "50030",
-            "name": "河岸城",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "50026a",
             "name": "猎人还是猎物？",
             "kind": "议程未注册"
@@ -4226,9 +4162,9 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 6,
+      "flagsCount": 4,
       "hard": 2,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "50032a",
@@ -4693,56 +4629,10 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "54031",
-            "name": "普莱斯庄园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "54032",
-            "name": "第九区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "54033",
-            "name": "埃勃拉图书馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05098",
-            "name": "邪恶往昔",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05106",
-            "name": "雾中身形",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -4759,9 +4649,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 8,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：原版 7 张未知地点加入新版 54030–54033，巫宅遗址 05137 放一边、随机移除 4 张非遗址后重建 7 张牌库；拉莱耶神庙揭示意志(3)/失败抽遭遇/低 3 点涌动，普莱斯庄园战斗(5)去那赫卜毁灭与闹鬼加毁灭，第九区敏捷调查/额外移动/回合内隐蔽 -1/闹鬼锁移动，埃勃拉图书馆意志(5)对不在场那赫卜记 3 伤害，均按每场一次成功记账；专项 24/0，全量回归 235/0，页面 18/18",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54034",
@@ -4913,11 +4804,6 @@
             "kind": "how 自述近似/通用/未逐条"
           },
           {
-            "id": "54045",
-            "name": "隐秘档案室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "05223",
             "name": "发号施令",
             "kind": "Surge未接线"
@@ -4964,9 +4850,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 6,
+      "flagsCount": 5,
       "hard": 1,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "54046",

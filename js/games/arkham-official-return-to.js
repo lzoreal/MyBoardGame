@@ -8342,5 +8342,220 @@
       + '参议员谈判、德米特里最远生成与躲避减毁灭、酒窖弃到怪物取 2 线索、幽灵酒窖反应与闹鬼均已手工接入。';
   })();
 
+  /* 54029《重返隐秘之名》
+   * 官方例外：4 张新版未知地点加入原版 7 张；巫宅遗址放一边，随机从游戏中移除 4 张未知地点，
+   * 然后按常规设置组成 7 张未知地点牌库。新版地点 54030–54033 的被动/行动/闹鬼逐张接入。
+   */
+  (function install54029ReturnContent() {
+    var sc = E.SCENARIOS.oa_54029;
+    var base = E.SCENARIOS.oa_05120;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+
+    function factOf(id) { return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {}); }
+    function living(state) { return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }); }
+    function mix(list, rng) {
+      var a = (list || []).slice();
+      var r = typeof rng === 'function' ? rng : Math.random;
+      for (var i = a.length - 1; i > 0; i--) {
+        var k = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t;
+      }
+      return a;
+    }
+    var BASE_UNKNOWN = ['05134', '05135', '05136', '05137', '05138', '05139', '05140'];
+    var NEW_UNKNOWN = ['54030', '54031', '54032', '54033'];
+    var RUINS = '05137';
+
+    Object.keys(sc.locations || {}).forEach(function (id) {
+      if (String(id).indexOf('oa_54029_rt_') === 0) delete sc.locations[id];
+    });
+    var defs = {
+      '54030': { x: 30, y: 40, links: ['05133'] },
+      '54031': { x: 70, y: 40, links: ['05133'] },
+      '54032': { x: 30, y: 70, links: ['05133'] },
+      '54033': { x: 70, y: 70, links: ['05133'] }
+    };
+    NEW_UNKNOWN.forEach(function (id) {
+      var f = factOf(id), d = defs[id];
+      sc.locations[id] = {
+        id: id, cardId: id, returnToCardId: id,
+        name: f.name || id, englishName: f.englishName || '',
+        text: f.text || '', traits: f.traits || '异次元',
+        shroud: Number(f.shroud) || 0, clues: Number(f.clues) || 0,
+        victory: Number(f.victory) || 0,
+        inPlay: false, revealed: false, links: d.links.slice(), x: d.x, y: d.y,
+        trueName: f.name || id
+      };
+    });
+    sc.returnToAddedLocations = NEW_UNKNOWN.slice();
+    sc.returnToLocationCards = { '54030': '54030', '54031': '54031', '54032': '54032', '54033': '54033' };
+
+    function nahab(state) {
+      return (state.enemies || []).find(function (e) { return e && String(e.cardId) === '05149' && e.health > 0; });
+    }
+    function nahabDoom(state) {
+      state.flags = state.flags || {};
+      return Math.max(0, Number(state.flags.rt54029NahabDoom) || 0);
+    }
+    function addNahabDoom(state, n) {
+      var e = nahab(state);
+      if (e) e.doom = (Number(e.doom) || 0) + n;
+      else { state.flags = state.flags || {}; state.flags.rt54029NahabDoom = nahabDoom(state) + n; }
+    }
+    function removeNahabDoom(state, n) {
+      var e = nahab(state);
+      if (e) { e.doom = Math.max(0, (Number(e.doom) || 0) - n); return; }
+      state.flags = state.flags || {};
+      state.flags.rt54029NahabDoom = Math.max(0, nahabDoom(state) - n);
+    }
+    function damageNahab(state, n) {
+      var e = nahab(state);
+      if (e) { H.damageEnemy(state, e, n, { source: 'relic' }); return; }
+      state.flags = state.flags || {};
+      state.flags.rt54029NahabDamage = Math.max(0, Number(state.flags.rt54029NahabDamage) || 0) + n;
+      H.log(state, '对不在场的那赫卜放置 ' + n + ' 点伤害。');
+    }
+
+    sc.hooks.enterLocation = (function (baseEnter) {
+      return function (state, payload) {
+        if (baseEnter) baseEnter(state, payload);
+        if (!payload || !payload.inv || !payload.to) return;
+        var loc = payload.to;
+        var spec = sc.locations[String(loc.id)];
+        if (spec && typeof spec.haunted === 'function') spec.haunted(state, payload.inv);
+        if (String(loc.id) === '54030' && !payload.wasRevealed) {
+          var willOk = H.runTest(state, 'will', 3, payload.rng || Math.random, { inv: payload.inv });
+          if (!willOk) {
+            var by = Math.max(0, Number(state.lastTest && state.lastTest.by) || 0);
+            var top = state.encounter && state.encounter.deck && state.encounter.deck[0];
+            if (top && by >= 3) top.surge = true;
+            H.drawEncounter(state, payload.rng || Math.random, payload.inv);
+            H.log(state, '拉莱耶神庙：意志检定失败，抽取遭遇牌' + (by >= 3 ? '（获得涌动）' : '') + '。');
+          }
+        }
+      };
+    })(sc.hooks.enterLocation);
+
+    sc.shroudModifier = function (state, inv, loc, baseShroud) {
+      var active = (state.players || [])[state.active];
+      if (loc && String(loc.id) === '54032' && active && String(active.location) === '54032') {
+        return Math.max(0, (Number(baseShroud) || 0) - 1);
+      }
+      return Number(baseShroud) || 0;
+    };
+
+    sc.locations['54031'].haunted = function (state) { addNahabDoom(state, 1); H.log(state, '普莱斯庄园闹鬼：在那赫卜上放置 1 个毁灭。'); };
+    sc.locations['54032'].haunted = function (state, inv) {
+      inv.moveLock = { loc: '54032', round: state.round };
+      H.log(state, '第九区闹鬼：' + inv.name + ' 本轮不能离开第九区。');
+    };
+
+    sc.locationAbilities['54031'] = {
+      label: '推倒怪异雕像：战斗(5)，成功从那赫卜上移除 1 毁灭（团队每场一次成功）', cost: 1,
+      can: function (state) { return state.flags.rt54029PriceSuccess ? '本场游戏已经成功使用过' : null; },
+      use: function (state, inv, loc, rng) {
+        var ok = H.runTest(state, 'combat', 5, rng || Math.random, { inv: inv });
+        if (!ok) return { text: '雕像纹丝不动，你没能推倒它' };
+        state.flags.rt54029PriceSuccess = true;
+        removeNahabDoom(state, 1);
+        return { text: '雕像倒下，那赫卜失去 1 个毁灭标记' };
+      }
+    };
+    sc.locationAbilities['54032'] = {
+      label: '第九区：敏捷调查；成功后额外发现线索并可移动到异次元地点', cost: 1,
+      use: function (state, inv, loc, rng) {
+        var ok = H.runTest(state, 'agi', H.effectiveLocationShroud(state, inv, loc), rng || Math.random,
+          { inv: inv, investigate: true });
+        if (!ok) return { text: '第九区的街道没有回应' };
+        var found = false;
+        if ((Number(loc.clues) || 0) > 0) {
+          loc.clues -= 1;
+          H.gainClues(state, inv, 1, loc);
+          found = true;
+        }
+        var pool = Object.keys(state.locations || {}).filter(function (id) {
+          var l = state.locations[id];
+          return l && l.inPlay !== false && id !== '54032' && /异次元/.test(String(l.traits || ''));
+        });
+        if (found && pool.length) {
+          state.pendingChoice = {
+            id: 'rt54029NinthWardMove', inv: inv.id, invName: inv.name,
+            title: '第九区', text: '你可以移动到任意一个异次元地点。',
+            options: pool.map(function (id) { return { key: id, label: state.locations[id].name || id }; })
+              .concat([{ key: 'skip', label: '不移动' }])
+          };
+        }
+        return { text: found ? '你在第九区发现线索' : '第九区没有线索可发现' };
+      }
+    };
+    sc.locationAbilities['54033'] = {
+      label: '埃勃拉图书馆：意志(5)，成功对那赫卜造成 3 点伤害（团队每场一次成功）', cost: 1,
+      can: function (state) { return state.flags.rt54029EblaSuccess ? '本场游戏已经成功使用过' : null; },
+      use: function (state, inv, loc, rng) {
+        var ok = H.runTest(state, 'will', 5, rng || Math.random, { inv: inv });
+        if (!ok) return { text: '图书馆的守护者拒绝了你' };
+        state.flags.rt54029EblaSuccess = true;
+        damageNahab(state, 3);
+        return { text: '你读到了那赫甫的真名，对她造成 3 点伤害' };
+      }
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (!payload || payload.id !== 'rt54029NinthWardMove') return;
+      var inv = (state.players || []).find(function (p) { return p.id === payload.invId; }) || state.inv;
+      var to = state.locations[payload.choice];
+      if (!inv || !to || to.inPlay === false) return;
+      inv.location = payload.choice;
+      H.log(state, '第九区：移动到 ' + (to.name || to.id) + '。');
+    };
+
+    var baseSpawned = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (baseSpawned) baseSpawned(state, payload);
+      var e = payload && payload.enemy;
+      if (!e || String(e.cardId || '') !== '05149') return;
+      var doom = nahabDoom(state);
+      if (doom > 0) { e.doom = (Number(e.doom) || 0) + doom; state.flags.rt54029NahabDoom = 0; }
+      var dmg = Math.max(0, Number(state.flags.rt54029NahabDamage) || 0);
+      if (dmg > 0) {
+        e.health -= dmg;
+        e.maxHealth = (Number(e.maxHealth) || Number(e.health) + dmg) - dmg;
+        state.flags.rt54029NahabDamage = 0;
+        H.log(state, '埃勃拉图书馆的预伤害在那赫卜入场时结算 ' + dmg + ' 点。');
+      }
+    };
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      var removable = BASE_UNKNOWN.concat(NEW_UNKNOWN).filter(function (id) { return id !== RUINS; });
+      var removed = mix(removable, rng).slice(0, 4);
+      state.flags = state.flags || {};
+      state.flags.rt54029Removed = removed.slice();
+      BASE_UNKNOWN.concat(NEW_UNKNOWN).forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.name = '未知地点'; l.revealed = false;
+        l.inPlay = false; l.links = ['05133'];
+        l.trueName = l.trueName || factOf(id).name || id;
+      });
+      var remain = removable.filter(function (id) { return removed.indexOf(id) < 0; });
+      var bottomRandom = mix(remain, rng).slice(0, 3);
+      var top = remain.filter(function (id) { return bottomRandom.indexOf(id) < 0; });
+      state.locationDeck = mix(top, rng).concat(mix([RUINS].concat(bottomRandom), rng));
+      state.flags.rt54029UnknownDeck = state.locationDeck.slice();
+      H.log(state, '54029 设置：11 张未知地点中移除 ' + removed.join('、') + '，未知地点牌库 ' + state.locationDeck.length + ' 张。');
+    };
+
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：沿用 05120 设置；原版 7 张未知地点加入新版 4 张（54030–54033），巫宅遗址 05137 放一边，随机从 10 张非遗址未知地点移除 4 张，再按基础规则组成 7 张未知地点牌库；54030 揭示意志(3)/失败抽遭遇/低 3 点涌动、54031 战斗(5)去那赫卜毁灭与闹鬼加毁灭、54032 敏捷调查与移动/闹鬼锁移动、54033 意志(5)对不在场那赫卜造成 3 伤害均已手工接入。';
+  })();
+
+
 
 })();
