@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T04:12:32.622Z",
+  "generatedAt": "2026-12-02T04:52:19.322Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 24,
+    "B-轻风险": 22,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 29,
-    "A-已深审(待实测确认)": 12,
+    "A-已深审(待实测确认)": 15,
     "A-自动无红旗": 4,
     "D-高风险": 77,
-    "B-单红旗": 5
+    "B-单红旗": 4
   },
   "totals": {
-    "flags": 1936,
-    "ruleGaps": 1450,
+    "flags": 1927,
+    "ruleGaps": 1443,
     "mismatch": 42,
-    "keyword": 444,
-    "process": 129,
+    "keyword": 442,
+    "process": 125,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -43,7 +43,10 @@
     "02195",
     "02236",
     "02274",
-    "02311"
+    "02311",
+    "52014",
+    "52021",
+    "52028"
   ],
   "rows": [
     {
@@ -4199,40 +4202,11 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "52020",
-            "name": "伯爵夫人",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "52015",
-            "name": "陌生人",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "52016",
-            "name": "陌生人",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "52017",
-            "name": "陌生人",
-            "kind": "幕未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 3,
@@ -4249,9 +4223,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 5,
-      "hard": 4,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 全卡与重返规则书收口，六版第二幕、52018/52019/52020、皇家密使警告，专项 57/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "52021",
@@ -4264,33 +4239,11 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "52023",
-            "name": "黛安娜·迪瓦恩",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "52022",
-            "name": "宁缺毋迟",
-            "kind": "议程未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -4307,9 +4260,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 3,
-      "hard": 2,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 全卡收口，52022 新议程、8 张现实池、52023 翻面、52024/52025/52026/52027，专项 57/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "52028",
@@ -4323,18 +4277,10 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -4351,9 +4297,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 1,
-      "hard": 1,
-      "tier": "B-单红旗"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 全卡收口，3 份宁静走廊、8 个历史协会、地下层随机移除、52030-52032 与两名誓约守护者，专项 57/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "52034",

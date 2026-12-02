@@ -1889,6 +1889,802 @@
 
   Object.keys(RETURN_TO_BASE).forEach(install);
 
+  /* 52014《重返谢幕》：六版第二幕、剧院休息室/道具间、伯爵夫人与皇家密使警告。 */
+  (function install52014ReturnContent() {
+    var sc = E.SCENARIOS.oa_52014;
+    if (!sc) return;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    var LOUNGE = 'oa_52014_rt_oa_52014_52018';
+    var PROP = 'oa_52014_rt_oa_52014_52019';
+    var SIX_ACTS = ['03047a', '03047b', '03047c', '52015', '52016', '52017'];
+
+    function shuffle(list) {
+      var r = Math.random;
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(r() * (i + 1));
+        var t = list[i]; list[i] = list[j]; list[j] = t;
+      }
+      return list;
+    }
+    function horrorAt(state, id, n) {
+      var loc = state.locations[id];
+      if (loc) loc.ccHorror = Math.max(0, (Number(loc.ccHorror) || 0) + (Number(n) || 0));
+    }
+
+    if (sc.locations[LOUNGE]) {
+      sc.locations[LOUNGE].inPlay = false;
+      sc.locations[LOUNGE].revealed = false;
+      sc.locations[LOUNGE].links = ['03050'];
+      sc.locations[LOUNGE].text = '揭示后：把遭遇弃牌堆洗回遭遇牌库，查找最顶上2张隐藏卡秘密加入手牌，然后混洗。';
+    }
+    if (sc.locations[PROP]) {
+      sc.locations[PROP].inPlay = false;
+      sc.locations[PROP].revealed = false;
+      sc.locations[PROP].links = ['03052'];
+      sc.locations[PROP].concealed = 7;
+      sc.locations[PROP].shroud = 7;
+      sc.locations[PROP].text = '隐蔽7：调查时每有1恐惧隐蔽-1；调查检定失败后受1恐惧。';
+    }
+    if (sc.locations['03049']) {
+      sc.locations['03049'].links = (sc.locations['03049'].links || []).filter(function (x) { return x !== LOUNGE && x !== PROP; });
+    }
+
+    var baseEnter = sc.hooks.enterLocation;
+    var basePreMove = sc.hooks.preMove;
+    var baseTurnEnd = sc.hooks.playerTurnEnd;
+    var baseShroudModifier = sc.shroudModifier;
+    function placeDoorways(state, lobby) {
+      var id = lobby ? '03050' : '03052';
+      var loc = state.locations[id];
+      if (!loc || loc.ccDoorwaysDone) return;
+      loc.ccDoorwaysDone = true;
+      var pool = lobby ? ['03053', '03054', '03055', LOUNGE] : ['03056', '03057', '03058', PROP];
+      shuffle(pool);
+      var picks = pool.slice(0, 2);
+      picks.forEach(function (pid) {
+        var p = state.locations[pid];
+        if (!p) return;
+        p.inPlay = true;
+        p.revealed = true;
+        p.links = [id];
+        loc.links = loc.links || [];
+        if (loc.links.indexOf(pid) < 0) loc.links.push(pid);
+      });
+      E.helpers.log(state, (lobby ? '前厅' : '后台') + '揭示：' + picks.map(function (pid) { return state.locations[pid].name; }).join('、') + '入场。');
+    }
+
+    sc.hooks.enterLocation = function (state, payload) {
+      if (!payload || !payload.inv) return;
+      var to = payload.location;
+      var from = payload.from;
+      if (!to) return;
+      var needLobby = to.id === '03050' && !to.ccDoorwaysDone;
+      var needBack = to.id === '03052' && !to.ccDoorwaysDone;
+      if (needLobby) to.ccDoorwaysDone = true;
+      if (needBack) to.ccDoorwaysDone = true;
+      if (baseEnter) baseEnter(state, payload);
+      if (needLobby) {
+        to.ccDoorwaysDone = false;
+        placeDoorways(state, true);
+      }
+      if (needBack) {
+        to.ccDoorwaysDone = false;
+        placeDoorways(state, false);
+      }
+      if (to.id === LOUNGE && !to.rtRevealDone) {
+        to.rtRevealDone = true;
+        var ec = state.encounter || (state.encounter = {});
+        ec.deck = (ec.deck || []).concat(ec.discard || []);
+        ec.discard = [];
+        var hidden = [];
+        for (var i = 0; i < 2 && ec.deck.length; i++) {
+          var card = ec.deck.shift();
+          if (String(card.cardId) === '03084a' || String(card.cardId) === '03084b'
+            || String(card.cardId) === '03084c' || String(card.cardId) === '03084d') hidden.push(card);
+          else ec.discard.push(card);
+        }
+        hidden.forEach(function (c) { payload.inv.hand.push(String(c.cardId)); });
+        ec.deck = ec.deck.concat(ec.discard.splice(0));
+        shuffle(ec.deck);
+        E.helpers.log(state, '剧院休息室：弃牌堆洗回牌库，查找牌库顶2张隐藏卡秘密加入手牌。');
+      }
+      if (from && Number(from.ccHorror) > 0 && from.ccHazard === 'e'
+        && !(from.ccHazardRound != null && Number(from.ccHazardRound) === Number(state.round))) {
+        from.ccHazardRound = state.round;
+        E.helpers.runTestThen(state, 'will', 4, state.rng || Math.random, { inv: payload.inv, label: '缠结蔓生的植物' }, function (ok) {
+          if (!ok) {
+            var assets = (payload.inv.assetInstances || []).filter(function (a) {
+              var c = E.CARDS[a.id] || {};
+              return /道具|盟友|Item|Ally/.test(String(c.traits || ''));
+            });
+            if (assets.length) {
+              var drop = assets[0];
+              payload.inv.assetInstances = payload.inv.assetInstances.filter(function (a) { return a !== drop; });
+              payload.inv.assets = (payload.inv.assets || []).filter(function (id) { return id !== drop.id; });
+              E.helpers.log(state, '植物：' + payload.inv.name + ' 弃掉 ' + ((E.CARDS[drop.id] && E.CARDS[drop.id].name) || drop.id) + '。');
+            } else {
+              E.helpers.takeDamage(state, payload.inv, 2);
+              E.helpers.log(state, '植物：' + payload.inv.name + ' 没有道具/盟友，受到2点伤害。');
+            }
+          }
+        });
+      }
+    };
+
+    sc.hooks.preMove = function (state, inv, from, to) {
+      if (basePreMove) basePreMove(state, inv, from, to);
+      if (!from || Number(from.ccHorror) <= 0 || from.ccHazard !== 'd') return;
+      if (from.ccHazardRound != null && Number(from.ccHazardRound) === Number(state.round)) {
+        delete from.preMoveTest;
+        return;
+      }
+      from.ccHazardRound = state.round;
+      from.preMoveTest = { stat: 'will', difficulty: 3, onFailText: '迷雾：本次移动取消' };
+    };
+
+    sc.hooks.playerTurnEnd = function (state, payload) {
+      if (baseTurnEnd) baseTurnEnd(state, payload);
+      var inv = payload && payload.inv;
+      if (!inv || inv.defeated) return;
+      var loc = state.locations[inv.location];
+      if (!loc || Number(loc.ccHorror) <= 0 || loc.ccHazard !== 'f') return;
+      if (loc.ccHazardRound != null && Number(loc.ccHazardRound) === Number(state.round)) return;
+      loc.ccHazardRound = state.round;
+      E.helpers.runTestThen(state, 'will', 2, state.rng || Math.random, { inv: inv, label: '陌生人的尖叫' }, function (ok) {
+        if (!ok) {
+          E.helpers.takeHorror(state, inv, 1);
+          E.helpers.log(state, '尖叫：' + inv.name + ' 受到1点恐惧。');
+        }
+      });
+    };
+
+    var baseActAdvanced = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2) {
+        if (baseActAdvanced) baseActAdvanced(state, payload);
+        return;
+      }
+      if (!state.flags.ccAct2Configured && baseActAdvanced) baseActAdvanced(state, payload);
+      if (state.flags.ccReturnSixAct) return;
+      state.flags.ccReturnSixAct = true;
+      var pick = SIX_ACTS[Math.floor((state.rng || Math.random)() * SIX_ACTS.length)];
+      state.flags.ccVariant = pick;
+      state.act.cardId = pick;
+      var titles = { '03047a': '火焰', '03047b': '淤泥', '03047c': '洪水', '52015': '后台迷雾', '52016': '缠结植物', '52017': '尖叫' };
+      state.act.label = '第2幕 · ' + (titles[pick] || '陌生人');
+      state.act.frontText = '第2幕 · 陌生人：' + (titles[pick] || pick) + '。';
+      E.helpers.log(state, '重建幕牌库：六张「陌生人」随机进入 ' + pick + '。');
+    };
+
+    var baseEnemyDefeated = sc.hooks.enemyDefeated;
+    sc.hooks.enemyDefeated = function (state, payload) {
+      var enemy = payload && payload.enemy;
+      if (!enemy) return;
+      if (enemy.key === 'rtLaComtesse') {
+        state.flags.rtLaComtesseInHand = true;
+        state.inv.hand = state.inv.hand || [];
+        state.inv.hand.push('52020');
+        E.helpers.log(state, '伯爵夫人被击败：放入 ' + state.inv.name + ' 的手牌，作为隐藏卡。');
+        return;
+      }
+      if (enemy.key === 'ccEmissary') {
+        state.flags.rtEmissaryWarnings = (Number(state.flags.rtEmissaryWarnings) || 0) + 1;
+        E.helpers.log(state, '皇家密使进入胜利区：警告 +1（当前 ' + state.flags.rtEmissaryWarnings + '）。');
+      }
+      if (enemy.key === 'ccMan' && state.act.stage === 2 && state.flags.ccVariant && state.flags.ccVariant.indexOf('520') === 0) {
+        state.flags.ccAct2BackDone = true;
+        state.enemies = (state.enemies || []).filter(function (e) { return e.key !== 'ccMan'; });
+        E.helpers.spawnEnemy(state, 'ccMan', '03050');
+        var v = state.flags.ccVariant;
+        if (v === '52015') {
+          state.chaos.push('cultist', 'tablet');
+          horrorAt(state, '03052', 1);
+          E.helpers.log(state, '第二幕（后台迷雾）：混乱袋加入[邪教徒]、[石碑]，后台放置1点恐惧。');
+        } else if (v === '52016') {
+          state.chaos.push('cultist', 'elder_thing');
+          horrorAt(state, '03051', 1);
+          E.helpers.log(state, '第二幕（缠结植物）：混乱袋加入[邪教徒]、[古神]，楼座放置1点恐惧。');
+        } else {
+          state.chaos.push('tablet', 'elder_thing');
+          horrorAt(state, '03050', 1);
+          E.helpers.log(state, '第二幕（尖叫）：混乱袋加入[石碑]、[古神]，前厅放置1点恐惧。');
+        }
+        var hazard = { '52015': 'd', '52016': 'e', '52017': 'f' }[v] || 'd';
+        Object.keys(state.locations || {}).forEach(function (id) {
+          var loc = state.locations[id];
+          if (loc && Number(loc.ccHorror) > 0) loc.ccHazard = hazard;
+        });
+        E.helpers.log(state, '苍白面具下的男子移动到前厅，第三幕开始。');
+        E.helpers.advanceAct(state);
+        return;
+      }
+      if (baseEnemyDefeated) baseEnemyDefeated(state, payload);
+    };
+
+    var baseEnemySpawned = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      var e = payload && payload.enemy;
+      if (e && e.key === 'ccEmissary' && Number(state.flags.rtEmissaryWarnings) > 0) {
+        e.health = (Number(e.health) || 0) + (Number(state.flags.rtEmissaryWarnings) || 0);
+        e.maxHealth = (Number(e.maxHealth) || e.health) + (Number(state.flags.rtEmissaryWarnings) || 0);
+      }
+      if (baseEnemySpawned) baseEnemySpawned(state, payload);
+    };
+
+    sc.handLimitFor = function (state, inv) {
+      return (inv && inv.hand && inv.hand.indexOf('52020') >= 0) ? 5 : 8;
+    };
+
+    sc.shroudModifier = function (state, inv, loc, base) {
+      var v = baseShroudModifier ? baseShroudModifier(state, inv, loc, base) : base;
+      if (loc && loc.id === PROP) v = Math.max(0, (Number(v) || 0) - (Number(loc.ccHorror) || 0));
+      return v;
+    };
+
+    sc.hooks.testResolved = function (state, payload) {
+      var inv = payload && payload.inv;
+      if (!inv || inv.location !== PROP || payload.success) return;
+      E.helpers.takeHorror(state, inv, 1);
+      E.helpers.log(state, '道具间：调查检定失败，' + inv.name + ' 受到1点恐惧。');
+    };
+
+    sc.enemies = Object.assign({}, sc.enemies || {}, {
+      rtLaComtesse: {
+        card: '52020', cardId: '52020', name: '伯爵夫人', fight: 1, evade: 3, health: 3,
+        damage: 0, horror: 1, hunter: true, spawnAt: '03051', traits: '类人. 仆从',
+        text: '生成 - 楼座。猎手。被击败后放入手牌作为隐藏卡，占4张手牌上限；补给阶段弃手牌后受1恐惧。'
+      }
+    });
+    sc.encounters = sc.encounters || [];
+    if (!sc.encounters.some(function (e) { return String(e.cardId) === '52020'; })) {
+      sc.encounters.push({ id: 'rt52020#1', cardId: '52020', name: '伯爵夫人', type: 'enemy', traits: '类人. 仆从', enemy: 'rtLaComtesse', quantity: 1 });
+    }
+    sc.how = '重返版：基础《谢幕》流程；幕牌库使用六张「陌生人」2a，随机保留一张；'
+      + '前厅/后台揭示时从各4处私密地点抽2处；新增剧院休息室、道具间、伯爵夫人；'
+      + '皇家密使每次进入胜利区增加1点警告与后续生命。';
+    sc.returnToCardId = '52014';
+    sc.returnActVariants = SIX_ACTS.slice();
+    E.ENEMIES.rtLaComtesse = sc.enemies.rtLaComtesse;
+  })();
+
+  /* 52021《重返最后的王者》：新议程1、黛安娜资产/翻面、三张新现实与惊悚展示。 */
+  (function install52021ReturnContent() {
+    var sc = E.SCENARIOS.oa_52021;
+    if (!sc) return;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    var baseSetup = sc.hooks.setup;
+    var baseAgendaAdvanced = sc.hooks.agendaAdvanced;
+    var baseEnemyPhaseStart = sc.hooks.enemyPhaseStart;
+    var baseLocationAbilitiesFor = sc.locationAbilitiesFor;
+    var baseInvestigateBlocked = sc.investigateBlocked;
+    var baseGuard = sc.agendaDoomGuard;
+
+    function living(state) {
+      return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; });
+    }
+    function dianneAsset(state) {
+      return (state.storyAssets || []).find(function (a) { return a && a.key === 'rtDianneAsset'; });
+    }
+    function partyAsset(state) {
+      return (state.storyAssets || []).find(function (a) { return a && a.key === 'rtPartyGuest'; });
+    }
+    function candidates(state) {
+      return (state.lkGuests || []).filter(function (g) {
+        var loc = state.locations[g.location];
+        return loc && loc.bystander && loc.bystander.key === g.key;
+      }).sort(function (a, b) {
+        return (Number(state.locations[a.location].clues) || 0) - (Number(state.locations[b.location].clues) || 0);
+      });
+    }
+    function targetBystander(state, withClue) {
+      var list = candidates(state);
+      if (withClue) list = list.filter(function (g) { return (Number(state.locations[g.location].clues) || 0) >= 1; });
+      return list.length ? list[0].location : null;
+    }
+    function shuffle(list) {
+      var r = Math.random;
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(r() * (i + 1));
+        var t = list[i]; list[i] = list[j]; list[j] = t;
+      }
+      return list;
+    }
+    function clearDoom(state) {
+      if (state.agenda) state.agenda.doom = 0;
+      Object.keys(state.locations || {}).forEach(function (id) { if (state.locations[id]) state.locations[id].doom = 0; });
+      (state.enemies || []).forEach(function (e) { if (e) e.doom = 0; });
+    }
+    function spawnDianneEnemy(state, locId) {
+      var e = E.helpers.spawnEnemy(state, 'rtDianneE', locId);
+      var n = Math.max(1, living(state).length);
+      if (e) {
+        e.health = 3 + 3 * n;
+        e.maxHealth = e.health;
+      }
+      (state.players || []).forEach(function (p) {
+        if (p && !p.defeated && !p.resigned && p.location === locId) E.helpers.takeHorror(state, p, 1);
+      });
+    }
+    function resolveNewSickening(state, code) {
+      if (code === '52023') {
+        var a = dianneAsset(state);
+        if (!a) return false;
+        var locId = a.location;
+        state.storyAssets = (state.storyAssets || []).filter(function (x) { return x !== a; });
+        spawnDianneEnemy(state, locId);
+        E.helpers.log(state, '令人作呕的现实：黛安娜·迪瓦恩撕下伪装，变为敌人；' + (state.locations[locId] ? state.locations[locId].name : locId) + ' 的每位调查员受到1点恐惧。');
+        return true;
+      }
+      if (code === '52026') {
+        var at = targetBystander(state, false) || '03070';
+        state.storyAssets = (state.storyAssets || []).filter(function (x) { return x.key !== 'rtPartyGuest'; });
+        state.storyAssets.push({
+          key: 'rtPartyGuest', cardId: '52026', name: '派对宾客', location: at,
+          controller: null, type: 'asset', clues: 0,
+          text: '所在地点不能与[[旁人]]谈判。行动：花费2资源移动到连接地点。'
+        });
+        E.helpers.log(state, '令人作呕的现实：派对宾客出现在 ' + (state.locations[at] ? state.locations[at].name : at) + '。');
+        return true;
+      }
+      if (code === '52025') {
+        var b = targetBystander(state, true);
+        if (!b) return false;
+        state.storyAssets = (state.storyAssets || []).filter(function (x) { return x.key !== 'rtDianneAsset'; });
+        state.storyAssets.push({
+          key: 'rtDianneAsset', cardId: '52025', name: '黛安娜·迪瓦恩', location: b,
+          controller: null, type: 'asset', clues: 0
+        });
+        E.helpers.log(state, '令人作呕的现实：黛安娜·迪瓦恩以资产面出现在 ' + (state.locations[b] ? state.locations[b].name : b) + '。');
+        return true;
+      }
+      return false;
+    }
+
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.lkSickening = (state.lkSickening || []).slice();
+      ['52023', '52025', '52026'].forEach(function (c) {
+        if (state.lkSickening.indexOf(c) < 0) state.lkSickening.push(c);
+      });
+      state.flags.lkDianaSpawned = false;
+      state.flags.lkDianaAsset = null;
+      state.flags.rtPartyGuestAt = null;
+    };
+
+    sc.agenda[0] = {
+      id: '52022', doom: 3, label: '议程1：迟到不如不到',
+      text: '强制 - 达到毁灭阈值后推进：在最少的、至少1线索的[[旁人]]处生成放在一边的黛安娜资产；将惊悚展示与遭遇弃牌堆洗入遭遇牌库。'
+    };
+
+    sc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || payload.stage !== 2) return;
+      if (state.flags.lkDianaSpawned) return;
+      var target = targetBystander(state, true);
+      state.storyAssets = (state.storyAssets || []).filter(function (x) { return x.key !== 'rtDianneAsset'; });
+      if (target) {
+        state.storyAssets.push({
+          key: 'rtDianneAsset', cardId: '52025', name: '黛安娜·迪瓦恩', location: target,
+          controller: null, type: 'asset', clues: 0,
+          text: '[[异教徒]]。所在地点不能发现或控制线索。敌军阶段开始：移动到线索最少的[[旁人]]处。'
+        });
+        state.flags.lkDianaAsset = target;
+        state.lkSickening = (state.lkSickening || []).filter(function (c) { return c !== '52025'; });
+        E.helpers.log(state, '迟到不如不到：黛安娜·迪瓦恩以资产面出现在 ' + (state.locations[target] ? state.locations[target].name : target) + '，封锁该地线索。');
+      }
+      state.flags.lkDianaSpawned = true;
+      var ec = state.encounter || (state.encounter = {});
+      ec.deck = (ec.deck || []).concat(ec.discard || []);
+      ec.discard = [];
+      ec.deck.push({ id: 'rt52027#1', cardId: '52027', name: '惊悚展示', type: 'treachery', traits: '诡计', effect: 'rtShocking', quantity: 1 });
+      shuffle(ec.deck);
+      E.helpers.log(state, '惊悚展示与遭遇弃牌堆洗入遭遇牌库。');
+    };
+
+    sc.hooks.enemyPhaseStart = function (state, payload) {
+      if (baseEnemyPhaseStart) baseEnemyPhaseStart(state, payload);
+      var a = dianneAsset(state);
+      if (!a) return;
+      var target = targetBystander(state, false);
+      if (target) {
+        a.location = target;
+        state.flags.lkDianaAsset = target;
+        E.helpers.log(state, '黛安娜资产移动到 ' + (state.locations[target] ? state.locations[target].name : target) + '。');
+      }
+    };
+
+    sc.investigateBlocked = function (state, inv, loc) {
+      var a = dianneAsset(state);
+      if (a && a.location === loc.id) return '黛安娜·迪瓦恩在此，调查员不能发现或控制此地的线索。';
+      if (baseInvestigateBlocked) return baseInvestigateBlocked(state, inv, loc);
+      return null;
+    };
+
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = baseLocationAbilitiesFor ? baseLocationAbilitiesFor(state, loc, inv) : [];
+      var party = partyAsset(state);
+      if (party && party.location === loc.id) {
+        list = list.filter(function (ab) { return !(ab && /谈判/.test(String(ab.label || ''))); });
+        list.push({
+          label: '[行动] 花费2资源：派对宾客移动到连接地点',
+          cost: 1, provokesAoO: true,
+          use: function (state2, inv2) {
+            if ((Number(inv2.resources) || 0) < 2) return { text: '资源不足。' };
+            var p = partyAsset(state2);
+            if (!p) return { text: '派对宾客已离场。' };
+            inv2.resources -= 2;
+            var links = (state2.locations[p.location] && state2.locations[p.location].links) || [];
+            var to = links.find(function (id) { return state2.locations[id]; });
+            if (to) p.location = to;
+            return { text: p.name + '移动到 ' + (state2.locations[p.location] ? state2.locations[p.location].name : p.location) + '。' };
+          }
+        });
+      }
+      return list;
+    };
+
+    sc.parleyFor = function (state, inv, e) {
+      if (e.key === 'rtCrazed') {
+        return E.helpers.runTestThen(state, 'int', 4, state.rng || Math.random, { inv: inv, label: '安抚疯狂宾客' }, function (ok) {
+          if (ok) {
+            e.evaded = true;
+            e.exhausted = true;
+            E.helpers.log(state, '疯狂宾客被自动躲避。');
+            return { text: '疯狂宾客安静下来，视为被自动躲避。' };
+          }
+          return { text: '疯狂宾客拒绝安抚。' };
+        });
+      }
+      var party = partyAsset(state);
+      if (party && party.location === inv.location) return { ok: false, msg: '派对宾客在此，不能与旁人谈判。' };
+      return null;
+    };
+
+    sc.hooks.parleyClue = function (state, payload) {
+      var inv = payload && payload.inv;
+      var e = (state.enemies || []).find(function (x) { return x && x.key === 'rtDianneE' && Number(x.health) > 0; });
+      if (!e || !inv || e.location === inv.location) return;
+      if (typeof E.helpers.nextStepToward === 'function') {
+        var step = E.helpers.nextStepToward(state, e.location, inv.location);
+        if (step) e.location = step;
+      }
+    };
+
+    sc.agendaDoomGuard = function (state) {
+      if (!state.agenda || state.agenda.stage !== 2) {
+        E.helpers.advanceAgenda(state);
+        return;
+      }
+      if (!state.lkSickening) state.lkSickening = [];
+      var custom = state.lkSickening.filter(function (c) { return c === '52023' || c === '52026'; });
+      if (custom.length) {
+        var r = state.rng || Math.random;
+        var code = custom[Math.floor(r() * custom.length)];
+        if (resolveNewSickening(state, code)) {
+          state.lkSickening = state.lkSickening.filter(function (c) { return c !== code; });
+          clearDoom(state);
+          E.helpers.log(state, '可怕的真相：随机结算一张新“令人作呕的现实”（剩余 ' + state.lkSickening.length + ' 张）。');
+          return;
+        }
+      }
+      if (baseGuard) baseGuard(state);
+    };
+
+    E.registerEncounterEffect('rtShocking', function (state) {
+      var list = state.lkSickening || [];
+      if (!list.length) {
+        E.helpers.log(state, '惊悚展示：场景参考卡下没有“令人作呕的现实”。');
+        return;
+      }
+      var r = state.rng || Math.random;
+      var code = list[Math.floor(r() * list.length)];
+      state.lkSickening = list.filter(function (c) { return c !== code; });
+      if (resolveNewSickening(state, code)) {
+        E.helpers.log(state, '惊悚展示：随机结算一张“令人作呕的现实”（' + code + '）。');
+      } else {
+        E.helpers.log(state, '惊悚展示：' + code + ' 当前无法结算。');
+      }
+    });
+
+    sc.enemies = Object.assign({}, sc.enemies || {}, {
+      rtDianneE: {
+        card: '52023', cardId: '52023', name: '黛安娜·迪瓦恩', fight: 4, evade: 2, health: 3,
+        damage: 1, horror: 1, hunter: true, preyMostClues: true, victory: 1,
+        traits: '怪物. 异教徒. 附身. 精英',
+        text: '猎手。猎物：线索最多的调查员。生命 3 + 每调查员 3。任何人执行谈判后向该调查员移动一次。'
+      },
+      rtCrazed: {
+        card: '52024', cardId: '52024', name: '疯狂宾客', fight: 3, evade: 4, health: 5,
+        damage: 1, horror: 0, hunter: true, traits: '类人. 怪物. 附身',
+        parley: { custom: true },
+        text: '猎手。[行动] 谈判 智力(4)：成功则自动躲避。'
+      }
+    });
+    sc.encounters = sc.encounters || [];
+    if (!sc.encounters.some(function (e) { return String(e.cardId) === '52024'; })) {
+      sc.encounters.push({ id: 'rt52024#1', cardId: '52024', name: '疯狂宾客', type: 'enemy', traits: '类人. 怪物. 附身', enemy: 'rtCrazed', quantity: 1 });
+    }
+    if (!sc.encounters.some(function (e) { return String(e.cardId) === '52027'; })) {
+      sc.encounters.push({ id: 'rt52027#1', cardId: '52027', name: '惊悚展示', type: 'treachery', traits: '诡计', effect: 'rtShocking', quantity: 1 });
+    }
+    sc.how = '重返版：议程1替换为「迟到不如不到」；黛安娜以资产面出现在线索最少的旁人处并封锁线索；'
+      + '场景参考卡下共8张“令人作呕的现实”；惊悚展示随机结算一张新现实；疯狂宾客可谈判自动躲避。';
+    sc.returnToCardId = '52021';
+    E.ENEMIES.rtDianneE = sc.enemies.rtDianneE;
+    E.ENEMIES.rtCrazed = sc.enemies.rtCrazed;
+  })();
+
+  /* 52028《重返往事回声》：3 份宁静走廊、8 个历史协会、地下层随机移除与誓约守护者。 */
+  (function install52028ReturnContent() {
+    var sc = E.SCENARIOS.oa_52028;
+    if (!sc) return;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    var baseSetup = sc.hooks.setup;
+    var baseActAdvanced = sc.hooks.actAdvanced;
+    var baseInvestigateBlocked = sc.investigateBlocked;
+    var baseShroudModifier = sc.shroudModifier;
+    var baseLocationAbilitiesFor = sc.locationAbilitiesFor;
+    var baseEnemyPhaseEnd = sc.hooks.enemyPhaseEnd;
+    var QUIET = ['oa_52028_rt_quiet_a', 'oa_52028_rt_quiet_b', 'oa_52028_rt_quiet_c'];
+    var NEW_HS = ['oa_52028_rt_52030', 'oa_52028_rt_oa_52028_52031', 'oa_52028_rt_oa_52028_52032'];
+    var FLOOR_NAMES = ['地面层', '二层', '三层'];
+
+    function byCard(state, cardId) {
+      return Object.keys(state.locations || {}).map(function (id) { return state.locations[id]; })
+        .filter(function (l) { return l && String(l.cardId) === String(cardId); });
+    }
+    function hsAll(state) {
+      return Object.keys(state.locations || {}).map(function (id) { return state.locations[id]; })
+        .filter(function (l) { return l && l.id !== '03127' && String(l.cardId) !== '03139' && String(l.cardId) !== '52029' && l.inPlay; });
+    }
+    function link(a, b) {
+      if (!a || !b) return;
+      a.links = a.links || [];
+      b.links = b.links || [];
+      if (a.links.indexOf(b.id) < 0) a.links.push(b.id);
+      if (b.links.indexOf(a.id) < 0) b.links.push(a.id);
+    }
+    function pickOne(state, list) {
+      if (!list.length) return null;
+      return list[Math.floor((state.rng || Math.random)() * list.length)];
+    }
+
+    QUIET.forEach(function (id, i) {
+      sc.locations[id] = {
+        id: id, cardId: '52029', name: '宁静的走廊', shroud: 3, clues: 0,
+        inPlay: false, revealed: false, links: [], traits: '地下层',
+        x: 520, y: 190 + i * 95, floor: FLOOR_NAMES[i],
+        text: '隐蔽3、线索0、地下层。入口连接宁静走廊，宁静走廊连接每个其他地下层。行动：若场上所有地点已揭示且无线索，从token池放置1[per_investigator]线索在此。'
+      };
+    });
+    sc.locations['oa_52028_rt_52030'] = {
+      id: 'oa_52028_rt_52030', cardId: '52030', name: '尘土飞扬的档案室',
+      shroud: 3, clues: 1, inPlay: false, revealed: false, links: [], traits: '地下层. 通道',
+      x: 360, y: 520, floor: '地下层',
+      text: '隐蔽3、线索1、地下层/通道。手牌至少有1张隐藏卡时不能调查。'
+    };
+    NEW_HS.forEach(function (id, i) {
+      if (!sc.locations[id]) return;
+      sc.locations[id].inPlay = false;
+      sc.locations[id].revealed = false;
+      sc.locations[id].floor = '地下层';
+      sc.locations[id].traits = sc.locations[id].traits || '地下层. 通道';
+      sc.locations[id].x = 620 + i * 170;
+      sc.locations[id].y = 520;
+      sc.locations[id].links = [];
+    });
+    sc.locations['oa_52028_rt_oa_52028_52031'].name = '博物馆仓库';
+    sc.locations['oa_52028_rt_oa_52028_52031'].shroud = 5;
+    sc.locations['oa_52028_rt_oa_52028_52031'].clues = 2;
+    sc.locations['oa_52028_rt_oa_52028_52032'].name = '锅炉房';
+    sc.locations['oa_52028_rt_oa_52028_52032'].shroud = 1;
+    sc.locations['oa_52028_rt_oa_52028_52032'].clues = 1;
+
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      state.flags.rtKeeperSpawned = 0;
+      state.flags.rtBasementRemoved = null;
+      var entry = state.locations['03127'];
+      var hidden = state.locations['03139'];
+      if (hidden) { hidden.inPlay = false; hidden.revealed = false; }
+      Object.keys(state.locations || {}).forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        if (id === '03131' || id === '03135' || String(l.cardId) === '03131' || String(l.cardId) === '03135') {
+          l.inPlay = false;
+          l.revealed = false;
+          l.links = [];
+        }
+        if (id === '03128') {
+          l.inPlay = false;
+          l.revealed = false;
+          l.links = [];
+          if (state.gameRemoved.indexOf(id) < 0) state.gameRemoved.push(id);
+        }
+      });
+      var restorable = (state.gameRemoved || []).find(function (id) {
+        var l = state.locations[id];
+        return l && id !== '03128' && String(l.cardId) !== '52029' && String(l.cardId) !== '03139' && l.floor !== '地下层';
+      });
+      if (restorable && state.locations[restorable]) {
+        state.locations[restorable].inPlay = true;
+        state.locations[restorable].revealed = false;
+      }
+      var quiet = QUIET.map(function (id) { return state.locations[id]; }).filter(Boolean);
+      quiet.forEach(function (l) {
+        l.inPlay = true;
+        l.revealed = false;
+        l.clues = 0;
+        l.links = [];
+      });
+      var hs = hsAll(state);
+      hs.forEach(function (l) {
+        l.inPlay = true;
+        l.revealed = false;
+        l.links = [];
+      });
+      var basement = NEW_HS.map(function (id) { return state.locations[id]; }).filter(Boolean);
+      basement.forEach(function (l) {
+        l.inPlay = true;
+        l.revealed = false;
+        l.links = [];
+      });
+      var drop = pickOne(state, basement);
+      if (drop) {
+        drop.inPlay = false;
+        drop.revealed = false;
+        drop.links = [];
+        state.flags.rtBasementRemoved = drop.cardId;
+      }
+      basement = basement.filter(function (l) { return l.inPlay; });
+      hs = hs.concat(basement);
+      if (entry) {
+        entry.inPlay = true;
+        entry.revealed = true;
+        entry.links = quiet.map(function (l) { return l.id; });
+      }
+      quiet.forEach(function (q, i) {
+        if (entry) link(q, entry);
+        hs.forEach(function (l) {
+          if (String(l.floor || '') === String(q.floor) && String(l.cardId) !== '52030' && l.cardId !== '52031' && l.cardId !== '52032') link(q, l);
+        });
+        if (i === 0) basement.forEach(function (b) { link(q, b); });
+      });
+      hs.forEach(function (l) {
+        if (String(l.cardId) === '52030' || String(l.cardId) === '52031' || String(l.cardId) === '52032') {
+          quiet.forEach(function (q) { link(l, q); });
+        }
+      });
+      E.helpers.log(state, '重返设置：移除3个旧历史协会，加入3个地下层地点，再随机移除1个地下层地点（' + (state.flags.rtBasementRemoved || '无') + '）。场上8个历史协会与3份宁静的走廊。');
+    };
+
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (baseActAdvanced) baseActAdvanced(state, payload);
+      var stage = Number(payload && payload.stage) || 0;
+      if (stage >= 2 && stage <= 3) {
+        var n = Number(state.flags.rtKeeperSpawned) || 0;
+        if (n < 2) {
+          var empty = hsAll(state).filter(function (l) {
+            return !(state.players || []).some(function (p) { return p && !p.defeated && !p.resigned && p.location === l.id; });
+          });
+          var target = pickOne(state, empty);
+          if (target) {
+            E.helpers.spawnEnemy(state, 'rtKeeper', target.id);
+            state.flags.rtKeeperSpawned = n + 1;
+            E.helpers.log(state, '誓约守护者从场外生成于 ' + target.name + '。');
+          }
+        }
+      }
+    };
+
+    sc.hooks.phaseStarted = function (state, payload) {
+      var actStage = Number(state.act && state.act.stage) || 0;
+      var agendaStage = Number(state.agenda && state.agenda.stage) || 0;
+      (state.enemies || []).forEach(function (e) {
+        if (e && e.key === 'rtKeeper') e.hunter = actStage > agendaStage;
+      });
+    };
+
+    sc.hooks.enemyPhaseEnd = function (state) {
+      if (baseEnemyPhaseEnd) baseEnemyPhaseEnd(state);
+      (state.enemies || []).forEach(function (e) {
+        if (!e || e.key !== 'rtKeeper' || Number(e.health) <= 0) return;
+        var loc = state.locations[e.location];
+        if (!loc) return;
+        (state.players || []).forEach(function (p) {
+          if (!p || p.defeated || p.resigned || p.location !== loc.id) return;
+          if (!String(loc.traits || '').split('.').some(function (t) { return String(e.traits || '').indexOf(t.trim()) >= 0; })) return;
+          if ((Number(loc.clues) || 0) > 0) {
+            loc.clues -= 1;
+            e.clues = (Number(e.clues) || 0) + 1;
+            E.helpers.log(state, '誓约守护者：' + p.name + ' 把 ' + loc.name + ' 的1个线索移到守护者。');
+          }
+        });
+      });
+    };
+
+    sc.shroudModifier = function (state, inv, loc, base) {
+      var v = baseShroudModifier ? baseShroudModifier(state, inv, loc, base) : base;
+      if (loc && String(loc.cardId) === '52031'
+        && (state.enemies || []).some(function (e) { return e && Number(e.health) > 0 && /异教徒|Cultist/.test(String(e.traits || '')); })) {
+        v = Math.max(0, (Number(v) || 0) - 3);
+      }
+      return v;
+    };
+
+    sc.investigateBlocked = function (state, inv, loc) {
+      if (loc && String(loc.cardId) === '52030') {
+        var hidden = (inv.hand || []).some(function (id) { return E.CARDS[id] && E.CARDS[id].hidden; });
+        if (hidden) return '你手牌中至少有1张隐藏卡，不能调查尘土飞扬的档案室。';
+      }
+      if (baseInvestigateBlocked) return baseInvestigateBlocked(state, inv, loc);
+      return null;
+    };
+
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = baseLocationAbilitiesFor ? baseLocationAbilitiesFor(state, loc, inv) : [];
+      if (loc && String(loc.cardId) === '52029') {
+        list.push({
+          label: '[行动] 若全场地点已揭示且无线索：在此放置1[per_investigator]线索',
+          cost: 1, provokesAoO: true,
+          use: function (state2, inv2) {
+            var all = Object.keys(state2.locations || {}).map(function (id) { return state2.locations[id]; })
+              .filter(function (l) { return l && l.inPlay && l.id !== '03139'; });
+            if (!all.every(function (l) { return l.revealed; }) || all.some(function (l) { return (Number(l.clues) || 0) > 0; })) {
+              return { text: '条件未满足：场上仍有未揭示地点或地点上仍有线索。' };
+            }
+            var per = 1 + (state2.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }).length - 1;
+            loc.clues = (Number(loc.clues) || 0) + Math.max(1, per);
+            E.helpers.log(state2, '宁静的走廊：放置 ' + Math.max(1, per) + ' 个线索。');
+            return { text: '放置 ' + Math.max(1, per) + ' 个线索。' };
+          }
+        });
+      }
+      return list;
+    };
+
+    sc.hooks.clueGained = function (state, payload) {
+      var loc = payload && payload.location;
+      if (!loc || String(loc.cardId) !== '52032') return;
+      var n = Number(payload.amount) || 0;
+      if (n <= 0) return;
+      E.helpers.log(state, '锅炉房：发现线索后逐张抽 ' + n + ' 张遭遇卡。');
+      for (var i = 0; i < n; i++) {
+        if (typeof E.helpers.drawEncounter === 'function') E.helpers.drawEncounter(state);
+      }
+    };
+
+    sc.hooks.testResolved = function (state, payload) {
+      var inv = payload && payload.inv;
+      if (!inv || !inv.location) return;
+      var loc = state.locations[inv.location];
+      if (!loc || String(loc.cardId) !== '52031') return;
+      if (payload.success) return;
+      var token = String(payload.token || '');
+      if (!/skull|cultist|tablet|elder|autoFail|auto_fail|骷髅|异教徒|石碑|古神|自动失败/.test(token)) return;
+      var cultists = (state.enemies || []).filter(function (e) { return e && Number(e.health) > 0 && /异教徒|Cultist/.test(String(e.traits || '')); });
+      if (!cultists.length || (Number(loc.clues) || 0) <= 0) return;
+      var far = cultists.sort(function (a, b) {
+        return Number(a.location === loc.id) - Number(b.location === loc.id);
+      })[0];
+      loc.clues -= 1;
+      far.clues = (Number(far.clues) || 0) + 1;
+      E.helpers.log(state, '博物馆仓库：符号失败，1个线索移到离调查员最远的异教徒 ' + far.name + ' 处。');
+    };
+
+    sc.enemies = Object.assign({}, sc.enemies || {}, {
+      rtKeeper: {
+        card: '52033', cardId: '52033', name: '誓约守护者', fight: 5, evade: 3, health: 3,
+        damage: 1, horror: 1, traits: '类人. 异教徒',
+        text: '当前幕序号大于议程序号时获得猎手。敌军阶段结束时，与守护者地点共享特征的每位调查员把1个线索移到守护者。'
+      }
+    });
+    sc.how = '重返版：基础《往事回声》设置后，移除每层1个旧历史协会，加入3个地下层地点，再随机移除1个地下层地点；'
+      + '场上8个历史协会、3份宁静的走廊；誓约守护者2名场外，推进到第二/第三幕后逐个生成。';
+    sc.returnToCardId = '52028';
+    E.ENEMIES.rtKeeper = sc.enemies.rtKeeper;
+  })();
+
   /* 53066《重返时间倒流》：9 张重返地点、7 地点探索牌库、重返遭遇组与场景规则。 */
   (function install53066ReturnContent() {
     var sc = E.SCENARIOS.oa_53066;
