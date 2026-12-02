@@ -1848,7 +1848,7 @@
 
     merged.hooks = Object.assign({}, merged.hooks || {});
     merged.locationAbilities = Object.assign({}, merged.locationAbilities || {});
-    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017');
+    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017' || key === 'oa_54024');
     if (added.length) merged.returnToAddedLocations = added;
     if (key === 'oa_51020') install51020ReturnSetup(merged);
     merged.returnToLocationCards = {};
@@ -7932,6 +7932,9 @@
       { op: 'inPlay', cards: SET_ASIDE, value: false }
     ];
     sc.rt54017Pool = { woods: POOL.slice(), setAside: SET_ASIDE.slice() };
+    ALL_NEW.forEach(function (id) {
+      if (sc.locations[id]) sc.locations[id].links = [CIRCLE];
+    });
     (sc.encounters || []).forEach(function (e) {
       if (!e) return;
       if (String(e.id || e.cardId || '') === '05089') e.surge = true;
@@ -7948,4 +7951,396 @@
   })();
 
   E.returnToBaseMap = RETURN_TO_BASE;
+
+  /* 54024《重返死亡门前》
+   * 设置：入口大厅放参议员（1/人线索），酒窖正面入场并与维多利亚式宴会厅连接，幽灵酒窖放一边；
+   * 惘界（54068×2 / 54069×2）替换冥界（05103–05106）；场景 1b 翻面时酒窖翻成幽灵面。
+   * 参议员谈判、德米特里生成与躲避反应、酒窖取线索、幽灵酒窖反应与闹鬼全部手工接入。
+   */
+  (function install54024ReturnContent() {
+    var sc = E.SCENARIOS.oa_54024;
+    var base = E.SCENARIOS.oa_05065;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+
+    function living(state) {
+      return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; });
+    }
+    function factOf(id) {
+      return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {});
+    }
+    function traitsOf(card) {
+      var id = String((card && (card.cardId || card.id)) || '');
+      return String((card && card.traits) || factOf(id).traits || '');
+    }
+    function silverEnemies(state) {
+      return (state.enemies || []).filter(function (e) {
+        return e && e.health > 0 && /银暮秘社|Silver Twilight/.test(String(e.traits || ''));
+      });
+    }
+    function unlink(state, id, other) {
+      var l = state.locations[id];
+      if (l) l.links = (l.links || []).filter(function (x) { return String(x) !== String(other); });
+    }
+    function linkBoth(state, a, b) {
+      var la = state.locations[a], lb = state.locations[b];
+      if (!la || !lb) return;
+      la.links = la.links || []; lb.links = lb.links || [];
+      if (la.links.indexOf(b) < 0) la.links.push(b);
+      if (lb.links.indexOf(a) < 0) lb.links.push(a);
+    }
+    function nearestSilver(state, from) {
+      var byId = {}, seen = {}, q = [from], d = 0;
+      byId[from] = 0;
+      while (q.length) {
+        var cur = q.shift();
+        var l = state.locations[cur];
+        (l && l.links || []).forEach(function (to) {
+          if (!state.locations[to] || state.locations[to].inPlay === false || seen[to]) return;
+          seen[to] = true; byId[to] = (byId[cur] || 0) + 1; q.push(to);
+        });
+        if (l) seen[cur] = true;
+      }
+      var best = null, bestD = -1;
+      Object.keys(byId).forEach(function (id) {
+        var l = state.locations[id];
+        if (!l || l.inPlay === false) return;
+        if ((state.enemies || []).some(function (e) { return e.health > 0 && e.location === id && /银暮秘社/.test(String(e.traits || '')); })) return;
+        if (id === from) return;
+        if (byId[id] > bestD) { bestD = byId[id]; best = id; }
+      });
+      return best || from;
+    }
+
+    /* 清理自动合并产生的双重前缀键，只保留官方 54027/54028。 */
+    Object.keys(sc.locations || {}).forEach(function (id) {
+      if (String(id).indexOf('oa_54024_rt_') === 0) delete sc.locations[id];
+    });
+    var f27 = factOf('54027'), f28 = factOf('54028');
+    sc.locations['54027'] = {
+      id: '54027', cardId: '54027', returnToCardId: '54027',
+      name: f27.name || '酒窖', englishName: f27.englishName || 'Wine Cellar',
+      text: f27.text || '', shroud: Number(f27.shroud) || 5, clues: Number(f27.clues) || 1,
+      traits: f27.traits || '', inPlay: true, revealed: true, links: ['05072'], x: 64, y: 78
+    };
+    sc.locations['54028'] = {
+      id: '54028', cardId: '54028', returnToCardId: '54028',
+      name: f28.name || '酒窖', englishName: f28.englishName || 'Wine Cellar',
+      text: f28.text || '', shroud: Number(f28.shroud) || 5, clues: Number(f28.clues) || 2,
+      traits: f28.traits || '幽灵', inPlay: false, revealed: false, links: ['05079'], x: 64, y: 78
+    };
+    sc.returnToAddedLocations = ['54027', '54028'];
+    sc.returnToLocationCards = { '54027': '54027', '54028': '54028' };
+
+    /* 官方敌人。 */
+    E.ENEMIES['e54025'] = {
+      id: 'e54025', key: 'e54025', cardId: '54025', type: 'enemy',
+      name: factOf('54025').name || '纳撒尼尔·罗兹参议员',
+      englishName: factOf('54025').englishName || 'Senator Nathaniel Rhodes',
+      traits: factOf('54025').traits || '类人. 异教徒. 银暮秘社',
+      fight: 1, evade: 1, health: 2, damage: 0, horror: 1, aloof: true, unique: true
+    };
+    E.ENEMIES['e54026'] = {
+      id: 'e54026', key: 'e54026', cardId: '54026', type: 'enemy',
+      name: factOf('54026').name || '德米特里·康斯坦丁诺夫',
+      englishName: factOf('54026').englishName || 'Dmitri Konstantinov',
+      traits: factOf('54026').traits || '类人. 异教徒. 银暮秘社',
+      fight: 4, evade: 2, health: 3, damage: 1, horror: 0, unique: true
+    };
+
+    /* 以基础 05065 为底重建遭遇牌：移除冥界 05103–05106，加入惘界 54068×2 / 54069×2 与德米特里。 */
+    var oldRealm = ['05103', '05104', '05105', '05106'];
+    var seenEnc = {};
+    sc.encounters = (base.encounters || []).filter(function (e) {
+      var id = String(e.id || e.cardId || '');
+      if (oldRealm.indexOf(id) >= 0 || seenEnc[id]) return false;
+      seenEnc[id] = true;
+      return true;
+    }).map(function (e) { return Object.assign({}, e); });
+    sc.encounters.push(
+      { id: '54026', key: 'e54026', type: 'enemy', quantity: 1 }
+    );
+
+    /* 参议员：谈判；线索/毁灭翻面；德米特里：生成与躲避反应。 */
+    function installSenator(e) {
+      if (!e) return;
+      e.clues = Math.max(0, Number(e.clues) || 0);
+      e.doom = Math.max(0, Number(e.doom) || 0);
+      e.aloof = true;
+      e.actionAbility = {
+        type: 'senatorParley', label: '谈判参议员（意志 2）', cost: 1,
+        custom: function (state, inv, enemy, action, rng) {
+          return H.runTestThen(state, 'will', 2, rng || Math.random, { inv: inv }, function (ok) {
+            if (!ok) {
+              if ((Number(enemy.clues) || 0) > 0) {
+                enemy.clues -= 1; enemy.doom = (Number(enemy.doom) || 0) + 1;
+                H.log(state, '谈判失败：参议员把 1 个线索翻成毁灭。');
+              } else {
+                H.log(state, '谈判失败：参议员没有线索可翻。');
+              }
+              return { ok: true, state: state };
+            }
+            var options = [];
+            if ((Number(enemy.clues) || 0) > 0) options.push({ key: 'clue', label: '控制其 1 个线索' });
+            if ((Number(enemy.doom) || 0) > 0) options.push({ key: 'doom', label: '将 1 个毁灭翻至线索面' });
+            if (!options.length) {
+              H.log(state, '谈判成功：参议员身上没有线索或毁灭。');
+              return { ok: true, state: state };
+            }
+            if (options.length === 1) {
+              if (options[0].key === 'clue') { enemy.clues -= 1; inv.clues = (Number(inv.clues) || 0) + 1; }
+              else { enemy.doom -= 1; enemy.clues = (Number(enemy.clues) || 0) + 1; }
+              return { ok: true, state: state };
+            }
+            state.pendingChoice = {
+              id: 'rt54024Senator', inv: inv.id, invName: inv.name, enemyId: enemy.id,
+              title: '参议员谈判成功', text: '控制其 1 个线索，或将其 1 个毁灭翻至线索面。',
+              options: options
+            };
+            return { ok: true, state: state };
+          });
+        }
+      };
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var l27 = state.locations['54027'], l28 = state.locations['54028'];
+      if (l27) {
+        l27.inPlay = true; l27.revealed = true; l27.links = []; l27.clues = 1;
+      }
+      if (l28) {
+        l28.inPlay = false; l28.revealed = false; l28.links = []; l28.clues = 2;
+        l28.haunted = function (st, inv) {
+          var tw = silverEnemies(st);
+          if (tw.length) {
+            st.pendingChoice = {
+              id: 'rt54024WineCellarHaunted', inv: inv.id, invName: inv.name,
+              title: '酒窖：闹鬼', text: '你必须在场上一个银暮秘社敌人上放置 1 个毁灭，或受到 1 点直接恐惧。',
+              options: [{ key: 'doom', label: '在银暮秘社敌人上放置 1 个毁灭' }, { key: 'horror', label: '受到 1 点直接恐惧' }]
+            };
+          } else {
+            H.takeHorror(st, inv, 1);
+            H.log(st, '酒窖闹鬼：场上没有银暮秘社敌人，' + inv.name + ' 受到 1 点直接恐惧。');
+          }
+        };
+      }
+      ['05071', '05072'].forEach(function (id) {
+        if (state.locations[id]) state.locations[id].links = (state.locations[id].links || []).filter(function (x) { return String(x) !== '54027' && String(x) !== '54028'; });
+      });
+      if (l27 && state.locations['05072']) linkBoth(state, l27.id, '05072');
+      if (state.locations['05071']) unlink(state, '05071', l27 && l27.id);
+      var senator = H.spawnEnemy(state, 'e54025', '05071');
+      if (senator) {
+        senator.clues = Math.max(1, living(state).length);
+        senator.doom = 0;
+        installSenator(senator);
+        H.log(state, '参议员纳撒尼尔·罗兹在入口大厅入场，带有 ' + senator.clues + ' 个线索。');
+      }
+      if (state.flags) state.flags.rt54024UnstableRealm = false;
+      if (state.flags) state.flags.rt54024UnstableSetAside = true;
+      H.log(state, '惘界遭遇组（54068×2 / 54069×2）放在一边，将在场景 1b 洗入遭遇牌库。');
+    };
+
+    sc.enemySpawnLocation = function (state, enemyDef, locId) {
+      if (String(enemyDef && (enemyDef.cardId || enemyDef.id)) !== '54026') return null;
+      var from = (state.inv && state.inv.location) || (state.players[0] && state.players[0].location) || '05071';
+      return nearestSilver(state, from);
+    };
+
+    var baseSpawned = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (baseSpawned) baseSpawned(state, payload);
+      var e = payload && payload.enemy;
+      if (!e) return;
+      if (String(e.cardId || '') === '54025') installSenator(e);
+      if (String(e.cardId || '') === '54026') {
+        e.doom = 2;
+        H.log(state, '德米特里·康斯坦丁诺夫入场，放置 2 个毁灭。');
+      }
+    };
+
+    var baseEvaded = sc.hooks.enemyEvaded;
+    sc.hooks.enemyEvaded = function (state, payload) {
+      if (baseEvaded) baseEvaded(state, payload);
+      var e = payload && payload.enemy;
+      if (!e || String(e.cardId || '') !== '54026') return;
+      var by = Math.max(0, Number(state.lastTest && state.lastTest.by) || 0);
+      var n = Math.min(Number(e.doom) || 0, Math.floor(by / 2));
+      if (n > 0) {
+        e.doom -= n;
+        H.log(state, '德米特里被躲避：成功超过 ' + by + ' 点，移除 ' + n + ' 个毁灭。');
+      }
+    };
+
+    /* 冥界被惘界替换后，54068 的离开地点与轮末无人弃掉两项强制仍须在本场生效。 */
+    function resolveHaunted(state, inv, loc) {
+      if (loc && typeof loc.haunted === 'function') loc.haunted(state, inv);
+    }
+    var baseLeave = sc.hooks.leaveLocation;
+    sc.hooks.leaveLocation = function (state, payload) {
+      if (baseLeave) baseLeave(state, payload);
+      if (!payload || !payload.from || !payload.inv) return;
+      var from = payload.from;
+      if ((from.attachments || []).some(function (a) { return a && a.cardId === '54068'; })) {
+        resolveHaunted(state, payload.inv, from);
+        H.log(state, '不稳定能量：离开 ' + from.name + '，结算该地点的闹鬼。');
+      }
+    };
+    var baseRoundEnd = sc.hooks.roundEnd;
+    sc.hooks.roundEnd = function (state, payload) {
+      if (baseRoundEnd) baseRoundEnd(state, payload);
+      Object.keys(state.locations || {}).forEach(function (id) {
+        var loc = state.locations[id];
+        if (!loc || loc.inPlay === false || !loc.attachments) return;
+        var unstable = loc.attachments.filter(function (a) { return a && a.cardId === '54068'; });
+        if (unstable.length && !living(state).some(function (p) { return p.location === id; })) {
+          loc.attachments = loc.attachments.filter(function (a) { return !a || a.cardId !== '54068'; });
+          H.log(state, '不稳定能量：' + loc.name + ' 无人，弃掉。');
+        }
+      });
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (!payload) return;
+      var inv = (state.players || []).find(function (p) { return p.id === payload.invId; }) || state.inv;
+      if (payload.id === 'rt54024Senator') {
+        var e = (state.enemies || []).find(function (x) { return x.id === payload.enemyId && x.health > 0; });
+        if (!e || !inv) return;
+        if (payload.choice === 'clue' && (Number(e.clues) || 0) > 0) {
+          e.clues -= 1; inv.clues = (Number(inv.clues) || 0) + 1;
+          H.log(state, '参议员谈判：控制 1 个线索。');
+        } else if (payload.choice === 'doom' && (Number(e.doom) || 0) > 0) {
+          e.doom -= 1; e.clues = (Number(e.clues) || 0) + 1;
+          H.log(state, '参议员谈判：将 1 个毁灭翻至线索面。');
+        }
+      }
+      if (payload.id === 'rt54024WineCellarHaunted') {
+        if (payload.choice === 'doom') {
+          var tw = silverEnemies(state)[0];
+          if (tw) {
+            tw.doom = (Number(tw.doom) || 0) + 1;
+            H.log(state, '酒窖闹鬼：在 ' + tw.name + ' 上放置 1 个毁灭。');
+          } else H.takeHorror(state, inv, 1);
+        } else H.takeHorror(state, inv, 1);
+      }
+      if (payload.id === 'rt54024WineCellarReaction') {
+        if (payload.choice === 'clue') {
+          H.gainClues(state, inv, 1, state.locations['54028']);
+          H.log(state, '酒窖：额外发现 1 个线索。');
+        } else if (payload.choice === 'doom') {
+          var tw2 = silverEnemies(state).filter(function (x) { return (Number(x.doom) || 0) > 0; })[0];
+          if (tw2) {
+            tw2.doom -= 1;
+            H.log(state, '酒窖：从 ' + tw2.name + ' 上移除 1 个毁灭。');
+          }
+        }
+      }
+    };
+
+    /* 酒窖 54027：从遭遇牌库顶弃到怪物敌人，放在一边，获得 2 线索。 */
+    sc.locationAbilities['54027'] = [{
+      label: '酒窖：弃遭遇至怪物敌人，放到场外并取 2 线索（团队每场一次）', cost: 1,
+      can: function (state) { return state.flags.rt54027Used ? '本能力已经使用过' : null; },
+      use: function (state, inv) {
+        if (state.flags.rt54027Used) return { ok: false, msg: '本能力已经使用过' };
+        state.flags.rt54027Used = true;
+        var found = null;
+        while ((state.encounter.deck || []).length) {
+          var c = state.encounter.deck.shift();
+          var id = String((c && (c.cardId || c.id)) || '');
+          var f = factOf(id);
+          if (String(c && c.type || f.type) === 'enemy' && /怪物|Monster/.test(traitsOf(c))) {
+            found = c;
+            state.encounterSetAside = state.encounterSetAside || [];
+            state.encounterSetAside.push(c);
+            break;
+          }
+          state.encounter.discard.push(c);
+        }
+        if (found) {
+          inv.clues = (Number(inv.clues) || 0) + 2;
+          H.log(state, '酒窖：弃到怪物敌人 ' + (found.name || found.id) + '，放在一边，获得 2 个线索。');
+        } else {
+          H.log(state, '酒窖：遭遇牌库耗尽也没有怪物敌人，未获得线索。');
+        }
+        return { text: found ? '怪物敌人放到场外，获得 2 线索' : '没有找到怪物敌人' };
+      }
+    }];
+
+    /* 幽灵酒窖 54028：成功调查反应 + 闹鬼。 */
+    sc.locations['54028'].afterInvestigate = function (state, inv) {
+      var options = [{ key: 'clue', label: '额外发现 1 个线索' }];
+      if (silverEnemies(state).some(function (e) { return (Number(e.doom) || 0) > 0; })) {
+        options.push({ key: 'doom', label: '从银暮秘社敌人上移除 1 个毁灭' });
+      }
+      options.push({ key: 'skip', label: '不触发（这是可选反应）' });
+      state.pendingChoice = {
+        id: 'rt54024WineCellarReaction', inv: inv.id, invName: inv.name,
+        title: '酒窖：成功调查反应', text: '你可以额外发现 1 个线索，或从一个银暮秘社敌人上移除 1 个毁灭。',
+        options: options
+      };
+    };
+
+    var baseInvestigate = sc.hooks.afterInvestigate;
+    sc.hooks.afterInvestigate = function (state, payload) {
+      if (baseInvestigate) baseInvestigate(state, payload);
+      if (!payload || !payload.success) return;
+      var loc = payload.location;
+      if (loc && String(loc.id) === '54028' && String(loc.cardId || '') === '54028') {
+        sc.locations['54028'].afterInvestigate(state, payload.inv || state.inv);
+      }
+    };
+
+    var baseLocFor = sc.locationAbilitiesFor;
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = baseLocFor ? baseLocFor(state, loc, inv) : [];
+      if (loc && String(loc.id) === '54027') list = list.concat(sc.locationAbilities['54027']);
+      return list;
+    };
+
+    /* 1b：冥界整套被惘界替换，酒窖翻成幽灵面。 */
+    var baseAgenda = sc.hooks.agendaAdvanced;
+    sc.hooks.agendaAdvanced = function (state, payload) {
+      if (baseAgenda) baseAgenda(state, payload);
+      if (!payload || payload.from !== 1) return;
+      var deck = state.encounter && state.encounter.deck || [];
+      var discard = state.encounter && state.encounter.discard || [];
+      function isOld(c) { return oldRealm.indexOf(String(c && (c.cardId || c.id) || '')) >= 0; }
+      state.encounter.deck = deck.filter(function (c) { return !isOld(c); });
+      state.encounter.discard = discard.filter(function (c) { return !isOld(c); });
+      for (var i = 0; i < 2; i++) {
+        state.encounter.deck.push({ id: '54068', effect: 'rt54016UnstableEnergies', name: '不稳定能量' });
+        state.encounter.deck.push({ id: '54069', effect: 'rt54016FromTheOtherSide', name: '来自彼端' });
+      }
+      for (var j = (state.encounter.deck.length - 1); j > 0; j--) {
+        var k = Math.floor(Math.random() * (j + 1)), t = state.encounter.deck[j];
+        state.encounter.deck[j] = state.encounter.deck[k]; state.encounter.deck[k] = t;
+      }
+      state.enemies = (state.enemies || []).filter(function (e) { return !(e && String(e.cardId || '') === '05103'); });
+      var l27 = state.locations['54027'], l28 = state.locations['54028'];
+      if (l27 && l28) {
+        l28.inPlay = true; l28.revealed = false; l28.clues = Number(l27.clues) || 0;
+        l28.links = l28.links || [];
+        l27.inPlay = false;
+        unlink(state, '05072', '54027'); unlink(state, '05072', '54028');
+        linkBoth(state, '54028', '05079');
+        if (typeof sc.locations['54028'].haunted === 'function') l28.haunted = sc.locations['54028'].haunted;
+        H.log(state, '庄园翻面：酒窖 54027 翻成幽灵酒窖 54028，并与幽灵维多利亚宴会厅连接。');
+      }
+      state.flags.rt54024UnstableRealm = true;
+    };
+
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：沿用 05065 设置，入口大厅放参议员（1/人线索），酒窖 54027 入场并与维多利亚式宴会厅连接，幽灵酒窖 54028 放一边；'
+      + '惘界 54068×2/54069×2 替换冥界 05103–05106，场景 1b 改为洗入惘界；翻面时酒窖翻成幽灵面；'
+      + '参议员谈判、德米特里最远生成与躲避减毁灭、酒窖弃到怪物取 2 线索、幽灵酒窖反应与闹鬼均已手工接入。';
+  })();
+
+
 })();

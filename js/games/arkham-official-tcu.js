@@ -704,10 +704,87 @@
   const SPECTRAL_IDS = ['05078', '05079', '05080', '05081', '05082', '05083', '05084'];
   const MORTAL_IDS = ['05071', '05072', '05073', '05074', '05075', '05076', '05077'];
   const ROOM_ABILITIES = {
-    '05072': { label: '寻找麻烦：抽遭遇直到银暮秘社敌人，生成后获得 2 线索（团队每场一次）', once: 'tcu65072', ops: [{ draw: 1 }, { clue: 2, log: '获得 2 个线索' }] },
-    '05073': { label: '闲聊：获得 2 资源，或花 2 资源换 1 线索', oncePerRound: 'tcu65073', ops: [{ resource: 2 }, { clue: 1 }] },
-    '05074': { label: '台球：敏捷(3)，成功获得 1 线索', oncePerRound: 'tcu65074', ops: [{ test: { stat: 'agi', diff: 3, success: [{ clue: 1 }] } }] },
-    '05076': { label: '露台密谈：弃至少 3 个智力图标手牌，获得 2 线索（团队每场一次）', once: 'tcu65076', ops: [{ discardIcons: { intellect: 3 } }, { clue: 2 }] }
+    '05072': {
+      label: '寻找麻烦：从遭遇牌库顶弃到银暮秘社敌人，生成后获得 2 线索（团队每场一次）',
+      cost: 1,
+      can(state) { return state.flags.tcu65072 ? '这个行动本场游戏已经用过了' : null; },
+      use(state, inv, loc, rng) {
+        if (state.flags.tcu65072) return { ok: false, msg: '这个行动本场游戏已经用过了' };
+        state.flags.tcu65072 = true;
+        let spawned = null;
+        while ((state.encounter.deck || []).length) {
+          const c = state.encounter.deck.shift();
+          const f = E.SCENARIO_FACTS[c.id] || {};
+          if (/银暮秘社|Silver Twilight/.test(String(c.traits || f.traits || ''))) {
+            spawned = E.helpers.spawnEnemy(state, c.key || c.id, inv.location);
+            if (spawned && !spawned.aloof) {
+              spawned.engaged = true;
+              spawned.engagedWith = [inv.id];
+            }
+            break;
+          }
+          state.encounter.discard.push(c);
+        }
+        inv.clues = (Number(inv.clues) || 0) + 2;
+        log(state, spawned ? '维多利亚式宴会厅：' + spawned.name + ' 现身，团队获得 2 线索。' : '维多利亚式宴会厅：遭遇牌库没有银暮秘社敌人，仍获得 2 线索。');
+        return { text: spawned ? '生成 ' + spawned.name + '，获得 2 线索' : '获得 2 线索' };
+      }
+    },
+    '05073': {
+      label: '闲聊：获得 2 资源，或花 2 资源换 1 线索（每轮一次）',
+      cost: 1,
+      can(state, inv) { return inv._tcu65073Round === state.round ? '这个行动本轮已经用过了' : null; },
+      use(state, inv) {
+        if (inv._tcu65073Round === state.round) return { ok: false, msg: '这个行动本轮已经用过了' };
+        inv._tcu65073Round = state.round;
+        const options = [{ key: 'resource', label: '获得 2 资源' }];
+        if ((Number(inv.resources) || 0) >= 2) options.push({ key: 'clue', label: '花费 2 资源，获得 1 线索' });
+        state.pendingChoice = {
+          id: 'tcu65073', inv: inv.id, invName: inv.name,
+          title: '纪念品陈列室', text: '获得 2 资源，或花费 2 资源获得 1 个线索（从供应堆拿取）。',
+          options: options
+        };
+        return { text: '选择闲聊的收获' };
+      }
+    },
+    '05074': {
+      label: '台球：敏捷(3)，成功获得 1 线索（每轮一次）',
+      cost: 1,
+      can(state, inv) { return inv._tcu65074Round === state.round ? '这个行动本轮已经用过了' : null; },
+      use(state, inv, loc, rng) {
+        if (inv._tcu65074Round === state.round) return { ok: false, msg: '这个行动本轮已经用过了' };
+        inv._tcu65074Round = state.round;
+        return E.helpers.runTestThen(state, 'agi', 3, rng, { inv: inv }, (ok) => {
+          if (ok) {
+            inv.clues = (Number(inv.clues) || 0) + 1;
+            log(state, '台球室：' + inv.name + ' 赢下一局，获得 1 个线索。');
+          }
+          return { ok: true, state: state };
+        });
+      }
+    },
+    '05076': {
+      label: '露台密谈：弃掉至少 3 个智力图标手牌，获得 2 线索（团队每场一次）',
+      cost: 1,
+      can(state, inv) {
+        if (state.flags.tcu65076) return '这个行动本场游戏已经用过了';
+        const icons = (inv.hand || []).reduce((n, id) => n + (Number((E.CARDS[id] || {}).icons || {}).intellect || 0), 0);
+        return icons >= 3 ? null : '手牌缺少至少 3 个智力图标';
+      },
+      use(state, inv) {
+        if (state.flags.tcu65076) return { ok: false, msg: '这个行动本场游戏已经用过了' };
+        state.flags.tcu65076 = true;
+        let icons = 0;
+        while (icons < 3 && (inv.hand || []).length) {
+          const id = inv.hand.shift();
+          icons += Number((E.CARDS[id] || {}).icons || {}).intellect || 0;
+          inv.discard.push(id);
+        }
+        inv.clues = (Number(inv.clues) || 0) + 2;
+        log(state, '露台：' + inv.name + ' 弃掉 ' + icons + ' 个智力图标，获得 2 线索。');
+        return { text: '弃掉 ' + icons + ' 个智力图标，获得 2 线索' };
+      }
+    }
   };
   const door = E.defineScenario({
     key: 'oa_05065', scenarioId: '05065', order: 12, next: null, xp: 0,
@@ -763,6 +840,24 @@
     how: '7 个凡人房间开局，每名调查员从入口大厅开始。失踪者最后所在的地点各放 6 线索，再按“证据数”移除线索。第一议程到 8 毁灭时庄园坠入幽灵国度：整座宅邸翻成 Spectral 面，所有人被冲到维多利亚大厅，怪物与看守人入场。之后进入第二幕，逃到入口大厅撤退，或在第三幕全员撤退。'
   });
   sc = door;
+  sc.locationAbilities = sc.locationAbilities || {};
+  Object.keys(ROOM_ABILITIES).forEach((id) => { sc.locationAbilities[id] = [ROOM_ABILITIES[id]]; });
+  sc.locationAbilitiesFor = function (state, loc) {
+    return (door.locationAbilities && door.locationAbilities[loc.id]) || [];
+  };
+  sc.hooks.choiceResolved = function (state, payload) {
+    if (!payload || payload.id !== 'tcu65073') return;
+    const inv = (state.players || []).find((p) => p.id === payload.invId) || state.inv;
+    if (!inv) return;
+    if (payload.choice === 'clue') {
+      inv.resources = Math.max(0, (Number(inv.resources) || 0) - 2);
+      inv.clues = (Number(inv.clues) || 0) + 1;
+      log(state, '纪念品陈列室：' + inv.name + ' 花 2 资源获得 1 个线索。');
+    } else {
+      inv.resources = (Number(inv.resources) || 0) + 2;
+      log(state, '纪念品陈列室：' + inv.name + ' 获得 2 资源。');
+    }
+  };
   sc.canResign = true;
   sc.resignMark = true;
   sc.resignAt = ['05071', '05078'];
