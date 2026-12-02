@@ -177,7 +177,7 @@
     'onEnter', 'onReveal', 'onInvestigateFail', 'onTestFail', 'onLeave', 'inPlay', 'traits', 'clearLeft',
     'exclusive', 'enemyHorrorBonus', 'enemyEvadeBonus', 'enemyDamageBonus', 'noEvents', 'noSkillCommit', 'noClueOutsideInvestigate',
     'void',
-    'enterCostClues', 'enterCostGroupClues', 'enterCostFrom', 'enterMinClues', 'noDrawOnUpkeep', 'noResourceOnUpkeep', 'doubleBase', 'doubleCommitIcons', 'investigateBonusFlat',
+    'enterCostClues', 'enterCostGroupClues', 'enterCostPersonalClues', 'enterCostFrom', 'enterMinClues', 'noDrawOnUpkeep', 'noResourceOnUpkeep', 'doubleBase', 'doubleCommitIcons', 'investigateBonusFlat',
     'preMoveTest', 'revealDirs', 'investigateStat', 'noAllies', 'handSlotPenalty', 'symbol', 'connectionSymbols', 'clueValue', 'explore', 'noExplore', 'onExploreFail', 'vengeance', 'shroudPerVengeance', 'shroudPerDoom', 'investigateDoomAsClue', 'investigateNoClues', 'noEnter', 'noLeave', 'noEnterLeave', 'nobe'];
 
   function buildLocation(sc, id, graph, ov) {

@@ -19,7 +19,9 @@
     '03084a': { name: '脑海中的低语（沮丧）', type: 'treachery', hidden: true, hiddenMode: 'dismay', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能将技能卡投入技能检定。行动×2：从手牌弃掉。' },
     '03084b': { name: '脑海中的低语（恐惧）', type: 'treachery', hidden: true, hiddenMode: 'dread', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你每回合不能移动超过一次。行动×2：从手牌弃掉。' },
     '03084c': { name: '脑海中的低语（焦虑）', type: 'treachery', hidden: true, hiddenMode: 'anxiety', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能触发快速能力。行动×2：从手牌弃掉。' },
-    '03084d': { name: '脑海中的低语（怀疑）', type: 'treachery', hidden: true, hiddenMode: 'doubt', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能打出事件卡。行动×2：从手牌弃掉。' }
+    '03084d': { name: '脑海中的低语（怀疑）', type: 'treachery', hidden: true, hiddenMode: 'doubt', hiddenActionLabel: '行动×2：从手牌弃掉', hiddenActionActions: 2, text: 'Peril. Hidden. 秘密加入手牌。你不能打出事件卡。行动×2：从手牌弃掉。' },
+    '03186': { name: '疯狂的礼物（怜悯）', type: 'treachery', hidden: true, hiddenMode: 'giftPity', hiddenActionLabel: '行动：随机怪物置于幕牌库下并弃掉', hiddenActionActions: 1, text: 'Peril. Hidden. 秘密加入手牌。你不能攻击附身敌人。行动：随机选择一张 set-aside 怪物敌人置于幕牌库下，然后从手牌弃掉。' },
+    '03187': { name: '疯狂的礼物（悲惨）', type: 'treachery', hidden: true, hiddenMode: 'giftMisery', hiddenActionLabel: '行动：随机怪物置于幕牌库下并弃掉', hiddenActionActions: 1, text: 'Peril. Hidden. 秘密加入手牌。你不能触发地点行动。行动：随机选择一张 set-aside 怪物敌人置于幕牌库下，然后从手牌弃掉。' }
   });
 
 
@@ -6457,252 +6459,1220 @@
   /* 第二幕「暗影缠身」：第三夜结束前没有推进；这里只保留 R3。 */
 
 
+  /* =========================================================
+     03159 邪秽誓约（The Unspeakable Oath）官方 1:1 重写
+     - 六组遭遇：The Unspeakable Oath / Hastur's Gift / Inhabitants of Carcosa
+       / Delusions / Decay & Filth / Agents of Hastur
+     - 7 个 Monster、7 个 Possessed 单独 set aside；Daniel 与 4 张病人拘禁室另行 set aside
+     - Eastern / Western Asylum Halls 各随机移除 1 张
+     - 第二幕按是否 tookClasp 使用 v.I / v.II
+     - 三幕、四议程、R1/R2/R3，Investigator Defeat 先于结局处理
+     ========================================================= */
+
+  const UO_MONSTER_IDS = ['03183', '03183', '03089', '03089', '01175', '01175', '03088'];
+  const UO_POSSESSED_IDS = ['03184', '03184', '03184', '03095', '03095', '03096', '03096'];
+  const UO_ASYLUM_IDS = ['03168', '03169', '03170', '03171'];
+  const UO_TASK_KEYS = ['uoTaskFire', 'uoTaskPatients', 'uoTaskDistract', 'uoTaskRelease', 'uoTaskPatrol', 'uoTaskWay'];
+
+  function uoShuffle(state, cards) {
+    const arr = cards || [];
+    const rng = state.uoRng || Math.random;
+    for (let i = arr.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function uoCardIs(card, trait) {
+    return !!(card && String(card.traits || '').indexOf(trait) >= 0);
+  }
+
+  function uoTakeCards(state, ids) {
+    const deck = state.encounter && state.encounter.deck || [];
+    const taken = [];
+    ids.forEach((id) => {
+      const idx = deck.findIndex((c) => String(c && c.cardId) === String(id));
+      if (idx >= 0) taken.push(deck.splice(idx, 1)[0]);
+    });
+    return taken;
+  }
+
+  function uoPlaceMonsterBeneathAct(state, rng, why, opts) {
+    const pile = state.uoMonsterPile || [];
+    if (!pile.length) {
+      logAdd(state, '没有可用的 set-aside 怪物。');
+      return null;
+    }
+    state.uoRng = rng || state.uoRng || Math.random;
+    const idx = Math.floor(state.uoRng() * pile.length);
+    const card = pile.splice(idx, 1)[0];
+    const forceShuffle = !!(opts && opts.shuffle);
+    if (forceShuffle || (state.agenda.stage >= 3 && !(opts && opts.beneath))) {
+      state.encounter.deck.push(card);
+      uoShuffle(state, state.encounter.deck);
+      logAdd(state, (why || '效果') + '：随机选择的怪物被洗入遭遇牌库（His Domain）。');
+    } else {
+      state.uoBeneathAct = state.uoBeneathAct || [];
+      state.uoBeneathAct.push(card);
+      logAdd(state, (why || '效果') + '：随机选择的怪物被置于幕牌库下（不查看）。');
+    }
+    return card;
+  }
+
+  function uoShuffleDiscardAndBeneath(state, rng) {
+    state.uoRng = rng || state.uoRng || Math.random;
+    const cards = [];
+    if (state.encounter && state.encounter.discard) {
+      cards.push(...state.encounter.discard.splice(0, state.encounter.discard.length));
+    }
+    if (state.uoBeneathAct) {
+      cards.push(...state.uoBeneathAct.splice(0, state.uoBeneathAct.length));
+    }
+    state.encounter.deck.push(...cards);
+    uoShuffle(state, state.encounter.deck);
+    const monsters = cards.filter((c) => uoCardIs(c, '怪物')).length;
+    logAdd(state, '遭遇弃牌堆与幕牌库下的 ' + cards.length + ' 张牌洗入遭遇牌库。');
+    return monsters;
+  }
+
+  function uoShuffleSetAside(state, pileKey, rng, label) {
+    const pile = state[pileKey] || [];
+    if (!pile.length) return 0;
+    state.uoRng = rng || state.uoRng || Math.random;
+    state.encounter.deck.push(...pile.splice(0, pile.length));
+    uoShuffle(state, state.encounter.deck);
+    logAdd(state, (label || 'set-aside 牌') + ' 已洗入遭遇牌库。');
+    return pile.length;
+  }
+
+  function uoApplyChaosBag(state, addType) {
+    state.chaos = (state.chaos || []).filter((t) => ['cultist', 'tablet', 'elder_thing'].indexOf(String(t)) < 0);
+    state.chaos.push(addType, addType);
+    state.flags.uoChaosBagReset = addType;
+    logAdd(state, '混沌袋：移除所有旧日支配者符号，加入 2 个 ' + addType + '。');
+  }
+
+  function uoConstanceSlain(state) {
+    if (state.flags.lkConstanceSlain) return true;
+    const list = state.flags.lkSlain;
+    return Array.isArray(list) && list.some((n) => String(n).indexOf('康斯坦丝') >= 0);
+  }
+
+  function uoConstanceInterviewed(state) {
+    const list = state.flags.lkInterviewed;
+    return Array.isArray(list) && list.some((n) => String(n).indexOf('康斯坦丝') >= 0);
+  }
+
+  function uoTasks(state) {
+    return UO_TASK_KEYS.filter((k) => !!state.flags[k]).length;
+  }
+
+  function uoMarkTask(state, key, text) {
+    if (!state.flags[key]) {
+      state.flags[key] = true;
+      logAdd(state, text + '（出逃准备 ' + uoTasks(state) + '/6，需要 4 项）');
+    }
+    if (uoTasks(state) >= 4) E.helpers.checkAct(state);
+  }
+
+  function uoAddThreat(inv, cardId, type, name, extra) {
+    inv.threats = inv.threats || [];
+    if (type !== 'uoWhisper' && inv.threats.some((t) => t.type === type)) return null;
+    const t = Object.assign({
+      id: (Number(inv.nextThreatId) || 0) + 1,
+      cardId: cardId, type: type, name: name, threat: true
+    }, extra || {});
+    inv.nextThreatId = t.id;
+    inv.threats.push(t);
+    return t;
+  }
+
+  function uoHiddenModes(inv) {
+    return ((inv && inv.hand) || []).map((id) => E.CARDS[id]).filter((c) => c && c.hidden).map((c) => c.hiddenMode);
+  }
+
+  function uoDiscardHidden(state, inv, id) {
+    const ix = (inv.hand || []).indexOf(id);
+    if (ix < 0) return false;
+    inv.hand.splice(ix, 1);
+    const card = E.CARDS[id] || {};
+    if (card.hidden && card.type === 'treachery' && state.encounter) {
+      state.encounter.discard = state.encounter.discard || [];
+      state.encounter.discard.push(id);
+    } else {
+      inv.discard = inv.discard || [];
+      inv.discard.push(id);
+    }
+    return true;
+  }
+
+  function uoNearestPossessedLocation(state, fromId) {
+    const seen = { [fromId]: true };
+    let frontier = [fromId];
+    while (frontier.length) {
+      const next = [];
+      for (const id of frontier) {
+        const loc = state.locations[id];
+        if (!loc) continue;
+        if ((state.enemies || []).some((e) => e.health > 0 && e.location === id && uoCardIs(e, '附身'))) return id;
+        (loc.links || []).forEach((to) => {
+          if (!seen[to] && state.locations[to] && state.locations[to].inPlay) {
+            seen[to] = true;
+            next.push(to);
+          }
+        });
+      }
+      frontier = next;
+    }
+    return null;
+  }
+
+  function uoMovePossessedToInv(state, inv, rng) {
+    const at = uoNearestPossessedLocation(state, inv.location);
+    if (at == null) return null;
+    let e = (state.enemies || []).find((x) => x.health > 0 && x.location === at && uoCardIs(x, '附身'));
+    if (!e) return null;
+    e.exhausted = false;
+    let guard = 0;
+    while (e.location !== inv.location && guard++ < 20) {
+      const route = E.helpers.nextStepToward(state, e.location, inv.location);
+      if (!route) break;
+      E.helpers.enterEnemyLocation(state, e, route.step);
+    }
+    e.engaged = true;
+    e.engagedWith = [inv.id];
+    inv.engagedWith = inv.engagedWith || [];
+    if (inv.engagedWith.indexOf(e.id) < 0) inv.engagedWith.push(e.id);
+    logAdd(state, '黄衣之王的舞蹈：' + e.name + ' 重整并逐地点移动到 ' + inv.name + ' 身边交战。');
+    E.helpers.enemyAttackNow(state, e, inv, Number(e.damage) || 0, Number(e.horror) || 0);
+    return e;
+  }
+
+  function uoAddCourage(state) {
+    (state.players || []).forEach((p) => {
+      if (p.defeated) return;
+      state.storyAssets = state.storyAssets || [];
+      state.storyAssets.push({
+        key: 'uoCourage' + String(p.id),
+        name: '勇气', cardId: 'uoCourage', controller: p.id, location: p.location,
+        asset: true, ally: false, cost: 0, sanity: 2, maxSanity: 2,
+        text: '面朝下放在你的游戏区域，视为 0 费、无技能图标、2 神智的勇气资产；离场时弃掉。'
+      });
+    });
+    logAdd(state, '康斯坦丝的信息：每位调查员获得一张「勇气」。');
+  }
+
+  function uoKeyActionCan(state, inv) {
+    if (state.flags.uoKeysResolved) return '钥匙已经拿到了';
+    if (state.act.stage !== 1) return '现在不是第一幕';
+    if (!state.act.clues) return '取钥匙需要先收集线索';
+    const here = E.helpers.livingPlayers(state).filter((p) => p.location === inv.location);
+    const sum = here.reduce((n, p) => n + (Number(p.clues) || 0), 0);
+    if (sum < Number(state.act.clues)) return '本地点线索不足（需要共同花费 ' + state.act.clues + '）';
+    return false;
+  }
+
+  function uoOpenKeysChoice(state, inv, rng) {
+    if (rng) state.uoRng = rng;
+    const tried = state.flags.uoKeysTried || [];
+    const choices = [
+      { key: 'combat', label: '武力 4：把护士按在墙上抢钥匙' },
+      { key: 'agi', label: '敏捷 4：从她腰间解下钥匙' },
+      { key: 'int', label: '智力 4：找出备用钥匙' }
+    ].filter((o) => tried.indexOf(o.key) < 0);
+    choices.push({ key: 'force', label: '强行夺取（不检定，记录你袭击了她）' });
+    E.helpers.queueChoice(state, {
+      id: 'uoKeys', kind: 'custom', inv: inv.id, invName: inv.name,
+      title: '取得钥匙', text: '失败过的选项本幕不能再次选择；也可以强行夺取。',
+      options: choices, data: { cardId: '03163' }
+    });
+  }
+
+  function uoChooseStartHall(state, inv, halls) {
+    E.helpers.queueChoice(state, {
+      id: 'uoStartHall', kind: 'custom', inv: inv.id, invName: inv.name,
+      title: '选择起始地点', text: '从剩余的 Asylum Halls 中选择一个开始。',
+      options: halls.map((id) => ({ key: id, label: state.locations[id].name + '（' + id + '）' })),
+      data: { cardId: 'setup' }
+    });
+  }
+
   E.defineScenario({
     key: 'oa_03159', scenarioId: '03159',
     chapter: 'The Path to Carcosa · 第四章',
     campaign: 'The Path to Carcosa',
     name: '邪秽誓约', subtitle: 'The Unspeakable Oath',
-    order: 30004, next: 'oa_03200', xp: 4,
+    order: 30004, next: 'oa_03200', xp: 0,
     start: '03168', startLabel: '进入阿卡姆疯人院',
-    canResign: true, resignAt: ['03176'], resignationTitle: '逃出疯人院',
+    canResign: true, resignAt: ['03176'], resignationTitle: '逃出疯人院', resignMark: true,
+    cluesPerInvestigator: true,
     intro: '你们以探视的名义进入阿卡姆疯人院。铁门在身后锁上时，走廊尽头传来一声不属于病人的笑。',
-    how: '官方流程：第一幕 3 线索后取得钥匙；4 处病人拘禁室在 03177 揭示后入场，03178 揭示即推进到第二幕；第二幕找到丹尼尔，持扣环时他是盟友，否则是敌人；第三幕要完成 6 项出逃准备中的 4 项；第四幕在花园撤退。议程 1/2 会往遭遇牌库塞附身敌人与怪物，第三议程走完全员被击败。',
-    map: '03168>03169,03170,03171,03172,03173,03174,03175;03169>03168,03170,03171;03170>03168,03169,03171;03171>03168,03169,03170;03172>03173,03174;03173>03172,03174;03174>03172,03173;03175>03168,03176,03177;03176>03175;03177>03175,03178,03179,03180,03181;03178>03177;03179>03177;03180>03177;03181>03177',
+    how: '官方 1:1：六组遭遇；7 个 Monster 与 7 个 Possessed 单独 set aside；东西两侧 Asylum Halls 各随机移除 1 张；第一幕共同花 3 线索/人取得钥匙；第二幕按是否携带黑玛瑙扣环使用 v.I/v.II；第三幕完成 6 项出逃准备中的 4 项；第四幕在花园撤退。',
+    campaignFlags: ['tookClasp', 'lkInterviewed', 'lkSlain', 'lkConstanceSlain', 'uoR1', 'uoR2', 'uoR3'],
+    map: '03168>03169,03170,03171,03172,03173,03174,03175;03169>03168,03170,03171,03172,03173,03174,03175;03170>03168,03169,03171,03172,03173,03174,03175;03171>03168,03169,03170,03172,03173,03174,03175;03172>03168,03169,03170,03171,03173,03174;03173>03168,03169,03170,03171,03172,03174;03174>03168,03169,03170,03171,03172,03173;03175>03168,03169,03170,03171,03176,03177;03176>03175;03177>03175,03178,03179,03180,03181;03178>03177;03179>03177;03180>03177;03181>03177',
     locations: {
-      '03168': { ability: { label: '反应：击败附身敌人后抽 1 张牌', ops: [{ draw: 1 }] } },
-      '03169': { onEnter: [{ log: '疯人院大厅：墙上的影子比人多。' }] },
-      '03170': { ability: { label: '行动：受 1 恐惧，自动躲避一个附身敌人', ops: [{ horror: 1 }, { evadeHere: true }] } },
-      '03171': { onEndTurn: [{ horror: 1 }, { resource: 2 }, { log: '你在大厅结束回合：受到 1 恐惧，获得 2 资源。' }] },
-      '03172': {},
-      '03173': { onInvestigateSuccess: [{ discardHand: 1 }, { log: '食堂：你发现线索的同时弃掉 1 张手牌。' }] },
-      '03174': { ability: { label: '行动：治愈 1 伤害并受 1 恐惧，或反之（每轮一次）', ops: [{ damage: -1 }, { horror: 1 }] } },
-      '03175': {},
-      '03176': {},
-      '03177': { onReveal: [{ place: ['03178', '03179', '03180', '03181'] }, { log: '地下室走廊揭示：四处病人拘禁室入场。' }] },
-      '03178': { onReveal: [{ flag: 'foundDanielRoom' }, { log: '病人拘禁室：丹尼尔·契斯特菲尔德被关在这里。' }] },
-      '03179': {},
-      '03180': {},
-      '03181': {}
+      '03168': { name: '疯人院大厅', clues: 0, shroud: 2, traits: '阿卡姆疯人院' },
+      '03169': { name: '疯人院大厅', clues: 1, shroud: 3, traits: '阿卡姆疯人院', enemyHorrorBonus: 1 },
+      '03170': { name: '疯人院大厅', clues: 0, shroud: 3, traits: '阿卡姆疯人院' },
+      '03171': { name: '疯人院大厅', clues: 1, shroud: 2, traits: '阿卡姆疯人院' },
+      '03172': { name: '厨房', clues: 1, shroud: 2, traits: '阿卡姆疯人院' },
+      '03173': { name: '食堂', clues: 2, shroud: 2, victory: 1, traits: '阿卡姆疯人院' },
+      '03174': { name: '医务室', clues: 1, shroud: 3, victory: 1, traits: '阿卡姆疯人院' },
+      '03175': { name: '后院', clues: 1, shroud: 1, traits: '阿卡姆疯人院' },
+      '03176': { name: '花园', clues: 1, shroud: 3, traits: '阿卡姆疯人院' },
+      '03177': { name: '地下室走廊', clues: 1, shroud: 4, victory: 1, traits: '阿卡姆疯人院. 地下室' },
+      '03178': { name: '病人拘禁室', clues: 1, shroud: 2, enterCostPersonalClues: 1, traits: '阿卡姆疯人院. 拘禁室' },
+      '03179': { name: '病人拘禁室', clues: 1, shroud: 5, enterCostPersonalClues: 1, traits: '阿卡姆疯人院. 拘禁室' },
+      '03180': { name: '病人拘禁室', clues: 1, shroud: 3, enterCostPersonalClues: 1, traits: '阿卡姆疯人院. 拘禁室' },
+      '03181': { name: '病人拘禁室', clues: 1, shroud: 2, enterCostPersonalClues: 1, traits: '阿卡姆疯人院. 拘禁室' }
     },
-    setup: [
-      { op: 'inPlay', cards: ['03178', '03179', '03180', '03181'], value: false }
-    ],
-    encounters: [
-      { id: '03185', cardId: '03185', name: '约束衣', ops: [{ discardHand: 1 }, { horror: 1 }, { log: '约束衣：你被束住，弃 1 张手牌并受 1 恐惧。' }] },
-      { id: '03186', cardId: '03186', name: '疯狂礼物（怜悯）', ops: [{ flag: 'canNotAttackPossessed' }, { log: '疯狂礼物：本回合不能攻击[[附身]]敌人。' }] },
-      { id: '03187', cardId: '03187', name: '疯狂礼物（悲惨）', ops: [{ flag: 'noLocationAction' }, { log: '疯狂礼物：本回合不能触发地点行动。' }] },
-      { id: '03188', cardId: '03188', name: '危墙迫近', ops: [{ test: { stat: 'will', difficulty: 4, label: '危墙迫近', onFail: [{ horror: 1 }, { damage: 1 }] } }] }
-    ],
-    enemies: {
-      uoDaniel: {
-        card: '03182b', name: '丹尼尔·契斯特菲尔德', fight: 3, evade: 3, health: 4,
-        damage: 1, horror: 1, elite: true, preyStat: 'combat',
-        traits: '类人. 附身. 精英',
-        parley: { requiresFlag: 'tookClasp', label: '出示黑玛瑙扣环：谈判', test: 'will', difficulty: 3 }
-      },
-      uoGhoul: {
-        card: '03183', name: '疯人院暴食怪', fight: 4, evade: 4, health: 5,
-        damage: 3, horror: 3, hunter: true, noAoO: true,
-        spawnAt: '03177', traits: '怪物. 异形'
-      },
-      uoPatient: {
-        card: '03184', name: '阴魂不散的病人', fight: 2, evade: 3, health: 2,
-        damage: 1, horror: 0, preyStat: 'sanity', spawnNearestTrait: '阿卡姆疯人院',
-        attackHorror: 1, traits: '类人. 附身'
-      }
-    },
-    agenda: [
-      {
-        id: '03160', doom: 2,
-        onAdvance: [
-          { shuffleEncounterDiscard: true },
-          { log: '锁闭：遭遇弃牌堆洗回牌库，一只怪物被放到牌库底。' }
-        ]
-      },
-      {
-        id: '03161', doom: 7,
-        onAdvance: [
-          { spawn: { enemy: 'uoPatient', at: '03176' } },
-          { spawn: { enemy: 'uoGhoul', at: '03177' } },
-          { log: '精神折磨：附身病人出现在花园，暴食怪从地下室爬出。' }
-        ]
-      },
-      {
-        id: '03162', doom: 8, resolution: 'R4'
-      }
-    ],
     act: [
       {
-        id: '03163', clues: 3,
-        onAdvance: [{ flag: 'keysTaken' }, { log: '你拿到了钥匙，可以进入地下层。' }]
+        id: '03163', name: '阿卡姆疯人院', clues: 3, cluesPerInvestigator: true,
+        requiresFlag: 'uoKeysResolved', requiresText: '取得钥匙',
+        action: {
+          label: '行动：取得钥匙（共同花费线索）', cost: 1,
+          can: uoKeyActionCan,
+          use: (state, inv, curDef, rng) => {
+            if (uoKeyActionCan(state, inv)) return { ok: false, msg: uoKeyActionCan(state, inv) };
+            const need = Number(state.act.clues) || 0;
+            const here = E.helpers.livingPlayers(state).filter((p) => p.location === inv.location);
+            let due = need;
+            here.forEach((p) => {
+              const take = Math.min(due, Number(p.clues) || 0);
+              p.clues -= take;
+              due -= take;
+            });
+            state.act.clues = 0;
+            logAdd(state, '共同花费 ' + need + ' 个线索尝试取得钥匙。');
+            uoOpenKeysChoice(state, inv, rng);
+            return { text: '开始取得钥匙。' };
+          }
+        },
+        backText: '任何调查员可以尝试以下一种方式取得钥匙（每种方式每幕只能尝试一次）。若失败，选择另一种；也可以强行夺取。'
       },
       {
-        id: '03164', cardIdsByFlag: { noClasp: '03165' }, clues: 0,
-        autoAdvance: { flag: 'foundDanielRoom' }
+        id: '03164', cardId: '03164', cardIdsByFlag: { uoNoClasp: '03165' },
+        name: '真正可怕的人', autoAdvance: { flag: 'uoFoundDaniel' },
+        backText: 'v.I（携带黑玛瑙扣环）：将丹尼尔作为盟友交给丹尼尔拘禁室的一位调查员，然后把遭遇弃牌堆与幕牌库下的敌人洗入遭遇牌库。v.II（未携带）：丹尼尔是敌人，在拘禁室生成。'
       },
       {
-        id: '03166', clues: 0, autoAdvance: { flag: 'escapeReady' }
+        id: '03166', name: '出逃计划', autoAdvance: { custom: (state) => uoTasks(state) >= 4 },
+        backText: '将遭遇弃牌堆与幕牌库下的每张敌人洗入遭遇牌库。若以此法洗入至少 3 个 Monster 敌人，意志最低的调查员弃遭遇牌直到弃出一张 Monster 敌人，并抽出该敌人。'
       },
       {
-        id: '03167', clues: 0
+        id: '03167', name: '告别疯人院', resolution: 'R3', resolutionByFlag: { uoKeysTakenByForce: 'R2' },
+        backText: '调查员们从花园逃出疯人院。若强行夺取钥匙，进入 R2；否则进入 R3。'
       }
     ],
-    resolutions: {
-      R2: { label: 'R2 · 强行夺钥匙后逃走', text: '你逃出疯人院，但被你袭击的护士记住了你的脸。', result: 'win', flags: { uoForcedKeys: true } },
-      R3: { label: 'R3 · 安静地逃走', text: '守卫忙着镇压病人，没人注意你们离开。', result: 'win', flags: { uoQuietEscape: true } },
-      R4: { label: 'R4 · 他的领地', text: '疯人院吞没了所有没能撤退的人。', result: 'lose', defeatNonResigned: true }
+    agenda: [
+      { id: '03160', name: '锁闭', doom: 2, backText: '将遭遇弃牌堆与所有 set-aside 的 Possessed 敌人洗入遭遇牌库。队长随机选择一个 set-aside 的 Monster 敌人置于幕牌库下，不查看。' },
+      { id: '03161', name: '精神折磨', doom: 7, backText: '队长随机选择一个 set-aside 的 Monster 敌人洗入遭遇牌库，不查看。若康斯坦丝·杜梅因不在“VIPs Slain”，在花园生成她。' },
+      { id: '03162', name: '他的领地', doom: 8, terminal: true, backText: '未撤退的调查员全部被击败。若有调查员已撤退，他们可以立即推进到第四幕 b。' }
+    ],
+    enemies: {
+      uoGorger: {
+        key: 'uoGorger', cardId: '03183', name: '疯人院暴食怪', englishName: 'Asylum Gorger',
+        traits: '怪物. 憎恶', fight: 4, health: 5, evade: 4, damage: 3, horror: 3, victory: 0,
+        hunter: true, noAoO: true, noAttackAfterHunterMove: true, spawnAt: '03177',
+        text: '生成：地下室走廊。猎手。不能对收容所吞食者进行趁乱攻击。若它在猎手移动中移动，本阶段不能攻击。'
+      },
+      uoHaunted: {
+        key: 'uoHaunted', cardId: '03184', name: '阴魂不散的病人', englishName: 'Haunted Patient',
+        traits: '类人. 附身', fight: 2, health: 2, evade: 3, damage: 1, horror: 0, victory: 0,
+        preyMostSanity: true, spawnNearestTrait: '阿卡姆疯人院',
+        text: '生成：最近的阿卡姆疯人院地点。猎物：剩余神智最多的调查员。强制：当你攻击被附身的病人时，受到 1 点恐惧。'
+      },
+      uoSeer: {
+        key: 'uoSeer', cardId: '03095', name: '印记的先知', englishName: 'Seer of the Sign',
+        traits: '类人. 附身', fight: 3, health: 4, evade: 1, damage: 1, horror: 1, victory: 0,
+        text: '强制：印记的先知与你交战后，你受到 1 点伤害，并对它造成 1 点伤害。'
+      },
+      uoPuppet: {
+        key: 'uoPuppet', cardId: '03096', name: '哈斯塔的傀儡', englishName: 'Puppet of Hastur',
+        traits: '类人. 附身', fight: 2, health: 2, evade: 3, damage: 1, horror: 1, victory: 0,
+        text: '强制：哈斯塔的傀儡与你交战后，选择受到 1 点恐惧，或它得到 +3 武力直到调查阶段结束。'
+      },
+      uoByakhee: {
+        key: 'uoByakhee', cardId: '01175', name: '尖叫的拜亚基', englishName: 'Screeching Byakhee',
+        traits: '怪物. 拜亚基', fight: 3, health: 4, evade: 3, damage: 1, horror: 2, victory: 1,
+        hunter: true, preySanity: true, bonusVsLowSanity: 1,
+        text: '猎物：剩余神智最低的调查员。猎手。当它与剩余神智 4 或更少的调查员交战时，得到 +1 武力与 +1 敏捷。'
+      },
+      uoSpawn: {
+        key: 'uoSpawn', cardId: '03089', name: '哈利的后裔', englishName: 'Spawn of Hali',
+        traits: '怪物. 生物', fight: 4, health: 4, evade: 2, damage: 1, horror: 2, victory: 0,
+        retaliate: true, preyHorror: true,
+        text: '猎物：恐惧最多的调查员。反击。强制：当你以 2 点或更少的差值成功躲避哈利的后裔时，受到 1 点恐惧。'
+      },
+      uoBeast: {
+        key: 'uoBeast', cardId: '03088', name: '毕宿五之兽', englishName: 'Beast of Aldebaran',
+        traits: '怪物. 精英', fight: 3, health: 7, evade: 5, damage: 2, horror: 1, victory: 1,
+        massive: true, elite: true, assignMax: true,
+        text: '巨大。精英。当分配毕宿五之兽的攻击造成的伤害与恐惧时，必须尽可能将伤害与恐惧分配给同一张卡牌，然后才能分配给另一张卡牌。'
+      },
+      uoDaniel: {
+        key: 'uoDaniel', cardId: '03182b', name: '丹尼尔·契斯特菲尔德', englishName: 'Daniel Chesterfield',
+        traits: '类人. 附身. 精英', fight: 3, health: 4, evade: 3, damage: 1, horror: 1, victory: 1,
+        preyStat: 'combat', elite: true, spawnAt: '03178',
+        parley: { custom: true },
+        text: '猎物：武力最高的调查员。精英。行动：若你控制黑玛瑙扣环，谈判。向丹尼尔展示扣环，他后退并倒成一具不动的躯壳；将他加入胜利区。'
+      },
+      uoConstance: {
+        key: 'uoConstance', cardId: '03065b', name: '康斯坦丝·杜梅因', englishName: 'Constance Dumaine',
+        traits: '怪物. 附身. 精英', fight: 4, health: 6, evade: 1, damage: 0, horror: 0, victory: 0,
+        hunter: true, elite: true, spawnAt: '03176',
+        text: '猎手。精英。若康斯坦丝·杜梅因已横置，她得到 +3 武力。胜利 0。'
+      },
+      uoRoach: {
+        key: 'uoRoach', cardId: '03103', name: '蟑螂群', englishName: 'Roach Swarm',
+        traits: '生物. 群体', fight: 0, health: 2, evade: 3, damage: 1, horror: 0, victory: 0,
+        text: 'X 等于蟑螂群所在地点的隐蔽值。蟑螂群的武力值为 -X。'
+      }
     },
-    winText: '你们从花园翻过铁栅栏，阿卡姆疯人院在身后沉默。',
-    loseText: '地下室的灯灭了，走廊里只剩下暴食怪的呼吸。'
+    encounters: [
+      { cardId: '03185', name: '约束衣', type: 'treachery', effect: 'uoStraitjacket', quantity: 2 },
+      { cardId: '03186', name: '疯狂礼物（怜悯）', type: 'treachery', effect: 'uoGiftPity', quantity: 1 },
+      { cardId: '03187', name: '疯狂礼物（悲惨）', type: 'treachery', effect: 'uoGiftMisery', quantity: 1 },
+      { cardId: '03188', name: '危墙迫近', type: 'treachery', effect: 'uoWalls', quantity: 3 },
+      { cardId: '03097', name: '黄衣之王的舞蹈', type: 'treachery', effect: 'uoDance', quantity: 2 },
+      { cardId: '03084a', name: '脑海中的低语（沮丧）', type: 'treachery', effect: 'uoWhisperDismay', quantity: 1 },
+      { cardId: '03084b', name: '脑海中的低语（恐惧）', type: 'treachery', effect: 'uoWhisperDread', quantity: 1 },
+      { cardId: '03084c', name: '脑海中的低语（焦虑）', type: 'treachery', effect: 'uoWhisperAnxiety', quantity: 1 },
+      { cardId: '03084d', name: '脑海中的低语（怀疑）', type: 'treachery', effect: 'uoWhisperDoubt', quantity: 1 },
+      { cardId: '03085', name: '陷入疯狂', type: 'treachery', effect: 'uoDescent', quantity: 2, surge: true },
+      { cardId: '03101', name: '腐蚀', type: 'treachery', effect: 'uoCorrosion', quantity: 2 },
+      { cardId: '03102', name: '软泥', type: 'treachery', effect: 'uoOoze', quantity: 2 },
+      { cardId: '01176', name: '黄衣之印', type: 'treachery', effect: 'uoYellowSign', quantity: 2 },
+      { cardId: '03183', enemy: 'uoGorger', type: 'enemy', quantity: 2 },
+      { cardId: '03184', enemy: 'uoHaunted', type: 'enemy', quantity: 3 },
+      { cardId: '03095', enemy: 'uoSeer', type: 'enemy', quantity: 2 },
+      { cardId: '03096', enemy: 'uoPuppet', type: 'enemy', quantity: 2 },
+      { cardId: '01175', enemy: 'uoByakhee', type: 'enemy', quantity: 2 },
+      { cardId: '03089', enemy: 'uoSpawn', type: 'enemy', quantity: 2 },
+      { cardId: '03088', enemy: 'uoBeast', type: 'enemy', quantity: 1 },
+      { cardId: '03182b', enemy: 'uoDaniel', type: 'enemy', quantity: 1 },
+      { cardId: '03103', enemy: 'uoRoach', type: 'enemy', quantity: 2 }
+    ],
+    resolutions: {
+      R1: {
+        label: 'R1 · 国王取走了它的祭品', result: 'win',
+        text: '记录：the King claimed its victims。所有调查员发疯，需要更换新调查员；若携带黑玛瑙扣环，新调查员继承它。移除所有 cultist/tablet/elder_thing 符号，加入 2 个 cultist，跳过 Interlude II 直接前往 Scenario V。',
+        apply: (state) => {
+          state.flags.uoR1 = true;
+          state.flags.uoKingClaimed = true;
+          (state.players || []).forEach((p) => { p.insane = true; p.defeated = true; p.defeatReason = '被国王取走'; });
+          state.flags.uoNewInvestigatorWithClasp = !!state.flags.tookClasp;
+          uoApplyChaosBag(state, 'cultist');
+        }
+      },
+      R2: {
+        label: 'R2 · 在逃离时遭到袭击', result: 'win',
+        text: '记录：the investigators were attacked as they escaped the Asylum。每名调查员受到 1 点肉体创伤。经验等于胜利区。移除所有符号后加入 2 个 tablet，进入 Interlude II。',
+        apply: (state) => {
+          state.flags.uoR2 = true;
+          E.helpers.livingPlayers(state).forEach((p) => {
+            p.trauma = p.trauma || { physical: 0, mental: 0 };
+            p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+            logAdd(state, p.name + ' 受到 1 点肉体创伤。');
+          });
+          uoApplyChaosBag(state, 'tablet');
+        }
+      },
+      R3: {
+        label: 'R3 · 逃出了疯人院', result: 'win',
+        text: '记录：the investigators escaped the Asylum。经验等于胜利区。移除所有符号后加入 2 个 elder_thing，进入 Interlude II。',
+        apply: (state) => { state.flags.uoR3 = true; uoApplyChaosBag(state, 'elder_thing'); }
+      }
+    }
   });
 
   const uo = E.SCENARIOS.oa_03159;
 
-  /* 第一幕 03163：花 3 线索后不是直接拿钥匙，而是四选一：
-     武力(4) / 敏捷(4) / 智力(4) 检定，失败必须换一个没选过的选项；
-     或直接“强行夺走钥匙”。 */
-  uo.act[0].requiresFlag = 'uoKeysResolved';
-  uo.act[0].requiresText = '先决定如何从护士手里取得钥匙';
-  uo.act[0].action = {
-    label: '行动：决定如何取得钥匙（需 3 线索）',
-    cost: 0,
-    can(state, inv) {
-      if (state.flags.uoKeysResolved) return '钥匙已经拿到了';
-      if ((Number(inv.clues) || 0) < 3) return '还需要 3 个线索';
-      return null;
+  /* 卡面混乱袋：Easy/Standard 与 Hard/Expert 两套。 */
+  uo.tokenRules = {
+    skull: (state, inv) => {
+      const hard = state.difficulty === 'hard' || state.difficulty === 'expert';
+      return hard ? 0 : -1;
     },
-    use(state, inv) {
-      inv.clues -= 3;
-      uoOpenKeysChoice(state, inv);
-      return { text: '护士挡在地下室门前：说服、偷窃、威胁，还是直接动手？' };
-    }
+    cultist: (state, inv) => -(Number(inv && inv.horror) || 0),
+    tablet: (state, inv) => {
+      const loc = state.locations[inv && inv.location];
+      return -(Number(loc && loc.shroud) || 0);
+    },
+    elder_thing: 0
   };
 
-  function uoOpenKeysChoice(state, inv) {
-    const tried = state.flags.uoKeysTried || [];
-    const options = [];
-    if (tried.indexOf('combat') < 0) options.push({ key: 'combat', label: '武力(4)：威胁她交出钥匙' });
-    if (tried.indexOf('agi') < 0) options.push({ key: 'agi', label: '敏捷(4)：偷她的钥匙' });
-    if (tried.indexOf('int') < 0) options.push({ key: 'int', label: '智力(4)：说服她交出钥匙' });
-    options.push({ key: 'force', label: '强行夺走钥匙（记住：你强行夺走了钥匙）' });
-    state.pendingChoice = {
-      id: 'uo-keys', inv: inv.id, invName: inv.name,
-      q: '如何取得地下室钥匙？检定失败后不能再选同一个选项。',
-      options
-    };
-  }
-
-  uo.hooks.choiceResolved = (state, payload) => {
-    if (!payload || payload.id !== 'uo-keys') return;
-    const inv = (state.players || []).find((p) => p.id === payload.invId);
-    if (!inv) return;
-    if (payload.choice === 'force') {
-      state.flags.uoKeysResolved = true;
-      state.flags.keysTakenByForce = true;
-      logAdd(state, '你击晕了护士，强行夺走了钥匙。');
-      E.helpers.advanceAct(state);
-      return;
-    }
-    const stat = payload.choice;
-    E.helpers.runTestThen(state, stat, 4, () => 0.2, { inv }, (ok) => {
-    if (ok) {
-      state.flags.uoKeysResolved = true;
-      logAdd(state, '你拿到了钥匙，可以进入地下层。');
-      E.helpers.advanceAct(state);
-    } else {
-      state.flags.uoKeysTried = (state.flags.uoKeysTried || []).concat([stat]);
-      logAdd(state, '这次尝试失败了，必须换一个没选过的办法。');
-      uoOpenKeysChoice(state, inv);
-    }
-    });
+  /* Hard/Expert：skull 额外揭示 1 个标记；每检定限一次。 */
+  uo.revealAnotherToken = (state, token, inv) => {
+    const hard = state.difficulty === 'hard' || state.difficulty === 'expert';
+    return !!(hard && token === 'skull');
   };
 
-  /* 第二幕卡面：未持有黑玛瑙扣环时切到 03165。 */
+  uo.encounterSurge = (state, card) => {
+    if (!card) return false;
+    if (String(card.cardId) === '03085') return true;
+    if (String(card.cardId) === '03097') {
+      return !(state.enemies || []).some((e) => e.health > 0 && uoCardIs(e, '附身'));
+    }
+    return false;
+  };
+
+  uo.canAdvanceAct = (state, def) => {
+    if (def && def.id === '03166') {
+      return uoTasks(state) >= 4 ? false : '还需要完成更多出逃准备（当前 ' + uoTasks(state) + '/6）';
+    }
+    return false;
+  };
+
+  /* Setup：按官方收集牌组、分组 set aside、移除两间大厅、选择起始地点、永久难度标记、Courage。 */
   const uoBaseSetup = uo.hooks.setup;
   uo.hooks.setup = (state, payload) => {
     if (uoBaseSetup) uoBaseSetup(state, payload);
-    if (!state.flags.tookClasp) state.act.cardIdsByFlag = { noClasp: '03165' };
+    const rng = (payload && payload.rng) || state.uoRng || Math.random;
+    state.uoRng = rng;
+    state.flags = state.flags || {};
+
+    state.uoMonsterPile = uoTakeCards(state, UO_MONSTER_IDS);
+    state.uoPossessedPile = uoTakeCards(state, UO_POSSESSED_IDS);
+    state.uoDanielAside = uoTakeCards(state, ['03182b']);
+    state.uoBeneathAct = [];
+    state.flags.uoMonsterSetAside = state.uoMonsterPile.length;
+    state.flags.uoPossessedSetAside = state.uoPossessedPile.length;
+
+    /* 两间大厅：西侧 03168/03169，东侧 03170/03171，各随机移除 1 张。 */
+    const west = ['03168', '03169'];
+    const east = ['03170', '03171'];
+    const removeWest = west[Math.floor(rng() * west.length)];
+    let removeEast = east[Math.floor(rng() * east.length)];
+    if (removeEast === removeWest) removeEast = east[(east.indexOf(removeEast) + 1) % east.length];
+    [removeWest, removeEast].forEach((id) => {
+      state.locations[id].inPlay = false;
+      state.locations[id].revealed = false;
+      state.gameRemoved = state.gameRemoved || [];
+      state.gameRemoved.push(id);
+    });
+    const halls = UO_ASYLUM_IDS.filter((id) => id !== removeWest && id !== removeEast);
+    UO_ASYLUM_IDS.forEach((id) => {
+      state.locations[id].inPlay = halls.indexOf(id) >= 0;
+      state.locations[id].revealed = halls.indexOf(id) >= 0;
+    });
+    state.flags.uoHallsRemoved = [removeWest, removeEast];
+    state.flags.uoStartHalls = halls;
+
+    /* 六个公共地点入场；厨房/花园/地下室在第二幕前锁住。 */
+    ['03172', '03173', '03174', '03175', '03176', '03177'].forEach((id) => {
+      state.locations[id].inPlay = true;
+      state.locations[id].revealed = false;
+    });
+    ['03172', '03176', '03177'].forEach((id) => { state.locations[id].sealed = true; });
+    ['03178', '03179', '03180', '03181'].forEach((id) => {
+      state.locations[id].inPlay = false;
+      state.locations[id].revealed = false;
+    });
+    state.locations['03172'].noInvestigate = false;
+
+    /* 永久战役 token。 */
+    const perm = { easy: '-2', standard: '-3', hard: '-4', expert: '-5' }[state.difficulty || 'standard'] || '-3';
+    state.chaos = state.chaos || [];
+    state.chaos.push(perm);
+    state.flags.uoPermanentToken = perm;
+
+    /* 第二幕版本。 */
+    if (!state.flags.tookClasp) state.flags.uoNoClasp = true;
+
+    /* 起始地点：每人从剩余大厅中选择。 */
+    (state.players || []).forEach((p) => { p.location = halls[0]; });
+    state.start = halls[0];
+    if ((state.players || []).length) {
+      (state.players || []).forEach((p) => uoChooseStartHall(state, p, halls));
+    }
+
+    if (uoConstanceInterviewed(state)) uoAddCourage(state);
+    logAdd(state, 'Setup：Monster ' + state.uoMonsterPile.length + ' / Possessed ' + state.uoPossessedPile.length + '，移除大厅 ' + removeWest + '、' + removeEast + '。');
   };
-  const uoActBase = uo.hooks.actAdvanced;
+
+  /* 幕推进：第二幕解锁上锁地点；第二幕 b 处理 v.I/v.II；第三幕 b 洗回牌库。 */
+  const uoBaseActAdvanced = uo.hooks.actAdvanced;
   uo.hooks.actAdvanced = (state, payload) => {
-    if (uoActBase) uoActBase(state, payload);
-    if (!payload) return;
-    if (payload.stage === 3) {
-      state.act.cardId = state.flags.tookClasp ? '03164' : '03165';
-      if (state.flags.tookClasp) {
-        E.helpers.addStoryAsset ? E.helpers.addStoryAsset(state, { key: 'uoDanielAlly', name: '丹尼尔·契斯特菲尔德', cardId: '03182a', at: '03178' }) : (state.storyAssets = state.storyAssets || [], state.storyAssets.push({ key: 'uoDanielAlly', name: '丹尼尔·契斯特菲尔德', cardId: '03182a', location: '03178' }));
-        logAdd(state, '丹尼尔·契斯特菲尔德加入你们。');
+    if (uoBaseActAdvanced) uoBaseActAdvanced(state, payload);
+    if (payload && payload.stage === 2) {
+      ['03172', '03176', '03177'].forEach((id) => { state.locations[id].sealed = false; });
+      logAdd(state, '第二幕：阿卡姆疯人院的锁与未揭示面文字不再阻止进入。');
+    }
+    if (payload && payload.stage === 3) {
+      if (state.flags.uoNoClasp) {
+        if (!(state.enemies || []).some((e) => e.key === 'uoDaniel' && e.health > 0)) {
+          E.helpers.spawnEnemy(state, 'uoDaniel', '03178');
+          logAdd(state, '第二幕 b（v.II）：丹尼尔在拘禁室以敌人身份出现。');
+        }
       } else {
-        E.helpers.spawnEnemy(state, 'uoDaniel', '03178');
-        logAdd(state, '丹尼尔·契斯特菲尔德以敌人身份出现在病人拘禁室。');
+        const atCell = E.helpers.livingPlayers(state).filter((p) => p.location === '03178');
+        const pick = atCell[0] || E.helpers.livingPlayers(state)[0];
+        if (pick) {
+          state.storyAssets = state.storyAssets || [];
+          state.storyAssets.push({
+            key: 'uoDanielAlly', name: '丹尼尔·契斯特菲尔德', cardId: '03182a',
+            controller: pick.id, location: '03178', asset: true, ally: true,
+            health: 1, maxHealth: 1, sanity: 3, maxSanity: 3,
+            text: '盟友。快速：将丹尼尔移交给同地点的调查员。强制：你受到恐惧时，若未分配给丹尼尔，受到 1 点伤害。'
+          });
+          logAdd(state, '第二幕 b（v.I）：' + pick.name + ' 控制丹尼尔。');
+        }
+        const monsters = uoShuffleDiscardAndBeneath(state, (payload && payload.rng) || state.uoRng);
+        state.flags.uoAct2ShuffledMonsters = monsters;
       }
     }
-    if (payload.stage === 4) logAdd(state, '出逃计划开始：完成 4 项准备后可从花园离开。');
+    if (payload && payload.stage === 4) {
+      const monsters = uoShuffleDiscardAndBeneath(state, (payload && payload.rng) || state.uoRng);
+      if (monsters >= 3) {
+        const low = E.helpers.livingPlayers(state).sort((a, b) => E.helpers.totalStat(state, a, 'will') - E.helpers.totalStat(state, b, 'will'))[0];
+        if (low) {
+          let found = null;
+          while (state.encounter.deck.length) {
+            const card = state.encounter.deck.shift();
+            state.encounter.discard.push(card);
+            if (card.enemy && uoCardIs(E.CARDS[card.enemy] || {}, '怪物')) { found = card; break; }
+          }
+          if (found) E.helpers.resolveEncounterCard(state, found, (payload && payload.rng) || state.uoRng, low);
+          logAdd(state, '第三幕 b：洗入了 ' + monsters + ' 个 Monster，意志最低的 ' + low.name + ' 抽到了怪物。');
+        }
+      }
+    }
   };
 
-  /* 第三幕：6 项出逃准备，完成 4 项即可推进。 */
-  function uoTasks(state) {
-    return ['uoTaskFire', 'uoTaskPatients', 'uoTaskDistract', 'uoTaskRelease', 'uoTaskPatrol', 'uoTaskWay']
-      .filter((k) => state.flags[k]).length;
-  }
-  function uoMark(state, key, text) {
-    state.flags[key] = true;
-    const n = uoTasks(state);
-    logAdd(state, text + '（出逃准备 ' + n + '/6）');
-    if (n >= 4 && state.act.stage === 3) {
-      state.flags.escapeReady = true;
-      logAdd(state, '已达成 4 项出逃准备：可以进入第四幕。');
-      E.helpers.advanceAct(state);
+  /* 议程推进 / 终局。 */
+  const uoBaseAgendaAdvanced = uo.hooks.agendaAdvanced;
+  uo.hooks.agendaAdvanced = (state, payload) => {
+    if (uoBaseAgendaAdvanced) uoBaseAgendaAdvanced(state, payload);
+    if (payload && payload.stage === 2) {
+      if (state.encounter && state.encounter.discard && state.encounter.discard.length) {
+        state.encounter.deck.push(...state.encounter.discard.splice(0, state.encounter.discard.length));
+      }
+      uoShuffleSetAside(state, 'uoPossessedPile', payload.rng || state.uoRng, 'set-aside Possessed');
+      uoPlaceMonsterBeneathAct(state, payload.rng || state.uoRng, '议程 1b');
     }
+    if (payload && payload.stage === 3 && !payload.terminal) {
+      uoPlaceMonsterBeneathAct(state, payload.rng || state.uoRng, '议程 2b', { shuffle: true });
+      if (!uoConstanceSlain(state)) {
+        if (!(state.enemies || []).some((e) => e.key === 'uoConstance' && e.health > 0)) {
+          E.helpers.spawnEnemy(state, 'uoConstance', '03176');
+          logAdd(state, '议程 2b：康斯坦丝·杜梅因在花园出现。');
+        }
+      }
+    }
+    if (payload && payload.terminal && payload.stage === 3) {
+      const resigned = (state.players || []).filter((p) => p.resigned && !p.defeated);
+      (state.players || []).forEach((p) => {
+        if (!p.resigned && !p.defeated) {
+          p.defeated = true;
+          p.insane = true;
+          p.defeatReason = 'His Domain';
+          logAdd(state, '议程 3b：未撤退的 ' + p.name + ' 被击败并发疯。');
+        }
+      });
+      if (resigned.length) {
+        state.pendingResolution = {
+          id: state.scenario + '-uo-terminal',
+          title: '逃出疯人院',
+          text: '已撤退的调查员可以立即推进到第四幕 b，并按是否强行夺钥匙选择 R2 或 R3。',
+          choices: state.flags.uoKeysTakenByForce ? ['R2'] : ['R3']
+        };
+      } else {
+        state.pendingResolution = {
+          id: state.scenario + '-uo-r1', title: '国王取走了它的祭品',
+          text: '所有调查员都被击败。进入 R1。', choices: ['R1']
+        };
+      }
+    }
+  };
+
+  /* Investigator Defeat：先记录发疯；全员倒下时进入 R1。 */
+  uo.hooks.investigatorDefeated = (state, payload) => {
+    if (payload && payload.inv) {
+      payload.inv.insane = true;
+      logAdd(state, payload.inv.name + ' 发疯，等待 Investigator Defeat 处理。');
+    }
+  };
+  uo.onAllDefeated = (state) => {
+    state.pendingResolution = {
+      id: state.scenario + '-uo-all-defeated', title: '国王取走了它的祭品',
+      text: '所有调查员都被击败。进入 R1。', choices: ['R1']
+    };
+  };
+
+  /* 加密/隐藏卡与地点、敌人被动。 */
+  function uoChoiceInv(state, payload) {
+    const raw = payload && (payload.inv && payload.inv.id != null ? payload.inv.id : payload.inv);
+    return E.helpers.livingPlayers(state).find((p) => String(p.id) === String(raw)) || null;
   }
 
-  function uoAbility(id, label, fn) {
-    uo.locationAbilities[id] = { label: label, cost: 1, use: (state, inv, loc, rng) => fn(state, inv, rng) };
+  uo.hooks.choiceResolved = (state, payload) => {
+    const choice = payload && payload.choice;
+    const data = (payload && payload.data) || {};
+    if (payload && payload.id === 'uoStartHall') {
+      const inv = uoChoiceInv(state, payload);
+      if (inv && state.locations[choice] && state.locations[choice].inPlay) {
+        inv.location = choice;
+        logAdd(state, inv.name + ' 从 ' + state.locations[choice].name + ' 开始。');
+      }
+    }
+    if (payload && payload.id === 'uoKeys') {
+      const inv = uoChoiceInv(state, payload);
+      if (!inv) return;
+      if (choice === 'force') {
+        state.flags.uoKeysResolved = true;
+        state.flags.keysTaken = true;
+        state.flags.uoKeysTakenByForce = true;
+        logAdd(state, inv.name + ' 强行从护士手中夺走钥匙。');
+        E.helpers.advanceAct(state);
+        return;
+      }
+      const stat = choice === 'combat' ? 'combat' : choice === 'agi' ? 'agi' : 'int';
+      E.helpers.runTestThen(state, stat, 4, state.uoRng || Math.random, { inv }, (success) => {
+        if (success) {
+          state.flags.uoKeysResolved = true;
+          state.flags.keysTaken = true;
+          state.flags.uoKeysTakenByForce = false;
+          logAdd(state, inv.name + ' 成功取得钥匙。');
+          E.helpers.advanceAct(state);
+        } else {
+          state.flags.uoKeysTried = (state.flags.uoKeysTried || []).concat([stat]);
+          logAdd(state, '取得钥匙失败，本幕不能再选这个方式。');
+          uoOpenKeysChoice(state, inv, state.uoRng);
+        }
+      });
+    }
+    if (payload && payload.id === 'uoWalls') {
+      const inv = uoChoiceInv(state, payload);
+      if (!inv) return;
+      if (choice === 'monster') {
+        uoPlaceMonsterBeneathAct(state, state.uoRng, '墙在逼近');
+      } else {
+        const by = Number(data.by) || 0;
+        if (by > 0) E.helpers.takeHorror(state, inv, by);
+        logAdd(state, '墙在逼近：' + inv.name + ' 受到 ' + by + ' 点恐惧。');
+      }
+    }
+    if (payload && payload.id === 'uoMessDiscard') {
+      const inv = uoChoiceInv(state, payload);
+      if (!inv) return;
+      const ix = Number(choice);
+      if (inv.hand[ix] != null) {
+        const card = inv.hand.splice(ix, 1)[0];
+        inv.discard.push(card);
+        logAdd(state, '食堂：' + inv.name + ' 弃掉 ' + ((E.CARDS[card] || {}).name || card) + '。');
+      }
+    }
+    if (payload && payload.id === 'uoPuppet') {
+      const inv = uoChoiceInv(state, payload);
+      const enemy = (state.enemies || []).find((e) => String(e.id) === String(data.enemyId));
+      if (!inv) return;
+      if (choice === 'boost' && enemy) {
+        enemy.puppetBoost = true;
+        logAdd(state, '哈斯塔的傀儡得到 +3 武力直到调查阶段结束。');
+      } else {
+        E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '哈斯塔的傀儡：' + inv.name + ' 受到 1 点恐惧。');
+      }
+    }
+    if (payload && payload.id === 'uoInfirmary') {
+      const inv = uoChoiceInv(state, payload);
+      if (!inv) return;
+      if (choice === 'damage') {
+        inv.damage = Math.max(0, (Number(inv.damage) || 0) - 1);
+        E.helpers.takeHorror(state, inv, 1, { direct: true });
+        logAdd(state, '医务室：' + inv.name + ' 治愈 1 点伤害，受 1 点直接恐惧。');
+      } else {
+        inv.horror = Math.max(0, (Number(inv.horror) || 0) - 1);
+        E.helpers.takeDamage(state, inv, 1, { direct: true });
+        logAdd(state, '医务室：' + inv.name + ' 治愈 1 点恐惧，受 1 点直接伤害。');
+      }
+    }
+  };
+
+  uo.hooks.enemyEngaged = (state, payload) => {
+    const e = payload && payload.enemy;
+    const inv = payload && payload.inv;
+    if (!e || !inv) return;
+    if (e.key === 'uoSeer') {
+      E.helpers.takeDamage(state, inv, 1);
+      E.helpers.damageEnemy(state, e, 1, { source: 'seer' });
+      logAdd(state, '印记的先知：交战瞬间你受到 1 伤害，并对它造成 1 伤害。');
+    }
+    if (e.key === 'uoPuppet') {
+      E.helpers.queueChoice(state, {
+        id: 'uoPuppet', kind: 'custom', inv: inv.id, invName: inv.name,
+        title: '哈斯塔的傀儡', text: '交战瞬间选择一项。',
+        options: [
+          { key: 'horror', label: '受到 1 点恐惧' },
+          { key: 'boost', label: '它得到 +3 武力直到调查阶段结束' }
+        ],
+        data: { cardId: '03096', enemyId: e.id }
+      });
+    }
+  };
+
+  uo.hooks.enemyDefeated = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    if (e.key === 'uoHaunted' || uoCardIs(e, '附身')) {
+      const inv = (payload && payload.inv) || invAt(state, e.location);
+      if (inv && inv.location === '03168' && !inv.defeated) {
+        E.helpers.drawCards(state, inv, 1);
+        logAdd(state, '收容所大厅（西侧）：击败附身敌人后抽 1 张牌。');
+      }
+    }
+    if (e.key === 'uoConstance') {
+      state.flags.lkConstanceSlain = true;
+      state.flags.lkSlain = state.flags.lkSlain || [];
+      if (!state.flags.lkSlain.some((n) => String(n).indexOf('康斯坦丝') >= 0)) state.flags.lkSlain.push('康斯坦丝·杜梅因');
+      state.victoryDisplay = state.victoryDisplay || [];
+      if (!state.victoryDisplay.some((v) => String(v.name).indexOf('康斯坦丝') >= 0)) {
+        state.victoryDisplay.push({ id: '03065b', name: '康斯坦丝·杜梅因', victory: 0, source: 'enemy' });
+      }
+      logAdd(state, '康斯坦丝被击败，记入 VIPs Slain 与胜利区。');
+    }
+  };
+
+  function invAt(state, locId) {
+    return E.helpers.livingPlayers(state).find((p) => p.location === locId) || null;
   }
-  uoAbility('03172', '行动：厨房无线索时检定意志(2)：在厨房放火', (state, inv, rng) => {
-    const l = state.locations['03172'];
-    if (l.clues > 0) return { ok: false, msg: '厨房还有线索，先调查干净' };
+
+  uo.hooks.enemyEvaded = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (e && e.key === 'uoSpawn' && Number(state.lastTestMargin) <= 2) {
+      E.helpers.takeHorror(state, state.inv, 1);
+      logAdd(state, '哈利之后裔：以 2 点或更少成功躲避，受到 1 点恐惧。');
+    }
+  };
+
+  uo.hooks.testResolved = (state, payload) => {
+    const inv = state.inv;
+    if (!inv) return;
+    const hard = state.difficulty === 'hard' || state.difficulty === 'expert';
+    const token = payload && payload.token;
+    if (token === 'skull' && !(payload && payload.success)) {
+      uoPlaceMonsterBeneathAct(state, state.uoRng, 'skull 失败');
+    }
+    if (hard && (token === 'cultist' || token === 'tablet') && !(payload && payload.success)) {
+      E.helpers.takeHorror(state, inv, 1);
+      logAdd(state, 'Hard/Expert：' + (token === 'cultist' ? 'cultist' : 'tablet') + ' 检定失败，额外受到 1 点恐惧。');
+    }
+    if (token === 'elder_thing') {
+      if (payload && payload.success) {
+        uoPlaceMonsterBeneathAct(state, state.uoRng, 'elder_thing（保留成功）');
+      } else {
+        logAdd(state, 'elder_thing：本次检定视为自动失败。');
+      }
+    }
+    if (state.testAction === 'fight' && state.lastTestEnemyId) {
+      const e = (state.enemies || []).find((x) => String(x.id) === String(state.lastTestEnemyId));
+      if (e && e.key === 'uoHaunted') {
+        E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '被附身的病人：攻击它时受到 1 点恐惧。');
+      }
+    }
+  };
+
+  uo.hooks.playerTurnEnd = (state, payload) => {
+    const inv = payload && payload.inv;
+    if (!inv || inv.defeated || inv.resigned) return;
+    if (inv.location === '03171') {
+      E.helpers.takeHorror(state, inv, 1);
+      if (!inv.defeated) {
+        inv.resources = (Number(inv.resources) || 0) + 2;
+        logAdd(state, '收容所大厅（东侧）：回合结束受到 1 恐惧，获得 2 资源。');
+      }
+    }
+  };
+
+  uo.hooks.roundEnd = (state) => {
+    if (state.flags.uoOoze) {
+      state.flags.uoOoze = false;
+      logAdd(state, '软泥干涸，所有地点隐蔽值恢复。');
+    }
+  };
+
+  uo.hooks.enemyPhaseStart = (state) => {
+    (state.enemies || []).forEach((e) => { e.puppetBoost = false; });
+  };
+
+  /* Act2 v.II 后丹尼尔可通过谈判加入胜利区。 */
+  uo.parleyFor = (state, inv, enemy) => {
+    if (!enemy || enemy.key !== 'uoDaniel') return { ok: false, msg: '这个敌人不能谈判' };
+    if (!state.flags.tookClasp) return { ok: false, msg: '没有黑玛瑙扣环，丹尼尔不会相信你' };
+    E.helpers.defeatEnemy(state, enemy);
+    logAdd(state, inv.name + ' 出示黑玛瑙扣环，丹尼尔加入胜利区。');
+    return { ok: true, state: state };
+  };
+
+  /* 地点行动。 */
+  const uoAbility = (id, label, use) => {
+    uo.locationAbilities = uo.locationAbilities || {};
+    uo.locationAbilities[id] = [{ label: label, cost: 1, use: use }];
+  };
+
+  uoAbility('03170', '行动：受 1 恐惧，自动躲避本地点一个附身敌人', (state, inv) => {
+    const e = (state.enemies || []).find((x) => x.health > 0 && x.location === inv.location && uoCardIs(x, '附身') && !x.exhausted);
+    if (!e) return { ok: false, msg: '这里没有可躲避的附身敌人' };
+    E.helpers.takeHorror(state, inv, 1);
+    if (inv.defeated) return { text: '你承受恐惧后崩溃了。' };
+    e.exhausted = true;
+    e.engaged = false;
+    e.engagedWith = [];
+    inv.engagedWith = (inv.engagedWith || []).filter((id) => String(id) !== String(e.id));
+    logAdd(state, inv.name + ' 受 1 恐惧，自动躲避了 ' + e.name + '。');
+    return { text: '自动躲避 ' + e.name + '。' };
+  });
+
+  uoAbility('03172', '行动：厨房无线索时检定意志(2)：放火', (state, inv, loc, rng) => {
+    if ((Number(loc.clues) || 0) > 0) return { ok: false, msg: '厨房还有线索，先调查干净' };
     return E.helpers.runTestThen(state, 'will', 2, rng, { inv }, (ok) => {
-      if (!ok) return { text: '点火失败。' };
-      uoMark(state, 'uoTaskFire', '你在厨房放了火');
-      return { text: '你在厨房放了火。' };
+      if (!ok) return { text: '火没能点起来。' };
+      uoMarkTask(state, 'uoTaskFire', '你在厨房放火');
+      return { text: '厨房燃起大火。' };
     });
   });
-  uoAbility('03175', '行动：后院无线索时受 1 伤害：煽动病人', (state, inv) => {
-    if (state.locations['03175'].clues > 0) return { ok: false, msg: '后院还有线索，先调查干净' };
+
+  uoAbility('03173', null, null);
+  delete uo.locationAbilities['03173'];
+
+  uoAbility('03174', '行动：治愈 1 伤害并受 1 直接恐惧，或治愈 1 恐惧并受 1 直接伤害（每轮一次）', (state, inv) => {
+    E.helpers.queueChoice(state, {
+      id: 'uoInfirmary', kind: 'custom', inv: inv.id, invName: inv.name,
+      title: '医务室', text: '选择一项。',
+      options: [
+        { key: 'damage', label: '治愈 1 点伤害，然后受 1 点直接恐惧' },
+        { key: 'horror', label: '治愈 1 点恐惧，然后受 1 点直接伤害' }
+      ]
+    });
+    return { text: '医务室处理了伤势。' };
+  });
+  uo.locationAbilities['03174'][0].oncePerRound = true;
+
+  uoAbility('03175', '行动：庭院无线索时受 1 伤害：煽动病人', (state, inv, loc) => {
+    if ((Number(loc.clues) || 0) > 0) return { ok: false, msg: '庭院还有线索，先调查干净' };
     E.helpers.takeDamage(state, inv, 1);
-    uoMark(state, 'uoTaskPatients', '你煽动病人互相攻击');
-    return { text: '你煽动病人互相攻击。' };
+    if (inv.defeated) return { text: '你在混乱中倒下了。' };
+    uoMarkTask(state, 'uoTaskPatients', '你煽动病人制造混乱');
+    return { text: '病人暴动吸引了守卫。' };
   });
-  uoAbility('03176', '行动：花园无线索时检定敏捷(2)：分散守卫', (state, inv, rng) => {
-    if (state.locations['03176'].clues > 0) return { ok: false, msg: '花园还有线索，先调查干净' };
+
+  uoAbility('03176', '行动：花园无线索时检定敏捷(2)：分散守卫', (state, inv, loc, rng) => {
+    if ((Number(loc.clues) || 0) > 0) return { ok: false, msg: '花园还有线索，先调查干净' };
     return E.helpers.runTestThen(state, 'agi', 2, rng, { inv }, (ok) => {
-      if (!ok) return { text: '分散守卫失败。' };
-      uoMark(state, 'uoTaskDistract', '你分散了守卫的注意力');
-      return { text: '你分散了守卫的注意力。' };
+      if (!ok) return { text: '守卫没有上当。' };
+      uoMarkTask(state, 'uoTaskDistract', '你分散了守卫');
+      return { text: '守卫被引开。' };
     });
   });
-  uoAbility('03179', '行动：检定战力(2)：释放危险病人', (state, inv, rng) => {
+
+  uoAbility('03179', '行动：检定武力(2)：释放危险病人', (state, inv, loc, rng) => {
     return E.helpers.runTestThen(state, 'combat', 2, rng, { inv }, (ok) => {
       if (!ok) return { text: '铁门纹丝不动。' };
-      uoMark(state, 'uoTaskRelease', '你释放了一个危险的病人');
-      return { text: '你释放了一个危险的病人。' };
+      uoMarkTask(state, 'uoTaskRelease', '你释放了危险病人');
+      return { text: '危险病人冲出牢房。' };
     });
   });
-  uoAbility('03180', '行动：检定智力(2)：与病人交谈', (state, inv, rng) => {
+
+  uoAbility('03180', '行动：检定智力(2)：与健谈病人交谈', (state, inv, loc, rng) => {
     return E.helpers.runTestThen(state, 'int', 2, rng, { inv }, (ok) => {
-      if (!ok) return { text: '你还是听不懂她的话。' };
-      uoMark(state, 'uoTaskPatrol', '你获知了守卫的巡逻路线');
-      return { text: '你获知了守卫的巡逻路线。' };
+      if (!ok) return { text: '她只是重复同一句话。' };
+      uoMarkTask(state, 'uoTaskPatrol', '你获知了守卫巡逻路线');
+      return { text: '你记下了守卫的巡逻路线。' };
     });
   });
-  uoAbility('03181', '行动：检定意志(当前恐惧)：想起出去的路', (state, inv, rng) => {
-    return E.helpers.runTestThen(state, 'will', Math.max(1, Number(inv.horror) || 1), rng, { inv }, (ok) => {
-      if (!ok) return { text: '记忆依旧模糊。' };
-      uoMark(state, 'uoTaskWay', '你想起了出去的路');
-      return { text: '你想起了出去的路。' };
+
+  uoAbility('03181', '行动：检定意志(当前恐惧)：想起出去的路', (state, inv, loc, rng) => {
+    return E.helpers.runTestThen(state, 'will', Math.max(0, Number(inv.horror) || 0), rng, { inv }, (ok) => {
+      if (!ok) return { text: '记忆仍然破碎。' };
+      uoMarkTask(state, 'uoTaskWay', '你想起了出去的路');
+      return { text: '你想起了通往花园的路。' };
     });
   });
+
+  uo.locationAbilitiesFor = (state, loc) => (uo.locationAbilities || {})[loc.id] || [];
+
+  /* 03177 揭示后把 4 张拘禁室放入场；03178 揭示即满足第二幕目标。 */
+  uo.hooks.enterLocation = (state, payload) => {
+    if (!payload) return;
+    const to = payload.to || payload.location;
+    const id = to && to.id;
+    if (id === '03177' && !payload.wasRevealed) {
+      ['03178', '03179', '03180', '03181'].forEach((x) => {
+        state.locations[x].inPlay = true;
+        state.locations[x].revealed = false;
+      });
+      logAdd(state, '地下室走廊揭示：4 间病人拘禁室进入游戏。');
+    }
+    if (id === '03178' && !payload.wasRevealed && state.act.stage === 2) {
+      state.flags.uoFoundDaniel = true;
+      logAdd(state, '丹尼尔·契斯特菲尔德的拘禁室被揭示。');
+    }
+  };
+
+  /* 食堂：成功调查后弃 1 手牌。 */
+  uo.hooks.afterInvestigate = (state, payload) => {
+    const inv = payload && payload.inv;
+    if (!inv || inv.location !== '03173' || !(payload && payload.success)) return;
+    if (!inv.hand || !inv.hand.length) return;
+    E.helpers.queueChoice(state, {
+      id: 'uoMessDiscard', kind: 'custom', inv: inv.id, invName: inv.name,
+      title: '食堂', text: '你成功调查食堂：弃 1 张手牌。',
+      options: inv.hand.map((id, ix) => ({ key: String(ix), label: (E.CARDS[id] || {}).name || id }))
+    });
+  };
+
+  /* 场景修正：庭院隐蔽值 + 当前恐惧；软泥 +1；哈斯塔傀儡 +3 武力。 */
+  uo.shroudModifier = (state, inv, loc, base) => {
+    let n = Number(base) || 0;
+    if (state.flags.uoOoze) n += 1;
+    if (loc && loc.id === '03175') n += Number(inv && inv.horror) || 0;
+    return n;
+  };
+
+  E.registerHook('enemyStatModifiers', (state, payload) => {
+    if (!state || state.scenario !== 'oa_03159' || !payload || !payload.enemy) return;
+    const e = payload.enemy;
+    if (e.key === 'uoRoach') {
+      const loc = state.locations[e.location];
+      payload.fight += -(Number(loc && loc.shroud) || 0);
+    }
+    if (e.key === 'uoConstance' && e.exhausted) payload.fight += 3;
+    if (e.key === 'uoPuppet' && e.puppetBoost) payload.fight += 3;
+    if (uoCardIs(e, '附身') && e.location === '03169') payload.horror += 1;
+  });
+
+  /* 遭遇牌效果。 */
+  E.registerEncounterEffect('uoStraitjacket', (state, card, rng, inv) => {
+    const t = uoAddThreat(inv, '03185', 'uoStraitjacket', '约束衣', { handSlotPenalty: 2 });
+    if (!t) return;
+    const returned = [];
+    inv.assets = inv.assets || [];
+    inv.assets.slice().forEach((id) => {
+      const c = E.CARDS[id] || {};
+      if (/身体|手部|手|Body|Hand/i.test(String(c.slot || ''))) {
+        returned.push(id);
+      }
+    });
+    returned.forEach((id) => {
+      inv.assets = inv.assets.filter((x) => x !== id);
+      inv.hand.push(id);
+    });
+    inv.handSlotPenalty = (Number(inv.handSlotPenalty) || 0) + 2;
+    inv.bodySlotPenalty = (Number(inv.bodySlotPenalty) || 0) + 2;
+    logAdd(state, '约束衣：' + inv.name + ' 的手部与身体槽位被锁住，必须花 2 个行动摆脱。');
+  });
+
+  E.registerEncounterEffect('uoGiftPity', (state, card, rng, inv) => {
+    inv.hand = inv.hand || [];
+    inv.hand.push('03186');
+    inv.uoGiftPity = true;
+    logAdd(state, '疯狂的礼物（怜悯）：秘密加入 ' + inv.name + ' 的手牌；不能攻击附身敌人。');
+  });
+
+  E.registerEncounterEffect('uoGiftMisery', (state, card, rng, inv) => {
+    inv.hand = inv.hand || [];
+    inv.hand.push('03187');
+    inv.uoGiftMisery = true;
+    logAdd(state, '疯狂的礼物（悲惨）：秘密加入 ' + inv.name + ' 的手牌；不能触发地点行动。');
+  });
+
+  E.registerEncounterEffect('uoWalls', (state, card, rng, inv) => {
+    const shroud = Number((state.locations[inv.location] || {}).shroud) || 0;
+    E.helpers.runTestThen(state, 'will', Math.max(0, shroud), rng, { inv }, (success) => {
+      if (success) return;
+      const by = Math.max(0, Number(state.lastTest && state.lastTest.by) || 0);
+      const options = [{ key: 'horror', label: '受到 ' + by + ' 点恐惧' }];
+      if ((state.uoMonsterPile || []).length) options.push({ key: 'monster', label: '随机怪物置于幕牌库下' });
+      E.helpers.queueChoice(state, {
+        id: 'uoWalls', kind: 'custom', inv: inv.id, invName: inv.name,
+        title: '墙在逼近', text: '选择一项。', options, data: { by: by }
+      });
+    });
+  });
+
+  E.registerEncounterEffect('uoDance', (state, card, rng, inv) => {
+    if (!(state.enemies || []).some((e) => e.health > 0 && uoCardIs(e, '附身'))) {
+      E.helpers.drawEncounter(state, rng, inv);
+      logAdd(state, '黄衣之王的舞蹈：场上没有附身敌人，获得涌动。');
+      return;
+    }
+    E.helpers.runTestThen(state, 'will', 3, rng, { inv }, (success) => {
+      if (!success) uoMovePossessedToInv(state, inv, rng);
+    });
+  });
+
+  function uoWhisper(state, inv, cardId, sub, key, text) {
+    inv.hand = inv.hand || [];
+    inv.hand.push(cardId);
+    logAdd(state, '脑海中的低语（' + sub + '）：秘密加入 ' + inv.name + ' 的手牌；' + text);
+  }
+  E.registerEncounterEffect('uoWhisperDismay', (state, card, rng, inv) => uoWhisper(state, inv, '03084a', '沮丧', 'Dismay', '不能投入技能卡。'));
+  E.registerEncounterEffect('uoWhisperDread', (state, card, rng, inv) => uoWhisper(state, inv, '03084b', '恐惧', 'Dread', '每轮最多移动 1 次。'));
+  E.registerEncounterEffect('uoWhisperAnxiety', (state, card, rng, inv) => uoWhisper(state, inv, '03084c', '焦虑', 'Anxiety', '不能打出快速卡牌。'));
+  E.registerEncounterEffect('uoWhisperDoubt', (state, card, rng, inv) => uoWhisper(state, inv, '03084d', '怀疑', 'Doubt', '不能打出事件。'));
+
+  E.registerEncounterEffect('uoDescent', (state, card, rng, inv) => {
+    if ((Number(inv.horror) || 0) >= 3) {
+      inv.actions = Math.max(0, (Number(inv.actions) || 0) - 1);
+      logAdd(state, '陷入疯狂：' + inv.name + ' 至少有 3 点恐惧，失去 1 个行动。');
+    } else {
+      logAdd(state, '陷入疯狂：' + inv.name + ' 的恐惧不足 3 点，没有失去行动。');
+    }
+  });
+
+  E.registerEncounterEffect('uoCorrosion', (state, card, rng, inv) => {
+    const need = Number((state.locations[inv.location] || {}).shroud) || 0;
+    let total = 0;
+    const gone = [];
+    const isItem = (id) => /道具/i.test(String((E.CARDS[id] || {}).traits || ''));
+    const take = (id) => {
+      const c = E.CARDS[id] || {};
+      total += Number(c.cost) || 0;
+      gone.push(id);
+    };
+    inv.hand.slice().forEach((id) => { if (total < need && isItem(id)) take(id); });
+    (inv.assets || []).slice().forEach((id) => { if (total < need && isItem(id)) take(id); });
+    gone.forEach((id) => {
+      inv.hand = (inv.hand || []).filter((x) => x !== id);
+      inv.assets = (inv.assets || []).filter((x) => x !== id);
+      inv.discard.push(id);
+    });
+    if (!gone.length) {
+      E.helpers.drawEncounter(state, rng, inv);
+      logAdd(state, '腐蚀：没有道具可弃，获得涌动。');
+    } else {
+      logAdd(state, '腐蚀：弃掉总费用 ' + total + ' 的道具（需要 ' + need + '）。');
+    }
+  });
+
+  E.registerEncounterEffect('uoOoze', (state, card, rng, inv) => {
+    state.flags.uoOoze = true;
+    logAdd(state, '软泥：所有地点隐蔽值 +1，直到回合结束。');
+  });
+
+  E.registerEncounterEffect('uoYellowSign', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'will', 4, rng, { inv }, (success) => {
+      if (success) return;
+      E.helpers.takeHorror(state, inv, 2);
+      const pool = (inv.deck || []).filter((id) => {
+        const c = E.CARDS[id] || {};
+        return /weakness/i.test(String(c.subtype || '')) && /疯狂/i.test(String(c.traits || ''));
+      });
+      if (pool.length) {
+        const wid = pool[Math.floor((state.uoRng || Math.random)() * pool.length)];
+        inv.deck = (inv.deck || []).filter((id) => id !== wid);
+        inv.hand.push(wid);
+        logAdd(state, '黄衣之印：你从牌库抽到疯狂弱点「' + (E.CARDS[wid] || {}).name + '」。');
+      } else {
+        logAdd(state, '黄衣之印：牌库中没有疯狂弱点可抽。');
+      }
+      if (inv.deck) uoShuffle(state, inv.deck);
+      logAdd(state, '黄衣之印：受到 2 点恐惧。');
+    });
+  });
+
+  uo.hiddenAction = (state, inv, action, rng) => {
+    if (!inv || !action) return { ok: false, msg: '没有隐藏手牌可处理' };
+    const idx = action.cardId != null ? (inv.hand || []).indexOf(String(action.cardId)) : Number(action.index);
+    const id = (inv.hand || [])[idx];
+    const card = id && E.CARDS[id];
+    if (!card || !card.hidden) return { ok: false, msg: '这张隐藏卡不在手牌' };
+    const need = Math.max(1, Number(card.hiddenActionActions) || 2);
+    if ((Number(inv.actions) || 0) < need) return { ok: false, msg: '行动点不够（需要 ' + need + ' 行动）' };
+    inv.actions -= need;
+    if (card.hiddenMode === 'giftPity' || card.hiddenMode === 'giftMisery') {
+      uoPlaceMonsterBeneathAct(state, rng || state.uoRng, '疯狂的礼物');
+      if (card.hiddenMode === 'giftPity') inv.uoGiftPity = false;
+      else inv.uoGiftMisery = false;
+    }
+    uoDiscardHidden(state, inv, id);
+    logAdd(state, inv.name + ' 花费 ' + need + ' 行动弃掉 ' + card.name + '。');
+    return { ok: true, state: state };
+  };
+
+  /* 威胁区结算：约束衣。 */
+  uo.threatAction = (state, inv, threat, index, rng) => {
+    if (!threat) return false;
+    if (threat.type === 'uoStraitjacket') {
+      if ((Number(inv.actions) || 0) < 2) return { ok: false, msg: '摆脱约束衣需要 2 个行动' };
+      inv.actions -= 2;
+      inv.handSlotPenalty = Math.max(0, (Number(inv.handSlotPenalty) || 0) - 2);
+      inv.bodySlotPenalty = Math.max(0, (Number(inv.bodySlotPenalty) || 0) - 2);
+      inv.threats.splice(index, 1);
+      logAdd(state, inv.name + ' 花 2 个行动摆脱了约束衣。');
+      return { ok: true, state: state };
+    }
+    if (threat.type === 'uoGiftPity' || threat.type === 'uoGiftMisery') {
+      if ((Number(inv.actions) || 0) < 1) return { ok: false, msg: '需要 1 个行动' };
+      inv.actions -= 1;
+      inv.threats.splice(index, 1);
+      if (threat.type === 'uoGiftPity') inv.uoGiftPity = false; else inv.uoGiftMisery = false;
+      if (threat.type === 'uoGiftPity') uoPlaceMonsterBeneathAct(state, rng, '疯狂的礼物（怜悯）');
+      logAdd(state, inv.name + ' 花 1 个行动弃掉了 ' + threat.name + '。');
+      return { ok: true, state: state };
+    }
+    if (threat.type === 'uoWhisper') {
+      if ((Number(inv.actions) || 0) < 2) return { ok: false, msg: '弃掉低语需要 2 个行动' };
+      inv.actions -= 2;
+      inv['uoWhisper' + threat.whisper] = false;
+      inv.threats.splice(index, 1);
+      logAdd(state, inv.name + ' 花 2 个行动压下了低语。');
+      return { ok: true, state: state };
+    }
+    return false;
+  };
+
+  uo.commitBlocked = (state, inv, card) => {
+    if (card && card.hidden) {
+      logAdd(state, '隐藏手牌不能投入检定。');
+      return true;
+    }
+    if (uoHiddenModes(inv).indexOf('dismay') >= 0 && card && card.type === 'skill') {
+      logAdd(state, '脑海中的低语（沮丧）：不能投入技能卡。');
+      return true;
+    }
+    return false;
+  };
+
+  uo.moveLimit = (state, inv) => (uoHiddenModes(inv).indexOf('dread') >= 0 ? 1 : 0);
+
+  uo.fastBlocked = (state, inv) => uoHiddenModes(inv).indexOf('anxiety') >= 0;
+
+  uo.playBlocked = (state, inv, card) => {
+    if (!card) return false;
+    if (card.hidden) return true;
+    if (uoHiddenModes(inv).indexOf('doubt') >= 0 && card.type === 'event') {
+      logAdd(state, '脑海中的低语（怀疑）：不能打出事件。');
+      return true;
+    }
+    if (uoHiddenModes(inv).indexOf('anxiety') >= 0 && (card.fast || card.fastPlay)) {
+      logAdd(state, '脑海中的低语（焦虑）：不能打出快速卡牌。');
+      return true;
+    }
+    return false;
+  };
+
+  uo.locationActionCost = (state, inv, loc, ability) => {
+    if (inv.uoGiftMisery && ability) {
+      return 99;
+    }
+    return 0;
+  };
+
+  uo.damageBlocked = (state, inv, enemy) => {
+    if (inv && inv.uoGiftPity && enemy && uoCardIs(enemy, '附身')) {
+      return '疯狂的礼物（怜悯）：你不能攻击附身敌人。';
+    }
+    return false;
+  };
+
+  uo.enemyDamageBlocked = (state, payload) => {
+    /* 攻击动作由 damageBlocked 拦截；这里不再把“不能攻击”扩大成“不能受到任何伤害”。 */
+  };
 
   /* 第四幕：花园无敌人时才能撤退；强行夺钥匙走 R2，否则 R3。 */
   uo.resignGuard = (state, inv) => {
@@ -6710,8 +7680,6 @@
     if (inv.location !== '03176') return false;
     return !(state.enemies || []).some((e) => e.health > 0 && e.location === '03176');
   };
-  uo.resignGuardText = '第四幕、花园内且没有敌人时才能撤退。';
-  uo.resignResolution = (state) => (state.flags.keysTakenByForce ? 'R2' : 'R3');
-
-  /* 第二幕推进后把丹尼尔放进 03178；03178 揭示即设 foundDanielRoom。 */
+  uo.resignGuardText = '第四幕、在花园且花园没有敌人时才能撤退。';
+  uo.resignResolution = (state) => (state.flags.uoKeysTakenByForce ? 'R2' : 'R3');
 })();

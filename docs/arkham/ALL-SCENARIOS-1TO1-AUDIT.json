@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T01:23:29.707Z",
+  "generatedAt": "2026-12-02T02:33:53.604Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 27,
+    "B-轻风险": 26,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 30,
-    "A-已深审(待实测确认)": 8,
+    "A-已深审(待实测确认)": 9,
     "A-自动无红旗": 4,
     "D-高风险": 77,
     "B-单红旗": 5
   },
   "totals": {
-    "flags": 1940,
-    "ruleGaps": 1457,
+    "flags": 1947,
+    "ruleGaps": 1458,
     "mismatch": 42,
-    "keyword": 441,
-    "process": 131,
+    "keyword": 447,
+    "process": 132,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -34,6 +34,7 @@
     "03043",
     "03061",
     "03120",
+    "03159",
     "03316",
     "01120",
     "02195",
@@ -3565,33 +3566,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "03167",
-            "name": "告别疯人院",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "03186",
-            "name": "疯狂礼物",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03187",
-            "name": "疯狂礼物",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03186",
-            "name": "疯狂礼物",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03187",
-            "name": "疯狂礼物",
-            "kind": "Peril未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3611,9 +3586,10 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 5,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方规则书与卡面逐项重写，6 个官方遭遇组 38 张、14 个地点、7 Monster/7 Possessed/Daniel set aside、四幕三议程与 R1-R3，专项 118/118，页面已验收；边界近似见 03159-AUDIT.md",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "51012",
@@ -4460,6 +4436,36 @@
             "id": "52037",
             "name": "疯狂之主",
             "keyword": "庞大"
+          },
+          {
+            "id": "01175",
+            "name": "尖叫的拜亚基",
+            "keyword": "猎手"
+          },
+          {
+            "id": "01175",
+            "name": "尖叫的拜亚基",
+            "keyword": "猎手"
+          },
+          {
+            "id": "01175",
+            "name": "尖叫的拜亚基",
+            "keyword": "猎物|Prey"
+          },
+          {
+            "id": "03089",
+            "name": "哈利湖水怪",
+            "keyword": "反击"
+          },
+          {
+            "id": "03089",
+            "name": "哈利湖水怪",
+            "keyword": "猎物|Prey"
+          },
+          {
+            "id": "03088",
+            "name": "毕宿五的野兽",
+            "keyword": "庞大"
           }
         ],
         "ruleGaps": [
@@ -4502,6 +4508,36 @@
             "kind": "Peril未接线"
           },
           {
+            "id": "03097",
+            "name": "黄衣之王之舞",
+            "kind": "Surge未接线"
+          },
+          {
+            "id": "03084a",
+            "name": "脑海中的低语",
+            "kind": "Peril未接线"
+          },
+          {
+            "id": "03084b",
+            "name": "脑海中的低语",
+            "kind": "Peril未接线"
+          },
+          {
+            "id": "03084c",
+            "name": "脑海中的低语",
+            "kind": "Peril未接线"
+          },
+          {
+            "id": "03084d",
+            "name": "脑海中的低语",
+            "kind": "Peril未接线"
+          },
+          {
+            "id": "03102",
+            "name": "锈蚀",
+            "kind": "Surge未接线"
+          },
+          {
             "id": "52038",
             "name": "根除疗法",
             "kind": "地点/敌人附属未实现"
@@ -4518,6 +4554,9 @@
           }
         ],
         "processGaps": [
+          {
+            "kind": "无显式 setup 步骤"
+          },
           {
             "kind": "无该剧本专项测试引用"
           }
@@ -4540,7 +4579,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 12,
+      "flagsCount": 24,
       "hard": 3,
       "tier": "D-高风险"
     },
@@ -16709,6 +16748,9 @@
         "ruleGaps": [],
         "processGaps": [
           {
+            "kind": "无显式 setup 步骤"
+          },
+          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -16721,8 +16763,8 @@
           "acts": 4,
           "agendas": 3,
           "locations": 14,
-          "enemies": 3,
-          "encounters": 4
+          "enemies": 10,
+          "encounters": 38
         },
         "official": {
           "acts": 0,
@@ -16750,6 +16792,9 @@
         ],
         "processGaps": [
           {
+            "kind": "无显式 setup 步骤"
+          },
+          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -16762,8 +16807,8 @@
           "acts": 4,
           "agendas": 3,
           "locations": 14,
-          "enemies": 3,
-          "encounters": 6
+          "enemies": 10,
+          "encounters": 40
         },
         "official": {
           "acts": 0,

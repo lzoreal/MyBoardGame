@@ -659,6 +659,15 @@ window.ArkhamEngine = (function () {
         return false;
       }
     }
+    const personalEnter = Number(to.enterCostPersonalClues || 0);
+    if (personalEnter > 0 && (!to.enterCostFrom || to.enterCostFrom.indexOf(inv.location) >= 0)) {
+      if ((Number(inv.clues) || 0) < personalEnter) {
+        log(state, (to.name || locId) + '：进入需要该调查员花费 ' + personalEnter + ' 个线索。');
+        return false;
+      }
+      inv.clues -= personalEnter;
+      log(state, inv.name + ' 花费 ' + personalEnter + ' 个线索进入' + (to.name || locId));
+    }
     const enterNeed = to.enterCostGroupClues
       ? Number(to.enterCostGroupClues)
       : Number(to.enterCostClues || 0) * Math.max(1, livingPlayers(state).length);
@@ -876,9 +885,11 @@ window.ArkhamEngine = (function () {
       attackDiscard: Number(base.attackDiscard) || 0,
       bonusVsLowSanity: Number(base.bonusVsLowSanity) || 0,
       massive: !!base.massive, retaliate: !!base.retaliate, aloof: !!base.aloof,
+      assignMax: !!base.assignMax,
       concealed: Number(base.concealed) || 0,
       concealedPerInvestigator: !!base.concealedPerInvestigator,
       noAoO: !!base.noAoO, holdMove: !!base.holdMove, cannotMove: !!base.cannotMove,
+      noAttackAfterHunterMove: !!base.noAttackAfterHunterMove,
       patrolTarget: base.patrolTarget || null, patrolChoice: !!base.patrolChoice,
       cannotDefeat: !!base.cannotDefeat, attackAllAnywhere: !!base.attackAllAnywhere,
       immuneDamage: !!base.immuneDamage,
@@ -3363,6 +3374,7 @@ window.ArkhamEngine = (function () {
           if (best) {
             enterEnemyLocation(state, e, best.step);
             log(state, e.name + ' 追踪着' + best.target.name + '，移动到' + state.locations[best.step].name);
+            if (e.noAttackAfterHunterMove) e.skipAttackRound = state.round;
             refreshEngagement(state, e);
           }
         }
@@ -3389,6 +3401,7 @@ window.ArkhamEngine = (function () {
         if (best) {
           enterEnemyLocation(state, e, best.step);
           log(state, e.name + ' 追踪着' + best.target.name + '，移动到' + state.locations[best.step].name);
+          if (e.noAttackAfterHunterMove) e.skipAttackRound = state.round;
           refreshEngagement(state, e);
           if (e.byakheeTeleport) {
             let steps = 1;
@@ -5398,6 +5411,14 @@ window.ArkhamEngine = (function () {
       if (toLoc.enterMinClues && (Number(inv.clues) || 0) < Number(toLoc.enterMinClues)) {
         return { ok: false, msg: '进入' + toLoc.name + '至少需要 ' + toLoc.enterMinClues + ' 个线索' };
       }
+      const personalEnter2 = Number(toLoc.enterCostPersonalClues || 0);
+      if (personalEnter2 > 0 && (!toLoc.enterCostFrom || toLoc.enterCostFrom.indexOf(cur.id) >= 0)) {
+        if ((Number(inv.clues) || 0) < personalEnter2) {
+          return { ok: false, msg: '进入' + toLoc.name + '需要你花费 ' + personalEnter2 + ' 个线索' };
+        }
+        inv.clues -= personalEnter2;
+        log(state, inv.name + ' 花费 ' + personalEnter2 + ' 个线索进入' + toLoc.name);
+      }
       const enterNeed2 = toLoc.enterCostGroupClues
         ? Number(toLoc.enterCostGroupClues)
         : Number(toLoc.enterCostClues || 0) * Math.max(1, livingPlayers(state).length);
@@ -5921,6 +5942,7 @@ window.ArkhamEngine = (function () {
       }
       state.testAction = 'fight';
       state.lastTestEnemyTraits = e.traits || '';
+      state.lastTestEnemyId = e.id;
       state.lastTestEnemyElite = !!e.elite;
       return testThen(state, 'combat', enemyStats.fight + enemyLowSanityBonus(state, e), rng, { commit: action.commit, bonus: attackMods.bonus, enemyId: e.id, attackEnemyId: e.id, doubleNegativeToken: !!e.doubleFightPenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0) }, (success) => {
         if (inv.defeated || state.phase === 'ended') return { ok: true, state: state };
@@ -5994,6 +6016,7 @@ window.ArkhamEngine = (function () {
       if (typeof scEvade.actionCostPaid === 'function') scEvade.actionCostPaid(state, inv, 'evade');
       state.testAction = 'evade';
       state.lastTestEnemyTraits = e.traits || '';
+      state.lastTestEnemyId = e.id;
       state.lastTestEnemyElite = !!e.elite;
       return testThen(state, 'agi', enemyStats.evade + enemyLocBonus(state, e, 'enemyEvadeBonus') + enemyLowSanityBonus(state, e), rng, { commit: action.commit, evade: true, enemyId: e.id, evadeEnemyId: e.id, doubleNegativeToken: !!e.doubleEvadePenalty, zeroSanityAutoFail: e.noSanityAutoFail && (Number(inv.horror) || 0) >= (Number(inv.maxSanity) || 0) - (Number(inv.sanityPenalty) || 0) }, (success) => {
         if (inv.defeated || state.phase === 'ended') return { ok: true, state: state };
