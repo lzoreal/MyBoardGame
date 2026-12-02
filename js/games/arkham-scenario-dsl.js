@@ -1961,6 +1961,7 @@
       encounters: spec.encounters || [],
       resolutions: spec.resolutions || {},
       skipMythosDoom: !!spec.skipMythosDoom,
+      skipMythosEncounter: spec.skipMythosEncounter || false,
       explore: !!spec.explore,
       winText: spec.winText || '',
       loseText: spec.loseText || ''

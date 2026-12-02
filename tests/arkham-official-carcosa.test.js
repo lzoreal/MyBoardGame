@@ -779,50 +779,355 @@ lkSt.locations[lkLess.location].clues = 1;
 LK.hooks.enemyPhaseStart(lkSt);
 eq('黛安娜追向线索最少的旁人', lkD.location, lkLess.location);
 
-/* ---------------- 03120 往事回声 ---------------- */
-st = newGame('oa_03120');
-eq('往事回声已注册', !!E.SCENARIOS.oa_03120, true);
-eq('起点入口大厅', st.inv.location, '03127');
-eq('地点数量', Object.keys(st.locations).length, 13);
-eq('隐藏图书馆开局不在场', st.locations['03139'].inPlay, false);
-eq('第一幕 2 线索', st.act.clues, 2);
-eq('第一议程 2 doom', st.agenda.max, 2);
-eq('跳过神话阶段毁灭', E.SCENARIOS.oa_03120.skipMythosDoom, true);
-eq('探求者已在开局生成', st.enemies.some((e) => e.key === 'eoSeeker'), true);
-ok('探求者在历史协会地点', st.enemies.filter((e) => e.key === 'eoSeeker').every((e) => String(st.locations[e.location].name || '').includes('历史协会')));
+/* 场景自定义选择队列：第二个选择排在第一个之后，不覆盖 */
+lkSt = makeLK(0.1);
+const q1 = { id: 'q1', inv: lkSt.inv.id, invName: lkSt.inv.name, title: 'q1', options: [{ key: 'a', label: 'A' }], data: {} };
+const q2 = { id: 'q2', inv: lkSt.inv.id, invName: lkSt.inv.name, title: 'q2', options: [{ key: 'b', label: 'B' }], data: {} };
+eq('首个自定义选择立即生效', E.helpers.queueChoice(lkSt, q1) && lkSt.pendingChoice.id, 'q1');
+eq('第二个自定义选择进入队列', E.helpers.queueChoice(lkSt, q2) && lkSt.choiceQueue.length, 1);
+E.act(lkSt, { type: 'choose', choice: 'a' }, lkSt.inv.id, () => 0.1);
+eq('首个选择结算后弹出队列', lkSt.pendingChoice && lkSt.pendingChoice.id, 'q2');
+E.act(lkSt, { type: 'choose', choice: 'b' }, lkSt.inv.id, () => 0.1);
+eq('队列结算完毕', lkSt.pendingChoice, null);
 
-st.inv.clues = 2;
-st.inv.actions = 3;
-st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
-eq('推进到第二幕', st.act.stage, 2);
-st.inv.clues = 2;
-st.inv.actions = 3;
-st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
-eq('推进到第三幕', st.act.stage, 3);
-eq('隐藏图书馆入场', st.locations['03139'].inPlay, true);
-ok('皮博迪先生加入', st.storyAssets.some((a) => a.key === 'peabody'));
-eq('第三幕需要组队线索', st.act.group, true);
-eq('第三幕只能在隐藏图书馆', st.act.groupAt, '03139');
-eq('第三幕结局选择', E.SCENARIOS.oa_03120.act[2].resolutionChoices.join(','), 'R1,R2');
+/* ---------------- 03120 往事回声（严格 1:1） ---------------- */
+  const EO = E.SCENARIOS.oa_03120;
+  const newEO = (n, rngValue) => E.createInitial([], () => (rngValue == null ? 0.999 : rngValue), {
+    scenario: 'oa_03120',
+    investigators: ['detective', 'scholar', 'seeker', 'guardian'].slice(0, n || 1)
+  });
+  const eoRunTest = (s, value) => {
+    let guard = 0;
+    while (s.testFlow && s.testFlow.stage !== 'done' && guard++ < 30) {
+      E.act(s, { type: 'resolve' }, s.inv.id, () => (value == null ? 0.999 : value));
+    }
+  };
 
-/* 第三幕组队支付 */
-st.inv.location = '03139';
-st.inv.clues = 3;
-st.inv.actions = 3;
-const eoEnd = E.act(st, { type: 'advanceAct' }, st.inv.id, rng);
-eq('第三幕可推进', eoEnd.ok, true);
-eq('进入扣环结局选择', st.pendingResolution && st.pendingResolution.choices.join(','), 'R1,R2');
+  st = newEO(1);
+  eq('往事回声已注册', !!EO, true);
+  eq('章节', EO.chapter, 'The Path to Carcosa · 第三章');
+  eq('下一章', EO.next, 'oa_03159');
+  eq('基础 XP 为 0', EO.xp, 0);
+  eq('起点入口大厅', st.inv.location, '03127');
+  eq('地点数量', Object.keys(st.locations).length, 13);
+  eq('入场地点 9 个', Object.values(st.locations).filter((l) => l.inPlay !== false).length, 9);
+  eq('随机移除 3 个地点', st.gameRemoved.length, 3);
+  ok('每层各移除 1 个', ['地面层', '二层', '三层'].every((floor) => st.gameRemoved.filter((id) => st.locations[id].floor === floor).length === 1));
+  eq('入场历史协会 6 个', Object.values(st.locations).filter((l) => l.inPlay !== false && String(l.name).indexOf('历史协会') >= 0).length, 6);
+  eq('隐藏的图书馆开局不在场', st.locations['03139'].inPlay, false);
+  eq('入口大厅连接所有地面层地点', st.locations['03127'].links.length, 2);
+  eq('二层走廊连接二层地点', st.locations['03131'].links.length, 2);
+  eq('三层走廊连接三层地点', st.locations['03135'].links.length, 2);
+  ok('通道地点互通', st.locations['03128'].links.indexOf('03133') >= 0 && st.locations['03133'].links.indexOf('03136') >= 0);
+  eq('遭遇牌库 33 张', st.encounter.deck.length, 33);
+  eq('Echoes of the Past 8 张', ['03144', '03145', '03146'].reduce((n, id) => n + st.encounter.deck.filter((c) => c.cardId === id).length, 0), 8);
+  eq('Cult of the Yellow Sign 6 张', ['03098', '03099', '03100'].reduce((n, id) => n + st.encounter.deck.filter((c) => c.cardId === id).length, 0), 6);
+  eq('Delusions 6 张', ['03084a', '03084b', '03084c', '03084d', '03085'].reduce((n, id) => n + st.encounter.deck.filter((c) => c.cardId === id).length, 0), 6);
+  eq('The Midnight Masks 只取 5 张诡计', ['01135', '01136'].reduce((n, id) => n + st.encounter.deck.filter((c) => c.cardId === id).length, 0), 5);
+  eq('Locked Doors 2 张', st.encounter.deck.filter((c) => c.cardId === '01174').length, 2);
+  eq('Dark Cult 6 张', ['01169', '01170', '01171'].reduce((n, id) => n + st.encounter.deck.filter((c) => c.cardId === id).length, 0), 6);
+  eq('1 人不预生成探求者', st.enemies.filter((e) => e.key === 'eoSeeker').length, 0);
+  eq('第一幕 2 线索', st.act.clues, 2);
+  eq('第一议程 2 毁灭', st.agenda.max, 2);
+  eq('第一议程跳过神话遭遇', EO.skipMythosEncounter(st), true);
+  st.agenda.stage = 2;
+  eq('第二议程恢复神话遭遇', EO.skipMythosEncounter(st), false);
+  st.agenda.stage = 1;
+  eq('入口大厅 0 线索', st.locations['03127'].clues, 0);
 
-/* 议程 2 推进生成附身宣誓者 */
-st = newGame('oa_03120');
-E.helpers.advanceAgenda(st);
-E.helpers.advanceAgenda(st);
-eq('议程到第 3 段', st.agenda.stage, 3);
-eq('附身宣誓者在入口大厅', st.enemies.some((e) => e.key === 'eoOathspeaker' && e.location === '03127'), true);
-eq('宣誓者前两幕免伤', E.SCENARIOS.oa_03120.enemies.eoOathspeaker.immuneDamageActBelow, 3);
-eq('宣誓者神话结束放毁灭', E.SCENARIOS.oa_03120.enemies.eoOathspeaker.doomOnSelfAtMythosEnd, true);
-eq('入口大厅可撤退', E.SCENARIOS.oa_03120.resignAt[0], '03127');
-eq('撤退结局 R3', E.SCENARIOS.oa_03120.resignResolution, 'R3');
+  st = newEO(2);
+  eq('2 人生成 1 个探求者', st.enemies.filter((e) => e.key === 'eoSeeker').length, 1);
+  eq('2 人探求者在三层', st.locations[st.enemies.find((e) => e.key === 'eoSeeker').location].floor, '三层');
+  eq('2 人遭遇牌库剩 32 张', st.encounter.deck.length, 32);
+  eq('2 人第一幕 4 线索', st.act.clues, 4);
+
+  st = newEO(3);
+  const s3 = st.enemies.filter((e) => e.key === 'eoSeeker');
+  eq('3 人生成 2 个探求者', s3.length, 2);
+  ok('3 人探求者在不同三层地点', s3[0].location !== s3[1].location && s3.every((e) => st.locations[e.location].floor === '三层'));
+  st = newEO(4);
+  const s4 = st.enemies.filter((e) => e.key === 'eoSeeker');
+  eq('4 人生成 3 个探求者', s4.length, 3);
+  ok('4 人探求者地点互不相同', new Set(s4.map((e) => e.location)).size === 3);
+  ok('4 人探求者在二层或三层', s4.every((e) => ['二层', '三层'].indexOf(st.locations[e.location].floor) >= 0));
+
+  st = newEO(2, 0.1);
+  st.flags.lkInterviewed = ['塞巴斯蒂安·莫罗'];
+  EO.hooks.setup(st, { rng: () => 0.1 });
+  eq('访谈过塞巴斯蒂安：入口大厅 1 线索', st.locations['03127'].clues, 1);
+
+  st = newEO(2);
+  st.flags.lkEscaped = true;
+  EO.hooks.setup(st, { rng: () => 0.999 });
+  eq('逃离晚宴：首名调查员第一回合 4 行动', st.players[0].actions, 4);
+  eq('逃离晚宴：第二名获得待发额外行动', st.effects.length, 1);
+
+  st = newEO(1);
+  st.inv.clues = 2;
+  st.inv.actions = 3;
+  st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
+  eq('推进到第二幕', st.act.stage, 2);
+  eq('第二幕 2 线索', st.act.clues, 2);
+  eq('第一幕后补线索未超上限', st.locations['03139'].inPlay, false);
+  st.inv.clues = 2;
+  st.inv.actions = 3;
+  st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
+  eq('推进到第三幕', st.act.stage, 3);
+  eq('隐藏的图书馆入场', st.locations['03139'].inPlay, true);
+  eq('隐藏的图书馆揭示', st.locations['03139'].revealed, true);
+  eq('第三幕为团队线索', st.act.group, true);
+  eq('第三幕只能在隐藏的图书馆', st.act.groupAt, '03139');
+  ok('皮博迪先生加入', st.storyAssets.some((a) => a.key === 'eoPeabody'));
+  eq('第三幕 3 线索', st.act.clues, 3);
+
+  st.inv.clues = 3;
+  st.inv.actions = 3;
+  const eoAtEntry = E.act(st, { type: 'advanceAct' }, st.inv.id, rng);
+  eq('不在隐藏的图书馆不能推进第三幕', eoAtEntry.ok, false);
+  st.inv.location = '03139';
+  st.inv.clues = 3;
+  st.inv.actions = 3;
+  const eoAtLib = E.act(st, { type: 'advanceAct' }, st.inv.id, rng);
+  eq('在隐藏的图书馆可推进第三幕', eoAtLib.ok, true);
+  eq('进入 R1/R2 选择', st.pendingResolution.choices.join(','), 'R1,R2');
+
+  st = newEO(1);
+  E.helpers.advanceAct(st);
+  E.helpers.advanceAct(st);
+  st.locations['03139'].inPlay = true;
+  st.locations['03139'].revealed = true;
+  st.inv.location = '03139';
+  st.inv.clues = 3;
+  E.helpers.advanceAct(st);
+  eq('R1/R2 已弹出', !!st.pendingResolution, true);
+  const eoR1 = E.act(st, { type: 'resolve', choice: 'R1' }, st.inv.id, rng).state;
+  eq('R1 胜利', eoR1.phase, 'ended');
+  eq('R1 取走扣环记录', eoR1.flags.tookClasp, true);
+  eq('R1 XP 按胜利区', eoR1.xpAward, 2);
+
+  st = newEO(1);
+  E.helpers.advanceAct(st);
+  E.helpers.advanceAct(st);
+  st.locations['03139'].inPlay = true;
+  st.locations['03139'].revealed = true;
+  st.inv.location = '03139';
+  st.inv.clues = 3;
+  E.helpers.advanceAct(st);
+  const eoR2 = E.act(st, { type: 'resolve', choice: 'R2' }, st.inv.id, rng).state;
+  eq('R2 胜利', eoR2.phase, 'ended');
+  eq('R2 留下扣环记录', eoR2.flags.eoLeftClasp, true);
+  eq('R2 XP 按胜利区', eoR2.xpAward, 2);
+
+  st = newEO(2);
+  E.helpers.advanceAgenda(st);
+  E.helpers.advanceAgenda(st);
+  const oath = st.enemies.find((e) => e.key === 'eoOathspeaker');
+  ok('议程 2 背面生成附身宣誓者', !!oath && oath.location === '03127');
+  eq('附身宣誓者 4/3', oath.fight + '/' + oath.evade, '4/3');
+  eq('附身宣誓者 2 伤 2 恐', oath.damage + '/' + oath.horror, '2/2');
+  eq('附身宣誓者生命 5/调查员', oath.maxHealth, 10);
+  eq('附身宣誓者 Victory2', oath.victory, 2);
+  ok('附身宣誓者猎手/反击/精英', oath.hunter && oath.retaliate && oath.elite);
+  st.act.stage = 1;
+  eq('前两幕不能伤害宣誓者', E.helpers.damageEnemy(st, oath, 3, {}), 0);
+  st.act.stage = 3;
+  eq('第三幕可以伤害宣誓者', E.helpers.damageEnemy(st, oath, 3, {}), 3);
+  eq('宣誓者剩余 7 生命', oath.health, 7);
+
+  st = newEO(1);
+  E.helpers.advanceAgenda(st);
+  E.helpers.advanceAgenda(st);
+  const oathChoice = st.enemies.find((e) => e.key === 'eoOathspeaker');
+  oathChoice.exhausted = true;
+  EO.hooks.enemyPhaseStart(st);
+  eq('敌军阶段开始弹出宣誓者选择', st.pendingChoice && st.pendingChoice.id, 'eoOathPhase');
+  E.act(st, { type: 'choose', choice: 'ready' }, st.inv.id, rng);
+  eq('选择准备宣誓者', oathChoice.exhausted, false);
+  EO.hooks.enemyPhaseStart(st);
+  E.act(st, { type: 'choose', choice: 'doom' }, st.inv.id, rng);
+  eq('选择放毁灭', oathChoice.doom, 1);
+
+  st = newEO(1);
+  E.helpers.advanceAgenda(st);
+  E.helpers.advanceAgenda(st);
+  const seb = st.enemies.find((e) => e.key === 'eoSebastien');
+  ok('未在 VIPs Slain 时生成塞巴斯蒂安', !!seb && seb.location === '03127');
+  E.helpers.damageEnemy(st, seb, 5, {});
+  eq('击败塞巴斯蒂安记录 VIPs Slain', st.flags.lkSebastienSlain, true);
+  ok('塞巴斯蒂安进入胜利区', st.victoryDisplay.some((x) => x.id === '03068b'));
+
+  st = newEO(1);
+  E.helpers.advanceAct(st);
+  E.helpers.advanceAct(st);
+  st.locations['03139'].inPlay = true;
+  st.locations['03139'].revealed = true;
+  st.act.stage = 3;
+  const oath3 = E.helpers.spawnEnemy(st, 'eoOathspeaker', '03127');
+  E.helpers.damageEnemy(st, oath3, 5, {});
+  eq('击败宣誓者弹出褴褛披风选择', st.pendingChoice && st.pendingChoice.id, 'eoR3Cloak');
+  E.act(st, { type: 'choose', choice: 'take' }, st.inv.id, rng);
+  eq('击败宣誓者进入 R3', st.phase, 'ended');
+  eq('R3 记录摧毁誓言者', st.flags.eoDestroyed, true);
+  eq('R3 拿取褴褛披风', st.flags.eoTatteredCloak, true);
+  eq('R3 XP 含宣誓者与图书馆', st.xpAward, 4);
+
+  st = newEO(1);
+  st.locations['03139'].inPlay = true;
+  st.locations['03139'].revealed = true;
+  const eoResign = E.act(st, { type: 'resign' }, st.inv.id, rng).state;
+  eq('入口大厅可撤退', eoResign.phase, 'ended');
+  eq('撤退走 R4', eoResign.flags.eoR4, true);
+  eq('R4 额外 1 经验', eoResign.xpAward, 3);
+
+  st = newEO(1);
+  st.enemies = [{ doom: 2 }, { doom: 1 }];
+  eq('普通骷髅 -最高敌人毁灭', EO.tokenRules.skull(st), -2);
+  eq('困难骷髅 -敌人毁灭总数', E.SCENARIOS.oa_03120.tokenRules.skull(Object.assign({}, st, { difficulty: 'hard' })), -3);
+  eq('普通信徒 -2', EO.tokenRules.cultist(st), -2);
+  eq('困难信徒 -4', EO.tokenRules.cultist(Object.assign({}, st, { difficulty: 'expert' })), -4);
+
+  st = newEO(1);
+  st.enemies = [{ key: 'eoFanatic', name: '狂徒', location: st.inv.location, health: 2, doom: 0, cultist: true, traits: '异教徒' }];
+  st.inv.hand = ['01021', '01022'];
+  EO.hooks.testResolved(st, { token: 'cultist', success: false, inv: st.inv });
+  eq('信徒失败给最近敌人 1 毁灭', st.enemies[0].doom, 1);
+  EO.hooks.testResolved(st, { token: 'tablet', success: false, inv: st.inv });
+  eq('石碑失败随机弃 1 手牌', st.inv.hand.length, 1);
+  EO.hooks.testResolved(st, { token: 'elder_thing', success: false, inv: st.inv });
+  eq('古神失败所在地有敌人受 1 恐惧', st.inv.horror, 1);
+
+  st = newEO(1);
+  st.inv.clues = 1;
+  E.helpers.spawnEnemy(st, 'eoFanatic', st.inv.location);
+  E.helpers.runEncounterEffect('eoLedAstray', st, { name: '引入歧途' }, () => 0.1, st.inv);
+  eq('引入歧途弹出选择', st.pendingChoice && st.pendingChoice.id, 'eoLedAstray');
+  E.act(st, { type: 'choose', choice: 'doom' }, st.inv.id, rng);
+  eq('引入歧途选择议程毁灭', st.agenda.doom, 1);
+
+  st = newEO(1);
+  st.inv.clues = 1;
+  const eoFan = E.helpers.spawnEnemy(st, 'eoFanatic', st.inv.location);
+  E.helpers.runEncounterEffect('eoLedAstray', st, { name: '引入歧途' }, () => 0.1, st.inv);
+  E.act(st, { type: 'choose', choice: 'clue' }, st.inv.id, rng);
+  eq('引入歧途线索进入敌人并翻成毁灭', eoFan.doom, 1);
+  eq('引入歧途消耗调查员线索', st.inv.clues, 0);
+
+  st = newEO(1);
+  st.agenda.doom = 2;
+  st.agenda.max = 10;
+  const eoCult = E.helpers.spawnEnemy(st, 'eoFanatic', '03137');
+  eoCult.doom = 2;
+  E.helpers.runEncounterEffect('eoCultSearch', st, { name: '邪教的搜查' }, () => 0.1, st.inv);
+  eq('邪教的搜查把敌人毁灭移到议程', st.agenda.doom, 4);
+  eq('邪教的搜查清空敌人毁灭', eoCult.doom, 0);
+
+  st = newEO(1);
+  const eoSeek = E.helpers.spawnEnemy(st, 'eoSeeker', '03137');
+  st.locations['03137'].clues = 1;
+  EO.hooks.mythosPhaseEnd(st);
+  eq('探求者神话末移动线索并翻成毁灭', eoSeek.doom, 1);
+  eq('探求者移动后地点无线索', st.locations['03137'].clues, 0);
+
+  st = newEO(1);
+  st.locations['03128'].clues = 1;
+  const eoFan2 = E.helpers.spawnEnemy(st, 'eoFanatic', '03128');
+  EO.hooks.enemySpawned(st, { enemy: eoFan2 });
+  eq('狂徒生成移走地点线索并翻成毁灭', eoFan2.doom, 1);
+  eq('狂徒生成地点线索归零', st.locations['03128'].clues, 0);
+
+  st = newEO(1);
+  st.inv.clues = 1;
+  const eoAgent = E.helpers.spawnEnemy(st, 'eoAgent', st.inv.location);
+  EO.hooks.enemyAttacked(st, { enemy: eoAgent, target: st.inv });
+  eq('特使攻击后夺走线索并翻成毁灭', eoAgent.doom, 1);
+  eq('特使攻击后调查员线索归零', st.inv.clues, 0);
+
+  st = newEO(1);
+  const eoAco = E.helpers.spawnEnemy(st, 'eoAcolyte', st.inv.location);
+  eq('侍僧生成获得 1 毁灭', eoAco.doom, 1);
+  const eoWiz = E.helpers.spawnEnemy(st, 'eoWizard', st.inv.location);
+  EO.hooks.mythosPhaseEnd(st);
+  eq('巫师神话末获得 1 毁灭', eoWiz.doom, 1);
+
+  st = newEO(1);
+  E.helpers.advanceAct(st);
+  E.helpers.advanceAct(st);
+  const eoSa = st.storyAssets.find((a) => a.key === 'eoPeabody');
+  eq('皮博迪生命 2', eoSa.maxHealth, 2);
+  eq('皮博迪理智 2', eoSa.maxSanity, 2);
+  st.inv.location = '03127';
+  E.act(st, { type: 'storyAbility', key: 'eoPeabody' }, st.inv.id, () => 0.1);
+  eq('皮博迪选择地点', st.pendingChoice && st.pendingChoice.id, 'eoPeabody');
+  E.act(st, { type: 'choose', choice: '03139' }, st.inv.id, () => 0.1);
+  ok('皮博迪给隐藏图书馆通道', String(st.locations['03139'].traits).indexOf('通道') >= 0);
+  eq('皮博迪让隐藏图书馆隐蔽 -1', E.helpers.effectiveLocationShroud(st, st.inv, st.locations['03139']), 3);
+  eq('皮博迪横置', eoSa.exhausted, true);
+  EO.hooks.roundEnd(st);
+  eq('回合末皮博迪准备', eoSa.exhausted, false);
+  eq('回合末移除临时通道', String(st.locations['03139'].traits).indexOf('通道'), -1);
+  eq('回合末恢复隐蔽 4', E.helpers.effectiveLocationShroud(st, st.inv, st.locations['03139']), 4);
+
+  st = newEO(1);
+  st.storyAssets = [{ key: 'eoPeabody', controller: st.inv.id, location: '03137', health: 2, maxHealth: 2, exhausted: false }];
+  st.players[0].location = '03137';
+  eq('调查员在 03137 控制皮博迪时隐蔽 -2', E.helpers.effectiveLocationShroud(st, st.inv, st.locations['03137']), 2);
+
+  st = newEO(1, 0.999);
+  st.inv.location = '03128';
+  st.locations['03128'].clues = 1;
+  st.inv.assetInstances = [{ id: '01021', exhausted: false }];
+  EO.locationAbilitiesFor(st, st.locations['03128'], st.inv)[0].use(st, st.inv, st.locations['03128']);
+  eq('03128 横置盟友发现线索', st.inv.clues, 1);
+  eq('03128 横置盟友', st.inv.assetInstances[0].exhausted, true);
+
+  st = newEO(1);
+  st.inv.location = '03131';
+  Object.values(st.locations).forEach((l) => { if (l.inPlay !== false) { l.revealed = true; l.clues = 0; } });
+  EO.locationAbilitiesFor(st, st.locations['03131'], st.inv)[0].use(st, st.inv, st.locations['03131']);
+  eq('宁静走廊条件满足后放置人数线索', st.locations['03131'].clues, 1);
+
+  st = newEO(1, 0.1);
+  st.inv.location = '03134';
+  st.inv.stats.int = 10;
+  st.chaos = ['0'];
+  st.tokenRules = {};
+  E.helpers.spawnEnemy(st, 'eoFanatic', '03134').doom = 1;
+  E.act(st, { type: 'locationAbility', slot: 0 }, st.inv.id, () => 0.999);
+  eoRunTest(st, 0.999);
+  eq('03134 成功弹出夺取毁灭选择', st.pendingChoice && st.pendingChoice.id, 'eoStealDoom');
+  E.act(st, { type: 'choose', choice: String(st.enemies.find((e) => e.key === 'eoFanatic').id) }, st.inv.id, () => 0.999);
+  eq('03134 毁灭翻成线索', st.inv.clues, 1);
+  eq('03134 敌人毁灭减少', st.enemies.find((e) => e.key === 'eoFanatic').doom, 0);
+
+  st = newEO(1, 0.1);
+  st.inv.location = '03133';
+  st.locations['03133'].clues = 2;
+  EO.hooks.afterInvestigate(st, { success: true, inv: st.inv, location: st.locations['03133'] });
+  eq('03133 成功调查弹出反应', st.pendingChoice && st.pendingChoice.id, 'eoReaction');
+  E.act(st, { type: 'choose', choice: 'yes' }, st.inv.id, () => 0.999);
+  eq('03133 反应承受 2 恐惧', st.inv.horror, 2);
+  eq('03133 反应额外发现 1 线索', st.inv.clues, 1);
+  eq('03133 反应移走地点 1 线索', st.locations['03133'].clues, 1);
+
+  st = newEO(1);
+  st.inv.location = '03137';
+  const eoDoorCard = { id: '01174#1', cardId: '01174', name: '上锁的门', type: 'treachery', traits: '障碍', effect: 'om_locked_door' };
+  st.locations['03137'].lockedDoor = true;
+  st.locations['03137'].noInvestigate = true;
+  eq('上锁的门可附属到地点', !!st.locations['03137'].lockedDoor, true);
+  st.inv.stats.combat = 10;
+  E.act(st, { type: 'breakDoor', stat: 'combat' }, st.inv.id, () => 0.999);
+  eoRunTest(st, 0.999);
+  eq('破门后地点可调查', st.locations['03137'].noInvestigate, false);
+
+  st = newEO(1);
+  st.inv.clues = 1;
+  const eoHunt = E.helpers.spawnEnemy(st, 'eoSeeker', st.inv.location);
+  E.helpers.runEncounterEffect('eoHuntingShadow', st, { name: '猎影' }, () => 0.1, st.inv);
+  eq('猎影弹出线索或伤害选择', st.pendingChoice && st.pendingChoice.id, 'eoHuntingShadow');
+  E.act(st, { type: 'choose', choice: 'clue' }, st.inv.id, rng);
+  eq('猎影花费 1 线索', st.inv.clues, 0);
+  eq('猎影不造成伤害', st.inv.damage, 0);
 
 /* ---------------- 03159 邪秽誓约 ---------------- */
 st = newGame('oa_03159');

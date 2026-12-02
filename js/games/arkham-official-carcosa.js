@@ -1220,7 +1220,7 @@
       }
     },
     revealAnotherToken: (state, token) => token === 'skull',
-    campaignFlags: ['lkConstanceSlain', 'lkJordanSlain', 'lkHarukoSlain', 'lkSebastienSlain', 'lkAshleighSlain']
+    campaignFlags: ['lkInterviewed', 'lkSlain', 'lkEscaped', 'lkConstanceSlain', 'lkJordanSlain', 'lkHarukoSlain', 'lkSebastienSlain', 'lkAshleighSlain']
   });
 
   const lk = E.SCENARIOS.oa_03061;
@@ -1553,11 +1553,7 @@
     }
     if (e.key === 'lkPuppet') {
       const targetId = (e.engagedWith && e.engagedWith[0]) || (state.inv && state.inv.id);
-      if (state.pendingChoice) {
-        e.lkPuppetFight = true;
-        return;
-      }
-      state.pendingChoice = {
+      const choice = {
         id: 'lkPuppet', inv: targetId, invName: ((state.players || []).find((p) => String(p.id) === String(targetId)) || {}).name || '',
         title: '哈斯塔的傀儡', q: '它与你交战：受到 1 恐惧，还是让它直到调查阶段结束获得 +3 战斗？',
         options: [
@@ -1566,6 +1562,10 @@
         ],
         data: { enemyId: e.id, resumeMythos: !!state.mythosCtx }
       };
+      if (!E.helpers.queueChoice(state, choice)) {
+        e.lkPuppetFight = true;
+        logAdd(state, '哈斯塔的傀儡：选择窗口被占用，暂按 +3 战斗处理。');
+      }
     }
   };
 
@@ -1746,11 +1746,16 @@
       return;
     }
     options.push({ key: 'lkFD:self', label: '受到 1 恐惧和 1 伤害' });
-    state.pendingChoice = {
+    const choice = {
       id: 'lkFineDining', inv: inv.id, invName: inv.name,
       title: '正式晚宴', q: '你必须在旁人身上放 1 个自己的线索，或受到 1 恐惧和 1 伤害。',
       options: options, data: { resumeMythos: !!state.mythosCtx }
     };
+    if (!E.helpers.queueChoice(state, choice)) {
+      E.helpers.takeHorror(state, inv, 1);
+      E.helpers.takeDamage(state, inv, 1);
+      logAdd(state, '正式晚宴：选择窗口被占用，暂按受到 1 恐惧和 1 伤害结算。');
+    }
   });
 
   E.registerEncounterEffect('lkToughCrowd', function (state, card, rng, inv) {
@@ -1928,12 +1933,15 @@
       return;
     }
     data.options = items.map((it, ix) => Object.assign({ key: 'lkC' + ix }, it));
-    state.pendingChoice = {
+    const choice = {
       id: 'lkCorrosion', inv: inv.id, invName: inv.name,
       title: '腐蚀', q: '还需弃掉印刷费用至少 ' + data.remaining + ' 的物品（X=' + data.need + '）。',
       options: data.options.map((o) => ({ key: o.key, label: o.label })),
       data: { resumeMythos: !!state.mythosCtx }
     };
+    if (!E.helpers.queueChoice(state, choice)) {
+      logAdd(state, '腐蚀：选择窗口被占用，保留 X=' + data.need + ' 的待结算状态。');
+    }
   }
 
   function lkCorrosionFinish(state, inv) {
@@ -1995,133 +2003,1073 @@
 
   /* ---------------- 03120 往事回声 Echoes of the Past ---------------- */
 
-  E.defineScenario({
-    key: 'oa_03120', scenarioId: '03120',
+  const EO_GROUND_HS = ['03128', '03129', '03130'];
+  const EO_SECOND_HS = ['03132', '03133', '03134'];
+  const EO_THIRD_HS = ['03136', '03137', '03138'];
+  const EO_FLOOR_OF = {
+    '03127': '地面层', '03128': '地面层', '03129': '地面层', '03130': '地面层',
+    '03131': '二层', '03132': '二层', '03133': '二层', '03134': '二层',
+    '03135': '三层', '03136': '三层', '03137': '三层', '03138': '三层'
+  };
+
+  function eoLiving(state) {
+    return (state.players || []).filter((p) => p && !p.defeated && !p.resigned);
+  }
+
+  function eoPickOne(state, rng, list) {
+    if (!list.length) return null;
+    const r = typeof rng === 'function' ? rng() : Math.random();
+    return list[Math.floor(r * list.length)] || list[0];
+  }
+
+  function eoHasTrait(obj, word) {
+    return String((obj && obj.traits) || '').indexOf(word) >= 0;
+  }
+
+  function eoIsCultist(e) {
+    return !!e && (e.cultist === true || eoHasTrait(e, '异教徒'));
+  }
+
+  function eoSebastienWasInterviewed(state) {
+    const f = state.flags || {};
+    if (Array.isArray(f.lkInterviewed)) return f.lkInterviewed.some((n) => String(n).indexOf('塞巴斯蒂安') >= 0);
+    return !!f.lkSebastienInterviewed;
+  }
+
+  function eoSebastienWasSlain(state) {
+    const f = state.flags || {};
+    if (f.lkSebastienSlain) return true;
+    if (Array.isArray(f.lkSlain)) return f.lkSlain.some((n) => String(n).indexOf('塞巴斯蒂安') >= 0);
+    return false;
+  }
+
+  function eoMarkSebastienSlain(state) {
+    state.flags = state.flags || {};
+    state.flags.lkSebastienSlain = true;
+    state.flags.lkSlain = state.flags.lkSlain || [];
+    if (state.flags.lkSlain.indexOf('塞巴斯蒂安·莫罗') < 0) state.flags.lkSlain.push('塞巴斯蒂安·莫罗');
+  }
+
+  function eoRefreshLinks(state) {
+    const locs = Object.keys(state.locations || {}).map((id) => state.locations[id])
+      .filter((l) => l && l.inPlay !== false);
+    const byFloor = (floor, selfId) => locs.filter((l) => l.id !== selfId && l.floor === floor).map((l) => l.id);
+    Object.keys(state.locations || {}).forEach((id) => {
+      const l = state.locations[id];
+      if (!l) return;
+      l.links = [];
+      if (l.inPlay === false) return;
+      if (id === '03127') l.links = byFloor('地面层', id);
+      else if (id === '03131') l.links = byFloor('二层', id);
+      else if (id === '03135') l.links = byFloor('三层', id);
+    });
+    const passages = locs.filter((l) => eoHasTrait(l, '通道'));
+    passages.forEach((l) => {
+      l.links = passages.filter((x) => x.id !== l.id).map((x) => x.id);
+    });
+  }
+
+  function eoApplyLayout(state) {
+    const slots = [[18, 20], [82, 20], [18, 50], [82, 50], [18, 80], [82, 80]];
+    const hs = Object.keys(state.locations || {}).map((id) => state.locations[id])
+      .filter((l) => l && l.inPlay !== false && String(l.name || '').indexOf('历史协会') >= 0)
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    hs.forEach((l, i) => {
+      const s = slots[i] || [50, 50];
+      l.x = s[0];
+      l.y = s[1];
+    });
+    if (state.locations['03131']) Object.assign(state.locations['03131'], { x: 50, y: 20 });
+    if (state.locations['03135']) Object.assign(state.locations['03135'], { x: 50, y: 50 });
+    if (state.locations['03127']) Object.assign(state.locations['03127'], { x: 50, y: 80 });
+    if (state.locations['03139']) Object.assign(state.locations['03139'], { x: 94, y: 8 });
+  }
+
+  function eoClueCapOf(loc) {
+    return Math.max(0, Number(loc && (loc.clueCap != null ? loc.clueCap : loc.clues0)) || 0);
+  }
+
+  function eoFlipEnemyCluesToDoom(state, e) {
+    if (!e || (Number(e.clues) || 0) <= 0) return 0;
+    const n = Number(e.clues) || 0;
+    e.clues = 0;
+    e.doom = (Number(e.doom) || 0) + n;
+    logAdd(state, '埋藏的真相：' + e.name + ' 身上的 ' + n + ' 个线索翻面成为毁灭标记。');
+    return n;
+  }
+
+  function eoPlaceClueOnEnemy(state, e, n) {
+    if (!e) return 0;
+    const amount = Math.max(0, Number(n) || 0);
+    e.clues = (Number(e.clues) || 0) + amount;
+    eoFlipEnemyCluesToDoom(state, e);
+    return amount;
+  }
+
+  function eoTakeEnemyClues(state, inv, e) {
+    if (!e) return 0;
+    const n = Number(e.clues) || 0;
+    if (n > 0 && inv) {
+      inv.clues = (Number(inv.clues) || 0) + n;
+      logAdd(state, inv.name + ' 控制 ' + e.name + ' 身上的 ' + n + ' 个线索。');
+    }
+    e.clues = 0;
+    return n;
+  }
+
+  function eoNearestEnemy(state, fromId) {
+    const enemies = (state.enemies || []).filter((e) => (Number(e.health) || 0) > 0);
+    if (!enemies.length) return null;
+    const dist = { [fromId]: 0 };
+    const q = [fromId];
+    while (q.length) {
+      const id = q.shift();
+      const loc = state.locations[id];
+      (loc && loc.links || []).forEach((x) => {
+        if (dist[x] == null && state.locations[x] && state.locations[x].inPlay !== false) {
+          dist[x] = dist[id] + 1;
+          q.push(x);
+        }
+      });
+    }
+    enemies.sort((a, b) => {
+      const da = dist[a.location] == null ? 99 : dist[a.location];
+      const db = dist[b.location] == null ? 99 : dist[b.location];
+      return da - db;
+    });
+    return enemies[0];
+  }
+
+  function eoAddPeabody(state, inv) {
+    if (!inv) return null;
+    state.storyAssets = state.storyAssets || [];
+    if (state.storyAssets.some((x) => x && x.key === 'eoPeabody')) return null;
+    const sa = {
+      id: 'eoPeabody', key: 'eoPeabody', card: '03141', cardId: '03141', code: '03141', name: '皮博迪先生',
+      controller: inv.id, location: inv.location, health: 2, maxHealth: 2,
+      sanity: 2, maxSanity: 2, exhausted: false, ally: true,
+      text: '行动：横置皮博迪先生并选择你所在地点的一个地点，直到皮博迪先生准备：该地点隐蔽值 -1，并获得通道特征。'
+    };
+    state.storyAssets.push(sa);
+    logAdd(state, inv.name + ' 控制了皮博迪先生。');
+    return sa;
+  }
+
+  function eoPeabody(state) {
+    return (state.storyAssets || []).find((x) => x && x.key === 'eoPeabody' && (Number(x.health) || 0) > 0);
+  }
+
+  function eoRestorePeabodyTarget(state) {
+    const id = state.flags && state.flags.eoPeabodyLoc;
+    const loc = id && state.locations[id];
+    if (loc) {
+      loc.eoPeabody = false;
+      if (loc.eoOldTraits != null) loc.traits = loc.eoOldTraits;
+      delete loc.eoOldTraits;
+    }
+    if (state.flags) delete state.flags.eoPeabodyLoc;
+  }
+
+  function eoPeabodyApply(state, locId) {
+    const sa = eoPeabody(state);
+    const loc = state.locations[locId];
+    if (!sa || !loc) return false;
+    eoRestorePeabodyTarget(state);
+    sa.exhausted = true;
+    loc.eoPeabody = true;
+    loc.eoOldTraits = loc.traits || '';
+    if (!eoHasTrait(loc, '通道')) loc.traits = (loc.traits ? loc.traits + ' ' : '') + '通道.';
+    state.flags = state.flags || {};
+    state.flags.eoPeabodyLoc = loc.id;
+    eoRefreshLinks(state);
+    logAdd(state, '皮博迪先生指向' + loc.name + '：隐蔽值 -1，获得通道特征。');
+    return true;
+  }
+
+  function eoOathspeaker(state) {
+    return (state.enemies || []).find((e) => e && (e.card === '03140' || e.cardId === '03140') && (Number(e.health) || 0) > 0);
+  }
+
+  function eoApplyR3(state) {
+    state.flags = state.flags || {};
+    state.flags.eoDestroyed = true;
+    const choice = {
+      id: 'eoR3Cloak', inv: state.inv && state.inv.id, invName: state.inv && state.inv.name,
+      title: 'R3：褴褛披风', q: '任意一名调查员可将褴褛披风加入牌组，是否拿取？',
+      options: [{ key: 'take', label: '拿取褴褛披风' }, { key: 'skip', label: '不拿取' }]
+    };
+    if (!E.helpers.queueChoice(state, choice)) {
+      E.helpers.endGame(state, 'win', 'R3：你摧毁了附身宣誓者，夺走了它守护的秘密。');
+    }
+  }
+
+  function eoApplyR4(state) {
+    state.flags = state.flags || {};
+    state.flags.eoR4 = true;
+    E.helpers.endGame(state, 'win', 'R4：邪教已经找到了前进的道路。你们勉强逃出历史协会，每人获得 1 点额外经验。');
+  }
+
+  const eo = E.defineScenario({
+    key: 'oa_03120',
+    scenarioId: '03120',
     chapter: 'The Path to Carcosa · 第三章',
-    campaign: 'The Path to Carcosa',
-    name: '往事回声', subtitle: 'Echoes of the Past',
-    order: 30003, next: 'oa_03159', xp: 3,
-    start: '03127', startLabel: '进入历史协会',
-    canResign: true, resignAt: ['03127'], resignResolution: 'R3',
-    intro: '历史协会的大门在你们身后关上。楼上传来脚步声，但这座建筑里不该还有别人。',
-    how: '官方流程：入口大厅连接全部一楼；宁静的走廊连接同层；带[[通道]]的地点互通。第一、二幕各 2 线索，推进时给已揭示的历史协会地点补线索；第二幕推进放出皮博迪先生和隐藏的图书馆；第三幕只能在隐藏的图书馆共同花 3 线索。议程每段跳过神话阶段毁灭，第二段推进生成附身宣誓者，第三段走完进入 R4。',
-    map: '03127>03128,03129,03130;03128>03133,03136,03137,03139;03131>03132,03133,03134;03135>03136,03137,03138;03139>03128,03133,03136,03137;03129>03131;03130>03131;03132>03131;03134>03131;03138>03135;03136>03135;03137>03135',
-    skipMythosDoom: true,
+    name: '往事回声',
+    subtitle: 'Echoes of the Past',
+    order: 30003,
+    next: 'oa_03159',
+    start: '03127',
+    map: [
+      '03127>03128,03129,03130',
+      '03131>03132,03133,03134',
+      '03135>03136,03137,03138',
+      '03128>03133,03136,03137,03139',
+      '03133>03128,03136,03137,03139',
+      '03136>03128,03133,03137,03139',
+      '03137>03128,03133,03136,03139',
+      '03139>03128,03133,03136,03137'
+    ].join(';'),
+    xp: 0,
+    intro: '应卡斯泰涅夫人的请求，你们来到历史协会调查她失踪的丈夫。宅邸深处的秘密比你们想象的更加古老，而邪教徒已经在黑暗中点燃了第一支蜡烛。',
+    how: '按官方规则收集 6 组遭遇牌，随机移除每层 1 个历史协会地点，按人数生成卡尔克萨探求者。历史协会地点背面会在敌人生成时揭示。第 1、2 幕不能伤害附身宣誓者；第 3 幕需在隐藏的图书馆内团队花费线索推进，随后选择 R1 或 R2。击败附身宣誓者进入 R3；议程 3 推进或全员撤退/被击败进入 R4。',
+    clues: '调查历史协会与隐藏的图书馆；第 1、2 幕结束后每个已揭示的历史协会地点会补充线索。',
+    agendaLabel: '埋藏的真相',
+    actLabel: '追寻答案',
     locations: {
-      '03127': { ability: { label: '撤退：离开历史协会', op: 'resign', ops: [{ log: '你离开了历史协会，把谜团留给那些异教徒。' }] } },
-      '03128': { ability: { label: '横置一个盟友：发现 1 线索（每轮一次）', oncePerRound: 'eoAllyClue', ops: [{ clue: 1 }] } },
-      '03129': {},
-      '03130': { noInvestigateBoost: true },
-      '03131': { ability: { label: '行动：全场无线索时在此放 1+人数线索', ops: [{ if: { allRevealedNoClues: true }, then: [{ locationClueAdd: { perInvestigator: 1 } }] }] } },
-      '03132': { noInvestigateBoost: true },
-      '03133': { ability: { label: '反应：成功调查后受 2 恐惧，额外发现 1 线索', ops: [{ horror: 2 }, { clue: 1 }] } },
-      '03134': { ability: { label: '调查（成功改为从有毁灭的敌人拿 1 毁灭当线索）', ops: [{ test: { stat: 'int', difficulty: 5, onSuccess: [{ stealDoomAsClue: true }] } }] } },
-      '03135': { ability: { label: '行动：全场无线索时在此放 1+人数线索', ops: [{ if: { allRevealedNoClues: true }, then: [{ locationClueAdd: { perInvestigator: 1 } }] }] } },
-      '03136': { ability: { label: '反应：成功调查后受 2 恐惧，额外发现 1 线索', ops: [{ horror: 2 }, { clue: 1 }] } },
-      '03137': { ability: { label: '皮博迪在此：遮蔽 -2', ops: [{ log: '皮博迪先生让这座宅邸变得熟悉。' }] } },
-      '03138': {},
-      '03139': { onEnter: [{ log: '隐藏的图书馆：书架上全是你们没见过的书。' }] }
+      '03127': { inPlay: true, revealed: true, shroud: 2, clues: 0, cluesPerInvestigator: true, traits: '地面层.', resign: true },
+      '03128': { inPlay: false, shroud: 4, clues: 1, cluesPerInvestigator: true, traits: '地面层. 通道.' },
+      '03129': { inPlay: false, shroud: 2, clues: 1, cluesPerInvestigator: true, traits: '地面层.', enemyFightBonus: 1, enemyEvadeBonus: 1 },
+      '03130': { inPlay: false, shroud: 2, clues: 1, cluesPerInvestigator: true, traits: '地面层.', noIntBoost: true },
+      '03131': { inPlay: false, shroud: 3, clues: 0, cluesPerInvestigator: true, traits: '二层.', quietHalls: true },
+      '03132': { inPlay: false, shroud: 2, clues: 1, cluesPerInvestigator: true, traits: '二层.', noIntBoost: true },
+      '03133': { inPlay: false, shroud: 3, clues: 2, cluesPerInvestigator: true, traits: '二层. 通道.', passageReaction: true },
+      '03134': { inPlay: false, shroud: 5, clues: 1, cluesPerInvestigator: true, traits: '二层.', stealDoom: true },
+      '03135': { inPlay: false, shroud: 3, clues: 0, cluesPerInvestigator: true, traits: '三层.', quietHalls: true },
+      '03136': { inPlay: false, shroud: 3, clues: 2, cluesPerInvestigator: true, traits: '三层. 通道.', passageReaction: true },
+      '03137': { inPlay: false, shroud: 4, clues: 2, cluesPerInvestigator: true, traits: '三层. 通道.' },
+      '03138': { inPlay: false, shroud: 2, clues: 1, cluesPerInvestigator: true, traits: '三层.', enemyFightBonus: 1, enemyEvadeBonus: 1 },
+      '03139': { inPlay: false, shroud: 4, clues: 3, cluesPerInvestigator: true, traits: '', victory: 2 }
     },
-    setup: [
-      { op: 'inPlay', cards: ['03139'], value: false }
-    ],
-    encounters: [
-      { id: '03145', cardId: '03145', name: '引入歧途', ops: [{ doom: 1 }, { log: '引入歧途：在当前密谋上放置 1 个毁灭标记。' }] },
-      { id: '03146', cardId: '03146', name: '邪教的搜查', ops: [{ doom: 1 }, { log: '邪教的搜查：异教徒敌人上的毁灭标记移到现在密谋。' }] }
-    ],
     enemies: {
       eoOathspeaker: {
-        card: '03140', name: '附身宣誓者', fight: 4, evade: 3, health: 5,
-        damage: 2, horror: 2, hunter: true, retaliate: true, elite: true,
+        card: '03140', name: '附身宣誓者', fight: 4, evade: 3, health: 5, healthPerInvestigator: true,
+        damage: 2, horror: 2, hunter: true, retaliate: true, elite: true, victory: 2,
         traits: '怪物. 仆从. 精英',
-        immuneDamageActBelow: 3, doomOnSelfAtMythosEnd: true
+        text: '猎手。反击。精英。第 1、2 幕期间不能受到伤害。敌军阶段开始时，调查员必须选择：准备附身宣誓者，或在它身上放置 1 个毁灭标记。被击败后进入 R3。'
       },
       eoSeeker: {
-        card: '03144', name: '卡尔克萨探求者', fight: 2, evade: 2, health: 3,
-        damage: 0, horror: 1, aloof: true, traits: '类人. 异教徒',
-        spawnAnyTrait: '历史协会'
+        card: '03144', name: '卡尔克萨探求者', fight: 2, evade: 2, health: 3, damage: 0, horror: 1,
+        aloof: true, cultist: true, traits: '类人. 异教徒',
+        text: '冷淡。神话阶段结束时，将它所在地点的 1 个线索移动到它身上；若不能，在它身上放置 1 个毁灭标记。'
+      },
+      eoSebastien: {
+        card: '03068b', name: '塞巴斯蒂安·莫罗', fight: 3, evade: 3, health: 5, damage: 2, horror: 2,
+        hunter: true, retaliate: true, elite: true, victory: 0, traits: '怪物. 附身. 精英',
+        text: '猎手。反击。精英。塞巴斯蒂安的攻击不能被取消。'
+      },
+      eoFanatic: {
+        card: '03098', name: '狂徒', fight: 3, evade: 2, health: 2, damage: 1, horror: 0,
+        cultist: true, traits: '类人. 异教徒', spawnAt: 'mostClues',
+        text: '生成——线索最多的已揭示地点。生成时，将它所在地点的 1 个线索移动到它身上。被击败时，控制它身上的所有线索。'
+      },
+      eoAgent: {
+        card: '03099', name: '王之特使', fight: 4, evade: 2, health: 4, damage: 1, horror: 2,
+        hunter: true, cultist: true, victory: 1, traits: '类人. 异教徒',
+        text: '猎手。攻击后，将目标身上的 1 个线索移动到它身上。被击败时，控制它身上的所有线索。'
+      },
+      eoAcolyte: {
+        card: '01169', name: '侍僧', fight: 3, evade: 2, health: 1, damage: 1, horror: 0,
+        cultist: true, spawnAnyEmpty: true, traits: '类人. 异教徒',
+        text: '生成——任意空地点。生成时，在它身上放置 1 个毁灭标记。'
+      },
+      eoWizard: {
+        card: '01170', name: '邪教巫师', fight: 4, evade: 2, health: 2, damage: 1, horror: 0,
+        retaliate: true, cultist: true, spawnAnyEmpty: true, traits: '类人. 异教徒',
+        text: '反击。神话阶段结束时，在它身上放置 1 个毁灭标记。'
       }
     },
-    agenda: [
-      {
-        id: '03121', doom: 2,
-        onAdvance: [{ shuffleEncounterDiscard: true }, { log: '埋藏的真相：遭遇弃牌堆洗回牌库。' }]
-      },
-      {
-        id: '03122', doom: 2,
-        onAdvance: [
-          { spawn: { enemy: 'eoOathspeaker', at: '03127' } },
-          { log: '洗劫宅邸：附身宣誓者在入口大厅现身。' }
-        ]
-      },
-      {
-        id: '03123', doom: 3, resolution: 'R4'
-      }
+    encounters: [
+      { id: '03144#1', cardId: '03144', name: '卡尔克萨探求者', type: 'enemy', traits: '类人. 异教徒', cultist: true, effect: 'eoSeekerSpawn', quantity: 3 },
+      { id: '03145#1', cardId: '03145', name: '引入歧途', type: 'treachery', traits: '阴谋', effect: 'eoLedAstray', peril: true, quantity: 3 },
+      { id: '03146#1', cardId: '03146', name: '邪教的搜查', type: 'treachery', traits: '阴谋', effect: 'eoCultSearch', quantity: 2 },
+
+      { id: '03098#1', cardId: '03098', name: '狂徒', type: 'enemy', traits: '类人. 异教徒', enemy: 'eoFanatic', quantity: 3 },
+      { id: '03099#1', cardId: '03099', name: '王之特使', type: 'enemy', traits: '类人. 异教徒', enemy: 'eoAgent', quantity: 1 },
+      { id: '03100#1', cardId: '03100', name: '王之法令', type: 'treachery', traits: '契约', effect: 'eoEdict', quantity: 2 },
+
+      { id: '03084a#1', cardId: '03084a', name: '脑海中的低语（沮丧）', type: 'treachery', traits: '恐怖', effect: 'ccDismay', peril: true, quantity: 1 },
+      { id: '03084b#1', cardId: '03084b', name: '脑海中的低语（恐惧）', type: 'treachery', traits: '恐怖', effect: 'ccDread', peril: true, quantity: 1 },
+      { id: '03084c#1', cardId: '03084c', name: '脑海中的低语（焦虑）', type: 'treachery', traits: '恐怖', effect: 'ccAnxiety', peril: true, quantity: 1 },
+      { id: '03084d#1', cardId: '03084d', name: '脑海中的低语（怀疑）', type: 'treachery', traits: '恐怖', effect: 'ccDoubt', peril: true, quantity: 1 },
+      { id: '03085#1', cardId: '03085', name: '深陷疯狂', type: 'treachery', traits: '恐怖', effect: 'ccDescent', quantity: 2 },
+
+      { id: '01135#1', cardId: '01135', name: '猎影', type: 'treachery', traits: '恐怖', effect: 'eoHuntingShadow', peril: true, quantity: 3 },
+      { id: '01136#1', cardId: '01136', name: '错误线索', type: 'treachery', traits: '阴谋', effect: 'eoFalseLead', quantity: 2 },
+
+      { id: '01174#1', cardId: '01174', name: '上锁的门', type: 'treachery', traits: '障碍', effect: 'om_locked_door', quantity: 2 },
+
+      { id: '01169#1', cardId: '01169', name: '侍僧', type: 'enemy', traits: '类人. 异教徒', enemy: 'eoAcolyte', quantity: 3 },
+      { id: '01170#1', cardId: '01170', name: '邪教巫师', type: 'enemy', traits: '类人. 异教徒', enemy: 'eoWizard', quantity: 1 },
+      { id: '01171#1', cardId: '01171', name: '神秘的吟唱', type: 'treachery', traits: '诅咒', effect: 'om_mysterious_chanting_1to1', quantity: 2 }
     ],
-    act: [
-      {
-        id: '03124', clues: 2,
-        onAdvance: [{ log: '第一幕完成：每个已揭示的历史协会地点补线索。' }]
-      },
-      {
-        id: '03125', clues: 2,
-        onAdvance: [
-          { join: { key: 'peabody', name: '皮博迪先生', cardId: '03143', at: 'here' } },
-          { place: '03139' },
-          { log: '第二幕完成：皮博迪先生加入，隐藏的图书馆入场。' }
-        ]
-      },
-      {
-        id: '03126', clues: 3, groupClues: 3, groupAt: '03139',
-        resolutionChoices: ['R1', 'R2'], resolutionTitle: '奥尼克斯扣环'
+    storyAssets: {
+      eoPeabody: {
+        card: '03141', name: '皮博迪先生', controller: null, location: '03127',
+        health: 2, maxHealth: 2, sanity: 2, maxSanity: 2, ally: true,
+        text: '行动：横置皮博迪先生并选择你所在地点的一个地点；直到它准备，该地点隐蔽值 -1 并获得通道特征。'
       }
+    },
+    act: [
+      { id: '03124', label: '第一幕 · 追寻答案', clues: 2, cluesPerInvestigator: true },
+      { id: '03125', label: '第二幕 · 昔日恶果', clues: 2, cluesPerInvestigator: true },
+      { id: '03126', label: '第三幕 · 誓约', clues: 3, cluesPerInvestigator: true, groupClues: true, groupAt: '03139',
+        resolutionChoices: ['R1', 'R2'] }
+    ],
+    agenda: [
+      { id: '03121', label: '议程 1 · 埋藏的真相', doom: 2, onAdvance: [{ shuffleEncounterDiscard: true }] },
+      { id: '03122', label: '议程 2 · 洗劫宅邸', doom: 2 },
+      { id: '03123', label: '议程 3 · 不能揭开的秘密', doom: 3, resolution: 'R4',
+        resolutionTitle: 'R4 · 无结局',
+        resolutionText: '邪教已经找到了前进的道路。你们勉强逃出历史协会。记录：the followers of the sign have found the way forward；若塞巴斯蒂安·莫罗在胜利区，记入 VIPs Slain。' }
     ],
     resolutions: {
-      R1: { label: 'R1 · 拿走扣环', text: '你们拿走了奥尼克斯扣环。它冰凉得不像金属。', result: 'win', flags: { eoTookClasp: true } },
-      R2: { label: 'R2 · 留下扣环', text: '你们把扣环留在原处。历史协会的东西不该被带走。', result: 'win', flags: { eoLeftClasp: true } },
-      R3: { label: 'R3 · 逃离历史协会', text: '你们从入口大厅逃走，把未解的谜团留在身后。', result: 'win', flags: { eoEscaped: true } },
-      R4: { label: 'R4 · 秘密被揭开', text: '附身宣誓者完成了仪式，历史协会的秘密吞没了你们。', result: 'lose' }
+      R1: {
+        label: 'R1 · 取走黑玛瑙扣环', result: 'win',
+        text: '你取走了黑玛瑙扣环。记录：took onyx clasp，Mark 1 Conviction。一名调查员必须将黑玛瑙扣环加入牌组（不占牌组上限）。经验等于胜利区每张卡的胜利 X 之和。',
+        flags: { tookClasp: true, eoClaspTaken: true }
+      },
+      R2: {
+        label: 'R2 · 留下黑玛瑙扣环', result: 'win',
+        text: '你把扣环留在原处。记录：left clasp behind，Mark 1 Doubt。经验等于胜利区每张卡的胜利 X 之和。',
+        flags: { eoLeftClasp: true }
+      },
+      R3: {
+        label: 'R3 · 摧毁附身宣誓者', result: 'win',
+        text: '你摧毁了附身宣誓者。记录：destroyed oathspeaker。任意一名调查员可将褴褛披风加入牌组。经验等于胜利区每张卡的胜利 X 之和。',
+        flags: { eoDestroyed: true, eoTatteredCloak: true }
+      },
+      R4: {
+        label: 'R4 · 无结局', result: 'win',
+        text: '邪教已经找到了前进的道路。记录：the followers of the sign have found the way forward。经验等于胜利区每张卡的胜利 X 之和，每名调查员额外获得 1 点经验。',
+        flags: { eoR4: true }
+      }
     },
-    winText: '你们带着扣环（或把它留下）离开历史协会。',
-    loseText: '历史协会的门再也没有打开。'
+    campaignFlags: ['lkInterviewed', 'lkSlain', 'lkEscaped', 'lkSebastienSlain', 'tookClasp', 'eoDestroyed', 'eoLeftClasp', 'eoR4'],
+    canResign: true,
+    resignAt: ['03127'],
+    resignResolution: 'R4',
+    skipMythosEncounter: (state) => Number(state.agenda && state.agenda.stage) === 1,
+    cluesPerInvestigator: true,
+    setup: [
+      { op: 'inPlay', cards: ['03139'], value: false }
+    ]
   });
 
-  const eo = E.SCENARIOS.oa_03120;
-
-  /* 第一、二幕推进：给每个已揭示的[[历史协会]]地点补 1+人数线索，不超过其原线索值。 */
-  const eoAct1 = (state, payload) => {
-    if (!payload || (payload.stage !== 2 && payload.stage !== 3)) return;
-    const per = Math.max(1, living(state).length);
-    Object.values(state.locations).forEach((l) => {
-      if (!l.revealed || !String(l.name || '').includes('历史协会')) return;
-      const cap = Number(l.clueCap != null ? l.clueCap : l.clues);
-      l.clues = Math.min(cap, (Number(l.clues) || 0) + per);
-    });
-    if (payload.stage === 3) {
-      const lib = state.locations['03139'];
-      if (lib) { lib.inPlay = true; lib.revealed = true; }
-    }
-    logAdd(state, '往事回声：已揭示的历史协会地点补上线索。');
-  };
-  // DSL 的 actAdvanced 只在 onActAdvance 声明时安装；这里直接挂自定义钩子。
-  const eoBaseAct = eo.hooks.actAdvanced;
-  eo.hooks.actAdvanced = (state, payload) => {
-    if (eoBaseAct) eoBaseAct(state, payload);
-    eoAct1(state, payload);
-  };
-
-  /* 第二幕推进：皮博迪与隐藏图书馆。DSL 的 join/place 已处理；这里补 03139 的连接。 */
   const eoBaseSetup = eo.hooks.setup;
-  eo.hooks.setup = (state, payload) => {
-    eoBaseSetup(state, payload);
-    Object.values(state.locations).forEach((l) => { if (l.clueCap == null) l.clueCap = Number(l.clues) || 0; });
-    const historical = Object.values(state.locations).filter((l) => l.inPlay !== false && String(l.name || '').includes('历史协会'));
-    if (historical.length) {
-      const pick = historical[Math.floor(Math.random() * historical.length)];
-      E.helpers.spawnEnemy(state, 'eoSeeker', pick.id);
-      logAdd(state, '卡尔克萨探求者出现在' + pick.name + '。');
+
+  eo.hooks.setup = function (state, payload) {
+    if (eoBaseSetup) eoBaseSetup(state, payload);
+    state.flags = state.flags || {};
+    const rng = (payload && payload.rng) || state.rng || Math.random;
+
+    Object.keys(EO_FLOOR_OF).forEach((id) => {
+      if (state.locations[id]) state.locations[id].floor = EO_FLOOR_OF[id];
+    });
+    Object.keys(state.locations || {}).forEach((id) => {
+      const l = state.locations[id];
+      if (!l) return;
+      l.clueCap = Number(l.clues) || 0;
+      if (id === '03139') l.inPlay = false;
+    });
+
+    state.gameRemoved = state.gameRemoved || [];
+    const rmGround = eoPickOne(state, rng, EO_GROUND_HS);
+    const rmSecond = eoPickOne(state, rng, EO_SECOND_HS);
+    const rmThird = eoPickOne(state, rng, EO_THIRD_HS);
+    const removedNow = [rmGround, rmSecond, rmThird].filter(Boolean);
+    removedNow.forEach((id) => {
+      const l = state.locations[id];
+      if (!l) return;
+      l.inPlay = false;
+      l.revealed = false;
+      if (state.gameRemoved.indexOf(id) < 0) state.gameRemoved.push(id);
+    });
+
+    ['03127', '03131', '03135'].forEach((id) => {
+      const l = state.locations[id];
+      if (l) { l.inPlay = true; l.revealed = id === '03127'; }
+    });
+    EO_GROUND_HS.concat(EO_SECOND_HS, EO_THIRD_HS).forEach((id) => {
+      const l = state.locations[id];
+      if (l && removedNow.indexOf(id) < 0) l.inPlay = true;
+    });
+
+    if (state.locations['03127']) {
+      state.locations['03127'].clues = 0;
+      if (eoSebastienWasInterviewed(state)) {
+        state.locations['03127'].clues = 1;
+        state.locations['03127'].clueCap = 1;
+        logAdd(state, '塞巴斯蒂安·莫罗曾在晚宴上接受访谈：入口大厅放置 1 个线索。');
+      }
+    }
+
+    const deck = (state.encounter && state.encounter.deck) || [];
+    const nSeekers = Math.max(0, Math.min(3, eoLiving(state).length - 1));
+    const thirdPool = EO_THIRD_HS.filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
+    const lowerPool = EO_SECOND_HS.concat(EO_THIRD_HS).filter((id) => state.locations[id] && state.locations[id].inPlay !== false);
+    const chosen = [];
+    for (let i = 0; i < nSeekers; i++) {
+      const pool = (i === 2 ? lowerPool : thirdPool).filter((id) => chosen.indexOf(id) < 0);
+      const at = eoPickOne(state, rng, pool);
+      if (!at) break;
+      chosen.push(at);
+      const idx = deck.findIndex((c) => c && (c.cardId === '03144' || c.id === '03144#1'));
+      if (idx >= 0) deck.splice(idx, 1);
+      E.helpers.spawnEnemy(state, 'eoSeeker', at);
+      if (state.locations[at]) state.locations[at].revealed = true;
+    }
+    if (nSeekers > 0) logAdd(state, '按 ' + eoLiving(state).length + ' 名调查员，在 ' + chosen.map((id) => state.locations[id].name).join('、') + ' 生成卡尔克萨探求者。');
+
+    eoApplyLayout(state);
+    eoRefreshLinks(state);
+
+    if (state.flags.lkEscaped) {
+      state.flags.eoFled = true;
+      state.effects = state.effects || [];
+      const living = eoLiving(state);
+      living.forEach((p, i) => {
+        if (i === 0) p.actions = (Number(p.actions) || 3) + 1;
+        else state.effects.push({ kind: 'extraAction', scope: 'nextTurn', invId: p.id, value: 1, armed: true });
+      });
+      logAdd(state, '你们逃离了晚宴：每名调查员的第一个回合获得 1 个额外行动。');
     }
   };
+
+  eo.hooks.actAdvanced = function (state, payload) {
+    const stage = Number(payload && payload.stage) || state.act.stage;
+    if (stage !== 2 && stage !== 3) return;
+    const living = eoLiving(state);
+    const per = Math.max(1, living.length);
+    Object.keys(state.locations || {}).forEach((id) => {
+      const l = state.locations[id];
+      if (!l || l.revealed !== true || String(l.name || '').indexOf('历史协会') < 0 || l.inPlay === false) return;
+      const cap = eoClueCapOf(l);
+      if (cap > 0 && (Number(l.clues) || 0) < cap) {
+        const add = Math.min(cap - (Number(l.clues) || 0), per);
+        l.clues = (Number(l.clues) || 0) + add;
+        logAdd(state, l.name + ' 补充 ' + add + ' 个线索（上限 ' + cap + '）。');
+      }
+    });
+    if (stage === 3) {
+      const lib = state.locations['03139'];
+      if (lib && lib.inPlay === false) {
+        lib.inPlay = true;
+        lib.revealed = true;
+        logAdd(state, '隐藏的图书馆进入游戏。');
+      }
+      const living2 = eoLiving(state);
+      if (state.flags.eoPeabodyGranted) {
+        eoRefreshLinks(state);
+        return;
+      }
+      state.flags.eoPeabodyGranted = true;
+      if (living2.length > 1) {
+        const choice = {
+          id: 'eoPeabodyOwner', inv: living2[0].id, invName: living2[0].name,
+          title: '皮博迪先生', q: '选择一名调查员控制皮博迪先生',
+          options: living2.map((p) => ({ key: String(p.id), label: p.name })),
+          data: { resumeAct: true }
+        };
+        if (!E.helpers.queueChoice(state, choice)) {
+          const first = living2[0];
+          if (first) { first.location = first.location || '03127'; eoAddPeabody(state, first); }
+        }
+      } else if (living2[0]) {
+        eoAddPeabody(state, living2[0]);
+      }
+      eoRefreshLinks(state);
+    }
+  };
+
+  eo.hooks.agendaAdvanced = function (state, payload) {
+    const stage = Number(payload && payload.stage) || state.agenda.stage;
+    if (stage !== 2) return;
+    if (!eoOathspeaker(state)) {
+      E.helpers.spawnEnemy(state, 'eoOathspeaker', '03127');
+      logAdd(state, '洗劫宅邸：附身宣誓者在入口大厅生成。');
+    }
+    if (!eoSebastienWasSlain(state) && !(state.enemies || []).some((e) => e && e.card === '03068b' && (Number(e.health) || 0) > 0)) {
+      E.helpers.spawnEnemy(state, 'eoSebastien', '03127');
+      logAdd(state, '塞巴斯蒂安·莫罗不在 VIPs Slain：他在入口大厅生成。');
+    }
+  };
+
+  eo.hooks.enemyPhaseStart = function (state) {
+    const lib = state.locations['03139'];
+    if (lib && lib.inPlay !== false && !lib.eoEnemyPass) {
+      lib.eoEnemyPass = true;
+      lib.eoOldTraits = lib.traits || '';
+      if (!eoHasTrait(lib, '通道')) lib.traits = (lib.traits ? lib.traits + ' ' : '') + '通道.';
+      eoRefreshLinks(state);
+    }
+    const oath = eoOathspeaker(state);
+    if (!oath) return;
+    const choice = {
+      id: 'eoOathPhase', inv: state.inv.id, invName: state.inv.name,
+      title: '附身宣誓者', q: '敌军阶段开始：准备附身宣誓者，或在它身上放置 1 个毁灭标记',
+      options: [
+        { key: 'ready', label: '准备附身宣誓者' },
+        { key: 'doom', label: '放置 1 个毁灭标记' }
+      ],
+      data: { resumeEnemy: true }
+    };
+    if (!E.helpers.queueChoice(state, choice)) {
+      oath.doom = (Number(oath.doom) || 0) + 1;
+      logAdd(state, '附身宣誓者：放置 1 个毁灭标记。');
+    }
+  };
+
+  eo.hooks.enemyPhaseEnd = function (state) {
+    const lib = state.locations['03139'];
+    if (lib && lib.eoEnemyPass) {
+      lib.eoEnemyPass = false;
+      if (lib.eoOldTraits != null) lib.traits = lib.eoOldTraits;
+      delete lib.eoOldTraits;
+      eoRefreshLinks(state);
+    }
+  };
+
+  eo.hooks.roundEnd = function (state) {
+    const sa = eoPeabody(state);
+    if (sa) sa.exhausted = false;
+    eoRestorePeabodyTarget(state);
+    eoRefreshLinks(state);
+  };
+
+  eo.hooks.afterInvestigate = function (state, payload) {
+    if (!payload || !payload.success) return;
+    const loc = payload.location;
+    const inv = payload.inv || state.inv;
+    if (!loc || !inv) return;
+    if (loc.id !== '03133' && loc.id !== '03136') return;
+    const key = 'eoReact_' + loc.id + '_' + (Number(state.round) || 1);
+    if (state.flags[key]) return;
+    state.flags[key] = true;
+    const choice = {
+      id: 'eoReaction', inv: inv.id, invName: inv.name,
+      title: loc.name + '：古老的反应',
+      q: '触发反应：承受 2 点恐惧，在此地额外发现 1 个线索？',
+      options: [{ key: 'yes', label: '触发' }, { key: 'no', label: '不触发' }],
+      data: { location: loc.id }
+    };
+    if (!E.helpers.queueChoice(state, choice)) state.flags[key] = false;
+  };
+
+  eo.hooks.investigate = function (state, payload) {
+    if (!payload || !payload.success || !payload.location) return;
+    const loc = payload.location;
+    if (loc.id !== '03133' && loc.id !== '03136') return;
+    // 反应在 afterInvestigate 中提示，避免与幕推进提示抢占。
+  };
+
+  eo.hooks.mythosPhaseEnd = function (state) {
+    if (state.phase === 'ended') return;
+    (state.enemies || []).forEach((e) => {
+      if (!e || (Number(e.health) || 0) <= 0) return;
+      if (e.card === '03144' || e.cardId === '03144') {
+        const loc = state.locations[e.location];
+        if (loc && (Number(loc.clues) || 0) > 0) {
+          loc.clues -= 1;
+          eoPlaceClueOnEnemy(state, e, 1);
+        } else {
+          e.doom = (Number(e.doom) || 0) + 1;
+          logAdd(state, '卡尔克萨探求者：所在地点没有线索，放置 1 个毁灭标记。');
+        }
+      }
+      if (e.card === '01170' || e.cardId === '01170') {
+        e.doom = (Number(e.doom) || 0) + 1;
+        logAdd(state, '邪教巫师：神话阶段结束时获得 1 个毁灭标记。');
+      }
+    });
+  };
+
+  eo.hooks.enemySpawned = function (state, payload) {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    const loc = state.locations[e.location];
+    if (loc && String(loc.name || '').indexOf('历史协会') >= 0 && !loc.revealed) {
+      loc.revealed = true;
+      logAdd(state, loc.name + ' 因敌人生成而揭示。');
+    }
+    if (e.card === '03098' || e.cardId === '03098') {
+      if (loc && (Number(loc.clues) || 0) > 0) {
+        loc.clues -= 1;
+        eoPlaceClueOnEnemy(state, e, 1);
+      }
+    }
+    if (e.card === '01169' || e.cardId === '01169') {
+      e.doom = (Number(e.doom) || 0) + 1;
+      logAdd(state, '侍僧：生成时获得 1 个毁灭标记。');
+    }
+  };
+
+  eo.hooks.enemyAttacked = function (state, payload) {
+    const e = payload && payload.enemy;
+    const target = payload && payload.target;
+    if (!e || !target) return;
+    if (!(e.card === '03099' || e.cardId === '03099')) return;
+    if ((Number(target.clues) || 0) <= 0) return;
+    target.clues -= 1;
+    eoPlaceClueOnEnemy(state, e, 1);
+    logAdd(state, '王之特使攻击后夺走 ' + target.name + ' 的 1 个线索。');
+  };
+
+  eo.hooks.enemyDefeated = function (state, payload) {
+    const e = payload && payload.enemy;
+    if (!e) return;
+    const inv = state.inv;
+    if (e.card === '03098' || e.cardId === '03098' || e.card === '03099' || e.cardId === '03099') {
+      eoTakeEnemyClues(state, inv, e);
+    }
+    if (e.card === '03068b' || e.cardId === '03068b') {
+      eoMarkSebastienSlain(state);
+      state.victoryDisplay = state.victoryDisplay || [];
+      if (!state.victoryDisplay.some((x) => x && (x.id === '03068b' || x.cardId === '03068b'))) {
+        state.victoryDisplay.push({ id: '03068b', cardId: '03068b', name: '塞巴斯蒂安·莫罗', victory: 0 });
+      }
+      logAdd(state, '塞巴斯蒂安·莫罗被击败，记入 VIPs Slain。');
+    }
+    if (e.card === '03140' || e.cardId === '03140') {
+      state.flags.eoOathDefeated = true;
+      eoApplyR3(state);
+    }
+  };
+
+  eo.hooks.enemyDamageBlocked = function (state, payload) {
+    const e = payload && payload.enemy;
+    if (!e || !(e.card === '03140' || e.cardId === '03140')) return;
+    if (Number(state.act && state.act.stage) < 3) {
+      payload.blocked = true;
+      if (!state.flags.eoOathBlockLogged || state.flags.eoOathBlockLogged !== state.round) {
+        state.flags.eoOathBlockLogged = state.round;
+        logAdd(state, '附身宣誓者在第 1、2 幕期间不能受到伤害。');
+      }
+    }
+  };
+
+  eo.hooks.testResolved = function (state, payload) {
+    if (!payload || state.phase === 'ended') return;
+    const inv = payload.inv || state.inv;
+    const token = payload.token;
+    const success = !!payload.success;
+    const hard = String(state.difficulty || '').indexOf('hard') >= 0 || String(state.difficulty || '').indexOf('expert') >= 0;
+    if (token === 'cultist') {
+      if (hard || !success) {
+        const e = eoNearestEnemy(state, inv.location);
+        if (e) {
+          e.doom = (Number(e.doom) || 0) + 1;
+          logAdd(state, '信徒标记：在最近的敌人 ' + e.name + ' 上放置 1 个毁灭标记。');
+        }
+      }
+    }
+    if (token === 'tablet') {
+      if (hard || !success) {
+        if (Array.isArray(inv.hand) && inv.hand.length) {
+          const idx = Math.floor(Math.random() * inv.hand.length);
+          const card = inv.hand.splice(idx, 1)[0];
+          inv.discard = inv.discard || [];
+          inv.discard.push(card);
+          logAdd(state, '石碑标记：随机弃掉手牌 ' + (E.CARDS[card] && E.CARDS[card].name || card) + '。');
+        }
+      }
+    }
+    if (token === 'elder_thing' || token === 'elder') {
+      if (hard || !success) {
+        const here = (state.enemies || []).some((e) => e.location === inv.location && (Number(e.health) || 0) > 0);
+        if (here) {
+          E.helpers.takeHorror(state, inv, 1);
+          logAdd(state, '古神印记：所在地点有敌人，' + inv.name + ' 承受 1 点恐惧。');
+        }
+      }
+    }
+  };
+
+  eo.hooks.choiceResolved = function (state, payload) {
+    if (!payload) return;
+    const inv = (state.players || []).find((p) => p && (p.id === payload.inv || p.id === payload.invId)) || state.inv;
+    const choice = payload.choice;
+    const data = payload.data || {};
+    if (payload.id === 'eoR3Cloak') {
+      if (choice === 'take') {
+        state.flags.eoTatteredCloak = true;
+        logAdd(state, '褴褛披风已加入一名调查员的牌组。');
+      }
+      E.helpers.endGame(state, 'win', 'R3：你摧毁了附身宣誓者，夺走了它守护的秘密。');
+      return;
+    }
+    if (payload.id === 'eoOathPhase') {
+      const oath = eoOathspeaker(state);
+      if (!oath) return;
+      if (choice === 'doom') {
+        oath.doom = (Number(oath.doom) || 0) + 1;
+        logAdd(state, '附身宣誓者：放置 1 个毁灭标记。');
+      } else {
+        oath.exhausted = false;
+        logAdd(state, '附身宣誓者准备了。');
+      }
+      return;
+    }
+    if (payload.id === 'eoPeabodyOwner') {
+      const p = (state.players || []).find((x) => String(x.id) === String(choice));
+      if (p) eoAddPeabody(state, p);
+      eoRefreshLinks(state);
+      return;
+    }
+    if (payload.id === 'eoPeabody') {
+      const locId = String(choice);
+      eoPeabodyApply(state, locId);
+      return;
+    }
+    if (payload.id === 'eoStealDoom') {
+      const e = (state.enemies || []).find((x) => String(x.id) === String(choice));
+      if (e && (Number(e.doom) || 0) > 0) {
+        e.doom -= 1;
+        if (inv) inv.clues = (Number(inv.clues) || 0) + 1;
+        logAdd(state, '从 ' + e.name + ' 取走 1 个毁灭标记，翻面成为线索放到 ' + (inv && inv.name || '调查员') + ' 身上。');
+      }
+      return;
+    }
+    if (payload.id === 'eoReaction') {
+      if (choice !== 'yes') return;
+      const loc = state.locations[data.location];
+      if (inv) E.helpers.takeHorror(state, inv, 2);
+      if (state.phase === 'ended') return;
+      if (loc && (Number(loc.clues) || 0) > 0 && inv && !inv.defeated) {
+        loc.clues -= 1;
+        E.helpers.gainClues(state, inv, 1, loc);
+        logAdd(state, '古老的反应：' + inv.name + ' 在 ' + loc.name + ' 额外发现 1 个线索。');
+      }
+      return;
+    }
+    if (payload.id === 'eoHuntingShadow') {
+      if (choice === 'clue') {
+        if (inv && (Number(inv.clues) || 0) > 0) inv.clues -= 1;
+        logAdd(state, '猎影：花费 1 个线索。');
+      } else if (inv) {
+        E.helpers.takeDamage(state, inv, 2);
+        logAdd(state, '猎影：' + inv.name + ' 承受 2 点伤害。');
+      }
+      return;
+    }
+    if (payload.id === 'eoLedAstray') {
+      if (choice === 'doom') {
+        E.helpers.addDoom(state, 1);
+        logAdd(state, '引入歧途：在当前议程放置 1 个毁灭标记。');
+      } else if (choice === 'clue' && inv) {
+        const cultists = (state.enemies || []).filter((e) => eoIsCultist(e) && (Number(e.health) || 0) > 0);
+        if (cultists.length <= 1) {
+          const e = cultists[0];
+          if (e && (Number(inv.clues) || 0) > 0) {
+            inv.clues -= 1;
+            eoPlaceClueOnEnemy(state, e, 1);
+            logAdd(state, '引入歧途：在 ' + e.name + ' 上放置 1 个线索。');
+          }
+        } else {
+          const next = {
+            id: 'eoLedAstrayEnemy', inv: inv.id, invName: inv.name,
+            title: '引入歧途', q: '选择要放置线索的异教徒敌人',
+            options: cultists.map((e) => ({ key: String(e.id), label: e.name + ' @ ' + (state.locations[e.location] && state.locations[e.location].name || '') })),
+            data: { resumeMythos: !!state.mythosCtx }
+          };
+          if (!E.helpers.queueChoice(state, next)) {
+            const e = cultists[0];
+            if ((Number(inv.clues) || 0) > 0) { inv.clues -= 1; eoPlaceClueOnEnemy(state, e, 1); }
+          }
+        }
+      }
+      return;
+    }
+    if (payload.id === 'eoLedAstrayEnemy') {
+      const e = (state.enemies || []).find((x) => String(x.id) === String(choice));
+      if (e && inv && (Number(inv.clues) || 0) > 0) {
+        inv.clues -= 1;
+        eoPlaceClueOnEnemy(state, e, 1);
+        logAdd(state, '引入歧途：在 ' + e.name + ' 上放置 1 个线索。');
+      }
+      return;
+    }
+  };
+
+  eo.hooks.end = function (state) {
+    if (state.flags && state.flags.eoR4) {
+      state.xpAward = (Number(state.xpAward) || 0) + 1;
+      logAdd(state, 'R4：每名调查员额外获得 1 点经验。');
+    }
+    if ((state.victoryDisplay || []).some((x) => x && (x.id === '03068b' || x.cardId === '03068b')) || (state.flags && state.flags.eoOathDefeated)) {
+      eoMarkSebastienSlain(state);
+    }
+  };
+
+  eo.onAllDefeated = function (state) {
+    eoApplyR4(state);
+  };
+
+  eo.storyAbilityFor = function (state, sa, inv) {
+    if (!sa || sa.key !== 'eoPeabody') return null;
+    return {
+      label: '横置：选择地点（隐蔽 -1，获得通道）',
+      can(s, i, asset) {
+        if (String(asset.controller) !== String(i.id)) return '只有控制者可以使用皮博迪先生';
+        if (asset.exhausted) return '皮博迪先生已横置';
+        if (!(Number(asset.health) || 0)) return '皮博迪先生已受伤离场';
+        return null;
+      },
+      use(s, i, asset, rng) {
+        const pool = Object.keys(s.locations || {}).filter((id) => s.locations[id] && s.locations[id].inPlay !== false && s.locations[id].revealed);
+        let moved = false;
+        if (pool.length) {
+          const choice = {
+            id: 'eoPeabody', inv: i.id, invName: i.name,
+            title: '皮博迪先生', q: '选择一个地点：直到皮博迪先生准备，该地点隐蔽值 -1 并获得通道特征',
+            options: pool.map((id) => ({ key: id, label: s.locations[id].name }))
+          };
+          moved = E.helpers.queueChoice(s, choice);
+          if (!moved && pool[0]) moved = eoPeabodyApply(s, pool[0]);
+        }
+        return { text: moved ? '皮博迪先生指出了一条隐秘的路径。' : '没有可选的地点。' };
+      }
+    };
+  };
+
+  eo.locationAbilitiesFor = function (state, loc, inv) {
+    if (!loc || loc.inPlay === false) return [];
+    const out = [];
+    if (loc.id === '03128') {
+      out.push({
+        label: '横置一个盟友：发现 1 个线索（每轮一次）', oncePerRound: 'eo028',
+        use(s, i, l) {
+          const inst = (i.assetInstances || []).find((a) => a && !a.exhausted && E.CARDS[a.id] && E.CARDS[a.id].type === 'asset'
+            && String(E.CARDS[a.id].slot || '').indexOf('Ally') >= 0);
+          if (!inst) return { ok: false, msg: '没有可横置的盟友资产' };
+          inst.exhausted = true;
+          if ((Number(l.clues) || 0) > 0) {
+            l.clues -= 1;
+            E.helpers.gainClues(s, i, 1, l);
+            return { text: '横置 ' + (E.CARDS[inst.id] && E.CARDS[inst.id].name || '盟友') + '，在' + l.name + '发现 1 个线索。' };
+          }
+          return { text: '横置 ' + (E.CARDS[inst.id] && E.CARDS[inst.id].name || '盟友') + '，但' + l.name + '没有线索。' };
+        }
+      });
+    }
+    if (loc.id === '03131' || loc.id === '03135') {
+      out.push({
+        label: '行动：若所有在场地点均已揭示且无线索，放置线索',
+        use(s, i, l) {
+          const all = Object.keys(s.locations || {}).map((id) => s.locations[id]).filter((x) => x && x.inPlay !== false);
+          if (!all.length || all.some((x) => !x.revealed || (Number(x.clues) || 0) > 0)) {
+            return { ok: false, msg: '所有在场地点必须均已揭示且没有线索' };
+          }
+          const n = Math.max(1, eoLiving(s).length);
+          l.clues = (Number(l.clues) || 0) + n;
+          return { text: l.name + ' 放置 ' + n + ' 个线索。' };
+        }
+      });
+    }
+    if (loc.id === '03134') {
+      out.push({
+        label: '调查（隐蔽 5）：成功改为从有毁灭的敌人取 1 毁灭作为线索（每轮一次）',
+        oncePerRound: 'eo034',
+        use(s, i, l, rng) {
+          return E.helpers.runTestThen(s, 'int', 5, rng || Math.random, { inv: i }, (success) => {
+            if (!success) {
+              logAdd(s, '历史协会的档案没有给出答案。');
+              return { text: '调查失败。' };
+            }
+            const pool = (s.enemies || []).filter((e) => (Number(e.doom) || 0) > 0 && (Number(e.health) || 0) > 0);
+            if (!pool.length) {
+              logAdd(s, '没有带有毁灭标记的敌人，无法把毁灭翻成线索。');
+              return { text: '调查成功，但没有可夺取的毁灭标记。' };
+            }
+            const choice = {
+              id: 'eoStealDoom', inv: i.id, invName: i.name,
+              title: '历史协会的档案', q: '选择一名带有毁灭标记的敌人，取 1 个毁灭翻成线索',
+              options: pool.map((e) => ({ key: String(e.id), label: e.name + '（毁灭 ' + (Number(e.doom) || 0) + '）' }))
+            };
+            if (!E.helpers.queueChoice(s, choice)) {
+              const e = pool[0];
+              if (e) {
+                e.doom -= 1;
+                i.clues = (Number(i.clues) || 0) + 1;
+              }
+            }
+            return { text: '调查成功。' };
+          });
+        }
+      });
+    }
+    return out;
+  };
+
+  eo.shroudModifier = function (state, inv, loc, base) {
+    let v = Number(base) || 0;
+    if (loc && loc.eoPeabody) v -= 1;
+    if (loc && loc.id === '03137') {
+      const sa = eoPeabody(state);
+      const ctrl = sa && (state.players || []).find((p) => String(p.id) === String(sa.controller));
+      if (sa && String(sa.location) === String(loc.id) && ctrl && String(ctrl.location) === String(loc.id) && !ctrl.defeated) v -= 2;
+    }
+    return Math.max(0, v);
+  };
+
+  eo.statModifier = function (state, inv, key) {
+    const loc = inv && state.locations[inv.location];
+    if (key !== 'int' || state.testAction !== 'investigate') return 0;
+    if (!loc || (loc.id !== '03130' && loc.id !== '03132')) return 0;
+    let boost = 0;
+    (inv.assetInstances || []).forEach((a) => {
+      const c = E.CARDS[a.id] || {};
+      boost += Math.max(0, Number(c.int) || 0);
+    });
+    return -boost;
+  };
+
+  eo.encounterSurge = function (state, inv, card) {
+    if (!card) return false;
+    if (card.cardId === '03085') return true;
+    if (card.cardId === '01136' && (Number(inv.clues) || 0) <= 0) return true;
+    return false;
+  };
+
+  eo.tokenRules = {
+    skull: (state) => {
+      const hard = String(state.difficulty || '').indexOf('hard') >= 0 || String(state.difficulty || '').indexOf('expert') >= 0;
+      if (hard) {
+        const total = (state.enemies || []).reduce((n, e) => n + (Number(e.doom) || 0), 0);
+        return -Math.max(0, total);
+      }
+      const max = (state.enemies || []).reduce((n, e) => Math.max(n, Number(e.doom) || 0), 0);
+      return -Math.max(0, max);
+    },
+    cultist: (state) => (String(state.difficulty || '').indexOf('hard') >= 0 || String(state.difficulty || '').indexOf('expert') >= 0 ? -4 : -2),
+    tablet: (state) => (String(state.difficulty || '').indexOf('hard') >= 0 || String(state.difficulty || '').indexOf('expert') >= 0 ? -4 : -2),
+    elder_thing: (state) => (String(state.difficulty || '').indexOf('hard') >= 0 || String(state.difficulty || '').indexOf('expert') >= 0 ? -4 : -2)
+  };
+
+  eo.chaosBag = ['+1', '0', '0', '-1', '-1', '-1', '-2', '-2', '-3', '-4',
+    'skull', 'skull', 'skull', 'cultist', 'tablet', 'elder_thing'];
+
+  // 经历牌效果
+  E.registerEncounterEffect('eoSeekerSpawn', function (state, card, rng, inv) {
+    const pool = Object.keys(state.locations || {}).filter((id) => {
+      const l = state.locations[id];
+      return l && l.inPlay !== false && String(l.name || '').indexOf('历史协会') >= 0
+        && !(state.enemies || []).some((e) => e.location === id && (Number(e.health) || 0) > 0)
+        && !(state.players || []).some((p) => !p.defeated && p.location === id);
+    });
+    const at = eoPickOne(state, rng, pool) || (inv && inv.location);
+    const e = E.helpers.spawnEnemy(state, 'eoSeeker', at);
+    if (e) {
+      logAdd(state, '卡尔克萨探求者在' + (state.locations[at] && state.locations[at].name || '当前地点') + '生成。');
+    }
+  });
+
+  E.registerEncounterEffect('eoHuntingShadow', function (state, card, rng, inv) {
+    if ((Number(inv.clues) || 0) <= 0) {
+      E.helpers.takeDamage(state, inv, 2);
+      logAdd(state, '猎影：没有线索可花，' + inv.name + ' 承受 2 点伤害。');
+      return;
+    }
+    const choice = {
+      id: 'eoHuntingShadow', inv: inv.id, invName: inv.name,
+      title: '猎影', q: '选择：花费 1 个线索，或承受 2 点伤害',
+      options: [{ key: 'clue', label: '花费 1 个线索' }, { key: 'damage', label: '承受 2 点伤害' }],
+      data: { resumeMythos: !!state.mythosCtx }
+    };
+    if (!E.helpers.queueChoice(state, choice)) {
+      inv.clues -= 1;
+    }
+  });
+
+  E.registerEncounterEffect('eoFalseLead', function (state, card, rng, inv) {
+    E.helpers.runTestThen(state, 'int', 4, rng || Math.random, { inv: inv }, function (success) {
+      if (success) {
+        logAdd(state, '错误线索：智力检定成功，没有放置线索。');
+        return;
+      }
+      const by = Math.max(1, Number(state.lastTest && state.lastTest.by) || 1);
+      const loc = state.locations[inv.location];
+      let placed = 0;
+      for (let k = 0; k < by; k++) {
+        if ((Number(inv.clues) || 0) <= 0) break;
+        inv.clues -= 1;
+        if (loc) { loc.clues = (Number(loc.clues) || 0) + 1; placed++; }
+      }
+      logAdd(state, '错误线索：在' + (loc && loc.name || '当前地点') + '放置 ' + placed + ' 个线索。');
+    });
+  });
+
+  E.registerEncounterEffect('eoEdict', function (state, card, rng, inv) {
+    const cultists = (state.enemies || []).filter((e) => eoIsCultist(e) && (Number(e.health) || 0) > 0);
+    const withDoom = cultists.filter((e) => (Number(e.doom) || 0) > 0);
+    if (!withDoom.length) {
+      E.helpers.addDoom(state, 1);
+      logAdd(state, '王之法令：没有带毁灭的异教徒，在议程上放置 1 个毁灭标记。');
+      return;
+    }
+    const total = withDoom.reduce((n, e) => n + (Number(e.doom) || 0), 0);
+    withDoom.forEach((e) => { e.doom = 0; });
+    E.helpers.addDoom(state, total);
+    logAdd(state, '王之法令：把异教徒身上的 ' + total + ' 个毁灭标记移到议程。');
+  });
+
+  E.registerEncounterEffect('eoCultSearch', function (state, card, rng, inv) {
+    const cultists = (state.enemies || []).filter((e) => eoIsCultist(e) && (Number(e.health) || 0) > 0);
+    const withDoom = cultists.filter((e) => (Number(e.doom) || 0) > 0);
+    if (withDoom.length) {
+      const total = withDoom.reduce((n, e) => n + (Number(e.doom) || 0), 0);
+      withDoom.forEach((e) => { e.doom = 0; });
+      E.helpers.addDoom(state, total);
+      logAdd(state, '邪教的搜查：把异教徒身上的 ' + total + ' 个毁灭标记移到当前议程。');
+      return;
+    }
+    const ec = state.encounter || {};
+    const all = [].concat(ec.deck || [], ec.discard || []);
+    const idx = all.findIndex((c) => {
+      if (!c || c.type !== 'enemy') return false;
+      return eoIsCultist(c) || c.cultist === true || c.cardId === '03144' || c.cardId === '03098' || c.cardId === '03099' || c.cardId === '01169' || c.cardId === '01170';
+    });
+    if (idx < 0) {
+      logAdd(state, '邪教的搜查：遭遇牌库和弃牌堆中没有异教徒敌人。');
+      return;
+    }
+    const picked = all[idx];
+    ['deck', 'discard'].forEach((k) => {
+      const arr = ec[k] || [];
+      const i2 = arr.indexOf(picked);
+      if (i2 >= 0) arr.splice(i2, 1);
+    });
+    E.helpers.resolveEncounterCard(state, picked, rng || Math.random, inv);
+    logAdd(state, '邪教的搜查：抽出 ' + (picked.name || '异教徒敌人') + '。');
+  });
+
+  // 官方牌面中的 Led Astray 需要保留抉择提示
+  E.registerEncounterEffect('eoLedAstray', function (state, card, rng, inv) {
+    const cultists = (state.enemies || []).filter((e) => eoIsCultist(e) && (Number(e.health) || 0) > 0);
+    const canClue = (Number(inv.clues) || 0) > 0 && cultists.length > 0;
+    if (!canClue) {
+      E.helpers.addDoom(state, 1);
+      logAdd(state, '引入歧途：没有线索或异教徒，在议程上放置 1 个毁灭标记。');
+      return;
+    }
+    const choice = {
+      id: 'eoLedAstray', inv: inv.id, invName: inv.name,
+      title: '引入歧途', q: '选择：在异教徒敌人上放置 1 个线索，或在当前议程放置 1 个毁灭标记',
+      options: [{ key: 'clue', label: '在异教徒敌人上放 1 个线索' }, { key: 'doom', label: '在议程上放 1 个毁灭标记' }],
+      data: { resumeMythos: !!state.mythosCtx }
+    };
+    if (!E.helpers.queueChoice(state, choice)) {
+      E.helpers.addDoom(state, 1);
+    }
+  });
 
   /* ----------------------------------------------------------------
    * 03274 黑星升起 Black Star Rises

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T00:26:29.323Z",
+  "generatedAt": "2026-12-02T01:23:29.707Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 29,
+    "B-轻风险": 27,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 30,
-    "A-已深审(待实测确认)": 7,
+    "A-已深审(待实测确认)": 8,
     "A-自动无红旗": 4,
     "D-高风险": 77,
-    "B-单红旗": 4
+    "B-单红旗": 5
   },
   "totals": {
-    "flags": 1944,
-    "ruleGaps": 1461,
+    "flags": 1940,
+    "ruleGaps": 1457,
     "mismatch": 42,
     "keyword": 441,
     "process": 131,
@@ -33,6 +33,7 @@
   "deepAudited": [
     "03043",
     "03061",
+    "03120",
     "03316",
     "01120",
     "02195",
@@ -3376,23 +3377,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "03144",
-            "name": "卡尔克萨探求者",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "03145",
-            "name": "引入歧途",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03145",
-            "name": "引入歧途",
-            "kind": "Peril未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3412,9 +3397,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方规则书与卡面逐项重写，6 个官方遭遇组 33 张、13 个地点节点、3 层随机移除、探求者按人数预生成、宣誓者与 R1-R4，专项 636/636，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03043",
@@ -4429,11 +4415,6 @@
         "ruleGaps": [
           {
             "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "03145",
-            "name": "引入歧途",
-            "kind": "Peril未接线"
           }
         ],
         "processGaps": [
@@ -4459,9 +4440,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 1,
       "hard": 1,
-      "tier": "B-轻风险"
+      "tier": "B-单红旗"
     },
     {
       "id": "52034",

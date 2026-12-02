@@ -1503,6 +1503,25 @@ window.ArkhamEngine = (function () {
     return testThen(state, statKey, difficulty, rng, opts, onDone);
   }
 
+  /* 场景自定义选择队列：只排在另一个“普通自定义选择”之后，
+     不碰 encounterWindow / attackWindow / damageWindow 等依赖并行状态的内部选择。 */
+  function queueChoice(state, choice) {
+    if (!choice) return false;
+    const cur = state.pendingChoice;
+    if (!cur) { state.pendingChoice = choice; return true; }
+    if (cur.kind && cur.kind !== 'custom') return false;
+    state.choiceQueue = state.choiceQueue || [];
+    state.choiceQueue.push(choice);
+    return true;
+  }
+
+  function resumeChoiceQueue(state) {
+    if (state.phase === 'ended' || state.testFlow || state.pendingChoice) return false;
+    if (!state.choiceQueue || !state.choiceQueue.length) return false;
+    state.pendingChoice = state.choiceQueue.shift();
+    return true;
+  }
+
   function finishTestFlow(state, flow) {
     const inv = playerById(state, flow.invId);
     let token = flow.token;
@@ -2437,7 +2456,7 @@ window.ArkhamEngine = (function () {
     runScenarioHook(state, 'mythosStart', {});
     if (state.phase === 'ended') return;
     const scMythos = SCENARIOS[state.scenario] || {};
-    state.mythosCtx = { living: livingPlayers(state), index: 0, skip: !!scMythos.skipMythosEncounter };
+    state.mythosCtx = { living: livingPlayers(state), index: 0, skip: typeof scMythos.skipMythosEncounter === 'function' ? !!scMythos.skipMythosEncounter(state) : !!scMythos.skipMythosEncounter };
     continueMythos(state, rng);
   }
 
@@ -3490,6 +3509,10 @@ window.ArkhamEngine = (function () {
     runHooks('phaseStarted', state, { phase: state.phase });
     runScenarioHook(state, 'enemyPhaseStart', {});
     if (state.phase === 'ended') return;
+    if (state.pendingChoice || state.testFlow) {
+      state.enemyPhaseHold = true;
+      return;
+    }
     state.enemyCtx = { list: (state.enemies || []).filter((e) => e.health > 0 && !e.bystander), index: 0 };
     continueEnemyPhase(state);
   }
@@ -4292,6 +4315,7 @@ window.ArkhamEngine = (function () {
       pendingInterrogation: null,
       pendingResolution: null,
       pendingChoice: null,
+      choiceQueue: [],
       effects: [], sealedTokens: [], setAsideEnemies: [], gameRemoved: [],
       winText: sc.winText, loseText: sc.loseText,
       hostId: invs[0].id,
@@ -4594,6 +4618,7 @@ window.ArkhamEngine = (function () {
     if (!exposed) runScenarioHook(state, 'discoverClue', { location: loc, inv: inv });
     runHooks('investigate', state, { location: loc, success: true, exposed: exposed });
     checkActObjective(state);
+    runScenarioHook(state, 'afterInvestigate', { location: loc, success: true, inv: inv, exposed: exposed });
   }
 
   function act(state, action, pid, rng) {
@@ -4689,6 +4714,13 @@ window.ArkhamEngine = (function () {
         const mctx = { id: p.id, choice: keys, choices: keys, inv: p.inv, invId: p.inv, invName: p.invName, data: p.data || null };
         runScenarioHook(state, 'choiceResolved', mctx);
         runHooks('choiceResolved', state, mctx);
+        if (resumeChoiceQueue(state)) return { ok: true, state: state };
+        if (state.enemyPhaseHold && !state.pendingChoice && !state.testFlow) {
+          state.enemyPhaseHold = false;
+          state.enemyCtx = { list: (state.enemies || []).filter((e) => e.health > 0 && !e.bystander), index: 0 };
+          continueEnemyPhase(state);
+          return { ok: true, state: state };
+        }
         if (p.data && p.data.resumeMythos && state.mythosCtx && !state.pendingChoice && !state.testFlow) {
           continueMythos(state, rng || Math.random);
         }
@@ -4772,6 +4804,13 @@ window.ArkhamEngine = (function () {
       state.pendingChoice = null;
       runScenarioHook(state, 'choiceResolved', { id: p.id, choice: action.choice, inv: p.inv, invId: p.inv, invName: p.invName, data: p.data || null });
       runHooks('choiceResolved', state, { id: p.id, choice: action.choice, inv: p.inv, invId: p.inv, invName: p.invName, data: p.data || null });
+      if (resumeChoiceQueue(state)) return { ok: true, state: state };
+      if (state.enemyPhaseHold && !state.pendingChoice && !state.testFlow) {
+        state.enemyPhaseHold = false;
+        state.enemyCtx = { list: (state.enemies || []).filter((e) => e.health > 0 && !e.bystander), index: 0 };
+        continueEnemyPhase(state);
+        return { ok: true, state: state };
+      }
       if (p.data && p.data.resumeMythos && state.mythosCtx && !state.pendingChoice && !state.testFlow) {
         continueMythos(state, rng || Math.random);
       }
@@ -6215,7 +6254,7 @@ window.ArkhamEngine = (function () {
     searchEncounterEnemy: searchEncounterEnemy,
     registerEncounterEffect: registerEncounterEffect, registerAssetEffect: registerAssetEffect,
     attachmentsFor: attachmentsFor, discardAttachment: discardAttachment, detachEnemyAttachments: detachEnemyAttachments, runHooks: runHooks,
-    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; e.damageTaken = (Number(e.damageTaken) || 0) + n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: n, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
+    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; e.damageTaken = (Number(e.damageTaken) || 0) + n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: n, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,
