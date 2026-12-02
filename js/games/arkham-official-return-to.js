@@ -6889,5 +6889,675 @@
     sc.intro = sc.intro || '破碎的永世再次裂开；塞拉伊诺大图书馆与新的破碎地点从时间的缝隙中浮现。';
   })();
 
+  /* 54016《重返暮色庄园失踪事件》
+   * 官方设置：基础序章七张幽灵地点 + 54028 幽灵酒窖；
+   * 遭遇组把 Inexorable Fate / Realm of Death / Trapped Spirits / Chilling Cold
+   * 分别替换为 Unspeakable Fate / Unstable Realm / Bloodthirsty Spirits / Chilling Mists；
+   * Spectral Predators、The Watcher、At Death's Doorstep（只要七张地点）不变。
+   * 54028 是新增第八张在场地点，不是替换 Office。
+   */
+  (function install54016ReturnContent() {
+    var sc = E.SCENARIOS.oa_54016;
+    if (!sc) return;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+
+    function card(id, name, type, traits, text, extra) {
+      E.CARDS[id] = Object.assign({}, E.CARDS[id] || {}, {
+        id: id, cardId: id, name: name, type: type, traits: traits || '', text: text || ''
+      }, extra || {});
+    }
+    function locOf(state, id) { return (state.locations || {})[id]; }
+    function invOf(state, payload) {
+      if (!payload) return state.inv;
+      if (payload.inv && typeof payload.inv === 'object') return payload.inv;
+      return (state.players || []).find(function (p) { return String(p.id) === String(payload.inv || payload.invId); }) || state.inv;
+    }
+    function living(state) { return (state.players || []).filter(function (p) { return !p.defeated; }); }
+    function ask(state, inv, id, title, text, options) {
+      var choice = {
+        id: id, inv: inv.id, invName: inv.name, title: title, text: text || '', data: {},
+        options: options.map(function (o) { return { key: o.key, label: o.label }; })
+      };
+      state.pendingChoice = choice;
+      return true;
+    }
+    function hasThreat(inv, cardId) {
+      return (inv.threats || []).some(function (t) { return String(t.cardId || t.id) === String(cardId); });
+    }
+    function addThreat(inv, cardId, name, text, extra) {
+      inv.threats = inv.threats || [];
+      inv.threats.push(Object.assign({
+        id: inv.threats.length, cardId: String(cardId), name: name, type: 'treachery', text: text || ''
+      }, extra || {}));
+    }
+    function removeThreat(inv, cardId) {
+      inv.threats = (inv.threats || []).filter(function (t) { return String(t.cardId || t.id) !== String(cardId); });
+    }
+    function takeDeck(state, cardId, n) {
+      var left = Number(n) || 1;
+      state.encounter.deck = (state.encounter.deck || []).filter(function (c) {
+        if (left > 0 && String(c.cardId || c.id || c.key) === String(cardId)) { left -= 1; return false; }
+        return true;
+      });
+      return (Number(n) || 1) - left;
+    }
+    function qtyDeck(state, cardId) {
+      return (state.encounter.deck || []).filter(function (c) {
+        return String(c.cardId || c.id || c.key) === String(cardId);
+      }).length;
+    }
+    function countAgenda(state, cardId) {
+      return (state.agendaSide || []).filter(function (c) {
+        return String(c.cardId || c.id || c.key) === String(cardId);
+      }).length;
+    }
+    function addAgenda(state, cardId, name) {
+      state.agendaSide = state.agendaSide || [];
+      state.agendaSide.push({ cardId: String(cardId), id: String(cardId), name: name });
+    }
+    function eachHaunted(state, inv, loc) {
+      if (loc && typeof loc.haunted === 'function') {
+        loc.haunted(state, inv);
+        return true;
+      }
+      return false;
+    }
+    function nearestWithClues(state, fromId) {
+      var byId = {};
+      Object.keys(state.locations || {}).forEach(function (id) {
+        if (state.locations[id] && state.locations[id].inPlay !== false) byId[id] = state.locations[id];
+      });
+      if (!byId[fromId]) return null;
+      var seen = {}; seen[fromId] = true; var q = [fromId];
+      while (q.length) {
+        var cur = q.shift();
+        var links = byId[cur].links || [];
+        for (var i = 0; i < links.length; i++) {
+          var id = links[i];
+          if (!byId[id] || seen[id]) continue;
+          seen[id] = true;
+          if ((Number(byId[id].clues) || 0) > 0) return byId[id];
+          q.push(id);
+        }
+      }
+      return null;
+    }
+    function hasExhaustedWitch(state, inv) {
+      return (state.enemies || []).some(function (e) {
+        return e && e.health > 0 && e.exhausted && e.location === inv.location
+          && String(e.traits || '').indexOf('女巫') >= 0;
+      });
+    }
+    function silverTwilightEnemy(state) {
+      return (state.enemies || []).find(function (e) {
+        return e && e.health > 0 && String(e.traits || '').indexOf('银暮秘社') >= 0;
+      });
+    }
+    function silverTwilightEnemies(state) {
+      return (state.enemies || []).filter(function (e) {
+        return e && e.health > 0 && String(e.traits || '').indexOf('银暮秘社') >= 0;
+      });
+    }
+    function resolveThreatTest3(state, inv, threat) {
+      if (hasExhaustedWitch(state, inv)) {
+        removeThreat(inv, threat.cardId);
+        E.helpers.log(state, threat.name + '：所在地点有横置的女巫，自动成功并弃掉。');
+        return { keep: false };
+      }
+      E.helpers.runTestThen(state, 'will', 3, state.rng || Math.random, { inv: inv }, function (ok) {
+        if (ok) {
+          removeThreat(inv, threat.cardId);
+          E.helpers.log(state, threat.name + '：意志检定成功，弃掉。');
+        }
+      });
+      return { keep: true };
+    }
+    function putThreatCard(inv, cardId, name, text, extra) {
+      addThreat(inv, cardId, name, text, extra);
+    }
+    function doomOnEnemy(state, inv, e) {
+      if (!e) return false;
+      e.doom = (Number(e.doom) || 0) + 1;
+      E.helpers.log(state, inv.name + ' 在 ' + e.name + ' 上放置 1 个毁灭。');
+      return true;
+    }
+    function installPrologueHaunted(state) {
+      function set(id, fn) { if (state.locations[id]) state.locations[id].haunted = fn; }
+      set('05079', function (st, iv) { iv.actions = Math.max(0, (Number(iv.actions) || 0) - 1); });
+      set('05080', function (st, iv) {
+        var loss = E.helpers.loseResources(st, iv, 2);
+        if (!loss.negated && loss.lost < 2) E.helpers.takeHorror(st, iv, 2 - loss.lost);
+      });
+      set('05081', function (st, iv) {
+        var assets = iv.assetInstances || [];
+        if (assets.length) {
+          var a = assets[0]; var ix = assets.indexOf(a);
+          if (ix >= 0) assets.splice(ix, 1);
+          E.helpers.log(st, iv.name + ' 弃掉资产 ' + (a.name || a.id));
+        } else E.helpers.takeDamage(st, iv, 1);
+      });
+      set('05082', function (st, iv) {
+        if ((Number(iv.clues) || 0) > 0) { iv.clues -= 1; st.locations['05082'].clues += 1; }
+      });
+      set('05083', function (st, iv) { E.helpers.takeDamage(st, iv, 1); });
+      set('05084', function (st, iv) { if (iv.hand.length) iv.discard.push(iv.hand.pop()); });
+    }
+
+    /* ---------- 卡牌文本 ---------- */
+    card('54028', '酒窖', 'location', '幽灵',
+      '维多利亚式宴会厅和酒窖相互连接。\n[reaction]在你成功调查酒窖后：额外发现1个线索，或从场上一个[[银暮秘社]]敌人上移除1个毁灭标记。\n<b>闹鬼</b> - 你必须在场上一个[[银暮秘社]]敌人上放置1个毁灭标记，或受到1点直接恐惧。',
+      { shroud: 5, clues: 2 });
+    card('54062', '闯入者！', 'treachery', '诅咒',
+      '<b>显现</b> - 检定[willpower](2)。你的威胁区域每有一张非弱点诡计，本次技能检定难度提升1点。如果你检定失败，受到2点伤害或2点恐惧。');
+    card('54063', '玷污', 'treachery', '巫术',
+      '<b>显现</b> - 将玷污放置入场，放到你的威胁区域。\n<b>强制</b> - 在你的回合期间，你技能检定成功后：本回合你后续进行的所有技能检定难度提升1点。\n[action]：检定[willpower](3)。如果你检定成功，弃掉玷污。如果你所在地点有处于横置状态的[[女巫]]敌人，本次检定自动成功。');
+    card('54064', '恶语中伤', 'treachery', '巫术',
+      '<b>显现</b> - 将恶语中伤放置入场，放到你的威胁区域。\n你打出每张卡牌的费用提升1点。\n[action]：检定[willpower](3)。如果你检定成功，弃掉恶语中伤。如果你所在地点有处于横置状态的[[女巫]]敌人，本次检定自动成功。');
+    card('54065', '迫近之邪', 'treachery', '征兆',
+      '险境。\n<b>显现</b> - 你必须受到1点伤害和1点恐惧，或将迫近之邪放置入场，放在密谋牌库旁边且获得涌动。\n如果密谋牌库旁边有3张迫近之邪，弃掉这3张卡牌，推进当前密谋。');
+    card('54066', '在劫难逃', 'treachery', '危险. 幽灵',
+      '<b>显现</b> - 检定[agility](2)。如果你检定失败，受到2点伤害。如果你检定成功，将在劫难逃放置入场，放在密谋牌库旁边。\n在劫难逃在密谋牌库旁边时，其余每张在劫难逃技能检定难度提升1点，且如果检定失败，造成+1伤害。');
+    card('54067', '愚人的命运', 'treachery', '征兆. 幽灵',
+      '险境。\n<b>显现</b> - 如果场上没有其他愚人的命运，将愚人的命运放置入场，放到你的威胁区域。否则，威胁区域有愚人的命运的调查员抽取遭遇牌库顶1张卡牌。该卡牌获得险境，其效果不能被取消，且结算其显现效果期间的技能检定不能投入卡牌。');
+    card('54068', '不稳定能量', 'treachery', '危险. 幽灵',
+      '<b>显现</b> - 附属到你所在地点。\n<b>强制</b> - 在你离开附属的地点时：结算该地点的每个闹鬼能力。\n<b>强制</b> - 当一轮结束时：如果附属的地点上没有调查员，弃掉不稳定能量。');
+    card('54069', '来自彼端', 'treachery', '恐怖. 幽灵',
+      '<b>显现</b> - 检定[agility](3)。如果你检定失败，结算你所在地点的每个闹鬼能力(如果你检定失败且低于难度至少3点，改为每个结算两次)。');
+    card('54072', '超自然风暴', 'treachery', '危险',
+      '<b>显现</b> - 检定[agility](5)。如果你检定失败，从你的场上和/或手中选择并弃掉印刷资源费用总计至少为X的牌，其中X为你失败且低于难度的点数。');
+    card('54073', '彼端迷雾', 'treachery', '危险',
+      '<b>显现</b> - 附属到你所在地点。\n所附属地点的隐藏值+1。\n<b>强制</b> - 当一轮结束时，如果附属的地点上没有线索：将彼端迷雾向最近的有1个或更多线索的地点移动一次。');
+    card('54074', '尖啸女妖', 'enemy', '怪物. 灵怪. 幽灵',
+      '猎手。\n<b>强制</b> - 在你对尖啸女妖造成1点或更多伤害(除[[法术]]或[[遗物]]以外的)时：结算你所在地点的每个闹鬼能力。');
+    card('54075', '嗜血魂灵', 'treachery', '恐怖. 幽灵',
+      '<b>显现</b> - 将嗜血魂灵放置入场，放到你的威胁区域。\n你所在地点闹鬼时，作为在技能检定中投入1张或多张卡牌的额外费用，你必须结算你所在地点的每个闹鬼能力。\n<b>强制</b> - 当你的回合结束时：检定[willpower](3)。如果你检定成功，弃掉嗜血魂灵。');
+
+    E.ENEMIES['rt54016Banshee'] = {
+      name: '尖啸女妖', card: '54074', cardId: '54074', fight: 3, evade: 3, health: 1,
+      damage: 1, horror: 1, hunter: true, traits: '怪物. 灵怪. 幽灵',
+      text: '猎手。强制 - 在你对尖啸女妖造成1点或更多伤害(除法术或遗物以外的)时：结算你所在地点的每个闹鬼能力。'
+    };
+
+    /* ---------- 16 张遭遇组：替换后 25 张（含 4 张设置期场外） ---------- */
+    function enc(id, name, qty, extra) {
+      return Object.assign({ key: 'rt54016_' + id, id: id, cardId: id, name: name, qty: qty }, extra || {});
+    }
+    var groups = [
+      enc('05100', '冥府之雾', 1, { enemy: 'e05100' }),
+      enc('05101', '暗影猎犬', 2, { enemy: 'e05101' }),
+      enc('05102', '黑暗中的低语', 2, { effect: 'tcuWhispersDark' }),
+      enc('05087', '看守人的攫噬', 2, { effect: 'tcuWatcherGrasp' }),
+      enc('54066', '在劫难逃', 3, { effect: 'rt54016UnavoidableDemise' }),
+      enc('54067', '愚人的命运', 3, { effect: 'rt54016FateOfAllFools', peril: true }),
+      enc('54068', '不稳定能量', 2, { effect: 'rt54016UnstableEnergies' }),
+      enc('54069', '来自彼端', 2, { effect: 'rt54016FromTheOtherSide' }),
+      enc('54074', '尖啸女妖', 2, { enemy: 'rt54016Banshee' }),
+      enc('54075', '嗜血魂灵', 2, { effect: 'rt54016BloodthirstySpirits' }),
+      enc('54072', '超自然风暴', 2, { effect: 'rt54016SupernaturalTempest' }),
+      enc('54073', '彼端迷雾', 2, { effect: 'rt54016MistsFromBeyond' })
+    ];
+    var rebuilt = [];
+    groups.forEach(function (g) {
+      for (var i = 0; i < (Number(g.qty) || 1); i++) {
+        var clone = Object.assign({}, g);
+        delete clone.qty;
+        rebuilt.push(clone);
+      }
+    });
+    sc.encounters = rebuilt;
+
+    /* ---------- 新卡效果 ---------- */
+    E.registerEncounterEffect('rt54016Trespasser', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      var threatTreacheries = (inv.threats || []).filter(function (t) {
+        return !t.weakness && String(t.type || '') === 'treachery';
+      }).length;
+      var diff = 2 + threatTreacheries;
+      E.helpers.runTestThen(state, 'will', diff, rng || Math.random, { inv: inv }, function (ok) {
+        if (ok) return;
+        ask(state, inv, 'rt54016TrespasserFail', '闯入者！：失败',
+          '受到 2 点伤害，或受到 2 点恐惧。', [
+            { key: 'damage', label: '受到 2 点伤害' },
+            { key: 'horror', label: '受到 2 点恐惧' }
+          ]);
+      });
+      E.helpers.log(state, '闯入者！：意志检定难度 ' + diff + '（威胁区 ' + threatTreacheries + ' 张诡计）');
+    });
+
+    E.registerEncounterEffect('rt54016Despoiled', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      addThreat(inv, '54063', '玷污', E.CARDS['54063'].text, { resolve: function (st, iv, th) { return resolveThreatTest3(st, iv, th); } });
+      E.helpers.log(state, inv.name + ' 的威胁区获得「玷污」。');
+    });
+
+    E.registerEncounterEffect('rt54016Maligned', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      addThreat(inv, '54064', '恶语中伤', E.CARDS['54064'].text, { resolve: function (st, iv, th) { return resolveThreatTest3(st, iv, th); } });
+      E.helpers.log(state, inv.name + ' 的威胁区获得「恶语中伤」，每张卡费用 +1。');
+    });
+
+    E.registerEncounterEffect('rt54016ImpendingEvils', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      ask(state, inv, 'rt54016ImpendingEvils', '迫近之邪', '险境。受到 1 点伤害和 1 点恐惧，或放到密谋旁并获得涌动。', [
+        { key: 'damage', label: '受到 1 点伤害和 1 点恐惧' },
+        { key: 'agenda', label: '放到密谋旁并获得涌动' }
+      ]);
+    });
+
+    E.registerEncounterEffect('rt54016UnavoidableDemise', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      var copies = countAgenda(state, '54066');
+      var diff = 2 + copies;
+      E.helpers.runTestThen(state, 'agi', diff, rng || Math.random, { inv: inv }, function (ok) {
+        if (ok) {
+          addAgenda(state, '54066', '在劫难逃');
+          E.helpers.log(state, '在劫难逃：成功，放在密谋旁（' + countAgenda(state, '54066') + ' 张）。');
+          return;
+        }
+        E.helpers.takeDamage(state, inv, 2 + copies);
+        E.helpers.log(state, '在劫难逃：失败，受到 ' + (2 + copies) + ' 点伤害。');
+      });
+      E.helpers.log(state, '在劫难逃：敏捷检定难度 ' + diff + '（密谋旁 ' + copies + ' 张）');
+    });
+
+    E.registerEncounterEffect('rt54016FateOfAllFools', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      var copies = (state.players || []).filter(function (p) { return hasThreat(p, '54067'); });
+      var agendaCopies = countAgenda(state, '54067');
+      if (!copies.length && !agendaCopies) {
+        addThreat(inv, '54067', '愚人的命运', E.CARDS['54067'].text, { peril: true });
+        E.helpers.log(state, '愚人的命运：场上无其他副本，放入 ' + inv.name + ' 的威胁区。');
+        return;
+      }
+      copies.forEach(function (p) {
+        var top = E.helpers.drawEncounter(state, rng || Math.random, p);
+        p.flags = p.flags || {};
+        p.flags.rt54016FatePeril = true;
+        E.helpers.log(state, '愚人的命运：' + p.name + ' 抽取遭遇牌库顶牌，该牌获得险境且显现期间不能投入卡牌。');
+      });
+    });
+
+    E.registerEncounterEffect('rt54016UnstableEnergies', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      var loc = locOf(state, inv.location);
+      if (!loc) return;
+      loc.attachments = loc.attachments || [];
+      if (!loc.attachments.some(function (a) { return a && a.cardId === '54068'; })) {
+        loc.attachments.push({ id: '54068', cardId: '54068', name: '不稳定能量', type: 'treachery' });
+      }
+      E.helpers.log(state, '不稳定能量附属到 ' + loc.name + '。');
+    });
+
+    E.registerEncounterEffect('rt54016FromTheOtherSide', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      E.helpers.runTestThen(state, 'agi', 3, rng || Math.random, { inv: inv }, function (ok) {
+        if (ok) return;
+        var by = Math.max(0, Number((state.lastTest || {}).by) || 0);
+        var times = by >= 3 ? 2 : 1;
+        var loc = locOf(state, inv.location);
+        for (var i = 0; i < times; i++) eachHaunted(state, inv, loc);
+        E.helpers.log(state, '来自彼端：失败' + (times === 2 ? ' 3 点以上，结算两次' : '，结算一次') + '所在地点的闹鬼。');
+      });
+    });
+
+    function tempestCandidates(inv) {
+      var out = [];
+      (inv.assetInstances || []).forEach(function (a, ix) {
+        var id = a.cardId || a.id || a.card;
+        var c = E.CARDS[id] || {};
+        out.push({ key: 'a:' + ix, kind: 'asset', ix: ix, id: id, name: a.name || c.name || id, cost: Number(c.cost != null ? c.cost : (a.cost != null ? a.cost : a.resourceCost)) || 0 });
+      });
+      (inv.hand || []).forEach(function (id, ix) {
+        var c = E.CARDS[id] || {};
+        out.push({ key: 'h:' + ix, kind: 'hand', ix: ix, id: id, name: c.name || id, cost: Number(c.cost) || 0 });
+      });
+      return out;
+    }
+    function tempestPrompt(state, inv) {
+      var f = inv.flags && inv.flags.rt54016Tempest;
+      if (!f || f.total >= f.x) {
+        if (f) {
+          E.helpers.log(state, '超自然风暴：失败差额 ' + f.x + '，已弃牌总费用 ' + f.total + '。');
+          inv.flags.rt54016Tempest = null;
+        }
+        return;
+      }
+      var cands = tempestCandidates(inv);
+      if (!cands.length) {
+        E.helpers.log(state, '超自然风暴：没有可弃的牌，已弃牌总费用 ' + f.total + '（需要 ' + f.x + '）。');
+        inv.flags.rt54016Tempest = null;
+        return;
+      }
+      ask(state, inv, 'rt54016SupernaturalTempestPick', '超自然风暴：选择弃牌',
+        '你还需要弃掉印刷费用总计至少 ' + (f.x - f.total) + ' 的牌。已弃 ' + f.total + '/' + f.x + '。',
+        cands.map(function (d) { return { key: d.key, label: '弃掉「' + d.name + '」（费用 ' + d.cost + '）' }; }));
+    }
+
+    E.registerEncounterEffect('rt54016SupernaturalTempest', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      E.helpers.runTestThen(state, 'agi', 5, rng || Math.random, { inv: inv }, function (ok) {
+        if (ok) return;
+        var x = Math.max(0, Number((state.lastTest || {}).by) || 0);
+        inv.flags = inv.flags || {};
+        inv.flags.rt54016Tempest = { x: x, total: 0 };
+        E.helpers.log(state, '超自然风暴：失败差额 ' + x + '，由玩家选择弃牌。');
+        tempestPrompt(state, inv);
+      });
+    });
+
+    E.registerEncounterEffect('rt54016MistsFromBeyond', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      var loc = locOf(state, inv.location);
+      if (!loc) return;
+      loc.attachments = loc.attachments || [];
+      loc.attachments.push({ id: '54073', cardId: '54073', name: '彼端迷雾', type: 'treachery' });
+      loc.shroudBonus = (Number(loc.shroudBonus) || 0) + 1;
+      E.helpers.log(state, '彼端迷雾附属到 ' + loc.name + '：隐蔽 +1。');
+    });
+
+    E.registerEncounterEffect('rt54016BloodthirstySpirits', function (state, c, rng, inv) {
+      inv = inv || state.inv;
+      addThreat(inv, '54075', '嗜血魂灵', E.CARDS['54075'].text);
+      E.helpers.log(state, inv.name + ' 的威胁区获得「嗜血魂灵」。');
+    });
+
+    /* 54062–54075 的卡牌 id -> 效果 */
+    var effectMap = {
+      '54062': 'rt54016Trespasser', '54063': 'rt54016Despoiled', '54064': 'rt54016Maligned',
+      '54065': 'rt54016ImpendingEvils', '54066': 'rt54016UnavoidableDemise',
+      '54067': 'rt54016FateOfAllFools', '54068': 'rt54016UnstableEnergies',
+      '54069': 'rt54016FromTheOtherSide', '54072': 'rt54016SupernaturalTempest',
+      '54073': 'rt54016MistsFromBeyond',
+      '54075': 'rt54016BloodthirstySpirits'
+    };
+    (sc.encounters || []).forEach(function (e) {
+      if (effectMap[String(e.cardId || e.id)] && !e.enemy) e.effect = effectMap[String(e.cardId || e.id)];
+    });
+
+    /* ---------- 54028 酒窖 ---------- */
+    sc.locations['54028'] = {
+      id: '54028', cardId: '54028', name: '酒窖', englishName: 'Wine Cellar', shroud: 5, clues: 2,
+      traits: '幽灵', x: 64, y: 30, inPlay: true, revealed: false,
+      text: E.CARDS['54028'].text,
+      haunted: function (state, inv) {
+        var tw = silverTwilightEnemies(state);
+        if (tw.length) {
+          ask(state, inv, 'rt54016WineCellarHaunted', '酒窖：闹鬼',
+            '你必须在场上一个银暮秘社敌人上放置 1 个毁灭，或受到 1 点直接恐惧。', [
+              { key: 'doom', label: '在银暮秘社敌人上放置 1 个毁灭' },
+              { key: 'horror', label: '受到 1 点直接恐惧' }
+            ]);
+        } else {
+          E.helpers.takeHorror(state, inv, 1);
+          E.helpers.log(state, '酒窖闹鬼：场上没有银暮秘社敌人，' + inv.name + ' 受到 1 点直接恐惧。');
+        }
+      }
+    };
+    sc.locations['54028'].links = ['05079'];
+
+    /* ---------- 钩子 ---------- */
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.agendaSide = state.agendaSide || [];
+      ['05079', '05080', '05081', '05082', '05083', '05084'].forEach(function (id) {
+        if (sc.locations[id] && typeof sc.locations[id].haunted === 'function' && state.locations[id]) {
+          state.locations[id].haunted = sc.locations[id].haunted;
+        }
+      });
+      installPrologueHaunted(state);
+
+      var wine = state.locations['54028'];
+      if (wine) {
+        wine.inPlay = true;
+        if (wine.revealed == null) wine.revealed = false;
+        wine.haunted = sc.locations['54028'].haunted;
+        wine.links = wine.links || [];
+        var hall = state.locations['05079'];
+        if (hall) {
+          hall.links = hall.links || [];
+          if (wine.links.indexOf('05079') < 0) wine.links.push('05079');
+          if (hall.links.indexOf('54028') < 0) hall.links.push('54028');
+        }
+      }
+
+      (state.players || []).forEach(function (p) {
+        if (p.id === '05046') {
+          addThreat(p, '54067', '愚人的命运', E.CARDS['54067'].text, { peril: true });
+          takeDeck(state, '54067', 1);
+          E.helpers.log(state, '加弗瑞拉：愚人的命运放入威胁区。');
+        }
+        if (p.id === '05047') {
+          takeDeck(state, '05100', 1);
+          var office = state.locations['05084'];
+          if (office) {
+            office.shroudBonus = 1;
+            office.fog = false;
+            office.attachments = office.attachments || [];
+            office.attachments.push({ id: '54073', cardId: '54073', name: '彼端迷雾', type: 'treachery' });
+          }
+          takeDeck(state, '54073', 1);
+          E.helpers.log(state, '杰罗姆：冥府之雾在办公室，彼端迷雾附属办公室（隐蔽 +1）。');
+        }
+        if (p.id === '05048') {
+          takeDeck(state, '05101', 1);
+          addAgenda(state, '54066', '在劫难逃');
+          takeDeck(state, '54066', 1);
+          E.helpers.log(state, '瓦伦蒂诺：暗影猎犬与你交战，在劫难逃放在密谋旁。');
+        }
+        if (p.id === '05049') {
+          state.enemies = (state.enemies || []).filter(function (e) { return !(e && e.cardId === '05103'); });
+          var banshee = E.helpers.spawnEnemy(state, 'rt54016Banshee', '05083');
+          if (banshee) { banshee.engaged = true; banshee.engagedWith = [p.id]; }
+          takeDeck(state, '54074', 1);
+          addAgenda(state, '05102', '黑暗中的低语');
+          takeDeck(state, '05102', 1);
+          state.flags.tcuWhispersDark = true;
+          E.helpers.log(state, '佩妮：尖啸女妖（替换怨灵）与你交战，黑暗中的低语放在密谋旁。');
+        }
+      });
+      E.helpers.log(state, '54016 设置：酒窖 54028 入场并与维多利亚宴会厅连接；遭遇牌库 ' + state.encounter.deck.length + ' 张。');
+    };
+
+    var baseAfterInvestigate = sc.hooks.afterInvestigate;
+    sc.hooks.afterInvestigate = function (state, payload) {
+      if (baseAfterInvestigate) baseAfterInvestigate(state, payload);
+      if (!payload || !payload.success || !payload.inv || !payload.location) return;
+      if (String(payload.location.cardId || payload.location.id) !== '54028') return;
+      var options = [{ key: 'clue', label: '额外发现 1 个线索' }];
+      if (silverTwilightEnemies(state).length) options.push({ key: 'doom', label: '从一个银暮秘社敌人上移除 1 个毁灭' });
+      options.push({ key: 'skip', label: '不触发（这是可选反应）' });
+      ask(state, payload.inv, 'rt54016WineCellarReaction', '酒窖：成功调查反应', '你可以选择一项，或放弃。', options);
+    };
+
+    var baseTestResolved = sc.hooks.testResolved;
+    sc.hooks.testResolved = function (state, payload) {
+      if (baseTestResolved) baseTestResolved(state, payload);
+      if (!payload || !payload.inv || !payload.success) return;
+      var inv = payload.inv;
+      if (hasThreat(inv, '54063')) {
+        inv.flags = inv.flags || {};
+        inv.flags.rt54016DespoiledBoost = true;
+      }
+    };
+
+    var baseChoiceResolved = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoiceResolved) baseChoiceResolved(state, payload);
+      var inv = invOf(state, payload);
+      if (!inv || !payload) return;
+      if (payload.id === 'rt54016TrespasserFail') {
+        if (String(payload.choice) === 'damage') E.helpers.takeDamage(state, inv, 2);
+        else E.helpers.takeHorror(state, inv, 2);
+        return;
+      }
+      if (payload.id === 'rt54016ImpendingEvils') {
+        if (String(payload.choice) === 'damage') {
+          E.helpers.takeDamage(state, inv, 1);
+          E.helpers.takeHorror(state, inv, 1);
+        } else {
+          addAgenda(state, '54065', '迫近之邪');
+          E.helpers.drawEncounter(state, state.rng || Math.random, inv);
+          E.helpers.log(state, '迫近之邪放在密谋旁并获得涌动（' + countAgenda(state, '54065') + '/3）。');
+          if (countAgenda(state, '54065') >= 3) {
+            state.agendaSide = (state.agendaSide || []).filter(function (c) { return String(c.cardId || c.id) !== '54065'; });
+            E.helpers.log(state, '三张迫近之邪汇合：弃掉并推进当前密谋。');
+            E.helpers.advanceAgenda(state);
+          }
+        }
+        return;
+      }
+      if (payload.id === 'rt54016SupernaturalTempestPick') {
+        var tf = inv.flags && inv.flags.rt54016Tempest;
+        if (!tf) return;
+        var pick = String(payload.choice || '');
+        var kind = pick.slice(0, 1);
+        var ix = Number(pick.slice(2));
+        var discarded = null;
+        if (kind === 'a' && inv.assetInstances && inv.assetInstances[ix]) {
+          discarded = inv.assetInstances[ix];
+          inv.assetInstances.splice(ix, 1);
+          var did = discarded.cardId || discarded.id || discarded.card;
+          inv.discard.push(did);
+          tf.total += Number((E.CARDS[did] || {}).cost != null ? (E.CARDS[did] || {}).cost : (discarded.cost != null ? discarded.cost : discarded.resourceCost)) || 0;
+          E.helpers.log(state, inv.name + ' 弃掉资产「' + (discarded.name || did) + '」。');
+        } else if (kind === 'h' && inv.hand && inv.hand[ix] != null) {
+          var hid = inv.hand[ix];
+          inv.hand.splice(ix, 1);
+          inv.discard.push(hid);
+          tf.total += Number((E.CARDS[hid] || {}).cost) || 0;
+          E.helpers.log(state, inv.name + ' 弃掉手牌「' + ((E.CARDS[hid] || {}).name || hid) + '」。');
+        }
+        tempestPrompt(state, inv);
+        return;
+      }
+      if (payload.id === 'rt54016WineCellarReaction') {
+        if (String(payload.choice) === 'clue') {
+          E.helpers.gainClues(state, inv, 1, locOf(state, '54028'));
+          E.helpers.log(state, '酒窖：额外发现 1 个线索。');
+        } else if (String(payload.choice) === 'doom') {
+          var tw = silverTwilightEnemies(state)[0];
+          if (tw) {
+            tw.doom = Math.max(0, (Number(tw.doom) || 0) - 1);
+            E.helpers.log(state, '酒窖：从 ' + tw.name + ' 上移除 1 个毁灭。');
+          }
+        } else {
+          E.helpers.log(state, '酒窖：放弃可选反应。');
+        }
+        return;
+      }
+      if (payload.id === 'rt54016WineCellarHaunted') {
+        if (String(payload.choice) === 'doom') {
+          var e = silverTwilightEnemies(state)[0];
+          if (!doomOnEnemy(state, inv, e)) E.helpers.takeHorror(state, inv, 1);
+        } else {
+          E.helpers.takeHorror(state, inv, 1);
+        }
+      }
+    };
+
+    var baseRoundEnd = sc.hooks.roundEnd;
+    sc.hooks.roundEnd = function (state, payload) {
+      if (baseRoundEnd) baseRoundEnd(state, payload);
+      Object.keys(state.locations || {}).forEach(function (id) {
+        var loc = state.locations[id];
+        if (!loc || loc.inPlay === false || !loc.attachments) return;
+        var unstable = loc.attachments.filter(function (a) { return a && a.cardId === '54068'; });
+        if (unstable.length && !living(state).some(function (p) { return p.location === id; })) {
+          loc.attachments = loc.attachments.filter(function (a) { return !a || a.cardId !== '54068'; });
+          E.helpers.log(state, '不稳定能量：' + loc.name + ' 无人，弃掉。');
+        }
+        var mists = loc.attachments.filter(function (a) { return a && a.cardId === '54073'; });
+        if (mists.length && (Number(loc.clues) || 0) === 0) {
+          var next = nearestWithClues(state, id);
+          if (next && next.id !== id) {
+            loc.attachments = loc.attachments.filter(function (a) { return !a || a.cardId !== '54073'; });
+            loc.shroudBonus = Math.max(0, (Number(loc.shroudBonus) || 0) - 1);
+            next.attachments = next.attachments || [];
+            next.attachments.push({ id: '54073', cardId: '54073', name: '彼端迷雾', type: 'treachery' });
+            next.shroudBonus = (Number(next.shroudBonus) || 0) + 1;
+            E.helpers.log(state, '彼端迷雾：从 ' + loc.name + ' 移动到 ' + next.name + '。');
+          }
+        }
+      });
+    };
+
+    var baseLeave = sc.hooks.leaveLocation;
+    sc.hooks.leaveLocation = function (state, payload) {
+      if (baseLeave) baseLeave(state, payload);
+      if (!payload || !payload.from || !payload.inv) return;
+      var from = payload.from;
+      var inv = payload.inv;
+      if ((from.attachments || []).some(function (a) { return a && a.cardId === '54068'; })) {
+        eachHaunted(state, inv, from);
+        E.helpers.log(state, '不稳定能量：离开 ' + from.name + '，结算该地点的闹鬼。');
+      }
+    };
+
+    var baseEnemyDamaged = sc.hooks.enemyDamaged;
+    sc.hooks.enemyDamaged = function (state, payload) {
+      if (baseEnemyDamaged) baseEnemyDamaged(state, payload);
+      if (!payload || !payload.enemy || String(payload.enemy.cardId) !== '54074') return;
+      if (Number(payload.amount) <= 0) return;
+      var source = String(payload.source || '');
+      if (/法术|遗物|spell|relic/i.test(source)) return;
+      var inv = payload.inv || state.inv;
+      eachHaunted(state, inv, locOf(state, payload.enemy.location));
+      E.helpers.log(state, '尖啸女妖：非法术/遗物伤害后，结算所在地点闹鬼。');
+    };
+
+    var baseCardCost = sc.cardCostModifier;
+    sc.cardCostModifier = function (state, inv, c, at) {
+      var base = baseCardCost ? Number(baseCardCost(state, inv, c, at) || 0) : 0;
+      return base + (inv && hasThreat(inv, '54064') ? (inv.threats || []).filter(function (t) { return String(t.cardId) === '54064'; }).length : 0);
+    };
+
+    var baseDifficulty = sc.testDifficultyModifier;
+    sc.testDifficultyModifier = function (state, inv, stat, opts) {
+      var base = baseDifficulty ? Number(baseDifficulty(state, inv, stat, opts) || 0) : 0;
+      if (inv && inv.flags && inv.flags.rt54016DespoiledBoost && hasThreat(inv, '54063')) base += 1;
+      return base;
+    };
+
+    var baseAfterCommit = sc.afterCommit;
+    sc.afterCommit = function (state, inv, flow, entries, commit) {
+      if (baseAfterCommit) baseAfterCommit(state, inv, flow, entries, commit);
+      if (!inv || !entries || !entries.length || !hasThreat(inv, '54075')) return;
+      var loc = locOf(state, inv.location);
+      if (loc && typeof loc.haunted === 'function') {
+        eachHaunted(state, inv, loc);
+        E.helpers.log(state, '嗜血魂灵：投入卡牌前结算 ' + loc.name + ' 的闹鬼。');
+      }
+    };
+
+    var baseTurnEnd = sc.hooks.playerTurnEnd;
+    sc.hooks.playerTurnEnd = function (state, payload) {
+      if (baseTurnEnd) baseTurnEnd(state, payload);
+      var inv = payload && payload.inv;
+      if (!inv) return;
+      if (inv.flags) inv.flags.rt54016DespoiledBoost = false;
+      if (hasThreat(inv, '54075')) {
+        E.helpers.runTestThen(state, 'will', 3, state.rng || Math.random, { inv: inv }, function (ok) {
+          if (ok) {
+            removeThreat(inv, '54075');
+            E.helpers.log(state, '嗜血魂灵：回合结束意志检定成功，弃掉。');
+          }
+        });
+      }
+    };
+
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：设置沿用基础序章七张幽灵地点，另将幽灵酒窖 54028 入场并与维多利亚宴会厅连接；'
+      + '遭遇组按卡面把 Inexorable Fate→Unspeakable Fate（54066×3/54067×3）、Realm of Death→Unstable Realm（54068×2/54069×2）、'
+      + 'Trapped Spirits→Bloodthirsty Spirits（54074×2/54075×2）、Chilling Cold→Chilling Mists（54072×2/54073×2），'
+      + '保留 Spectral Predators、The Watcher 与 At Death’s Doorstep 的七张地点；'
+      + '54062–54075 全部逐条接入；看守人的攫噬攻击后不横置；54028 反应、闹鬼与全部新卡数值/检定/失败代价已实现。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).filter(function (l) { return String(l.id) !== '54028'; });
+    sc.officialLocationCards.push({
+      id: '54028', name: '酒窖', clues: 2, shroud: 5, traits: '幽灵', text: E.CARDS['54028'].text
+    });
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();

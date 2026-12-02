@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T21:12:53.058Z",
+  "generatedAt": "2026-12-02T21:56:44.227Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 19,
+    "B-轻风险": 18,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 27,
-    "A-已深审(待实测确认)": 30,
+    "A-已深审(待实测确认)": 31,
     "A-自动无红旗": 4,
     "D-高风险": 68,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1757,
-    "ruleGaps": 1341,
+    "flags": 1753,
+    "ruleGaps": 1337,
     "mismatch": 36,
     "keyword": 380,
-    "process": 103,
+    "process": 102,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -61,7 +61,8 @@
     "53053",
     "53059",
     "53061",
-    "53066"
+    "53066",
+    "54016"
   ],
   "rows": [
     {
@@ -4514,52 +4515,30 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05106",
-            "name": "雾中身形",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
         "official": {
           "acts": 0,
           "agendas": 0,
-          "locations": 0,
+          "locations": 1,
           "enemies": 0,
           "treacheries": 0
         },
         "present": {
           "acts": 0,
           "agendas": 0,
-          "locations": 0,
+          "locations": 1,
           "enemies": 0,
           "treacheries": 0
         }
       },
-      "flagsCount": 4,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 Campaign Guide 与 rttcu 卡面逐项重写：基础七张幽灵地点 + 54028 幽灵酒窖，四组遭遇替换为 Unspeakable Fate/Unstable Realm/Bloodthirsty Spirits/Chilling Mists，保留 Spectral Predators 与 The Watcher，25 张遭遇组、四人 set-aside、54062–54075 全卡、酒窖反应/闹鬼、Watcher’s Grasp 攻击后不横置、54072 逐卡弃牌选择；专项 59/0，全量 251/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54017",
