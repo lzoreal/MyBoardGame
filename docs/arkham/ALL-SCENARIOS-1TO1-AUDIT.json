@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T23:07:51.627Z",
+  "generatedAt": "2026-12-02T23:16:33.315Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -16,17 +16,17 @@
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 28,
-    "A-已深审(待实测确认)": 34,
+    "A-已深审(待实测确认)": 35,
     "A-自动无红旗": 4,
-    "D-高风险": 66,
+    "D-高风险": 65,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1730,
-    "ruleGaps": 1316,
+    "flags": 1712,
+    "ruleGaps": 1299,
     "mismatch": 35,
-    "keyword": 379,
-    "process": 97,
+    "keyword": 378,
+    "process": 95,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -65,7 +65,8 @@
     "54016",
     "54017",
     "54024",
-    "54029"
+    "54029",
+    "54034"
   ],
   "rows": [
     {
@@ -4665,108 +4666,11 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "54038",
-            "name": "异端者",
-            "keyword": "冷漠"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "54037b",
-            "name": "绞刑者河",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "54037",
-            "name": "绞刑者河",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "54035",
-            "name": "追寻答案",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "54036",
-            "name": "追寻彼岸",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "54038",
-            "name": "异端者",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "54040",
-            "name": "独脚金",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "54040",
-            "name": "独脚金",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05182",
-            "name": "往昔重担",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05183",
-            "name": "凶兆",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05184",
-            "name": "长明灯",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05185",
-            "name": "祸害生者",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05098",
-            "name": "邪恶往昔",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "54040",
-            "name": "独脚金",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "54040",
-            "name": "独脚金",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 2,
@@ -4783,9 +4687,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 18,
-      "hard": 3,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：战役日志记录伊琳想见调查员时，54035 替换第一幕、54036 与 05165 同时作为第二幕；两张绞刑者河 05166/54037 随机二选一，8 张异端者（原版 6 + 54038/54039）随机选 4 张；54037 双面、54038b/54039b 未了之事、54040 独脚金、54041 伊琳均已接入；专项 23/0，全量 237/0，页面 14/14",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54042",

@@ -8556,6 +8556,329 @@
     sc.how = '官方 1:1：沿用 05120 设置；原版 7 张未知地点加入新版 4 张（54030–54033），巫宅遗址 05137 放一边，随机从 10 张非遗址未知地点移除 4 张，再按基础规则组成 7 张未知地点牌库；54030 揭示意志(3)/失败抽遭遇/低 3 点涌动、54031 战斗(5)去那赫卜毁灭与闹鬼加毁灭、54032 敏捷调查与移动/闹鬼锁移动、54033 意志(5)对不在场那赫卜造成 3 伤害均已手工接入。';
   })();
 
+  /* 54034《重返恶罪报应》
+   * 官方例外：若战役日志“伊琳想见调查员”，用 54035 替换第一幕、54036 与 05165 同时作为第二幕；
+   * 两张绞刑者河地点随机选一张；8 张异端者（原版 6 + 54038/54039）随机选 4 张。
+   */
+  (function install54034ReturnContent() {
+    var sc = E.SCENARIOS.oa_54034;
+    var base = E.SCENARIOS.oa_05161;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+    sc.locations = Object.assign({}, sc.locations || {});
+
+    function factOf(id) { return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {}); }
+    function living(state) { return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }); }
+    function inPlay(state) { return Object.keys(state.locations || {}).filter(function (id) { return state.locations[id] && state.locations[id].inPlay !== false; }); }
+    function pool8() { return ['05178a', '05178c', '05178e', '05178g', '05178i', '05178k', '54038', '54039']; }
+    function storyOf(id) { return ({ '54038': '54038b', '54039': '54039b' })[id] || (id === '05178a' ? '05178b' : id === '05178c' ? '05178d' : id === '05178e' ? '05178f' : id === '05178g' ? '05178h' : id === '05178i' ? '05178j' : '05178l'); }
+    function mix(list, rng) { var a = (list || []).slice(), r = typeof rng === 'function' ? rng : Math.random; for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
+
+    Object.keys(sc.locations).forEach(function (id) {
+      if (String(id).indexOf('oa_54034_rt_') === 0) delete sc.locations[id];
+    });
+    var f37 = factOf('54037'), f37b = factOf('54037b');
+    sc.locations['54037'] = {
+      id: '54037', cardId: '54037', returnToCardId: '54037', name: f37.name || '绞刑者河',
+      englishName: f37.englishName || "Hangman's Brook", text: f37.text || '',
+      shroud: Number(f37.shroud) || 4, clues: Number(f37.clues) || 1,
+      backCardId: '54037b', backShroud: Number(f37b.shroud) || 3,
+      backClues: Number(f37b.clues) || 1, inPlay: false, revealed: false, links: ['05167'],
+      x: 20, y: 50, trueName: f37.name || '绞刑者河'
+    };
+    sc.locationAbilities['54037'] = {
+      label: '翻面（快速，每地点每轮一次）', cost: 0,
+      use: function (state, inv, loc) {
+        if (state.act.stage !== 2) return { text: '第一幕期间地点不能翻面' };
+        state.flags.rt54034FlipRound = state.flags.rt54034FlipRound || {};
+        if (state.flags.rt54034FlipRound['54037'] === state.round) return { text: '这个地点本轮已经翻过面了' };
+        state.flags.rt54034FlipRound['54037'] = state.round;
+        var was = loc.cardId; loc.cardId = loc.backCardId; loc.backCardId = was;
+        loc.spectral = !loc.spectral;
+        if (loc.spectral) { loc.backShroud = loc.shroud; loc.shroud = 3; loc.traits = '幽灵'; }
+        else { loc.shroud = 4; loc.traits = factOf('54037').traits || '地点'; }
+        (state.enemies || []).forEach(function (e) { if (e.heretic && e.location === '54037') { e.aloof = !loc.spectral; e.engaged = false; e.engagedWith = []; } });
+        return { text: '绞刑者河翻到' + (loc.spectral ? '幽灵面' : '普通面') };
+      }
+    };
+
+    sc.locations['54037b'] = { id:'54037b', cardId:'54037b', returnToCardId:'54037b', name:f37b.name || '绞刑者河', shroud:Number(f37b.shroud)||3, clues:Number(f37b.clues)||1, traits:f37b.traits||'幽灵', inPlay:false, revealed:false, links:['05167'], x:20, y:60 };
+    sc.returnToAddedLocations = ['54037', '54037b'];
+    sc.returnToLocationCards = { '54037': '54037', '54037b': '54037b' };
+
+    var act1New = {
+      id: '54035', cardId: '54035', clues: 3, cluesPerInvestigator: true, groupClues: true,
+      label: '场景 1 · 追寻答案', text: factOf('54035').text || ''
+    };
+    var act2New = {
+      id: '54036', cardId: '54036', clues: 0, alsoCardId: '05165',
+      label: '场景 2 · 追寻彼岸 / 追寻生者',
+      text: (factOf('54036').text || '') + '\n' + (factOf('05165').text || ''),
+      autoAdvance: { custom: function (st) {
+        if ((st.flags.rt54034ErynnUnderAct || []).length >= 3) { st.flags.rt54034Ending3 = true; return true; }
+        return (st.victoryDisplay || []).filter(function (v) { return v.source === 'wosStory'; }).length >= 4;
+      } },
+      resolutionByFlag: { rt54034Ending3: 'R3' }, resolution: 'R1'
+    };
+    sc.resolutions = Object.assign({}, sc.resolutions || {}, {
+      R3: { label: 'R3 · 伊琳的答案', result: 'win', xp: 2, text: '伊琳从异端者口中得到了她想要的答案，绞刑者山的亡魂终于安静下来。' }
+    });
+
+    function setAct1New(state) {
+      state.flags = state.flags || {};
+      state.flags.rt54034NewAct1 = true;
+      state.actDefs = [act1New, act2New];
+      var n = Math.max(1, living(state).length);
+      state.act = { id: '54035', cardId: '54035', stage: 1, label: act1New.label, clues: 3 * n, clues0: 3 * n, groupClues: true, enter: null, text: act1New.text };
+    }
+
+    function chooseBrook(state, rng) {
+      var pick = rng() < 0.5 ? '05166' : '54037';
+      var other = pick === '05166' ? '54037' : '05166';
+      state.locations[pick].inPlay = true; state.locations[pick].revealed = true;
+      state.locations[pick].cardId = pick;
+      if (pick === '54037') {
+        state.locations[pick].backCardId = '54037b';
+        state.locations[pick].backShroud = 3; state.locations[pick].backClues = 1;
+        state.locations[pick].links = ['05167', '05168'];
+      } else {
+        state.locations[pick].backCardId = '05166b';
+        state.locations[pick].links = ['05167', '05168'];
+      }
+      state.locations[other].inPlay = false;
+      Object.keys(state.locations).forEach(function (id) {
+        var loc = state.locations[id];
+        if (!loc || !loc.links) return;
+        loc.links = loc.links.map(function (x) { return x === other ? pick : x; });
+        loc.links = loc.links.filter(function (x) { return x !== other; });
+      });
+      living(state).forEach(function (p) { p.location = pick; });
+      state.flags.rt54034Brook = pick;
+      state.start = pick;
+      return pick;
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      state.flags = state.flags || {};
+      chooseBrook(state, rng);
+      var pool = mix(pool8(), rng).slice(0, 4);
+      state.hereticsSetAside = pool.slice();
+      state.flags.rt54034Heretics = pool.slice();
+      state.flags.rt54034ErynnUnderAct = [];
+      state.flags.rt54034ErynnStack = [];
+      state.storyAssets = state.storyAssets || [];
+      state.storyAssets = state.storyAssets.filter(function (a) { return a.key !== 'rt54034Erynn'; });
+      state.storyAssets.push({
+        key: 'rt54034Erynn', cardId: '54041', name: '伊琳·麦考伊', controller: null,
+        location: '05167', uses: 3, exhausted: false, setAside: true, unique: true
+      });
+      if (state.flags.tcuErynnWantsMeeting) setAct1New(state);
+      H.log(state, '54034 设置：绞刑者河使用 ' + state.flags.rt54034Brook + '；异端者 8 选 4 = ' + pool.join('、') + '。');
+    };
+
+    function spawnFour(state) {
+      var chosen = state.hereticsSetAside || [];
+      var spots = ['05169', '05171', '05175', '05173'].map(function (id) {
+        var n = state.locations[id] && state.locations[id].name;
+        return Object.keys(state.locations).find(function (x) { return state.locations[x].inPlay !== false && state.locations[x].name === n; });
+      }).filter(Boolean);
+      spots.slice(0, 4).forEach(function (locId, i) {
+        var hid = chosen[i];
+        if (!hid) return;
+        var e = H.spawnEnemy(state, 'e' + hid, locId);
+        if (!e) return;
+        var n = Math.max(1, living(state).length);
+        e.health = 2 + n * 2; e.healthMax = e.health;
+        e.storyId = storyOf(hid); e.heretic = true; e.aloof = true;
+        e.engaged = false; e.engagedWith = [];
+        e.actionAbility = { type: 'parleyClue', clues: 1, cost: 0, label: '快速谈判：花 1 线索看背面' };
+        H.log(state, '异端者在' + state.locations[locId].name + '现身。');
+      });
+      var count = Math.max(1, living(state).length);
+      var spawnNames = ['绞刑架', '异端者的墓地', '教堂阁楼', '教堂地下室'];
+      Object.keys(state.locations).forEach(function (id) {
+        var loc = state.locations[id];
+        if (!loc || loc.inPlay === false) return;
+        var add = spawnNames.indexOf(loc.name) >= 0 ? 2 * count : 1 * count;
+        loc.clues = (Number(loc.clues) || 0) + add;
+      });
+      state.hereticsSetAside = [];
+    }
+
+    var baseActAdvanced = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (!payload || Number(payload.from) !== 1) { if (baseActAdvanced) baseActAdvanced(state, payload); return; }
+      if (state.flags.rt54034NewAct1) {
+        spawnFour(state);
+        var erynn = (state.storyAssets || []).find(function (a) { return a.key === 'rt54034Erynn'; });
+        if (erynn) { erynn.setAside = false; erynn.location = '05167'; erynn.controller = null; }
+        living(state).forEach(function (p) {
+          state.storyAssets.push({ key: 'wosSpectralWeb', cardId: '05177', name: '幽灵之网', controller: p.id, location: p.location });
+        });
+        H.log(state, '54035 追寻答案：伊琳与幽灵迷网入场。');
+      } else {
+        spawnFour(state);
+        var mem = (state.campaign && state.campaign.mementos) || [];
+        if (mem.length >= 3) living(state).forEach(function (p) {
+          state.storyAssets.push({ key: 'wosSpectralWeb', cardId: '05177', name: '幽灵之网', controller: p.id, location: p.location });
+        });
+      }
+    };
+
+    function groupCluesHere(state, inv) {
+      return living(state).filter(function (p) { return p.location === inv.location; })
+        .reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function spendGroupClues(state, inv, n) {
+      var left = n;
+      living(state).filter(function (p) { return p.location === inv.location; }).forEach(function (p) {
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues = Math.max(0, (Number(p.clues) || 0) - take); left -= take;
+      });
+      return left === 0;
+    }
+
+    sc.statModifier = function (state, inv, key) {
+      if (key !== 'will') return 0;
+      var e = (state.storyAssets || []).find(function (a) { return a.key === 'rt54034Erynn' && a.controller === inv.id && !a.setAside; });
+      return e ? 1 : 0;
+    };
+
+    var baseStoryAbility = sc.storyAbilityFor;
+    sc.storyAbilityFor = function (state, sa, inv) {
+      if (sa && sa.key === 'rt54034Erynn') {
+        var here = groupCluesHere(state, inv);
+        var need = Math.max(1, living(state).length);
+        return {
+          label: '伊琳：花费 ' + need + ' 线索谈判，将异端者放到场景底下', cost: 1,
+          can: function () {
+            if (state.act.stage !== 2 || !state.flags.rt54034NewAct1) return '当前不是 54036 第二幕';
+            if (inv.location !== '05167') return '必须位于伊琳所在地点';
+            if (!(state.flags.rt54034ErynnStack || []).length) return '伊琳底下没有异端者';
+            if (here < need) return '所在地点线索不足 ' + need;
+            return null;
+          },
+          use: function () {
+            if (!spendGroupClues(state, inv, need)) return { text: '线索不足' };
+            var stack = state.flags.rt54034ErynnStack || [];
+            state.pendingChoice = {
+              id: 'rt54034ErynnPick', inv: inv.id, invName: inv.name, title: '伊琳·麦考伊',
+              text: '选择伊琳底下一张异端者放到本场景底下。',
+              options: stack.map(function (s) { return { key: s, label: '异端者 ' + s }; })
+            };
+            return { text: '伊琳翻开她收集的异端者。' };
+          }
+        };
+      }
+      return baseStoryAbility ? baseStoryAbility(state, sa, inv) : null;
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (!payload || payload.id !== 'rt54034ErynnPick') return;
+      state.flags.rt54034ErynnStack = (state.flags.rt54034ErynnStack || []).filter(function (x) { return x !== payload.choice; });
+      state.flags.rt54034ErynnUnderAct = (state.flags.rt54034ErynnUnderAct || []).concat([payload.choice]);
+      H.log(state, '伊琳将异端者 ' + payload.choice + ' 放到场景底下（' + state.flags.rt54034ErynnUnderAct.length + '/3）。');
+      if (state.flags.rt54034ErynnUnderAct.length >= 3) { state.flags.rt54034Ending3 = true; E.helpers.checkAct(state); }
+    };
+
+    var baseDefeated = sc.hooks.enemyDefeated;
+    sc.hooks.enemyDefeated = function (state, payload) {
+      if (baseDefeated) baseDefeated(state, payload);
+      var e = payload && payload.enemy;
+      if (!e || String(e.cardId || '') !== '54038' && String(e.cardId || '') !== '54039') return;
+      if (state.act.stage === 2 && state.flags.rt54034NewAct1) {
+        state.flags.rt54034ErynnStack = (state.flags.rt54034ErynnStack || []).concat([String(e.storyId || e.cardId)]);
+        H.log(state, '异端者被放到伊琳底下。');
+        return;
+      }
+      var inv = state.inv && !state.inv.defeated ? state.inv : living(state)[0];
+      if (!inv) return;
+      inv.threats = inv.threats || [];
+      var story = String(e.storyId || e.cardId);
+      inv.threats.push({
+        id: 'rt54034-' + story, cardId: story, storyId: story, name: '未了之事', type: 'wosBusiness',
+        location: state.flags.rt54034Brook, penalty: 'horror',
+        resolve: function (st, who, threat, rng) {
+          if (who.location !== threat.location) return { keep: true };
+          if ((Number(st.locations[threat.location].clues) || 0) > 0) return { keep: true };
+          var stat = story === '54039b' ? 'agi' : 'will';
+          return H.runTestThen(st, stat, 5, rng, { inv: who }, function (ok) {
+            if (!ok) return { keep: true };
+            st.victoryDisplay = st.victoryDisplay || [];
+            if (!st.victoryDisplay.some(function (v) { return v.id === story; })) {
+              st.victoryDisplay.push({ id: story, name: '未竟之事', victory: 1, source: 'wosStory' });
+            }
+            who.threats = (who.threats || []).filter(function (t) { return t !== threat; });
+            return { ok: true };
+          });
+        }
+      });
+    };
+
+    var baseRoundEnd = sc.hooks.roundEnd;
+    sc.hooks.roundEnd = function (state, payload) {
+      if (baseRoundEnd) baseRoundEnd(state, payload);
+      living(state).forEach(function (p) {
+        var th = (p.threats || []).find(function (t) { return t.storyId === '54038b'; });
+        if (!th) return;
+        var assets = (p.assetInstances || []).filter(function (a) { return a && a.type !== 'story'; });
+        if (assets.length) {
+          var a = assets[0];
+          p.assetInstances = p.assetInstances.filter(function (x) { return x !== a; });
+          p.discard = p.discard || []; p.discard.push(a);
+          H.log(state, '未了之事：' + p.name + ' 弃掉 1 张支援。');
+        } else {
+          p.threats = (p.threats || []).filter(function (t) { return t !== th; });
+          H.spawnEnemy(state, 'e54038', p.location);
+          H.log(state, '未了之事翻回敌人面。');
+        }
+      });
+    };
+
+    var basePhaseStarted = sc.hooks.phaseStarted;
+    sc.hooks.phaseStarted = function (state, payload) {
+      if (basePhaseStarted) basePhaseStarted(state, payload);
+      if (!payload || payload.phase !== 'enemy') return;
+      var w = (state.enemies || []).find(function (e) { return String(e.cardId) === '05086' && e.health > 0; });
+      if (w && (state.players || []).some(function (p) { return (p.threats || []).some(function (t) { return t.storyId === '54039b'; }); })) {
+        w.exhausted = false;
+      }
+    };
+
+    sc.encounters = (sc.encounters || []).concat([
+      { id: '54040', type: 'treachery', quantity: 2, effect: 'wosWitchweed' }
+    ]);
+    E.registerEncounterEffect('wosWitchweed', function (state, card, rng, inv) {
+      var spectral = !!(state.spectralEncounter && card && card.fromSpectral);
+      if (!spectral) {
+        state.spectralEncounter = state.spectralEncounter || { deck: [], discard: [] };
+        state.spectralEncounter.deck.push(card);
+        H.log(state, '独脚金从基础牌库洗入幽灵遭遇牌库。');
+        return;
+      }
+      var loc = state.locations[inv.location];
+      if (loc && typeof loc.haunted === 'function') { loc.haunted(state, inv); loc.haunted(state, inv); }
+      card.surge = false;
+      state.spectralEncounter.discard.push(card);
+      H.log(state, '独脚金结算所在地点闹鬼两次。');
+    });
+
+    Object.keys(sc.locations).forEach(function (id) { if (sc.locations[id] && sc.locations[id].backCardId) sc.locations[id].returnToCardId = sc.locations[id].returnToCardId || id; });
+
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：若战役日志“伊琳想见调查员”，用 54035 替换第一幕、54036 与 05165 同时作为第二幕；两张绞刑者河地点随机选一张、8 张异端者随机选 4 张；54037/54037b 双面、54038/54039 新异端者与 54038b/54039b 未了之事、54040 独脚金、54041 伊琳均已接入。';
+  })();
+
 
 
 })();
+
+
+
