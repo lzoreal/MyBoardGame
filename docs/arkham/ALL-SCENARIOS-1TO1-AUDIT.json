@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T13:28:35.175Z",
+  "generatedAt": "2026-12-02T14:29:55.883Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -15,18 +15,18 @@
     "B-轻风险": 20,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 29,
-    "A-已深审(待实测确认)": 22,
+    "C-中风险": 28,
+    "A-已深审(待实测确认)": 24,
     "A-自动无红旗": 4,
-    "D-高风险": 73,
+    "D-高风险": 72,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1855,
-    "ruleGaps": 1396,
-    "mismatch": 40,
-    "keyword": 419,
-    "process": 116,
+    "flags": 1827,
+    "ruleGaps": 1377,
+    "mismatch": 38,
+    "keyword": 412,
+    "process": 114,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -53,7 +53,9 @@
     "52054",
     "52059",
     "53016",
-    "53017"
+    "53017",
+    "53028",
+    "53038"
   ],
   "rows": [
     {
@@ -5253,103 +5255,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "field": "health",
-            "official": 2,
-            "engine": 3
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "01169",
-            "name": "祭司",
-            "keyword": "生成"
-          },
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "53029",
-            "name": "寻找意义",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53030",
-            "name": "寻找来源",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53031",
-            "name": "蔓生庄园",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53032",
-            "name": "植物蔓生的庄园",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53033",
-            "name": "自找麻烦",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53034",
-            "name": "寻找麻烦",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53035",
-            "name": "探寻真相",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "53036",
-            "name": "不可能的追猎",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "04144",
-            "name": "密不可泄",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04145",
-            "name": "屋中无人",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04096",
-            "name": "阴影笼罩",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "01135",
-            "name": "追猎鬼影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01136",
-            "name": "错误指示",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5368,9 +5278,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 17,
-      "hard": 9,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttfa 全卡收口，gh 第四套牌库、Hastings/Merle/Clinton/Loading Docks、路线随机移除、Veda 与 53018，专项 64/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "53038",
@@ -5381,73 +5292,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "field": "health",
-            "official": 2,
-            "engine": 3
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "04187",
-            "name": "特诺奇蒂特兰恶蛇",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04187",
-            "name": "特诺奇蒂特兰恶蛇",
-            "keyword": "猎手"
-          },
-          {
-            "id": "01169",
-            "name": "祭司",
-            "keyword": "生成"
-          },
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "keyword": "生成"
-          },
-          {
-            "id": "04098",
-            "name": "伊格的獠牙",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "04189",
-            "name": "异时空之窗",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04101",
-            "name": "毒性蔓延",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04096",
-            "name": "阴影笼罩",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04099",
-            "name": "毒蛇灾厄",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5466,9 +5315,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 11,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttfa 全卡收口，六对 Present-Day 地点随机替换、12 张古代探索牌库、53040 双行动、53018 替换，专项 64/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "53045",

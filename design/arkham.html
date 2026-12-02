@@ -1924,7 +1924,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       const keyRow = locKeys.length ? `<div class="sigilRow"><span>钥匙</span>${locKeys.map((key) => `<span>${esc(key.label)}</span>${here && !key.requiresStory && !(Number(L.clues) || 0) ? `<button data-takekey="${esc(key.key)}">取走（快速）</button>` : ''}`).join('')}</div>` : '';
       el.innerHTML = `
         <div class="name">${esc(L.name)}${L.cardId && (window.ArkhamCardImages || []).indexOf(L.cardId + '.png') >= 0 ? ` <button class="lcard" data-lcard="${k}">卡面</button>` : ''}</div>
-        <div class="meta"><span>隐蔽 ${shroudNow}</span><span>线索 <b>${L.clues}</b></span>${L.istRole ? `<span style="color:#a77b2e">${esc(L.istRole)}</span>` : ''}${L.targetResource ? '<span style="color:#a77b2e">标的 <b>1</b></span>' : ''}${L.civilians != null ? `<span style="color:#c2412f">平民 <b>${L.civilians}</b></span>` : ''}${L.memory ? `<span style="color:#a77b2e">记忆 <b>${L.memory}</b></span>` : ''}${L.bbTokens && L.bbTokens.length ? `<span style="color:#8a5c9e">标记 ${L.bbTokens.map((t) => esc(t)).join(' ')}</span>` : ''}${L.infested ? '<span style="color:#c2412f">蛛巢 · 伤害 1</span>' : ''}${L.horrorMarker ? '<span style="color:#8a5c9e">恐惧标记</span>' : ''}${L.brazier != null ? `<span style="color:${L.brazier ? '#d9a441' : '#8b7960'}">火盆 ${L.brazier ? '已点燃' : '未点燃'}</span>` : ''}${L.breaches != null ? `<span style="color:#8a5c9e">裂口 <b>${L.breaches || 0}</b>/3</span>` : ''}${L.doom ? `<span style="color:#b04a3a">毁灭 <b>${L.doom}</b></span>` : ''}</div>
+        <div class="meta"><span>隐蔽 ${shroudNow}</span><span>线索 <b>${L.clues}</b></span>${L.istRole ? `<span style="color:#a77b2e">${esc(L.istRole)}</span>` : ''}${L.targetResource ? '<span style="color:#a77b2e">标的 <b>1</b></span>' : ''}${L.resources != null ? `<span style="color:#a77b2e">资源 <b>${L.resources}</b></span>` : ''}${L.civilians != null ? `<span style="color:#c2412f">平民 <b>${L.civilians}</b></span>` : ''}${L.memory ? `<span style="color:#a77b2e">记忆 <b>${L.memory}</b></span>` : ''}${L.bbTokens && L.bbTokens.length ? `<span style="color:#8a5c9e">标记 ${L.bbTokens.map((t) => esc(t)).join(' ')}</span>` : ''}${L.infested ? '<span style="color:#c2412f">蛛巢 · 伤害 1</span>' : ''}${L.horrorMarker ? '<span style="color:#8a5c9e">恐惧标记</span>' : ''}${L.brazier != null ? `<span style="color:${L.brazier ? '#d9a441' : '#8b7960'}">火盆 ${L.brazier ? '已点燃' : '未点燃'}</span>` : ''}${L.breaches != null ? `<span style="color:#8a5c9e">裂口 <b>${L.breaches || 0}</b>/3</span>` : ''}${L.doom ? `<span style="color:#b04a3a">毁灭 <b>${L.doom}</b></span>` : ''}</div>
         <div class="clues">${clues}</div>
         ${attachRow}
         ${keyRow}
@@ -2038,10 +2038,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
           const ab = (typeof sc.storyAbilityFor === 'function') ? sc.storyAbilityFor(state, sa, inv) : null;
           const legacy = (!ab && sa.actionLabel) ? { label: sa.actionLabel, cost: sa.actionCost } : null;
           const use = ab || legacy;
-          if (!use) return `<span class="asset">剧情 · ${esc(sa.name)}<span style="font-size:11px;color:var(--dim)">在此处</span></span>`;
+          if (!use) return `<span class="asset">剧情 · ${esc(sa.name)}<span style="font-size:11px;color:var(--dim)">在此处${Number(sa.clues) ? ' · 线索 ' + sa.clues : ''}</span></span>`;
           const why = typeof use.can === 'function' ? (use.can(state, inv, sa) || null) : null;
           const cost = Number(use.cost == null ? 1 : use.cost) || 0;
-          return `<span class="asset">剧情 · ${esc(sa.name)}
+          return `<span class="asset">剧情 · ${esc(sa.name)}${Number(sa.clues) ? `<span style="font-size:11px;color:var(--dim)">线索 ${sa.clues}</span>` : ''}
             <button class="useAsset" data-story-ability="${esc(sa.key)}" ${(!why && inv.actions >= cost) ? '' : 'disabled'} title="${esc(why || '')}">${esc(use.label)}</button>
           </span>`;
         }).join('')}</div>`;
@@ -2060,6 +2060,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
           const pools = [];
           if (sa.maxHealth) pools.push('伤 ' + sa.health + '/' + sa.maxHealth);
           if (sa.maxSanity) pools.push('恐 ' + sa.sanity + '/' + sa.maxSanity);
+          if (sa.clues != null) pools.push('线索 ' + (Number(sa.clues) || 0));
           const sc = E.SCENARIOS[state.scenario] || {};
           const ab = (typeof sc.storyAbilityFor === 'function') ? sc.storyAbilityFor(state, sa, inv) : null;
           if (sa.doom != null) pools.push('毁灭 ' + (Number(sa.doom) || 0));

@@ -4134,5 +4134,816 @@
     sc.officialLocationCards = (sc.officialLocationCards || []).concat(['53019', '53020', '53021', '53022', '53023', '53024', '53025', '53026', '53027']);
   })();
 
+  /* 53028《重返命运之线》：g/h 第四套场景牌库、Hastings/Merle/Clinton/Loading Docks 与 Veda。 */
+  (function install53028ReturnContent() {
+    var sc = E.SCENARIOS.oa_53028;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var HASTINGS = 'tf_hastings', LOADING = 'tf_loading';
+    var VEDA = '53037', MERLE = '53030b', CLINTON = '53032b';
+
+    function addCard(id, name, type, extra) {
+      E.CARDS[id] = Object.assign({}, E.CARDS[id] || {}, { name: name, type: type }, extra || {});
+    }
+    addCard('53029b', '黑斯廷斯庄园', 'location', { englishName: 'The Hastings Estates', shroud: 3, clues: 2, cluesPerInvestigator: true, victory: 1, traits: '阿卡姆.' });
+    addCard('53034b', '装卸码头', 'location', { englishName: 'Loading Docks', shroud: 4, clues: 2, cluesPerInvestigator: true, victory: 1, traits: '阿卡姆.' });
+    addCard('53030b', '默尔·加文', 'asset', { englishName: 'Merle Garvin', traits: '密斯卡托尼克大学.' });
+    addCard('53032b', '克林顿·弗里曼', 'asset', { englishName: 'Clinton Freeman', traits: '市民.' });
+    addCard(VEDA, '薇达·惠茨利', 'asset', { englishName: 'Veda Whitsley', health: 3, traits: '市民.' });
+
+    E.registerContent({ enemies: {
+      rt53028Harbinger: {
+        card: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）',
+        fight: 3, evade: 3, health: 10, damage: 2, horror: 2,
+        alert: true, hunter: true, retaliate: true, vengeance: 5, elite: true,
+        traits: '类人. 怪物. 蛇族. 精英',
+        text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放 1 资源；达到 2/人资源时遁去，保留伤害。'
+      }
+    } });
+
+    function living(state) { return (state.players || []).filter(function (p) { return !p.defeated; }); }
+    function playersN(state) { return Math.max(1, living(state).length); }
+    function addLink(state, a, b) {
+      var la = state.locations[a], lb = state.locations[b];
+      if (!la || !lb) return;
+      la.links = la.links || []; lb.links = lb.links || [];
+      if (la.links.indexOf(b) < 0) la.links.push(b);
+      if (lb.links.indexOf(a) < 0) lb.links.push(a);
+    }
+    function ensureLoc(state, id, def) {
+      if (!state.locations[id]) state.locations[id] = Object.assign({ id: id, inPlay: false, revealed: false, links: [] }, def);
+      return state.locations[id];
+    }
+    function asset(state, key) {
+      return (state.storyAssets || []).filter(function (a) { return a && a.key === key; })[0] || null;
+    }
+    function newAsset(key, name, cardId, extra) {
+      return Object.assign({ key: key, name: name, cardId: cardId, controller: null, setAside: true, location: null,
+        clues: 0, exhausted: false, type: 'asset' }, extra || {});
+    }
+    function dist(state, from, to) {
+      if (!from || !to) return 999;
+      if (from === to) return 0;
+      var seen = {}, q = [[from, 0]];
+      seen[from] = true;
+      while (q.length) {
+        var cur = q.shift();
+        var loc = state.locations[cur[0]];
+        if (!loc) continue;
+        var links = (loc.links || []).filter(function (id) { return state.locations[id] && state.locations[id].inPlay !== false; });
+        for (var i = 0; i < links.length; i++) {
+          if (seen[links[i]]) continue;
+          if (links[i] === to) return cur[1] + 1;
+          seen[links[i]] = true;
+          q.push([links[i], cur[1] + 1]);
+        }
+      }
+      return 999;
+    }
+    function nearest(state, locId) {
+      var best = null, bestD = 999;
+      living(state).forEach(function (p) {
+        var d = dist(state, p.location, locId);
+        if (d < bestD) { bestD = d; best = p; }
+      });
+      return best;
+    }
+    function moveAway(state, inv, fromLoc, steps) {
+      var targetLoc = fromLoc;
+      for (var s = 0; s < steps; s++) {
+        var here = state.locations[inv.location];
+        if (!here) return;
+        var links = (here.links || []).filter(function (id) {
+          return state.locations[id] && state.locations[id].inPlay !== false && !state.locations[id].ancient;
+        });
+        if (!links.length) return;
+        var best = null, bestD = dist(state, here.id, targetLoc);
+        links.forEach(function (id) {
+          var d = dist(state, id, targetLoc);
+          if (best == null || d > bestD) { best = id; bestD = d; }
+        });
+        if (!best || best === inv.location) return;
+        inv.location = best;
+      }
+    }
+    function revealLoc(state, id, clues) {
+      var loc = state.locations[id];
+      if (!loc) return null;
+      loc.inPlay = true; loc.revealed = true;
+      if (clues != null) { loc.clues = clues; loc.clues0 = clues; }
+      H.log(state, loc.name + ' 进入游戏。');
+      return loc;
+    }
+    function finishTrackGh(state, defs, route) {
+      var existed = (state.actDecks || []).filter(function (t) { return t.key === 'gh'; })[0];
+      if (existed) return;
+      var n = playersN(state);
+      var track = { key: 'gh', defs: defs, act: H.actState(defs[0], n), done: false };
+      state.actDecks = state.actDecks || [];
+      state.actDecks.push(track);
+      state.flags.tfGHRoute = route;
+      state.flags.tfGHStage2 = defs[1].cardId;
+      state.flags.tfGHStage3 = defs[2].cardId;
+      H.log(state, '重返命运之线：加入第四套 g/h 场景牌库（' + route + '）。');
+    }
+    function buildGh(state, route) {
+      var stage1, stage2, stage3, label2;
+      var src = route === 'source';
+      var chosen = src ? ((state.rng || Math.random)() < 0.5 ? '53033' : '53034')
+        : ((state.rng || Math.random)() < 0.5 ? '53031' : '53032');
+      if (src) {
+        stage1 = '53030'; stage2 = chosen;
+        stage3 = chosen === '53034' ? '53035' : '53036';
+        label2 = chosen === '53034' ? '场景 2g · 寻找麻烦（装卸码头）' : '场景 2g · 寻找麻烦（梅尔·加文）';
+      } else {
+        stage1 = '53029'; stage2 = chosen;
+        stage3 = chosen === '53032' ? '53035' : '53036';
+        label2 = chosen === '53032' ? '场景 2g · 过度生长的庄园（克林顿·弗里曼）' : '场景 2g · 过度生长的庄园（黑斯廷斯庄园）';
+      }
+      var defs = [
+        { id: stage1, cardId: stage1, stage: 1, clues: 1, cluesPerInvestigator: true, groupClues: true,
+          groupAt: src ? 'tf_northside' : 'tf_rivertown', label: src ? '场景 1g · 寻找源头' : '场景 1g · 寻找意义' },
+        { id: stage2, cardId: stage2, stage: 2,
+          clues: (stage2 === '53031' || stage2 === '53032') ? 2 : 0,
+          cluesPerInvestigator: true, groupClues: true,
+          groupAt: src ? null : HASTINGS, label: label2,
+          autoAdvance: (stage2 === '53033' || stage2 === '53034') ? { custom: function (st) {
+            var sa = asset(st, 'tfMerle');
+            return !!(sa && (Number(sa.clues) || 0) >= playersN(st));
+          } } : null },
+        { id: stage3, cardId: stage3, stage: 3, clues: 0, resolution: 'R1',
+          label: stage3 === '53035' ? '场景 3g · 发现真相' : '场景 3g · 不可能的任务',
+          autoAdvance: { custom: function (st) {
+            if (stage3 === '53035') {
+              var cl = asset(st, 'tfClinton'), ld = st.locations[LOADING];
+              var ok = !!(cl && (Number(cl.clues) || 0) >= playersN(st))
+                || !!(ld && ld.inPlay !== false && (Number(ld.clues) || 0) === 0);
+              if (ok) grantVeda(st, cl && (Number(cl.clues) || 0) >= playersN(st) ? cl.location : LOADING);
+              return ok;
+            }
+            var h = (st.enemies || []).filter(function (e) { return String(e.cardId) === '53018' && !e.vanished && e.health > 0; })[0];
+            if (!h) grantVeda(st);
+            return !h;
+          } } }
+      ];
+      finishTrackGh(state, defs, route);
+      state.gameRemoved = state.gameRemoved || [];
+      if (src) {
+        ['53029', '53031', '53032', chosen === '53033' ? '53034' : '53033'].forEach(function (id) { if (state.gameRemoved.indexOf(id) < 0) state.gameRemoved.push(id); });
+      } else {
+        ['53030', '53033', '53034', chosen === '53031' ? '53032' : '53031'].forEach(function (id) { if (state.gameRemoved.indexOf(id) < 0) state.gameRemoved.push(id); });
+      }
+    }
+    function grantVeda(state, nearLoc) {
+      if (state.flags.rtVedaGranted) return;
+      var v = asset(state, 'tfVeda');
+      if (!v) return;
+      var target = null;
+      var anchor = nearLoc || state.flags.rtHarbingerAt || null;
+      if (anchor) target = nearest(state, anchor);
+      if (!target) target = state.inv;
+      if (!target) return;
+      v.setAside = false; v.controller = target.id; v.location = target.location;
+      state.flags.rtVedaGranted = target.id;
+      H.log(state, '最近的调查员 ' + target.name + ' 取得薇达·惠茨利。');
+    }
+    function spawnHarbinger(state, locId) {
+      if ((state.enemies || []).some(function (e) { return String(e.cardId) === '53018' && !e.vanished && e.health > 0; })) return;
+      var e = H.spawnEnemy(state, 'rt53028Harbinger', locId);
+      if (!e) return;
+      var dmg = Math.max(0, Number(state.flags.tfaHarbingerDamage) || 0);
+      e.damageTaken = dmg;
+      e.health = Math.max(1, Number(e.maxHealth) - dmg);
+      if (Number(state.flags.tfaYigFury || 0) <= 5) e.exhausted = true;
+      state.flags.rtHarbingerAt = locId;
+      H.log(state, '瓦卢西亚的预示者在 ' + ((state.locations[locId] || {}).name || locId) + ' 生成'
+        + (dmg ? '，带 ' + dmg + ' 点伤害' : '') + (e.exhausted ? '，横置入场' : '') + '。');
+    }
+    function resourceOnHarbinger(state, e) {
+      if (!e || String(e.cardId) !== '53018' || e.health <= 0 || e.vanished) return;
+      e.rtResources = (Number(e.rtResources) || 0) + 1;
+      var need = 2 * playersN(state);
+      H.log(state, e.name + ' 身上放置 1 个资源（' + e.rtResources + '/' + need + '）。');
+      if (e.rtResources >= need) {
+        e.vanished = true; e.location = null; e.engaged = false; e.engagedWith = []; e.exhausted = true;
+        state.flags.rtHarbingerAt = state.flags.rtHarbingerAt || e.location;
+        H.log(state, e.name + ' 带着所有伤害遁去，置于场外。');
+        if (state.activeAct === 'gh' && String(state.act.cardId) === '53036') H.advanceAct(state);
+      }
+    }
+
+    var baseSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      state.storyAssets = state.storyAssets || [];
+      ensureLoc(state, HASTINGS, { cardId: '53029b', name: '黑斯廷斯庄园', englishName: 'The Hastings Estates',
+        shroud: 3, clues: 2, cluesPerInvestigator: true, victory: 1, x: 30, y: 36, links: ['tf_rivertown'], traits: '阿卡姆.' });
+      ensureLoc(state, LOADING, { cardId: '53034b', name: '装卸码头', englishName: 'Loading Docks',
+        shroud: 4, clues: 2, cluesPerInvestigator: true, victory: 1, x: 72, y: 70, links: ['tf_velma'], traits: '阿卡姆.' });
+      addLink(state, 'tf_rivertown', HASTINGS);
+      addLink(state, 'tf_velma', LOADING);
+      state.locations[HASTINGS].inPlay = false; state.locations[HASTINGS].revealed = false;
+      state.locations[LOADING].inPlay = false; state.locations[LOADING].revealed = false;
+
+      var v = asset(state, 'tfVeda');
+      if (!v) {
+        v = newAsset('tfVeda', '薇达·惠茨利', VEDA, { health: 3, maxHealth: 3, removeWhenDown: true, traits: '市民.' });
+        state.storyAssets.push(v);
+      }
+      if (!asset(state, 'tfMerle')) state.storyAssets.push(newAsset('tfMerle', '默尔·加文', MERLE));
+      if (!asset(state, 'tfClinton')) state.storyAssets.push(newAsset('tfClinton', '克林顿·弗里曼', CLINTON));
+      state.tfaSupplies = state.tfaSupplies || {};
+      if (state.tfaSupplies.medicine === undefined) state.tfaSupplies.medicine = !!state.flags.supply_medicine;
+      state.flags.tfGHReady = true;
+
+      if (H.queueChoice) {
+        H.queueChoice(state, {
+          id: 'tf_gh_route', inv: state.inv.id, invName: state.inv.name,
+          title: '重返命运之线：选择追查方向',
+          text: '选择要追查广告上的来源，还是追查问题的根源。',
+          options: [
+            { key: 'source', label: '追查广告上的来源（保留寻找源头，前往北区）' },
+            { key: 'root', label: '追查问题的根源（保留寻找意义，留在河岸城）' }
+          ]
+        });
+      }
+      H.log(state, '重返设置：黑斯廷斯庄园与装卸码头置于场外；薇达·惠茨利放在一边。');
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (payload && payload.id === 'tf_gh_route') {
+        buildGh(state, payload.choice === 'source' ? 'source' : 'root');
+        return;
+      }
+      if (payload && payload.id === 'tf_clinton_stat') {
+        var pl = (state.players || []).filter(function (p) { return p.id === payload.invId; })[0];
+        if (!pl) return;
+        state.flags.tfLastTestBy = 0;
+        state.flags.tfClintonTest = true;
+        H.runTestThen(state, payload.choice === 'int' ? 'int' : 'will', 3, state.rng || Math.random, { inv: pl }, function (ok) {
+          state.flags.tfClintonTest = false;
+          var sa = asset(state, 'tfClinton');
+          if (!sa) return;
+          if (ok) {
+            sa.clues = (Number(sa.clues) || 0) + 1;
+            H.takeHorror(state, pl, 1);
+            H.log(state, pl.name + ' 说服克林顿·弗里曼：放置 1 线索并受到 1 恐惧。');
+            if ((Number(sa.clues) || 0) >= playersN(state)) {
+              sa.clues = 0;
+              grantVeda(state, sa.location);
+              H.advanceAct(state);
+            }
+          } else {
+            var by = Math.max(1, Math.abs(Number(state.flags.tfLastTestBy) || 0));
+            H.takeHorror(state, pl, by);
+            H.log(state, pl.name + ' 未能说服克林顿，受到 ' + by + ' 点恐惧。');
+          }
+        });
+        return;
+      }
+      if (payload && payload.id === 'tf_veda_source') {
+        var iv = (state.players || []).filter(function (p) { return p.id === payload.invId; })[0];
+        if (!iv) return;
+        var v = asset(state, 'tfVeda');
+        if (!v || v.exhausted) return;
+        v.exhausted = true;
+        var src = payload.choice === 'encounter' ? 'encounter' : 'exploration';
+        var deck = src === 'encounter' ? (state.encounter && state.encounter.deck) : state.explorationDeck;
+        if (!deck || !deck.length) {
+          H.log(state, '薇达查看的牌库是空的。');
+          return;
+        }
+        var top = deck.shift();
+        state.flags.tfVedaPeek = { source: src, card: top };
+        var nm = top.name || (E.CARDS[top.id] || {}).name || top.key || top.id || '未知卡牌';
+        state.pendingChoice = {
+          id: 'tf_veda_top', inv: iv.id, invName: iv.name, title: '薇达·惠茨利：查看牌库顶',
+          text: '牌库顶是 ' + nm + '。',
+          options: [{ key: 'return', label: '放回牌库顶' }]
+        };
+        var def = E.ENEMIES[top.key || top.id] || {};
+        var typ = top.kind === 'treachery' ? 'treachery' : (top.kind === 'location' ? 'location' : (def.type || (top.type || '')));
+        if (top.kind !== 'location' && (top.kind === 'treachery' || (E.CARDS[top.id] || {}).type === 'treachery')) typ = 'treachery';
+        if (typ === 'enemy' || def.fight != null) {
+          state.pendingChoice.options.push({ key: 'discardEnemy', label: '对薇达造成 1 点伤害并弃掉它' });
+        } else if (typ === 'treachery') {
+          state.pendingChoice.options.push({ key: 'discardTreachery', label: '受到 1 点恐惧并弃掉它' });
+        }
+        return;
+      }
+      if (payload && payload.id === 'tf_veda_top') {
+        var iv2 = (state.players || []).filter(function (p) { return p.id === payload.invId; })[0];
+        var peek = state.flags.tfVedaPeek;
+        var va = asset(state, 'tfVeda');
+        if (!peek) return;
+        state.flags.tfVedaPeek = null;
+        if (payload.choice === 'return') {
+          if (peek.source === 'encounter') (state.encounter.deck = state.encounter.deck || []).unshift(peek.card);
+          else (state.explorationDeck = state.explorationDeck || []).unshift(peek.card);
+          H.log(state, '薇达把 ' + ((E.CARDS[peek.card.id] || {}).name || peek.card.name || '卡牌') + ' 放回牌库顶。');
+        } else if (payload.choice === 'discardEnemy') {
+          if (va) va.health = Math.max(0, (Number(va.health) || 0) - 1);
+          if (state.encounter) (state.encounter.discard = state.encounter.discard || []).push(peek.card);
+          H.log(state, '薇达受到 1 点伤害，弃掉 ' + ((E.CARDS[peek.card.id] || {}).name || peek.card.name || '敌人') + '。');
+        } else if (payload.choice === 'discardTreachery') {
+          if (iv2) H.takeHorror(state, iv2, 1);
+          if (state.encounter) (state.encounter.discard = state.encounter.discard || []).push(peek.card);
+          H.log(state, '查看者受到 1 点恐惧，弃掉 ' + ((E.CARDS[peek.card.id] || {}).name || peek.card.name || '诡计') + '。');
+        }
+        if (va && va.health <= 0) {
+          state.storyAssets = state.storyAssets.filter(function (x) { return x.key !== 'tfVeda'; });
+          state.gameRemoved = state.gameRemoved || []; state.gameRemoved.push('53037');
+          H.log(state, '薇达·惠茨利被击败，移出游戏。');
+        }
+        return;
+      }
+    };
+
+
+    sc.locationAbilityFor = function (state, loc, inv) {
+      if (!loc) return null;
+      if (String(loc.cardId) === '53029b') {
+        return {
+          label: '划掉药品：发现黑斯廷斯庄园的所有线索', cost: 1,
+          can: function (st) { return (st.tfaSupplies && st.tfaSupplies.medicine !== false) ? null : '补给中没有药品'; },
+          use: function (st, who, l) {
+            st.tfaSupplies.medicine = false;
+            var n = Math.max(0, Number(l.clues) || 0);
+            l.clues = 0;
+            if (n > 0) H.gainClues(st, who, n, l);
+            H.log(st, who.name + ' 划掉药品，发现黑斯廷斯庄园的 ' + n + ' 个线索。');
+            return { text: '划掉药品，发现所有线索' };
+          }
+        };
+      }
+      var baseLoc = E.SCENARIOS.oa_04113;
+      if (baseLoc && baseLoc.locationAbilityFor) return baseLoc.locationAbilityFor(state, loc, inv);
+      if (baseLoc && baseLoc.locationAbilities && baseLoc.locationAbilities[loc.id]) return baseLoc.locationAbilities[loc.id];
+      return null;
+    };
+
+    sc.investigateBlocked = function (state, inv, loc) {
+      if (loc && String(loc.cardId) === '53034b' && (Number(loc.resources) || 0) <= 0) {
+        return '装卸码头没有资源，不能发现线索';
+      }
+      return null;
+    };
+
+    sc.storyAbilityFor = function (state, sa, inv) {
+      if (!sa) return null;
+      if (sa.key === 'tfVeda') {
+        return {
+          label: '快速：横置薇达，查看探索或遭遇牌库顶', cost: 0,
+          can: function () { return sa.exhausted ? '薇达已横置' : null; },
+          use: function (st, who) {
+            st.pendingChoice = {
+              id: 'tf_veda_source', inv: who.id, invName: who.name, title: '薇达·惠茨利',
+              text: '选择查看哪个牌库的顶牌。',
+              options: [{ key: 'exploration', label: '查看探索牌库顶' }, { key: 'encounter', label: '查看遭遇牌库顶' }]
+            };
+            return { text: '薇达准备查看牌库顶' };
+          }
+        };
+      }
+      if (sa.key === 'tfMerle') {
+        return {
+          label: '谈判：敏捷(2)，成功放 1 线索并远离梅尔', cost: 1,
+          can: function (st, who) { return who.location === sa.location ? null : '你不在这里'; },
+          use: function (st, who, assetArg, rng) {
+            H.runTestThen(st, 'agi', 2, rng, { inv: who }, function (ok) {
+              if (ok) {
+                sa.clues = (Number(sa.clues) || 0) + 1;
+                moveAway(st, who, sa.location, 1);
+                H.log(st, who.name + ' 从梅尔·加文处获得 1 线索，并远离 1 个地点。');
+                if ((Number(sa.clues) || 0) >= playersN(st)) {
+                  sa.clues = 0;
+                  H.advanceAct(st);
+                }
+              } else {
+                moveAway(st, who, sa.location, 2);
+                H.log(st, who.name + ' 未能说服梅尔，远离 2 个地点。');
+              }
+            });
+            return { text: '与梅尔·加文谈判' };
+          }
+        };
+      }
+      if (sa.key === 'tfClinton') {
+        return {
+          label: '谈判：意志或智力(3)，成功放 1 线索并受 1 恐惧', cost: 1,
+          can: function (st, who) { return who.location === sa.location ? null : '你不在这里'; },
+          use: function (st, who) {
+            st.pendingChoice = {
+              id: 'tf_clinton_stat', inv: who.id, invName: who.name, title: '克林顿·弗里曼',
+              text: '选择用于谈判的检定属性。',
+              options: [{ key: 'will', label: '意志(3)' }, { key: 'int', label: '智力(3)' }]
+            };
+            return { text: '与克林顿·弗里曼谈判' };
+          }
+        };
+      }
+      return null;
+    };
+
+    var baseActAdv = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (baseActAdv) baseActAdv(state, payload);
+      if (!payload || state.activeAct !== 'gh') return;
+      if (payload.stage === 2) {
+        var s1 = state.flags.tfGHStage1Done || (state.flags.tfGHRoute === 'source' ? '53030' : '53029');
+        state.flags.tfGHStage1Done = s1;
+        var s2 = state.flags.tfGHStage2;
+        if (s2 === '53031' || s2 === '53032') {
+          var h = state.locations[HASTINGS];
+          if (h) revealLoc(state, HASTINGS, 2 * playersN(state));
+        } else {
+          var m = asset(state, 'tfMerle');
+          if (m) { m.setAside = false; m.location = 'tf_miskatonic'; m.clues = 0; H.log(state, '默尔·加文进入密斯卡托尼克大学。'); }
+        }
+        return;
+      }
+      if (payload.stage === 3) {
+        var s2b = state.flags.tfGHStage2;
+        if (s2b === '53032') {
+          var c = asset(state, 'tfClinton');
+          if (c) { c.setAside = false; c.location = 'tf_velma'; c.clues = 0; H.log(state, '克林顿·弗里曼进入维尔玛餐馆。'); }
+        } else if (s2b === '53034') {
+          var ld = state.locations[LOADING];
+          if (ld) { ld.inPlay = true; ld.revealed = true; ld.resources = 4; ld.clues = 2 * playersN(state); ld.clues0 = ld.clues; H.log(state, '装卸码头进入游戏，带 4 资源。'); }
+        } else {
+          var at = (s2b === '53031' || s2b === '53032') ? HASTINGS : (asset(state, 'tfMerle') || {}).location;
+          spawnHarbinger(state, at || 'tf_miskatonic');
+        }
+        return;
+      }
+    };
+
+    var baseTest = sc.hooks.testResolved;
+    sc.hooks.testResolved = function (state, payload) {
+      if (baseTest) baseTest(state, payload);
+      if (payload && state.flags.tfClintonTest) {
+        state.flags.tfLastTestBy = payload.success ? 0 : (payload.successBy || 0);
+      }
+    };
+    sc.hooks.enemyAttackedByInvestigator = sc.hooks.enemyAttackedByInvestigator || function () {};
+    var baseAttacked = sc.hooks.enemyAttackedByInvestigator;
+    sc.hooks.enemyAttackedByInvestigator = function (state, payload) {
+      if (baseAttacked) baseAttacked(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    var baseEvade = sc.hooks.evade;
+    sc.hooks.evade = function (state, payload) {
+      if (baseEvade) baseEvade(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    var baseEnemyMoved = sc.hooks.enemyMoved;
+    sc.hooks.enemyMoved = function (state, payload) {
+      if (baseEnemyMoved) baseEnemyMoved(state, payload);
+      if (payload && payload.enemy && String(payload.enemy.cardId) === '53018') state.flags.rtHarbingerAt = payload.enemy.location;
+    };
+    var baseEnemyDefeated = sc.hooks.enemyDefeated;
+    sc.hooks.enemyDefeated = function (state, payload) {
+      if (baseEnemyDefeated) baseEnemyDefeated(state, payload);
+      if (payload && payload.enemy && String(payload.enemy.cardId) === '53018'
+        && state.activeAct === 'gh' && String(state.act.cardId) === '53036') H.advanceAct(state);
+    };
+    var baseRoundEnd = sc.hooks.roundEnd;
+    sc.hooks.roundEnd = function (state, payload) {
+      if (baseRoundEnd) baseRoundEnd(state, payload);
+      var v = asset(state, 'tfVeda');
+      if (v) v.exhausted = false;
+      var ld = state.locations[LOADING];
+      if (ld && ld.inPlay !== false && (Number(ld.resources) || 0) > 0) {
+        ld.resources = Math.max(0, (Number(ld.resources) || 0) - 1);
+        H.log(state, '装卸码头轮末移除 1 资源（剩余 ' + ld.resources + '）。');
+      }
+    };
+
+    sc.enemyBonus = function (state, e, key) {
+      if (!e || String(e.cardId) !== '53018') return 0;
+      var dmg = Number(e.damageTaken) || (Number(e.maxHealth) - Number(e.health)) || 0;
+      if (dmg < 5 * playersN(state)) return 0;
+      if (key === 'enemyFightBonus') return 2;
+      if (key === 'enemyEvadeBonus') return -2;
+      return 0;
+    };
+
+    sc.how = '重返版：新增第四套 g/h 场景牌库；开局选择追查来源（北区）或问题根源（河岸城），只保留对应 1g 与随机 1 张 2g；Hastings/Merle 路线生成 53018，Clinton/Loading Docks 路线推进 53035；53037 薇达在结局由最近调查员取得；53018 复用沉睡者归来的伤害、资源遁去与数值修正。其余主线继承 04113。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['53029b', '53034b']);
+  })();
+
+  /* 53038《重返界限彼端》：六个新版 Present-Day 地点随机替换、12 张单面古代探索牌库与 53018。 */
+  (function install53038ReturnContent() {
+    var sc = E.SCENARIOS.oa_53038;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var PAIRS = [
+      { id: 'bb_temple', old: '04168', new: '53039', name: '神庙遗迹', englishName: 'Temple Ruins', shroud: 5, clues: 0, symbol: 'gold', traits: '墨西哥城. 现代.', text: '反应 - 你成功调查神庙遗迹后：探索。' },
+      { id: 'bb_cathedral', old: '04169', new: '53040', name: '大都会教堂', englishName: 'Metropolitan Cathedral', shroud: 4, clues: 0, symbol: 'red', traits: '墨西哥城. 现代.', text: '行动：受到 1 恐惧，获得 2 资源。行动：若你有 10+ 资源：探索。' },
+      { id: 'bb_park', old: '04170', new: '53041', name: '查普尔特佩克公园', englishName: 'Chapultepec Park', shroud: 2, clues: 0, symbol: 'blue', traits: '墨西哥城. 现代.', text: '强制 - 你在查普尔特佩克公园失败敏捷检定时：受到 1 伤害。行动：探索，敏捷(3)。' },
+      { id: 'bb_zocalo', old: '04171', new: '53042', name: '索卡洛广场', englishName: 'Zócalo', shroud: 2, clues: 0, symbol: 'green', traits: '墨西哥城. 现代.', text: '行动：从手牌弃掉合计至少 4 个技能图标的卡牌：探索。' },
+      { id: 'bb_xochimilco', old: '04172', new: '53043', name: '霍奇米尔科', englishName: 'Xochimilco', shroud: 3, clues: 0, symbol: 'orange', traits: '墨西哥城. 现代.', text: '反应 - 你在霍奇米尔科成功战斗或闪避敌人后：探索。' },
+      { id: 'bb_coyoacan', old: '04173', new: '53044', name: '科约阿坎区', englishName: 'Coyoacán', shroud: 1, clues: 0, symbol: 'purple', traits: '墨西哥城. 现代.', text: '你在科约阿坎区时，不能治愈你控制卡牌上的伤害/恐惧。行动：若你有 5+ 总伤害和/或恐惧：探索。' }
+    ];
+    var NEW = ['53039', '53040', '53041', '53042', '53043', '53044'];
+
+    PAIRS.forEach(function (p) {
+      E.CARDS[p.new] = { name: p.name, englishName: p.englishName, type: 'location', shroud: p.shroud, clues: p.clues, traits: p.traits, text: p.text };
+    });
+    E.registerContent({ enemies: {
+      rt53038Harbinger: {
+        card: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）',
+        fight: 3, evade: 3, health: 10, damage: 2, horror: 2,
+        alert: true, hunter: true, retaliate: true, vengeance: 5, elite: true,
+        traits: '类人. 怪物. 蛇族. 精英',
+        text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放 1 资源；达到 2/人资源时遁去，保留伤害。'
+      }
+    } });
+
+    function living(state) { return (state.players || []).filter(function (p) { return !p.defeated; }); }
+    function playersN(state) { return Math.max(1, living(state).length); }
+    function bbExplore(state, inv, loc) {
+      var base = E.SCENARIOS.oa_04161;
+      var ab = base && base.locationAbilities && base.locationAbilities.bb_temple;
+      if (ab && ab.use) return ab.use(state, inv, loc, state.rng || Math.random);
+      return { ok: false, msg: '探索规则不可用' };
+    }
+    function skillIcons(cardId) {
+      var c = E.CARDS[cardId] || {};
+      var n = 0;
+      var icons = c.icons || c.commit || {};
+      ['will', 'int', 'combat', 'agi', 'wild'].forEach(function (k) { n += Number(icons[k]) || 0; });
+      n += Number(c.willpower || c.will) || 0;
+      n += Number(c.intellect || c.int) || 0;
+      n += Number(c.agility || c.agi) || 0;
+      n += Number(c.combat) || 0;
+      n += Number(c.wild) || 0;
+      if (!n && c.type === 'event') n = 1;
+      return n;
+    }
+    function handIconTotal(inv) {
+      return (inv.hand || []).reduce(function (n, id) { return n + skillIcons(id); }, 0);
+    }
+    function beginZocalo(state, inv, loc) {
+      state.flags.tfZocPicked = [];
+      state.flags.tfZocSum = 0;
+      askZocalo(state, inv, loc);
+    }
+    function askZocalo(state, inv, loc) {
+      if (!inv.hand || !inv.hand.length) {
+        state.flags.tfZocPicked = []; state.flags.tfZocSum = 0;
+        return;
+      }
+      var picked = state.flags.tfZocPicked || [];
+      state.pendingChoice = {
+        id: 'tf_zocalo_pick', inv: inv.id, invName: inv.name, title: '索卡洛广场：弃牌探索',
+        text: '选择要弃掉的卡牌，合计至少 4 个技能图标。当前已选 ' + (state.flags.tfZocSum || 0) + ' 个。',
+        options: inv.hand.filter(function (id) { return picked.indexOf(id) < 0; }).map(function (id) {
+          return { key: id, label: (E.CARDS[id] || {}).name + '（' + skillIcons(id) + ' 图标）' };
+        })
+      };
+    }
+    function discardZocalo(state, inv, cards) {
+      cards.forEach(function (id) {
+        var i = inv.hand.indexOf(id);
+        if (i >= 0) inv.discard.push(inv.hand.splice(i, 1)[0]);
+      });
+    }
+    function totalDmgHorror(inv) {
+      return (Number(inv.damage) || 0) + (Number(inv.horror) || 0);
+    }
+    function spawnHarbingerDamage(state, locId) { return locId; }
+
+    var baseSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      var chosen = [];
+      PAIRS.forEach(function (p) {
+        var loc = state.locations[p.id];
+        if (!loc) return;
+        var isNew = rng() < 0.5;
+        if (isNew) {
+          loc.cardId = p.new; loc.name = p.name; loc.englishName = p.englishName;
+          loc.shroud = p.shroud; loc.clues = 0; loc.clues0 = 0;
+          loc.symbol = p.symbol; loc.traits = p.traits; loc.text = p.text;
+          loc.rt53038New = true; loc.returnToCardId = p.new;
+          if (p.new === '53044') loc.noHeal = true;
+          chosen.push(p.new);
+        } else {
+          loc.returnToCardId = p.old;
+        }
+        loc.inPlay = true; loc.revealed = true;
+      });
+      state.flags.rt53038New = chosen;
+
+      var ancient = ['04174', '04175', '04176', '04177', '04178', '04179', '04180', '04181', '04182', '04183', '04184', '04185'];
+      state.explorationDeck = ancient.map(function (id) { return { kind: 'location', id: id }; });
+      if (H.shuffle) H.shuffle(state.explorationDeck, rng);
+      state.flags.rt53038StrictDeck = true;
+      state.explorationSetAside = [];
+
+      var extras = [['04189', 'bbWindow'], ['04190', 'bbTimeline'], ['04090', 'bbTearInTime'], ['04091', 'bbLostInTime']];
+      state.encounter = state.encounter || { deck: [], discard: [] };
+      state.encounter.deck = state.encounter.deck || [];
+      extras.forEach(function (pair) {
+        state.encounter.deck.push({ id: pair[0], key: pair[0], effect: pair[1] });
+      });
+      if (H.shuffle) H.shuffle(state.encounter.deck, rng);
+
+      var h = sc.enemies && sc.enemies.bbHarbinger;
+      if (h) {
+        Object.assign(h, {
+          card: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）',
+          health: 10, fight: 3, evade: 3, damage: 2, horror: 2,
+          alert: true, hunter: true, retaliate: true, vengeance: 5, elite: true, rt53018: true,
+          text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放 1 资源；达到 2/人资源时遁去，保留伤害。'
+        });
+      }
+      if (E.ENEMIES && E.ENEMIES.bbHarbinger) Object.assign(E.ENEMIES.bbHarbinger, h || {});
+      H.log(state, '重返设置：现代地点逐对随机保留原版或新版；探索牌库只放 12 张古代地点；瓦卢西亚的预示者换为 53018。');
+    };
+
+    function exploreAt(state, inv, id) {
+      var loc = state.locations[id];
+      if (!loc || loc.inPlay === false) return;
+      if (inv.location !== id) return;
+      bbExplore(state, inv, loc);
+    }
+
+    var baseInvestigate = sc.hooks.investigate;
+    sc.hooks.investigate = function (state, payload) {
+      if (baseInvestigate) baseInvestigate(state, payload);
+      if (!payload || !payload.success) return;
+      var loc = payload.location;
+      if (!loc) return;
+      if (String(loc.cardId) === '53039') {
+        H.log(state, '神庙遗迹：成功调查后探索。');
+        bbExplore(state, payload.inv, loc);
+      }
+    };
+    var baseTestResolved = sc.hooks.testResolved;
+    sc.hooks.testResolved = function (state, payload) {
+      if (baseTestResolved) baseTestResolved(state, payload);
+      if (!payload || payload.success || payload.stat !== 'agi') return;
+      var inv = payload.inv;
+      var loc = inv && state.locations[inv.location];
+      if (loc && String(loc.cardId) === '53041') {
+        H.takeDamage(state, inv, 1);
+        H.log(state, '查普尔特佩克公园：敏捷检定失败，受到 1 伤害。');
+      }
+    };
+    function reactionExplore(state, payload) {
+      if (!payload || !payload.success) return;
+      var inv = payload.inv || state.inv;
+      var e = payload.enemy;
+      if (!inv || !e) return;
+      var locId = e.location || inv.location;
+      var loc = state.locations[locId];
+      if (loc && String(loc.cardId) === '53043') {
+        H.log(state, '霍奇米尔科：成功战斗或闪避后探索。');
+        bbExplore(state, inv, loc);
+      }
+    }
+    var baseAttacked = sc.hooks.enemyAttackedByInvestigator;
+    sc.hooks.enemyAttackedByInvestigator = function (state, payload) {
+      if (baseAttacked) baseAttacked(state, payload);
+      reactionExplore(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    var baseEvade = sc.hooks.evade;
+    sc.hooks.evade = function (state, payload) {
+      if (baseEvade) baseEvade(state, payload);
+      reactionExplore(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+
+    sc.locationAbilityFor = function (state, loc, inv) {
+      if (!loc) return null;
+      if (String(loc.cardId) === '53039' || String(loc.cardId) === '53043') return null;
+      if (String(loc.cardId) === '53040') {
+        return {
+          label: '大都会教堂：受 1 恐惧，获得 2 资源', cost: 1,
+          use: function (st, who) {
+            H.takeHorror(st, who, 1);
+            who.resources = (Number(who.resources) || 0) + 2;
+            H.log(st, who.name + ' 在大都会教堂受到 1 恐惧，获得 2 资源。');
+            return { text: '受到 1 恐惧，获得 2 资源' };
+          }
+        };
+      }
+      if (String(loc.cardId) === '53041') {
+        return {
+          label: '查普尔特佩克公园：探索（敏捷 3）', cost: 1,
+          use: function (st, who, l, rng) {
+            H.runTestThen(st, 'agi', 3, rng, { inv: who }, function (ok) {
+              if (ok) bbExplore(st, who, l);
+            });
+            return { text: '在查普尔特佩克公园探索' };
+          }
+        };
+      }
+      if (String(loc.cardId) === '53042') {
+        return {
+          label: '索卡洛广场：弃 4 技能图标探索', cost: 1,
+          can: function (st, who) { return handIconTotal(who) < 4 ? '手牌技能图标不足 4' : null; },
+          use: function (st, who, l) { beginZocalo(st, who, l); return { text: '选择弃牌' }; }
+        };
+      }
+      if (String(loc.cardId) === '53044') {
+        return {
+          label: '科约阿坎区：5+ 伤害/恐惧探索', cost: 1,
+          can: function (st, who) { return totalDmgHorror(who) < 5 ? '总伤害与恐惧不足 5' : null; },
+          use: function (st, who, l) { bbExplore(st, who, l); return { text: '在科约阿坎区探索' }; }
+        };
+      }
+      var base = E.SCENARIOS.oa_04161;
+      if (base && base.locationAbilityFor) return base.locationAbilityFor(state, loc, inv);
+      return null;
+    };
+
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      if (!loc) return [];
+      if (String(loc.cardId) === '53040') {
+        return [sc.locationAbilityFor(state, loc, inv), {
+          label: '大都会教堂：探索（10+ 资源）', cost: 1,
+          can: function (st, who) { return Number(who.resources) < 10 ? '资源不足 10' : null; },
+          use: function (st, who, l) { bbExplore(st, who, l); return { text: '在大都会教堂探索' }; }
+        }];
+      }
+      var one = sc.locationAbilityFor(state, loc, inv);
+      if (one) return [one];
+      var base = E.SCENARIOS.oa_04161;
+      if (base && base.locationAbilitiesFor) return base.locationAbilitiesFor(state, loc, inv) || [];
+      return [];
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (payload && payload.id === 'tf_cathedral_choice') {
+        var inv = (state.players || []).filter(function (p) { return p.id === payload.invId; })[0];
+        if (!inv) return;
+        var loc = state.locations[inv.location];
+        if (payload.choice === 'res') {
+          H.takeHorror(state, inv, 1);
+          inv.resources = (Number(inv.resources) || 0) + 2;
+          H.log(state, inv.name + ' 在大都会教堂受到 1 恐惧，获得 2 资源。');
+        } else if (payload.choice === 'explore' && Number(inv.resources) >= 10 && loc) {
+          bbExplore(state, inv, loc);
+        }
+        return;
+      }
+      if (payload && payload.id === 'tf_zocalo_pick') {
+        var iz = (state.players || []).filter(function (p) { return p.id === payload.invId; })[0];
+        if (!iz) return;
+        var lid = payload.choice;
+        if (iz.hand.indexOf(lid) < 0) { askZocalo(state, iz, state.locations[iz.location]); return; }
+        var picked = state.flags.tfZocPicked || [];
+        if (picked.indexOf(lid) < 0) picked.push(lid);
+        state.flags.tfZocPicked = picked;
+        state.flags.tfZocSum = picked.reduce(function (n, id) { return n + skillIcons(id); }, 0);
+        if ((state.flags.tfZocSum || 0) >= 4) {
+          discardZocalo(state, iz, picked);
+          state.flags.tfZocPicked = []; state.flags.tfZocSum = 0;
+          var lz = state.locations[iz.location];
+          H.log(state, iz.name + ' 弃掉 ' + picked.length + ' 张牌，在索卡洛广场探索。');
+          bbExplore(state, iz, lz);
+        } else {
+          askZocalo(state, iz, state.locations[iz.location]);
+        }
+        return;
+      }
+    };
+
+    function resourceOnHarbinger(state, e) {
+      if (!e || String(e.cardId) !== '53018' || e.health <= 0 || e.vanished) return;
+      e.rtResources = (Number(e.rtResources) || 0) + 1;
+      var need = 2 * playersN(state);
+      H.log(state, e.name + ' 身上放置 1 个资源（' + e.rtResources + '/' + need + '）。');
+      if (e.rtResources >= need) {
+        e.vanished = true; e.location = null; e.engaged = false; e.engagedWith = []; e.exhausted = true;
+        H.log(state, e.name + ' 带着所有伤害遁去，置于场外。');
+      }
+    }
+    sc.enemyBonus = function (state, e, key) {
+      if (!e || String(e.cardId) !== '53018') return 0;
+      var dmg = Number(e.damageTaken) || (Number(e.maxHealth) - Number(e.health)) || 0;
+      if (dmg < 5 * playersN(state)) return 0;
+      if (key === 'enemyFightBonus') return 2;
+      if (key === 'enemyEvadeBonus') return -2;
+      return 0;
+    };
+
+    sc.how = '重返版：六个 Present-Day 地点逐对随机保留原版或新版；探索牌库只放 12 张单面古代地点，原探索遭遇牌回到遭遇牌库；04161 的预示者整体替换为 53018。其余 04161 的幕、议程、遭遇与结局继承。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(NEW);
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();
