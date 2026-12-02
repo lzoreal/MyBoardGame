@@ -5130,13 +5130,22 @@
       state.act.cardId = '53046';
       state.act.label = '第1幕 · 熟悉的图案';
       state.act.name = '熟悉的图案';
-      state.explorationDeck = ['04069', '04070', '04071', '04072', '04073', '04217'].map(function (id) {
+      var PAIRS = [
+        ['04071', '04226'],
+        ['04072', '04224'],
+        ['04069', '04223'],
+        ['04073', '04222']
+      ];
+      var chosen = PAIRS.map(function (pair) {
+        return pair[Math.floor(rng() * pair.length)];
+      });
+      state.explorationDeck = chosen.concat(['04070', '04217']).map(function (id) {
         return { kind: 'location', id: id };
       });
       shuffle(state, state.explorationDeck, rng);
       state.explorationSetAside = [];
       state.flags.rt53045StrictDeck = true;
-      state.flags.rt53045Deck = ['04069', '04070', '04071', '04072', '04073', '04217'];
+      state.flags.rt53045Deck = chosen.concat(['04070', '04217']);
       state.enemies.hoteWinged = Object.assign({}, WINGED);
       state.enemies.hoteFeathered = Object.assign({}, FEATHERED);
       state.encounter = state.encounter || { deck: [], discard: [] };

@@ -32,8 +32,12 @@ eq('Act 1a 替换为 53046', st.act.cardId, '53046');
 eq('Act 1a 线索 2/人', st.act.clues, 2);
 eq('探索牌库 6 张', st.explorationDeck.length, 6);
 ok('探索牌库只含丛林地点', st.explorationDeck.every((c) => c.kind === 'location'));
-eq('探索牌库固定六地点', st.explorationDeck.map((c) => c.id).sort().join(','),
-  ['04069', '04070', '04071', '04072', '04073', '04217'].sort().join(','));
+let deck45 = st.explorationDeck.map((c) => c.id);
+ok('探索牌库固定两张绿色地点', deck45.indexOf('04070') >= 0 && deck45.indexOf('04217') >= 0);
+[['04071', '04226'], ['04072', '04224'], ['04069', '04223'], ['04073', '04222']].forEach((pair) => {
+  eq('四符号配对各取一张 ' + pair.join('/'), deck45.filter((id) => pair.indexOf(id) >= 0).length, 1);
+});
+eq('探索牌库总数为六张', deck45.length, 6);
 eq('羽蛇遭遇 2 张', st.encounter.deck.filter((c) => c.key === 'rt53045Feathered').length, 2);
 eq('新翼蛇卡号', st.enemies.hoteWinged.cardId, '53046b');
 eq('新翼蛇不能击败', st.enemies.hoteWinged.cannotBeDefeated, true);
