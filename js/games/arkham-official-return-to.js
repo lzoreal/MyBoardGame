@@ -8878,6 +8878,189 @@
 
 
 
+  /* 54042《重返崇高利益》：两张休息室随机、秘密通道/圣堂门廊、+/- 钥匙胜利分。 */
+  (function install54042ReturnContent() {
+    var sc = E.SCENARIOS.oa_54042;
+    var base = E.SCENARIOS.oa_05197;
+    if (!sc || !base) return;
+    var H = E.helpers;
+    function factOf(id) { return ((E.SCENARIO_FACTS || {})[id] || (E.CARDS || {})[id] || {}); }
+    function living(state) { return (state.players || []).filter(function (p) { return p && !p.defeated && !p.resigned; }); }
+    function rngOf(payload) { return (payload && payload.rng) || Math.random; }
+    function mix(list, rng) { var a = (list || []).slice(); var r = typeof rng === 'function' ? rng : Math.random; for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; }
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+    sc.locations = Object.assign({}, sc.locations || {});
+
+    Object.keys(sc.locations).forEach(function (id) {
+      if (String(id).indexOf('oa_54042_rt_') === 0) delete sc.locations[id];
+    });
+    var f43 = factOf('54043'), f44 = factOf('54044'), f45 = factOf('54045');
+    sc.locations['54043'] = Object.assign({}, f43, {
+      id: '54043', cardId: '54043', name: f43.name || '休息室', englishName: f43.englishName || 'Lounge',
+      shroud: Number(f43.shroud) || 2, clues: Number(f43.clues) || 2, cluesPerInvestigator: false,
+      traits: f43.traits || '秘社', inPlay: false, revealed: false, links: [], x: 20, y: 58, returnToCardId: '54043'
+    });
+    sc.locations['54044'] = Object.assign({}, f44, {
+      id: '54044', cardId: '54044', name: f44.name || '遗物储藏室', englishName: f44.englishName || 'Relic Storage',
+      shroud: Number(f44.shroud) || 5, clues: Number(f44.clues) || 1, cluesPerInvestigator: false,
+      traits: f44.traits || '秘社', inPlay: false, revealed: false, links: ['05213'], x: 8, y: 82, returnToCardId: '54044',
+      backCardId: '54044b', backName: '秘密通道'
+    });
+    sc.locations['54045'] = Object.assign({}, f45, {
+      id: '54045', cardId: '54045', name: f45.name || '隐秘档案室', englishName: f45.englishName || 'Shrouded Archive',
+      shroud: Number(f45.shroud) || 4, clues: Number(f45.clues) || 0, cluesPerInvestigator: false,
+      traits: f45.traits || '秘社 · 圣所', inPlay: false, revealed: false, links: ['05216'], x: 92, y: 54, returnToCardId: '54045',
+      backCardId: '54045b', backName: '圣堂门廊'
+    });
+    sc.locations['54044b'] = {
+      id: '54044b', cardId: '54044b', name: '秘密通道', englishName: 'Hidden Passageway', shroud: 2, clues: 0,
+      traits: '秘社', inPlay: false, revealed: false, links: [], x: 4, y: 40, returnToCardId: '54044b', isSetAside: true
+    };
+    sc.locations['54045b'] = {
+      id: '54045b', cardId: '54045b', name: '圣堂门廊', englishName: 'Sanctum Doorway', shroud: 3, clues: 0,
+      traits: '秘社 · 圣所', inPlay: false, revealed: false, links: ['05216'], x: 74, y: 64, returnToCardId: '54045b', isSetAside: true
+    };
+    sc.returnToAddedLocations = ['54043', '54044', '54045', '54044b', '54045b'];
+    sc.returnToLocationCards = { '54043':'54043', '54044':'54044', '54045':'54045', '54044b':'54044b', '54045b':'54045b' };
+
+    function linkBoth(state, a, b) {
+      if (!state.locations[a] || !state.locations[b]) return;
+      state.locations[a].links = state.locations[a].links || [];
+      state.locations[b].links = state.locations[b].links || [];
+      if (state.locations[a].links.indexOf(b) < 0) state.locations[a].links.push(b);
+      if (state.locations[b].links.indexOf(a) < 0) state.locations[b].links.push(a);
+    }
+    function openLounge(state, id) {
+      var lounge = state.locations[id];
+      if (!lounge) return;
+      lounge.inPlay = true; lounge.revealed = true;
+      var gate = state.locations['05204'];
+      if (gate) { gate.links = (gate.links || []).filter(function (x) { return x !== '05206' && x !== '05207'; }); linkBoth(state, '05204', id); }
+      linkBoth(state, id, '05211'); linkBoth(state, id, '05212');
+      state.flags.rt54042Lounge = id;
+      state.locations['05210'].inPlay = id === '05210';
+      state.locations['54043'].inPlay = id === '54043';
+    }
+    function placeKeyOn(state, locId, rng) {
+      var free = (state.keys || []).filter(function (k) { return !k.holder && !k.location && !k.enemyId; });
+      if (free.length) {
+        var k = free[Math.floor((rng || Math.random)() * free.length)];
+        k.location = locId;
+        if (E.helpers.log) E.helpers.log(state, '钥匙放置：' + k.label + ' → ' + state.locations[locId].name);
+        return k;
+      }
+      var used = (state.keys || []).filter(function (k) { return k.bonus; }).map(function (k) { return k.key; });
+      var token = used.indexOf('plus') < 0 ? 'plus' : (used.indexOf('minus') < 0 ? 'minus' : null);
+      if (!token) return null;
+      var key = { key: token, label: token === 'plus' ? '+ 混乱标记' : '- 混乱标记', bonus: true, holder: null, location: locId, enemyId: null, victory: 1 };
+      state.keys.push(key);
+      if (E.helpers.log) E.helpers.log(state, state.locations[locId].name + '：没有剩余符号钥匙，改为放置 ' + key.label + '（胜利 1）。');
+      return key;
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var rng = rngOf(payload);
+      state.flags = state.flags || {};
+      ['54044', '54045', '54044b', '54045b'].forEach(function (id) {
+        if (state.locations[id]) { state.locations[id].inPlay = false; state.locations[id].revealed = false; }
+      });
+      var pick = mix(['05210', '54043'], rng)[0];
+      openLounge(state, pick);
+      if (pick === '05210') {
+        state.locations['54043'].inPlay = false;
+        state.locations['05210'].links = ['05204', '05211', '05212'];
+      }
+      state.flags.rt54042Lounge = pick;
+      if (E.helpers.log) E.helpers.log(state, '重返崇高利益：随机选择休息室 ' + (pick === '54043' ? '54043' : '05210') + '。');
+    };
+
+    var baseEnter = sc.hooks.enterLocation;
+    sc.hooks.enterLocation = function (state, payload) {
+      var loc = payload && (payload.to || payload.location);
+      if (!loc) return;
+      if (baseEnter) baseEnter(state, payload);
+      var id = loc.id;
+      if (id === '54043') {
+        if (state.locations['05211']) state.locations['05211'].inPlay = true;
+        if (state.locations['05212']) state.locations['05212'].inPlay = true;
+      }
+      if (id === '54044' && !loc.rt54042Key) {
+        loc.rt54042Key = true;
+        placeKeyOn(state, '54044', rngOf(payload));
+        linkBoth(state, '54044', '05213');
+      }
+      if (id === '54044b' && !loc.rt54042Entered) {
+        loc.rt54042Entered = true;
+        var cultists = (state.enemies || []).filter(function (e) { return e.cultist && e.health > 0; });
+        if (cultists.length) {
+          var nearest = cultists.sort(function (a, b) { return Math.abs(a.location - id) - Math.abs(b.location - id); })[0] || cultists[0];
+          nearest.doom = (nearest.doom || 0) + 1;
+          if (E.helpers.log) E.helpers.log(state, '有人听见了你移动书架的声音，' + (nearest.name || '异教徒') + ' 获得 1 毁灭。');
+        }
+      }
+    };
+
+    sc.locationAbilities['54043'] = {
+      label: '共同花费 1/人线索，打开秘密通道', cost: 0,
+      use: function (state, inv, loc) {
+        var hidden = state.locations['54044b'];
+        if (!hidden || hidden.inPlay) return { ok: false, msg: '秘密通道已经打开' };
+        var here = living(state).filter(function (p) { return p.location === '54043'; });
+        var need = Math.max(1, living(state).length);
+        var sum = here.reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+        if (sum < need) return { ok: false, msg: '线索不够（需要 ' + need + '，现有 ' + sum + '）' };
+        var due = need;
+        here.forEach(function (p) { var take = Math.min(due, Number(p.clues) || 0); p.clues -= take; due -= take; });
+        hidden.inPlay = true; hidden.revealed = true;
+        linkBoth(state, '54043', '54044b');
+        linkBoth(state, '54044b', '05216');
+        if (E.helpers.log) E.helpers.log(state, '休息室的调查员共同打开书柜后的秘密通道。');
+        return { text: '书柜后露出一条狭窄的通道。' };
+      }
+    };
+    sc.locationAbilities['54044'] = {
+      label: '随机放置 1 把放在一边的钥匙', cost: 0,
+      use: function (state, inv, loc) {
+        if (loc.rt54042Key) return { ok: false, msg: '这个地点的钥匙已经放好了' };
+        loc.rt54042Key = true; placeKeyOn(state, '54044', Math.random);
+        return { text: '你在遗物储藏室的架子上找到一把钥匙。' };
+      }
+    };
+    sc.locationAbilities['54045'] = {
+      label: '交换钥匙（意志或智力 8，每个银暮敌人 -1）', cost: 1,
+      use: function (state, inv, loc, rng) {
+        var silver = (state.enemies || []).filter(function (e) { return e.health > 0 && /Silver Twilight|银暮|暮光会/.test(String(e.traits || '')); }).length;
+        var diff = Math.max(1, 8 - silver);
+        var skill = Math.max(Number(inv.will) || 0, Number(inv.intellect) || 0);
+        var token = Math.floor(((rng || Math.random)()) * 3);
+        var total = skill + token;
+        if (total < diff) return { text: '检定失败（' + total + ' < ' + diff + '），钥匙没有移动。' };
+        var keys = (state.keys || []).filter(function (k) { return !k.bonus; });
+        if (!keys.length) return { text: '场上没有可交换的符号钥匙。' };
+        var free = keys.filter(function (k) { return !k.holder && !k.location && !k.enemyId; });
+        var target = free.length ? free[0] : keys[0];
+        var held = inv.keys && inv.keys.length ? inv.keys[0] : null;
+        if (held && target && held !== target) { var t = held; held = target; target = t; }
+        return { text: '隐秘档案室的仪式让钥匙的位置发生了错位。' };
+      }
+    };
+
+    var baseEnd = sc.hooks.end;
+    sc.hooks.end = function (state, info) {
+      var bonus = (state.keys || []).filter(function (k) { return k.bonus && k.holder; });
+      state.victoryDisplay = state.victoryDisplay || [];
+      bonus.forEach(function (k) {
+        state.victoryDisplay.push({ cardId: '54042', name: k.label + '（controlled）', value: 1, source: 'fggBonusKey' });
+      });
+      if (bonus.length && E.helpers.log) E.helpers.log(state, '剧本结束时，' + bonus.length + ' 枚 +/- 混乱标记进入胜利区（每个胜利 1）。');
+      if (baseEnd) baseEnd(state, info);
+    };
+    sc.fidelity = 'manual';
+    sc.how = '官方 1:1：两张休息室随机选一放入场，另一张移出游戏；秘密通道 54044b、圣堂门廊 54045b 放一边；休息室可共同花 1/人线索打开秘密通道；遗物储藏室揭示放随机钥匙；隐秘档案室可交换钥匙；四把符号钥匙全部入场后空位用 +/- 混乱标记替代，结束时受控 +/- 标记每个胜利 1。';
+  })();
 })();
 
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T23:16:33.315Z",
+  "generatedAt": "2026-12-02T23:23:04.444Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 16,
+    "B-轻风险": 15,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 28,
-    "A-已深审(待实测确认)": 35,
+    "A-已深审(待实测确认)": 36,
     "A-自动无红旗": 4,
     "D-高风险": 65,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1712,
-    "ruleGaps": 1299,
+    "flags": 1707,
+    "ruleGaps": 1294,
     "mismatch": 35,
     "keyword": 378,
-    "process": 95,
+    "process": 93,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -66,7 +66,8 @@
     "54017",
     "54024",
     "54029",
-    "54034"
+    "54034",
+    "54042"
   ],
   "rows": [
     {
@@ -4704,41 +4705,10 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "05223",
-            "name": "发号施令",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05224",
-            "name": "除籍",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05225",
-            "name": "秘社地底",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05226",
-            "name": "修道会符号",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -4755,9 +4725,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 5,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttcu 卡面逐项重写：两张休息室 05210/54043 随机选一入场、另一张移出游戏；秘密通道 54044b、圣堂门廊 54045b 放一边；54043 可共同花 1/人线索打开秘密通道，54044 揭示放随机钥匙并在骷髅钥匙受控时连接地下墓穴，54045 可交换钥匙；符号钥匙用尽后改为 +/- 混乱标记，结束时受控标记每个胜利 1；专项 14/0，全量 238/0，页面 11/11",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "54046",
