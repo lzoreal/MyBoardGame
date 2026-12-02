@@ -3986,5 +3986,153 @@
 
   })();
 
+
+  /* 53016《重返荒莽密林》：5 张纯地点探索牌库与成功探索后遭遇牌回洗。 */
+  (function install53016ReturnContent() {
+    var sc = E.SCENARIOS.oa_53016;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var JUNGLE = ['04069', '04070', '04071', '04072', '04073'];
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.explorationDeck = JUNGLE.map(function (id) { return { kind: 'location', id: id }; });
+      if (typeof E.helpers.shuffle === 'function') E.helpers.shuffle(state.explorationDeck, Math.random);
+      state.flags.rt53016StrictDeck = true;
+      H.log(state, '重返设置：探索牌库只含 5 张丛林地点，不含原版遭遇卡。');
+    };
+    var baseExplore = sc.hooks.explore;
+    sc.hooks.explore = function (state, payload) {
+      if (baseExplore) baseExplore(state, payload);
+      if (!payload || !payload.success) return;
+      var top = state.encounter && state.encounter.deck && state.encounter.deck.shift();
+      if (top) {
+        state.explorationDeck = state.explorationDeck || [];
+        state.explorationDeck.push(top);
+        if (typeof E.helpers.shuffle === 'function') E.helpers.shuffle(state.explorationDeck, Math.random);
+        H.log(state, '重返规则：成功探索后，遭遇牌库顶洗入探索牌库。');
+      }
+    };
+    sc.locationAbilitiesFor = function (state, loc) {
+      var out = [];
+      if (loc && loc.ability) out.push(loc.ability);
+      var camp = state.locations && state.locations['04050'];
+      if (camp && camp.ability && (!loc || loc.id !== camp.id)) out.push(camp.ability);
+      return out;
+    };
+    sc.how = '重返版：探索牌库只放入 5 张丛林地点（每个连接符号 1 张），不含原版设置的遭遇卡；每次成功探索后，把遭遇牌库顶 1 张洗入探索牌库；营地“检查补给品”可在任意地点使用。其余第一/第二幕、伊塔卡与遗迹流程继承 04043。';
+  })();
+
+  /* 53017《重返埃兹特里的覆灭》：新入口/石厅/华美石室/时间石室、蛇洞与沉睡者归来的预示者。 */
+  (function install53017ReturnContent() {
+    var sc = E.SCENARIOS.oa_53017;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var ENTRY = '04060', HALL = '04063', GRAND = '04064', TIME = '04068';
+    var REMOVED = ['04065', '04066', '04067'];
+    var NEW_IDS = ['oa_53017_rt_oa_53017_53020', 'oa_53017_rt_oa_53017_53021', 'oa_53017_rt_oa_53017_53022',
+      'oa_53017_rt_oa_53017_53023', 'oa_53017_rt_oa_53017_53024'];
+    var DECK = [HALL, GRAND, NEW_IDS[0], NEW_IDS[1], NEW_IDS[2], NEW_IDS[3], NEW_IDS[4]];
+
+    E.CARDS['53018'] = {
+      name: '瓦卢西亚的预示者（沉睡者归来）', englishName: 'Harbinger of Valusia (The Sleeper Returns)', type: 'enemy', elite: true,
+      text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放 1 资源；达到 2/人资源时遁去。'
+    };
+
+    if (sc.enemies && sc.enemies.tfaHarbinger2) {
+      Object.assign(sc.enemies.tfaHarbinger2, {
+        card: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）',
+        health: 10, fight: 3, evade: 3, damage: 2, horror: 2,
+        alert: true, hunter: true, retaliate: true, vengeance: 5, elite: true,
+        rt53018: true,
+        text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放 1 资源；达到 2/人资源时遁去，保留伤害。'
+      });
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      state.gameRemoved = state.gameRemoved || [];
+      REMOVED.forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.inPlay = false; l.revealed = false; l.links = [];
+        if (state.gameRemoved.indexOf(id) < 0) state.gameRemoved.push(id);
+        delete state.locations[id];
+      });
+      NEW_IDS.forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.inPlay = false; l.revealed = false; l.links = [];
+        l.returnToCardId = l.cardId;
+      });
+      [ENTRY, HALL, GRAND, TIME].forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.inPlay = id === ENTRY;
+        l.revealed = id === ENTRY;
+      });
+      state.explorationDeck = DECK.map(function (id) { return { kind: 'location', id: id }; });
+      if (typeof E.helpers.shuffle === 'function') E.helpers.shuffle(state.explorationDeck, Math.random);
+      state.flags.rt53017StrictDeck = true;
+
+      var vipers = [0, 1, 2].map(function () { return { cardId: '04078', key: 'tfaPitViper' }; });
+      state.encounter.deck = (state.encounter.deck || []).filter(function (c) { return !/04078/.test(String(c.cardId || c.id || c.key || '')); });
+      state.flags.rt53017PitVipers = vipers;
+      H.log(state, '重返设置：入口/古代石厅/华美石室/时间石室换新版；坑葬墓室、地下遗迹、秘密通道移出游戏；3 张蝮蛇置于场外。');
+    };
+
+    var baseExplore = sc.hooks.explore;
+    sc.hooks.explore = function (state, payload) {
+      if (baseExplore) baseExplore(state, payload);
+      if (!payload || !payload.success) return;
+      var top = state.encounter && state.encounter.deck && state.encounter.deck.shift();
+      if (top) {
+        state.explorationDeck = state.explorationDeck || [];
+        state.explorationDeck.push(top);
+        if (typeof E.helpers.shuffle === 'function') E.helpers.shuffle(state.explorationDeck, Math.random);
+        H.log(state, '重返规则：成功探索后，遭遇牌库顶洗入探索牌库。');
+      }
+    };
+
+    sc.enemyBonus = function (state, e, key) {
+      if (!e || !(e.rt53018 || String(e.cardId) === '53018')) return 0;
+      var dmg = Number(e.damageTaken) || (Number(e.maxHealth) - Number(e.health)) || 0;
+      if (dmg < 5 * Math.max(1, H.livingPlayers(state).length)) return 0;
+      if (key === 'enemyFightBonus') return 2;
+      if (key === 'enemyEvadeBonus') return -2;
+      return 0;
+    };
+
+    function resourceOnHarbinger(state, e) {
+      if (!e || !(e.rt53018 || String(e.cardId) === '53018') || e.health <= 0 || e.vanished) return;
+      e.rtResources = (Number(e.rtResources) || 0) + 1;
+      var need = 2 * Math.max(1, H.livingPlayers(state).length);
+      H.log(state, e.name + ' 身上放置 1 个资源（' + e.rtResources + '/' + need + '）。');
+      if (e.rtResources >= need) {
+        e.vanished = true;
+        e.location = null;
+        e.engaged = false;
+        e.engagedWith = [];
+        e.exhausted = true;
+        H.log(state, e.name + ' 带着所有伤害遁去，置于场外。');
+      }
+    }
+    var baseAttacked = sc.hooks.enemyAttackedByInvestigator;
+    sc.hooks.enemyAttackedByInvestigator = function (state, payload) {
+      if (baseAttacked) baseAttacked(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    var baseEvaded = sc.hooks.evade;
+    sc.hooks.evade = function (state, payload) {
+      if (baseEvaded) baseEvaded(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+
+    sc.how = '重返版：入口、古代石厅、华美石室、时间石室换新版；坑葬墓室、地下遗迹、秘密通道移出游戏；探索牌库只放 7 张新版地点；3 张蝮蛇场外；瓦卢西亚的预示者换“沉睡者归来”，受伤 5/人以上 +2 战斗 -2 敏捷，成功攻击/闪避后放资源并可能遁去；成功探索后遭遇牌库顶洗入探索牌库。其余两幕三议程继承 04054。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['53019', '53020', '53021', '53022', '53023', '53024', '53025', '53026', '53027']);
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();

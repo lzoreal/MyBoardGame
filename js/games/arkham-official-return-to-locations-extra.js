@@ -408,7 +408,7 @@
       use: function (state, inv) { once(state, 'rt53023'); state.flags.rtScepter = true; return { text: '记录“神秘权杖”' }; } },
     '53024': { kind: 'enter', note: '探索进入蛇洞时生成 1/人蝮蛇（最多 3，有双筒望远镜可不移动）', enter: function (state, inv, loc) {
       var n = Math.min(3, Math.max(1, H.livingPlayers(state).length));
-      for (var i = 0; i < n; i++) spawn(state, 'e04078', loc.id);
+      for (var i = 0; i < n; i++) spawn(state, 'tfaPitViper', loc.id);
       if (supply(state, inv, 'binoculars')) { var prev = state.flags.rt53024Prev; if (prev) H.moveInvestigator(state, inv, prev); }
     } },
     '53025': { kind: 'enter', note: '古代石厅入场带 1/人毁灭；行动翻回线索', enter: function (state, inv, loc) { loc.doom = (Number(loc.doom) || 0) + Math.max(1, H.livingPlayers(state).length); },
