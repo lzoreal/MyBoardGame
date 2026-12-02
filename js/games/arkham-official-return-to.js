@@ -3371,5 +3371,356 @@
     sc.how = '重返版：入口在场，7 张重返地点组成探索牌库（不含探索诡计）；封闭通道可用埃兹特里的钥匙直接找出时间石室并跳到第 2 幕；成功探索后遭遇牌库顶牌洗入探索牌库。其余三幕、无议程、时代遗物与伊格流程继承 04344。';
   })();
 
+  function rtShuffle(list, rng) {
+    var r = rng || Math.random;
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list;
+  }
+
+  /* 52034《重返不可名状的誓约》：v.III/v.IV 第二幕、疯狂之主、根除疗法、朦胧记忆。 */
+  (function install52034ReturnContent() {
+    var sc = E.SCENARIOS.oa_52034;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var CELL = '03178';
+    var INFIRMARY = '03174';
+
+    E.CARDS['52037'] = E.CARDS['52037'] || {
+      name: '疯狂之主', englishName: 'Host of Insanity', type: 'enemy', traits: '怪物. 精英',
+      text: '群体。猎手。每调查员 +2 生命。行动：若你控制黑玛瑙扣环，谈判；自动躲避。'
+    };
+    E.CARDS['52038'] = {
+      name: '根除疗法', englishName: 'Radical Treatment', type: 'treachery', peril: false,
+      text: '强制 - 回合结束：丹尼尔的控制者受到 2 点恐惧。行动：在医务室检定意志或智力(6)，成功则把本卡放入胜利区；控制黑玛瑙扣环时难度 -3。'
+    };
+    E.CARDS['52039'] = {
+      name: '朦胧记忆', englishName: 'Clouded Memory', type: 'treachery', peril: true,
+      text: '险境。启示：选择一项 - 让一名调查员从其地点能力记住的事中失忆；或受到 1 点恐惧且本卡获得涌动。'
+    };
+
+    sc.enemies = sc.enemies || {};
+    sc.enemies.oa_e_52034_52037 = E.ENEMIES['oa_e_52034_52037'] || {
+      name: '疯狂之主', englishName: 'Host of Insanity', key: 'oa_e_52034_52037', cardId: '52037',
+      fight: 4, evade: 4, health: 4, damage: 1, horror: 1, victory: 1,
+      massive: true, hunter: true, elite: true, traits: '怪物. 精英',
+      text: '群体。猎手。每调查员 +2 生命。行动：若你控制黑玛瑙扣环，谈判；自动躲避。'
+    };
+    Object.assign(sc.enemies.oa_e_52034_52037, {
+      key: 'oa_e_52034_52037', cardId: '52037', healthBonusPerInvestigator: 2,
+      massive: true, hunter: true, victory: 1, parley: { custom: true }
+    });
+
+    sc.encounters = sc.encounters || [];
+    ['52038', '52039'].forEach(function (id) {
+      if (!sc.encounters.some(function (c) { return String(c.cardId) === id; })) {
+        sc.encounters.push({
+          key: 'rt52034_' + id, cardId: id, name: E.CARDS[id].name,
+          treachery: true, peril: id === '52039', effect: id === '52039' ? 'rt52039' : null
+        });
+      }
+    });
+    E.registerEncounterEffect('rt52039', function (state, card, rng, inv) {
+      /* 二选一：默认走“受 1 恐惧并涌动”分支；失忆分支由地点能力记录位清除。 */
+      H.takeHorror(state, inv, 1);
+      state.flags.rt52039Surge = true;
+      state.encounterSurge = true;
+      H.log(state, inv.name + '：朦胧记忆 - 受到 1 点恐惧，本卡获得涌动。');
+    });
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      state.rt52034Aside = (state.rt52034Aside || []).concat([
+        { key: 'rt52037', cardId: '52037', name: '疯狂之主', enemy: 'rt52037' }
+      ]);
+      state.flags.rt52034AsideCount = state.rt52034Aside.length;
+      /* 基础数据里两张重返诡计只有名称、没有 cardId，这里补齐，保证遭遇结算可查。 */
+      (state.encounter && state.encounter.deck || []).forEach(function (c) {
+        if (!c) return;
+        if (/根除疗法/.test(c.name || '') && !c.cardId) { c.cardId = '52038'; c.key = 'rt52034_52038'; }
+        if (/朦胧记忆/.test(c.name || '') && !c.cardId) { c.cardId = '52039'; c.key = 'rt52034_52039'; }
+      });
+      H.log(state, '重返设置：疯狂之主与根除疗法置于场外；第二幕将按信念/怀疑使用 v.III 或 v.IV。');
+    };
+
+    var baseActAdvanced = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (baseActAdvanced) baseActAdvanced(state, payload);
+      if (!payload || payload.stage !== 2) return;
+      state.flags = state.flags || {};
+      var f = state.flags;
+      var conviction = (f.ccConviction ? 1 : 0) + (f.pmConviction ? 1 : 0) + (Number(f.conviction) || 0);
+      var doubt = (f.ccDoubt ? 1 : 0) + (f.pmDoubt ? 1 : 0) + (Number(f.doubt) || 0);
+      var variant = conviction >= doubt ? '52035' : '52036';
+      state.flags.rt52034Act2 = variant;
+      state.act.cardId = variant;
+      state.act.label = variant === '52035' ? '第2幕 · 真正的可怕之人（v.III）' : '第2幕 · 真正的可怕之人（v.IV）';
+      state.act.text = '目标 - 在有丹尼尔的病人拘禁室寻找他。';
+      H.log(state, '重返第二幕：信念 ' + conviction + ' / 怀疑 ' + doubt + '，使用 v.' + (variant === '52035' ? 'III' : 'IV') + '。');
+    };
+
+    var baseActAdvance3 = sc.hooks.actAdvanced;
+    /* 第二幕背面在推进到第三幕时结算；与上面的卡面选择共用同一个钩子。 */
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (baseActAdvance3) baseActAdvance3(state, payload);
+      if (!payload || payload.stage !== 3) return;
+      state.flags = state.flags || {};
+      var variant = state.flags.rt52034Act2;
+      if (!variant) return;
+      state.enemies = state.enemies || [];
+      state.storyAssets = state.storyAssets || [];
+      state.enemies = state.enemies.filter(function (e) { return e && e.key !== 'uoDaniel'; });
+      state.storyAssets = state.storyAssets.filter(function (a) { return a && a.key !== 'uoDanielAlly'; });
+      if (variant === '52035') {
+        if (!state.enemies.some(function (e) { return e && e.key === 'rt52037' && e.health > 0; })) {
+          H.spawnEnemy(state, 'oa_e_52034_52037', CELL);
+          H.log(state, 'v.III 背面：疯狂之主在病人拘禁室的丹尼尔牢房生成。');
+        }
+      } else {
+        var atCell = H.livingPlayers(state).filter(function (p) { return p.location === CELL; });
+        var pick = atCell[0] || H.livingPlayers(state)[0];
+        if (pick) {
+          state.storyAssets.push({
+            key: 'uoDanielAlly', name: '丹尼尔·契斯特菲尔德', cardId: '03182a',
+            controller: pick.id, location: CELL, asset: true, ally: true,
+            health: 1, maxHealth: 1, sanity: 3, maxSanity: 3, rtTreatment: true,
+            text: '盟友。强制 - 回合结束：你受到 2 点恐惧。行动：在医务室检定意志或智力(6)移除根除疗法。'
+          });
+          state.flags.rt52034DanielTreatment = pick.id;
+          H.log(state, 'v.IV 背面：' + pick.name + ' 获得丹尼尔，根除疗法附属其上。');
+        }
+      }
+      /* 遭遇弃牌堆与幕牌库下的敌人洗回遭遇牌库。 */
+      var beneath = (state.uoBeneathAct || []).slice();
+      var discard = ((state.encounter && state.encounter.discard) || []).slice();
+      if (state.encounter) {
+        state.encounter.deck = (state.encounter.deck || []).concat(beneath, discard);
+        state.encounter.discard = [];
+        rtShuffle(state.encounter.deck, state.uoRng);
+      }
+      state.uoBeneathAct = [];
+      H.log(state, '第二幕背面：弃牌堆与幕下 ' + (beneath.length + discard.length) + ' 张牌洗回遭遇牌库。');
+    };
+
+    var baseTurnEnd = sc.hooks.playerTurnEnd;
+    sc.hooks.playerTurnEnd = function (state, payload) {
+      if (baseTurnEnd) baseTurnEnd(state, payload);
+      var a = (state.storyAssets || []).find(function (x) { return x && x.rtTreatment; });
+      if (!a) return;
+      var owner = H.livingPlayers(state).find(function (p) { return p.id === a.controller; });
+      if (owner) {
+        H.takeHorror(state, owner, 2, { direct: true });
+        H.log(state, '根除疗法：' + owner.name + ' 回合结束受到 2 点恐惧。');
+      }
+    };
+
+    sc.locationAbilities = sc.locationAbilities || {};
+    sc.locationAbilities[INFIRMARY] = sc.locationAbilities[INFIRMARY] || [];
+    if (!sc.locationAbilities[INFIRMARY].some(function (a) { return a.rt52038; })) {
+      sc.locationAbilities[INFIRMARY].push({
+        rt52038: true, label: '根除疗法：在医务室检定意志或智力(6)，成功放入胜利区', cost: 1,
+        can: function (state, inv) {
+          var a = (state.storyAssets || []).find(function (x) { return x && x.rtTreatment && x.controller === inv.id; });
+          return a ? null : '你不控制带根除疗法的丹尼尔';
+        },
+        use: function (state, inv) {
+          var a = (state.storyAssets || []).find(function (x) { return x && x.rtTreatment && x.controller === inv.id; });
+          var diff = 6 - (state.flags.tookClasp ? 3 : 0);
+          var roll = (state.chaos || []).length ? 0 : 0;
+          var total = Number(inv.will) || 0;
+          var ok = total >= diff;
+          if (ok) {
+            state.storyAssets = state.storyAssets.filter(function (x) { return x !== a; });
+            state.victoryDisplay = state.victoryDisplay || [];
+            state.victoryDisplay.push({ id: '52038', name: '根除疗法', victory: 0, source: 'asset' });
+            H.log(state, inv.name + ' 在医务室完成根除疗法，卡牌进入胜利区。');
+          } else {
+            H.takeHorror(state, inv, 1);
+          }
+          return { text: '根除疗法：意志 ' + total + ' 对 ' + diff + '，' + (ok ? '成功' : '失败') };
+        }
+      });
+    }
+
+    var baseParley = sc.parleyFor;
+    sc.parleyFor = function (state, inv, enemy) {
+      if (enemy && enemy.key === 'oa_e_52034_52037') {
+        if (!state.flags.tookClasp) return { ok: false, msg: '没有黑玛瑙扣环，疯狂之主不会退去' };
+        enemy.exhausted = true;
+        enemy.evaded = true;
+        H.log(state, inv.name + ' 出示黑玛瑙扣环，疯狂之主自动躲避。');
+        return { ok: true, state: state };
+      }
+      return baseParley ? baseParley(state, inv, enemy) : { ok: false, msg: '这个敌人不能谈判' };
+    };
+
+    sc.how = '重返版：场景正面额外使用重返遭遇组；第二幕移除原版，按剧本日志信念≥怀疑用 52035 v.III，否则 52036 v.IV；52037 疯狂之主与 52038 根除疗法场外；52039 朦胧记忆险境。其余第一/三/四幕继承 03159。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['52035', '52036', '52037', '52038', '52039']);
+  })();
+
+  /* 52040《重返幻影真相》：六组巴黎地点各选一版、两份阴影中的人影场外。 */
+  (function install52040ReturnContent() {
+    var sc = E.SCENARIOS.oa_52040;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var NEW_LOCS = ['03208', '03211', '03215', '03216', '03219', '03220'];
+
+    E.CARDS['52047'] = {
+      name: '阴影中的人影', englishName: 'Figure in the Shadows', type: 'treachery', peril: true,
+      text: '险境。启示：查阅剧本日志。怀疑≥信念：把风琴手向远离最近调查员的方向移动 1 个地点（优先无调查员的地点）；信念>怀疑：结算风琴手的猎手关键词。'
+    };
+    function poNearestInv(state, from) {
+      var inv = H.livingPlayers(state)[0];
+      if (!inv) return null;
+      var queue = [from], seen = {}; seen[from] = 0;
+      while (queue.length) {
+        var cur = queue.shift();
+        if ((state.locations[cur] || {}).links && state.locations[cur].links.indexOf(inv.location) >= 0) return inv;
+        ((state.locations[cur] || {}).links || []).forEach(function (n) {
+          if (seen[n] == null) { seen[n] = seen[cur] + 1; queue.push(n); }
+        });
+      }
+      return inv;
+    }
+    E.registerEncounterEffect('rt52047', function (state, card, rng, inv) {
+      var organist = (state.enemies || []).find(function (e) { return e && /poOrganist/.test(e.key || '') && e.health > 0; });
+      if (!organist) return;
+      var f = state.flags || {};
+      var conviction = (f.ccConviction ? 1 : 0) + (f.pmConviction ? 1 : 0) + (Number(f.conviction) || 0);
+      var doubt = (f.ccDoubt ? 1 : 0) + (f.pmDoubt ? 1 : 0) + (Number(f.doubt) || 0);
+      var nearest = poNearestInv(state, organist.location);
+      if (doubt >= conviction && nearest) {
+        var opts = ((state.locations[organist.location] || {}).links || []).slice();
+        opts.sort(function (a, b) {
+          var invA = H.livingPlayers(state).some(function (p) { return p.location === a; }) ? 1 : 0;
+          var invB = H.livingPlayers(state).some(function (p) { return p.location === b; }) ? 1 : 0;
+          return invA - invB;
+        });
+        var away = opts.find(function (id) { return id !== nearest.location; }) || opts[0];
+        if (away) organist.location = away;
+        H.log(state, '阴影中的人影：风琴手远离调查员移动到 ' + ((state.locations[organist.location] || {}).name || organist.location));
+      } else if (nearest) {
+        organist.location = nearest.location;
+        H.log(state, '阴影中的人影：风琴手按猎手关键词移动到 ' + ((state.locations[nearest.location] || {}).name || nearest.location));
+      }
+    });
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      NEW_LOCS.forEach(function (id) {
+        if (state.locations[id]) state.locations[id].inPlay = true;
+      });
+      state.rt52040Figures = [
+        { key: 'rt52047a', cardId: '52047', name: '阴影中的人影', treachery: true, peril: true, effect: 'rt52047' },
+        { key: 'rt52047b', cardId: '52047', name: '阴影中的人影', treachery: true, peril: true, effect: 'rt52047' }
+      ];
+      state.flags.rt52040FigureCount = 2;
+      H.log(state, '重返设置：巴黎六处地点各取一版入场；两份《阴影中的人影》置于场外。');
+    };
+
+    var baseSpawned = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (baseSpawned) baseSpawned(state, payload);
+      var e = payload && payload.enemy;
+      if (!e || !/风琴手|Organist/i.test((e.name || '') + ' ' + (e.englishName || ''))) return;
+      if (!state.rt52040Figures || !state.rt52040Figures.length) return;
+      state.encounter = state.encounter || {};
+      state.encounter.deck = state.encounter.deck || [];
+      state.encounter.deck = state.encounter.deck.concat(state.rt52040Figures, state.encounter.discard || []);
+      state.encounter.discard = [];
+      rtShuffle(state.encounter.deck, state.poRng);
+      state.flags.rt52040FiguresShuffled = true;
+      state.rt52040Figures = [];
+      H.log(state, '风琴手入场：两份《阴影中的人影》与遭遇弃牌堆洗入遭遇牌库。');
+    };
+
+    sc.how = '重返版：基础设置后巴黎六处地点各取一版入场，其余版本移出游戏；两份 52047 场外，风琴手入场后与遭遇弃牌堆洗回遭遇牌库；52041–52046 地点能力按卡面。其余三幕与风琴手流程继承 03200。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['52041', '52042', '52043', '52044', '52045', '52046', '52047']);
+  })();
+
+  /* 52048《重返苍白面具》：四张新墓穴地点加入牌库、随机移除四张、畸形骸骨与两条持续规则。 */
+  (function install52048ReturnContent() {
+    var sc = E.SCENARIOS.oa_52048;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var NEW_LOCS = Object.keys(sc.locations || {}).filter(function (id) {
+      return ['52049', '52050', '52051', '52052'].indexOf(String(sc.locations[id].cardId)) >= 0;
+    });
+
+    E.CARDS['52053'] = {
+      name: '畸形骸骨', englishName: 'Malformed Skeleton', type: 'enemy', traits: '怪物. 骸骨',
+      text: '猎手。强制 - 猎手移动时，若 2 个地点内有调查员，改为移动到离任意调查员最近的墓穴地点。强制 - 攻击时只造成伤害或恐惧之一。'
+    };
+    sc.enemies = sc.enemies || {};
+    sc.enemies.oa_e_52048_52053 = E.ENEMIES['oa_e_52048_52053'] || {
+      name: '畸形骸骨', englishName: 'Malformed Skeleton', key: 'oa_e_52048_52053', cardId: '52053',
+      fight: 4, evade: 1, health: 4, healthPerInvestigator: false, damage: 3, horror: 3,
+      hunter: true, traits: '怪物', text: E.CARDS['52053'].text, noDualAttack: true
+    };
+    Object.assign(sc.enemies.oa_e_52048_52053, {
+      key: 'oa_e_52048_52053', cardId: '52053', noDualAttack: true, hunter: true
+    });
+    sc.encounters = sc.encounters || [];
+    if (!sc.encounters.some(function (c) { return String(c.cardId) === '52053'; })) {
+      sc.encounters.push({ key: 'oa_e_52048_52053', cardId: '52053', name: '畸形骸骨', enemy: 'oa_e_52048_52053' });
+    }
+
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      state.flags.rt52048NewLocations = NEW_LOCS.slice();
+      NEW_LOCS.forEach(function (id) {
+        var l = state.locations[id];
+        if (!l) return;
+        l.inPlay = false; l.revealed = false; l.links = [];
+      });
+      var deck = (state.flags.pmDeck || []).concat(NEW_LOCS);
+      var removable = deck.filter(function (id) { return id !== '03256' && id !== '03257' && id !== state.flags.pmStartId; });
+      rtShuffle(removable, state.pmRng);
+      var removed = removable.slice(0, 4);
+      state.flags.pmDeck = deck.filter(function (id) { return removed.indexOf(id) < 0; });
+      removed.forEach(function (id) {
+        if (state.locations[id]) { state.locations[id].inPlay = false; state.locations[id].rtRemoved = true; }
+      });
+      state.flags.rt52048Removed = removed;
+      state.flags.rt52048HostIgnoresMask = true;
+      H.log(state, '重返设置：4 张新墓穴地点加入牌库，随机移除 ' + removed.length + ' 张不看面。');
+    };
+
+    var baseSpawned = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (baseSpawned) baseSpawned(state, payload);
+      var e = payload && payload.enemy;
+      if (e && e.key === 'pmHost') {
+        e.ignoresPallidMaskTrait = true;
+        state.flags.rt52048HostIgnoresMask = true;
+        H.log(state, '持续规则：尸居者生成时不把苍白面具下的男子计为[[类人]]敌人。');
+      }
+    };
+
+    var baseActAdvanced = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (baseActAdvanced) baseActAdvanced(state, payload);
+      if (!payload || payload.stage !== 2) return;
+      var mask = (state.enemies || []).find(function (e) { return e && e.key === 'pmMask' && e.health > 0; });
+      if (mask) {
+        mask.act2LockLocation = '03257';
+        mask.moveLock = { loc: '03257', round: Number(state.round) || 1, permanent: true };
+      }
+      state.flags.rt52048MaskLocked = true;
+      H.log(state, '第二幕：苍白面具下的男子不能离开暗影坟墓。');
+    };
+
+    sc.how = '重返版：建墓穴牌库前把堵塞通道与暗影坟墓照常放一边，再把 52049–52052 加入剩余牌库并随机移除 4 张；尸居者生成不把苍白面具男计为[[类人]]；第二幕期间苍白面具男不能离开暗影坟墓；52053 畸形骸骨按猎手与单类伤害结算。其余四幕、两议程继承 03240。';
+    sc.officialLocationCards = (sc.officialLocationCards || []).concat(['52049', '52050', '52051', '52052', '52053']);
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();

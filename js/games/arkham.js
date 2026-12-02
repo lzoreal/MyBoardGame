@@ -881,6 +881,7 @@ window.ArkhamEngine = (function () {
       health: health, maxHealth: health, damage: base.damage, horror: base.horror, damageTaken: 0,
       location: locId, engaged: engagedWith.length > 0, engagedWith: engagedWith,
       exhausted: false, boss: !!base.boss, hunter: !!base.hunter, cultist: !!base.cultist,
+      noDualAttack: !!base.noDualAttack,
       uniqueCultist: !!base.uniqueCultist, card: base.card || null, cardId: base.card || null,
       prey: base.prey || null, preyFewestHealth: !!base.preyFewestHealth,
       preyFewestHand: !!base.preyFewestHand, clueLock: !!base.clueLock, onEvade: base.onEvade || null,
@@ -2837,6 +2838,11 @@ window.ArkhamEngine = (function () {
     const assignedSoakAssets = allocatedSupport && Array.isArray(allocatedSupport.usedAssets)
       ? allocatedSupport.usedAssets.slice() : [];
     log(state, e.name + ' 攻击' + target.name);
+    if (e.noDualAttack && Number(dmg) > 0 && Number(hor) > 0) {
+      /* 畸形骸骨：只结算伤害或恐惧之一；默认由攻击者结算伤害，避免两者同时命中。 */
+      hor = 0;
+      log(state, e.name + '：本次攻击只造成伤害，不造成恐惧');
+    }
     if (e.onAttackDiscard10 && (target.discard || []).length > 10) {
       e.doom = (Number(e.doom) || 0) + 1;
       log(state, e.name + '：目标弃牌堆超过 10 张，放置 1 个毁灭标记');

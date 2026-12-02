@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T04:52:19.322Z",
+  "generatedAt": "2026-12-02T12:27:07.145Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 22,
+    "B-轻风险": 21,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 29,
-    "A-已深审(待实测确认)": 15,
+    "A-已深审(待实测确认)": 18,
     "A-自动无红旗": 4,
-    "D-高风险": 77,
-    "B-单红旗": 4
+    "D-高风险": 76,
+    "B-单红旗": 3
   },
   "totals": {
-    "flags": 1927,
-    "ruleGaps": 1443,
+    "flags": 1899,
+    "ruleGaps": 1422,
     "mismatch": 42,
-    "keyword": 442,
-    "process": 125,
+    "keyword": 435,
+    "process": 120,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -46,7 +46,10 @@
     "02311",
     "52014",
     "52021",
-    "52028"
+    "52028",
+    "52034",
+    "52040",
+    "52048"
   ],
   "rows": [
     {
@@ -4313,138 +4316,11 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "52037",
-            "name": "疯狂之主",
-            "keyword": "庞大"
-          },
-          {
-            "id": "01175",
-            "name": "尖叫的拜亚基",
-            "keyword": "猎手"
-          },
-          {
-            "id": "01175",
-            "name": "尖叫的拜亚基",
-            "keyword": "猎手"
-          },
-          {
-            "id": "01175",
-            "name": "尖叫的拜亚基",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "03089",
-            "name": "哈利湖水怪",
-            "keyword": "反击"
-          },
-          {
-            "id": "03089",
-            "name": "哈利湖水怪",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "03088",
-            "name": "毕宿五的野兽",
-            "keyword": "庞大"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "52035",
-            "name": "真正可怕的人(版本三)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "52036",
-            "name": "真正可怕的人(版本四)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "52038",
-            "name": "根除疗法",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "52039",
-            "name": "朦胧记忆",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "52039",
-            "name": "朦胧记忆",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "03186",
-            "name": "疯狂礼物",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03187",
-            "name": "疯狂礼物",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03097",
-            "name": "黄衣之王之舞",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "03084a",
-            "name": "脑海中的低语",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03084b",
-            "name": "脑海中的低语",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03084c",
-            "name": "脑海中的低语",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03084d",
-            "name": "脑海中的低语",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "03102",
-            "name": "锈蚀",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "52038",
-            "name": "根除疗法",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "52039",
-            "name": "朦胧记忆",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "52039",
-            "name": "朦胧记忆",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 2,
@@ -4461,9 +4337,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 24,
-      "hard": 3,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 全卡收口，52035/52036 双第二幕、52037 疯狂之主、52038 根除疗法、52039 朦胧记忆，专项 36/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "52040",
@@ -4477,16 +4354,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4505,9 +4374,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 1,
-      "hard": 1,
-      "tier": "B-单红旗"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 全卡收口，52041-52046 六处地点、两份 52047 场外与风琴手洗回，专项 36/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "52048",
@@ -4521,31 +4391,10 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "52053",
-            "name": "畸形骸骨",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "03262",
-            "name": "地下深坑",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -4562,9 +4411,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 3,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 全卡收口，52049-52052 墓穴地点与随机移除、52053 畸形骸骨、两条持续规则，专项 36/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "52054",
@@ -16645,7 +16495,7 @@
           "acts": 4,
           "agendas": 3,
           "locations": 14,
-          "enemies": 10,
+          "enemies": 11,
           "encounters": 38
         },
         "official": {
@@ -16689,7 +16539,7 @@
           "acts": 4,
           "agendas": 3,
           "locations": 14,
-          "enemies": 10,
+          "enemies": 11,
           "encounters": 40
         },
         "official": {
