@@ -49,7 +49,7 @@ eq('21 点之怒：遭遇牌库 40 张', st.encounter.deck.length, 40);
 st = newGame({ tfaYigFury: 5 });
 st.players.forEach((p) => { p.location = '04289'; });
 const yig = E.helpers.spawnEnemy(st, 'doyYig', '04289');
-eq('伊格生命 12', yig.maxHealth, 12);
+eq('伊格生命 18（6 + 6/调查员，2 人）', yig.maxHealth, 18);
 const otherSerpent = E.helpers.spawnEnemy(st, 'doyPitWarden', '04289');
 eq('伊格所在地点有就绪蛇族时不能受伤', SC().damageZeroed(st, st.inv, yig), true);
 otherSerpent.exhausted = true;
@@ -146,12 +146,13 @@ st.locations['04287'].links = ['04290'];
 st.locations['04290'].links = ['04287'];
 st.inv.location = '04287';
 E.act(st, { type: 'move', to: '04290' }, st.inv.id, rng);
-eq('约斯洞窟按深度放线索', st.locations['04290'].clues, 1);
+eq('约斯洞窟按深度放线索：印刷 1 + 深度 1', st.locations['04290'].clues, 2);
 
 /* 岔路：有地图时只能走地图探索，抽 2 个连接地点后二选一。 */
 st = newGame({ tfaYigFury: 0 });
 st.locations['04291'].inPlay = true;
 st.locations['04291'].revealed = true;
+st.locations['04291'].clues = 0;
 st.players.forEach((p) => { p.location = '04291'; });
 st.inv.supplies = { map: true };
 eq('岔路有地图时封锁普通探索', typeof SC().hooks.exploreGate(st, st.inv, st.locations['04291']), 'string');

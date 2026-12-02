@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T18:42:52.658Z",
+  "generatedAt": "2026-12-02T19:20:27.094Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -16,17 +16,17 @@
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 27,
-    "A-已深审(待实测确认)": 27,
+    "A-已深审(待实测确认)": 28,
     "A-自动无红旗": 4,
-    "D-高风险": 71,
+    "D-高风险": 70,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1800,
-    "ruleGaps": 1364,
+    "flags": 1786,
+    "ruleGaps": 1354,
     "mismatch": 38,
-    "keyword": 398,
-    "process": 108,
+    "keyword": 394,
+    "process": 106,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -58,7 +58,8 @@
     "53038",
     "53045",
     "53048",
-    "53053"
+    "53053",
+    "53059"
   ],
   "rows": [
     {
@@ -5445,88 +5446,11 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "04084",
-            "name": "幽嘶蛇人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04084",
-            "name": "幽嘶蛇人",
-            "keyword": "反击"
-          },
-          {
-            "id": "04084",
-            "name": "幽嘶蛇人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04298",
-            "name": "深渊吞噬者",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "53060",
-            "name": "幽嘶险境",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04302",
-            "name": "蛇族的愤怒",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04099",
-            "name": "毒蛇灾厄",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04082",
-            "name": "补给短缺",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04092",
-            "name": "不祥之兆",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04093",
-            "name": "先祖恐惧",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04093",
-            "name": "先祖恐惧",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04101",
-            "name": "毒性蔓延",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "53060",
-            "name": "幽嘶险境",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -5543,9 +5467,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 14,
-      "hard": 1,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttfa 卡面收口，53060 幽嘶险境设置时洗入 5 地点探索牌库并在每次重建后从所有区域找回，抽到三选一（探索失败或承受深度伤害/恐惧继续）、53018 新版预示者替换并继承战役伤害与 2/人资源遁去，专项 69/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "53061",

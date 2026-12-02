@@ -5814,5 +5814,251 @@
     sc.how = '重返版：53055 南侧走廊设置时入场并与东西走廊双向连接；53056 独眼穹库、53057 异星温室放在一边，第一幕后入场；Act 2a 替换为 53054 无限制进入（8 项任务任意 3 项推进）；53058 囚禁对象生成于异星温室，阅读地球或看到标本后失去隐蔽并获得猎手。其余 04237 合作/反抗、六项基础任务、议程与结局继承。';
   })();
 
+  /* 53059《重返幽嘶深渊》：53060 幽嘶险境、53018 新预示者、探索牌库重建规则。 */
+  (function install53059ReturnContent() {
+    var sc = E.SCENARIOS.oa_53059;
+    var base = E.SCENARIOS.oa_04277;
+    if (!sc || !base || !E.helpers) return;
+    var H = E.helpers;
+    var PERILS = 'oa_t_53059_53060';
+
+    function clone(o) { return JSON.parse(JSON.stringify(o || {})); }
+    function shuffle(list, rng) {
+      var r = rng || Math.random;
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(r() * (i + 1));
+        var t = list[i]; list[i] = list[j]; list[j] = t;
+      }
+      return list;
+    }
+    function perilsEntry() {
+      return { kind: 'treachery', key: PERILS, id: '53060', cardId: '53060', name: '幽嘶险境', effect: 'rt53059Perils' };
+    }
+    function purgePerils(state) {
+      var ec = state.encounter || {};
+      ['deck', 'discard'].forEach(function (k) {
+        if (Array.isArray(ec[k])) {
+          ec[k] = ec[k].filter(function (c) {
+            return !(c && (String(c.key) === PERILS || String(c.cardId || c.id) === '53060'));
+          });
+        }
+      });
+      state.flags.doyPerilsAside = false;
+    }
+    function addPerilsToDeck(state, rng, quiet) {
+      purgePerils(state);
+      state.explorationDeck = state.explorationDeck || [];
+      state.explorationDeck.push(perilsEntry());
+      shuffle(state.explorationDeck, rng || state.rng || Math.random);
+      state.flags.doyPerilsAside = false;
+      if (!quiet) H.log(state, '幽嘶险境已洗入探索牌库（当前 ' + state.explorationDeck.length + ' 张）。');
+    }
+
+    E.registerScenarioCards({
+      '53059': {
+        id: '53059', type: 'scenario', name: '重返幽嘶深渊', englishName: 'Return to The Depths of Yoth',
+        text: '按《失落时代》战役指南设置，但使用重返幽嘶深渊的新遭遇组；设置后找出新版瓦卢西亚的预示者（沉睡者归来）并放在一边。若本场景中预示者将要入场，改用新版。',
+        backText: '设置时建好探索牌库后，把幽嘶险境洗入探索牌库。本场景持续适用：第一幕 1b 每次新建探索牌库后，从遭遇牌库、弃牌堆和所有场外区域找出幽嘶险境并洗入探索牌库；若搜索过遭遇牌库则洗牌。'
+      },
+      '53060': {
+        id: '53060', type: 'treachery', name: '幽嘶险境', englishName: 'Perils of Yoth',
+        traits: '危险',
+        text: '险境。启示 - 你必须选择一项：将幽嘶险境放在一边（本次探索失败）；或将幽嘶险境放在一边，受到等于当前深度的伤害或恐惧，并继续探索如同没有抽到它。'
+      },
+      '53018': {
+        id: '53018', type: 'enemy', name: '瓦卢西亚的预示者（沉睡者归来）', englishName: 'Harbinger of Valusia (The Sleeper Returns)',
+        fight: 3, evade: 3, health: 10, damage: 2, horror: 2, vengeance: 5,
+        traits: '类人. 怪物. 蛇族. 精英',
+        text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放置 1 资源；达到 2/人资源时遁去，保留伤害。'
+      }
+    });
+    ['53059', '53060', '53018'].forEach(function (id) {
+      var f = E.SCENARIO_FACTS && E.SCENARIO_FACTS[id];
+      if (f) E.CARDS[id] = Object.assign({}, E.CARDS[id] || {}, f);
+    });
+
+    var HARBINGER = {
+      card: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）',
+      fight: 3, evade: 3, health: 10, damage: 2, horror: 2,
+      alert: true, hunter: true, retaliate: true, vengeance: 5, elite: true,
+      rt53018: true, traits: '类人. 怪物. 蛇族. 精英',
+      text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放置 1 资源；达到 2/人资源时遁去，保留伤害。'
+    };
+    E.registerContent({ enemies: { rt53059Harbinger: HARBINGER } });
+    sc.enemies = Object.assign({}, sc.enemies || {}, { rt53059Harbinger: HARBINGER });
+
+    /* 重返只新增 53060；移除自动层加入的占位遭遇。 */
+    var def = {
+      key: PERILS, name: '幽嘶险境', cardId: '53060', id: '53060',
+      effect: 'rt53059Perils', traits: '危险',
+      text: '险境。显现 - 选择一项：放在一边（本次探索失败）；或放在一边，受到等于当前深度的伤害或恐惧，并继续探索。'
+    };
+    sc.encounters = (base.encounters || []).map(function (c) { return clone(c); }).concat([def]);
+
+    function replaceHarbinger(state) {
+      var old = state.doyHarbinger;
+      if (!old) return null;
+      var wasPursuit = (state.pursuit || []).indexOf(old) >= 0;
+      var dmg = Math.max(0, Number(old.damageTaken) || 0);
+      state.enemies = (state.enemies || []).filter(function (e) { return e !== old; });
+      state.pursuit = (state.pursuit || []).filter(function (e) { return e !== old; });
+      var h = H.spawnEnemy(state, 'rt53059Harbinger', old.location || state.flags.doyStartLoc);
+      state.enemies = (state.enemies || []).filter(function (e) { return e !== h; });
+      h.maxHealth = 10;
+      h.health = Math.max(1, 10 - dmg);
+      h.damageTaken = dmg;
+      h.location = null;
+      h.engaged = false; h.engagedWith = [];
+      if (wasPursuit) {
+        state.pursuit.push(h);
+        H.log(state, '重返：新版预示者进入追击区（伤害 ' + dmg + '）。');
+      } else {
+        H.log(state, '重返：新版预示者放在一边（伤害 ' + dmg + '）。');
+      }
+      state.doyHarbinger = h;
+      state.flags.rt53059HarbingerCard = '53018';
+      return h;
+    }
+
+    var baseSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      state.flags = state.flags || {};
+      delete state.flags.doyPerilsAside;
+      replaceHarbinger(state);
+      addPerilsToDeck(state, rng, true);
+      H.log(state, '重返幽嘶深渊：探索牌库 ' + state.explorationDeck.length + ' 张（含幽嘶险境）。');
+    };
+
+    var baseActAdv = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      var before = Number(state.flags.doyDepth) || 1;
+      if (baseActAdv) baseActAdv(state, payload);
+      var after = Number(state.flags.doyDepth) || 1;
+      if (after > before && after < 5 && (state.explorationDeck || []).length === 5
+        && !(state.explorationDeck || []).some(function (c) { return String(c.key) === PERILS; })) {
+        addPerilsToDeck(state, state.rng || Math.random);
+      }
+    };
+
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      var before = Number(state.flags.doyDepth) || 1;
+      if (baseChoice) baseChoice(state, payload);
+      var after = Number(state.flags.doyDepth) || 1;
+      if (payload && payload.id === 'doy_rope_choice' && after > before && after < 5
+        && (state.explorationDeck || []).length === 5
+        && !(state.explorationDeck || []).some(function (c) { return String(c.key) === PERILS; })) {
+        addPerilsToDeck(state, state.rng || Math.random);
+      }
+      if (!payload || payload.id !== 'rt53059_perils') return;
+      var inv = (state.players || []).find(function (p) { return p.id === (payload.inv == null ? payload.invId : payload.inv); })
+        || (state.players || []).find(function (p) { return p.id === payload.invId; }) || state.inv;
+      var depth = Math.max(1, Number((payload.data && payload.data.depth) || state.flags.doyDepth) || 1);
+      state.flags.doyPerilsAside = true;
+      if (String(payload.choice) === 'fail') {
+        H.log(state, '幽嘶险境：放在一边，本次探索失败。');
+        return;
+      }
+      state.flags.doySkipBrokenDoom = true;
+      if (String(payload.choice) === 'damage') {
+        H.takeDamage(state, inv, depth);
+        H.log(state, '幽嘶险境：' + inv.name + ' 受到 ' + depth + ' 点伤害，继续探索。');
+      } else {
+        H.takeHorror(state, inv, depth);
+        H.log(state, '幽嘶险境：' + inv.name + ' 受到 ' + depth + ' 点恐惧，继续探索。');
+      }
+      if (!inv.defeated && state.phase !== 'ended') {
+        inv.actions = (Number(inv.actions) || 0) + 1;
+        E.act(state, { type: 'explore' }, inv.id, state.rng || Math.random);
+      }
+      delete state.flags.doySkipBrokenDoom;
+    };
+
+    E.registerEncounterEffect('rt53059Perils', function (state, card, rng, inv) {
+      if (!inv) inv = state.inv;
+      var depth = Math.max(1, Number(state.flags.doyDepth) || 1);
+      state.encounter.discard = (state.encounter.discard || []).filter(function (c) {
+        return !(c && (String(c.key) === PERILS || String(c.key) === 'oa_t_53059_53060'));
+      });
+      state.flags.doyPerilsAside = true;
+      state.pendingChoice = {
+        id: 'rt53059_perils', inv: inv.id, invName: inv.name, data: { depth: depth },
+        title: '幽嘶险境',
+        text: '险境。选择一项：放在一边并让本次探索失败；或放在一边，受到等于当前深度（' + depth + '）的伤害或恐惧，并继续探索。',
+        options: [
+          { key: 'fail', label: '放在一边：本次探索失败' },
+          { key: 'damage', label: '放在一边：受到 ' + depth + ' 伤害并继续探索' },
+          { key: 'horror', label: '放在一边：受到 ' + depth + ' 恐惧并继续探索' }
+        ]
+      };
+      H.log(state, '探索抽到幽嘶险境：必须二选一。');
+    });
+
+    function playersN(state) { return Math.max(1, (state.players || []).filter(function (p) { return !p.defeated; }).length); }
+    function resourceOnHarbinger(state, e) {
+      if (!e || String(e.cardId) !== '53018' || e.health <= 0 || e.vanished) return;
+      e.rtResources = (Number(e.rtResources) || 0) + 1;
+      var need = 2 * playersN(state);
+      H.log(state, e.name + ' 身上放置 1 个资源（' + e.rtResources + '/' + need + '）。');
+      if (e.rtResources >= need) {
+        e.vanished = true;
+        e.location = null;
+        e.engaged = false;
+        e.engagedWith = [];
+        e.exhausted = true;
+        state.enemies = (state.enemies || []).filter(function (x) { return x !== e; });
+        H.log(state, e.name + ' 带着所有伤害遁去，置于场外。');
+      }
+    }
+    var baseAttacked = sc.hooks.enemyAttackedByInvestigator;
+    sc.hooks.enemyAttackedByInvestigator = function (state, payload) {
+      if (baseAttacked) baseAttacked(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    var baseEvade = sc.hooks.evade;
+    sc.hooks.evade = function (state, payload) {
+      if (baseEvade) baseEvade(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    sc.enemyBonus = function (state, e, key) {
+      if (!e || String(e.cardId) !== '53018') return 0;
+      var dmg = Number(e.damageTaken) || (Number(e.maxHealth) - Number(e.health)) || 0;
+      if (dmg < 5 * playersN(state)) return 0;
+      if (key === 'enemyFightBonus') return 2;
+      if (key === 'enemyEvadeBonus') return -2;
+      return 0;
+    };
+
+    var baseApply = {};
+    sc.resolutions = Object.assign({}, sc.resolutions || {});
+    ['R1', 'R2'].forEach(function (key) {
+      var res = sc.resolutions[key];
+      if (!res || typeof res.apply !== 'function') return;
+      res = sc.resolutions[key] = Object.assign({}, res);
+      baseApply[key] = res.apply;
+      res.apply = function (state) {
+        baseApply[key](state);
+        var inPlay = (state.enemies || []).find(function (e) { return String(e.cardId) === '53018'; })
+          || (state.pursuit || []).find(function (e) { return String(e.cardId) === '53018'; })
+          || (state.doyHarbinger && String(state.doyHarbinger.cardId) === '53018' ? state.doyHarbinger : null);
+        var defeated = (state.victoryDisplay || []).some(function (c) { return String(c.cardId || c.id) === '53018'; });
+        if (defeated) {
+          state.flags.tfaHarbingerAlive = false;
+          state.flags.tfaHarbingerDamage = 0;
+        } else if (inPlay) {
+          state.flags.tfaHarbingerAlive = true;
+          state.flags.tfaHarbingerDamage = Math.max(0, Number(inPlay.damageTaken) || 0);
+        }
+        H.log(state, '预示者记录：' + (state.flags.tfaHarbingerAlive ? '仍存活，伤害 ' + state.flags.tfaHarbingerDamage : '已死亡'));
+      };
+    });
+
+    sc.how = '重返版：53060 幽嘶险境设置时洗入探索牌库；第一幕 1b 每次新建探索牌库后从所有区域找回并洗入，抽到时二选一（本次探索失败，或承受等于深度的伤害/恐惧后继续）。53018 新版预示者替换原版，并继承战役记录的伤害。其余 04277 的深度、追击区、议程与结局继承。';
+    sc.intro = sc.intro || '约斯的红色深渊在脚下延伸；新版预示者与幽嘶险境已经加入这次下潜。';
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();

@@ -4576,9 +4576,22 @@
     doyFromPursuit(state, e, loc, null);
     return e;
   }
-  function doyDescend(state, rng) {
+  function doyConsumeRope(state, inv) {
+    if (!inv) return false;
+    if (inv.supplies && inv.supplies.rope) { inv.supplies.rope = false; return true; }
+    if (state.tfaSupplies && state.tfaSupplies.rope) { state.tfaSupplies.rope = false; return true; }
+    if (state.flags && state.flags.supply_rope) { state.flags.supply_rope = false; return true; }
+    return false;
+  }
+  function doyRopeInvestigator(state) {
+    if (state.flags.doyRopeUsed) return null;
+    const need = 5 * Math.max(1, doyLiving(state).length);
+    if (doyAtStepsClues(state) < need) return null;
+    return doyLiving(state).find((p) => p.location === '04286' && supply(state, p, 'rope')) || null;
+  }
+  function doyDescend(state, rng, extraDepth) {
     let d = doyDepth(state) + 1;
-    if (doyAtStepsClues(state) >= 5 && doyLiving(state).some((p) => p.location === '04286' && supply(state, p, 'rope')) && !state.flags.doyRopeUsed) {
+    if ((Number(extraDepth) || 0) > 0) {
       state.flags.doyRopeUsed = true;
       d += 1;
       E.helpers.log(state, '在台阶划掉绳索：当前深度额外 +1。');
@@ -4606,10 +4619,8 @@
       l.inPlay = false;
       l.revealed = false;
       l.links = [];
-    });
-    Object.keys(state.locations).forEach((id) => {
-      const l = state.locations[id];
-      if (l.cardId === '04290') l.clues = 0;
+      delete l.doyCavernDepthApplied;
+      if (l.cardId === '04290') l.clues = 1;
     });
     const pool = doySetAsideIds(state).filter((id) => id !== '04286');
     const start = pool[Math.floor((rng || Math.random)() * pool.length)];
@@ -4619,7 +4630,7 @@
       state.locations[start].revealed = true;
       state.locations[start].links = [];
       survivors.forEach((p) => { p.location = start; });
-      if (state.locations[start].cardId === '04290') state.locations[start].clues = d;
+      if (state.locations[start].cardId === '04290') { state.locations[start].clues = 1 + d; state.locations[start].doyCavernDepthApplied = true; }
       E.helpers.log(state, '进入深度 ' + d + '，从 ' + state.locations[start].name + ' 继续。');
     }
     doyBuildExploration(state, rng);
@@ -4718,12 +4729,15 @@
     state.pursuit = [];
     state.flags.doyChildren = 0;
     state.flags.doyRopeUsed = false;
+    delete state.flags.doyRopePrompted;
+    delete state.flags.doyCanteenQueue;
+    delete state.flags.doyScoutPending;
     Object.keys(state.locations).forEach((id) => {
       state.locations[id].inPlay = false;
       state.locations[id].revealed = false;
       state.locations[id].links = [];
       state.locations[id].doom = 0;
-      if (state.locations[id].cardId === '04290') state.locations[id].clues = 0;
+      if (state.locations[id].cardId === '04290') state.locations[id].clues = 1;
     });
     const pool = Object.keys(state.locations).filter((id) => id !== '04286');
     const startLoc = pool[Math.floor(rng() * pool.length)];
@@ -4731,7 +4745,10 @@
     state.locations[startLoc].inPlay = true;
     state.locations[startLoc].revealed = true;
     state.players.forEach((p) => { p.location = startLoc; });
-    if (state.locations[startLoc].cardId === '04290') state.locations[startLoc].clues = 1;
+    if (state.locations[startLoc].cardId === '04290') {
+      state.locations[startLoc].clues = 1 + 1;
+      state.locations[startLoc].doyCavernDepthApplied = true;
+    }
     const core = doyCoreEncounters(fury).map((c) => Object.assign({}, c));
     const made = [];
     core.forEach((item) => {
@@ -4752,6 +4769,8 @@
       state.enemies = state.enemies.filter((e) => e !== yig);
       yig.location = null;
       state.doyYig = yig;
+      yig.maxHealth = 6 + 6 * Math.max(1, state.players.length);
+      yig.health = yig.maxHealth;
       if (start >= 6) {
         state.pursuit.push(yig);
         E.helpers.log(state, '伊格进入追击区。');
@@ -4777,40 +4796,146 @@
     }
     E.helpers.log(state, '幽嘶深渊开始：深度 1，从 ' + state.locations[startLoc].name + ' 出发；议程从第 ' + start + ' 阶段开始。遭遇牌库 ' + made.length + ' 张。');
   };
+  function doyPhysicalTrauma(state, inv, n) {
+    if (!inv) return;
+    inv.trauma = inv.trauma || {};
+    inv.trauma.physical = (Number(inv.trauma.physical) || 0) + (Number(n) || 0);
+    inv.maxHealth = Math.max(1, (Number(inv.maxHealth) || 1) - (Number(n) || 0));
+    E.helpers.log(state, inv.name + ' 受到 ' + n + ' 点肉体创伤。');
+  }
+  function doyAskCanteen(state) {
+    if (state.pendingChoice) return false;
+    const q = state.flags.doyCanteenQueue || [];
+    while (q.length) {
+      const id = q.shift();
+      const inv = doyLiving(state).find((p) => p.id === id);
+      if (!inv || !supply(state, inv, 'canteen')) continue;
+      state.flags.doyCanteenQueue = q;
+      state.pendingChoice = {
+        id: 'doy_canteen', inv: inv.id, invName: inv.name,
+        title: '军用水壶',
+        text: '检查补给：你有军用水壶。要收集这种奇怪的液体吗？',
+        options: [
+          { key: 'collect', label: '收集奇怪液体' },
+          { key: 'refuse', label: '不靠近它，不受影响' }
+        ]
+      };
+      return true;
+    }
+    state.flags.doyCanteenQueue = [];
+    return false;
+  }
+  function doyQueueCanteen(state) {
+    state.flags.doyCanteenQueue = doyLiving(state).filter((p) => supply(state, p, 'canteen')).map((p) => p.id);
+    doyAskCanteen(state);
+  }
+  function doyAskScout(state) {
+    if (state.pendingChoice) { state.flags.doyScoutPending = true; return false; }
+    const alive = doyLiving(state);
+    if (!alive.length) { state.flags.doyScoutPending = false; return false; }
+    if (alive.length === 1) {
+      state.flags.doyScoutPending = false;
+      state.flags.doyScout = alive[0].id;
+      doyScoutCheck(state, alive[0]);
+      return true;
+    }
+    state.flags.doyScoutPending = false;
+    state.pendingChoice = {
+      id: 'doy_scout', inv: null, invName: '队长',
+      title: '选择侦察员',
+      text: '队长选择一名调查员担任侦察员，检查其补给。',
+      options: alive.map((p) => ({ key: p.id, label: p.name }))
+    };
+    return true;
+  }
+  function doyScoutCheck(state, inv) {
+    if (!inv) return;
+    if (supply(state, inv, 'rope')) {
+      E.helpers.log(state, '侦察员 ' + inv.name + ' 带有绳索，全队安全攀上。');
+      return;
+    }
+    state.flags.doyScoutTestInv = inv.id;
+    state.pendingChoice = {
+      id: 'doy_scout_test', inv: inv.id, invName: inv.name,
+      title: '侦察员攀爬',
+      text: '没有绳索：选择战斗或敏捷检定（难度 5）。失败受到 1 点肉体创伤。',
+      options: [
+        { key: 'combat', label: '战斗检定（5）' },
+        { key: 'agility', label: '敏捷检定（5）' }
+      ]
+    };
+  }
+  function doyResolveScoutTest(state, inv, stat) {
+    if (!inv) return;
+    const ok = E.helpers.runTest(state, stat === 'agility' ? 'agility' : 'combat', 5, state.rng || Math.random, { inv: inv });
+    if (ok) E.helpers.log(state, '侦察员 ' + inv.name + ' 攀爬成功。');
+    else doyPhysicalTrauma(state, inv, 1);
+  }
   doy.hooks.agendaAdvanced = (state, p) => {
     doyApplyChildren(state);
-    if (p.from >= 1) doySpawnPursuit(state, 'evade');
-    const actual = (Number(state.flags.doyAgendaStart) || 1) + p.stage - 1;
-    if (actual === 4 && state.doyHarbinger && state.pursuit.indexOf(state.doyHarbinger) < 0) {
+    const start = Number(state.flags.doyAgendaStart) || 1;
+    const left = start + (Number(p.from) || 0) - 1;
+    if (left >= 1) doySpawnPursuit(state, 'evade');
+    if (left === 2) doyQueueCanteen(state);
+    if (left === 3) doyAskScout(state);
+    if (left === 4 && state.doyHarbinger && state.pursuit.indexOf(state.doyHarbinger) < 0) {
       state.pursuit.push(state.doyHarbinger);
       state.doyHarbinger.location = null;
       E.helpers.log(state, '血之城：瓦卢西亚的预示者进入追击区。');
     }
-    if (actual === 5 && state.doyYig && state.pursuit.indexOf(state.doyYig) < 0 && state.enemies.indexOf(state.doyYig) < 0) {
+    if (left === 5 && state.doyYig && state.pursuit.indexOf(state.doyYig) < 0 && state.enemies.indexOf(state.doyYig) < 0) {
       doyFromPursuit(state, state.doyYig, state.flags.doyStartLoc, null);
       E.helpers.log(state, '伊格在深处现身。');
     }
-    if (actual === 6) state.flags.doyRedDepths = true;
-    if (actual === 7) state.flags.doyVengeanceAgenda = true;
+    if (left === 6) state.flags.doyRedDepths = true;
+    if (left === 7) state.flags.doyVengeanceAgenda = true;
     doyRefreshLocations(state);
   };
   doy.hooks.actAdvanced = (state, p) => {
     if (p.from === 1) {
       state.actAdvanceOverride = { ok: true, state };
-      doyDescend(state, state.rng || Math.random);
+      if (state.flags.doyRopePrompted) return;
+      const ropeInv = doyRopeInvestigator(state);
+      if (ropeInv) {
+        state.flags.doyRopePrompted = true;
+        if (!state.pendingChoice) {
+          state.pendingChoice = {
+            id: 'doy_rope_choice', inv: ropeInv.id, invName: ropeInv.name,
+            title: '约斯台阶：绳索',
+            text: '台阶上的调查员共有 ' + (5 * Math.max(1, doyLiving(state).length)) + ' 个线索。要划掉绳索，让当前深度额外 +1 吗？',
+            options: [
+              { key: 'use', label: '划掉绳索：深度额外 +1' },
+              { key: 'skip', label: '保留绳索，正常下潜' }
+            ]
+          };
+        }
+        return;
+      }
+      doyDescend(state, state.rng || Math.random, 0);
     }
   };
-  doy.hooks.enemySpawned = (state) => {
+  doy.hooks.enemySpawned = (state, payload) => {
+    const e = payload && payload.enemy;
+    if (e && String(e.cardId) === '04296') {
+      const n = Math.max(1, doyLiving(state).length);
+      e.maxHealth = 6 + 6 * n;
+      e.health = Math.max(1, e.maxHealth - (Number(e.damageTaken) || 0));
+    }
     doyCheckYig(state);
     doyApplyChildren(state);
+  };
+  doy.hooks.investigate = (state) => {
+    doyRefreshLocations(state);
+    doyCheckYig(state);
   };
   doy.hooks.enterLocation = (state, p) => {
     const loc = p.location || p.to;
     const inv = p.inv;
     if (!loc || !inv) return;
-    if (loc.cardId === '04290') {
-      loc.clues = Math.max(Number(loc.clues) || 0, doyDepth(state));
-      E.helpers.log(state, '约斯洞窟：放置 ' + doyDepth(state) + ' 个线索。');
+    if (loc.cardId === '04290' && !loc.doyCavernDepthApplied) {
+      loc.clues = (Number(loc.clues) || 0) + doyDepth(state);
+      loc.doyCavernDepthApplied = true;
+      E.helpers.log(state, '约斯洞窟：额外放置 ' + doyDepth(state) + ' 个线索。');
     }
     if (loc.cardId === '04295' && inv.poisoned) {
       E.helpers.takeDamage(state, inv, 1);
@@ -4823,29 +4948,19 @@
     if (!loc) return null;
     state.flags.doyLastExploreFrom = loc.id;
     if (loc.cardId === '04289') {
-      if (state.flags.doyCliffResolving) return '岌岌可危的悬崖：正在检定……';
       const actor = inv || state.inv;
-      const ser = [['will', 4], ['agility', 3], ['combat', 2]];
-      const rollCliff = (i) => {
-        if (i >= ser.length) {
-          delete state.flags.doyCliffResolving;
-          E.helpers.log(state, '岌岌可危的悬崖：检定成功，继续探索。');
-          bbExplore(state, actor, loc, state.rng || Math.random, null);
-          return;
+      const series = [['will', 4], ['agility', 3], ['combat', 2]];
+      for (let i = 0; i < series.length; i++) {
+        if (E.helpers.runTest(state, series[i][0], series[i][1], state.rng || Math.random, { inv: actor })) {
+          E.helpers.log(state, '岌岌可危的悬崖：' + series[i][0] + '(' + series[i][1] + ')成功，继续探索。');
+          return null;
         }
-        E.helpers.runTestThen(state, ser[i][0], ser[i][1], state.rng || Math.random, { inv: actor }, (ok) => {
-          if (ok) {
-            delete state.flags.doyCliffResolving;
-            bbExplore(state, actor, loc, state.rng || Math.random, null);
-            return;
-          }
-          E.helpers.log(state, '崩塌的悬崖：' + ser[i][0] + '(' + ser[i][1] + ')失败。');
-          rollCliff(i + 1);
-        });
-      };
-      state.flags.doyCliffResolving = true;
-      rollCliff(0);
-      return '岌岌可危的悬崖：正在检定……';
+        E.helpers.log(state, '崩塌的悬崖：' + series[i][0] + '(' + series[i][1] + ')失败。');
+      }
+      actor.defeated = true;
+      actor.deathByCliff = true;
+      E.helpers.log(state, actor.name + ' 三次检定全部失败，坠崖身亡。');
+      return '岌岌可危的悬崖：三次检定全部失败，你坠崖身亡';
     }
     if (loc.cardId === '04291' && supply(state, inv, 'map')) {
       return '岔路：请使用「地图探索」抽取 2 个连接地点';
@@ -4853,8 +4968,37 @@
     return null;
   };
   doy.hooks.choiceResolved = (state, p) => {
+    const inv = state.players.find((x) => x.id === (p && (p.inv == null ? p.invId : p.inv)))
+      || state.players.find((x) => x.id === p.inv) || state.players.find((x) => x.id === p.invId) || state.inv;
+    if (!p) return;
+    if (p.id === 'doy_canteen') {
+      if (String(p.choice) === 'collect') {
+        state.flags.tfaStrangeLiquid = true;
+        E.helpers.log(state, (inv ? inv.name : '一名调查员') + ' 收集了奇怪液体。');
+      } else {
+        E.helpers.log(state, (inv ? inv.name : '一名调查员') + ' 没有靠近奇怪液体。');
+      }
+      state.flags.doyCanteenQueue = (state.flags.doyCanteenQueue || []).filter((x) => x !== (inv && inv.id));
+      doyAskCanteen(state);
+      return;
+    }
+    if (p.id === 'doy_scout') {
+      const scout = state.players.find((x) => x.id === p.choice);
+      doyScoutCheck(state, scout || doyLiving(state)[0]);
+      return;
+    }
+    if (p.id === 'doy_scout_test') {
+      doyResolveScoutTest(state, inv, String(p.choice));
+      return;
+    }
+    if (p.id === 'doy_rope_choice') {
+      const use = String(p.choice) === 'use';
+      if (use) doyConsumeRope(state, inv);
+      delete state.flags.doyRopePrompted;
+      doyDescend(state, state.rng || Math.random, use ? 1 : 0);
+      return;
+    }
     if (p.id !== 'doy_fork_choice') return;
-    const inv = state.players.find((x) => x.id === p.inv) || state.inv;
     const dest = state.locations[p.choice];
     if (!inv || !dest) return;
     inv.location = dest.id;
@@ -4864,7 +5008,7 @@
   };
   doy.hooks.explore = (state, p) => {
     const from = state.flags.doyLastExploreFrom;
-    if (from === '04293' && !supply(state, p.inv, 'pickaxe')) {
+    if (from === '04293' && !state.flags.doySkipBrokenDoom && !supply(state, p.inv, 'pickaxe')) {
       state.locations['04293'].doom = (Number(state.locations['04293'].doom) || 0) + 1;
       E.helpers.log(state, '断裂通道：没有鹤嘴锄，放置 1 个毁灭。');
     }
@@ -4893,6 +5037,8 @@
     doyApplyChildren(state);
     doyCheckYig(state);
     doyRefreshLocations(state);
+    if ((state.flags.doyCanteenQueue || []).length) doyAskCanteen(state);
+    if (state.flags.doyScoutPending) doyAskScout(state);
     if (!doyLiving(state).length && !state.pendingResolution) doyPendingR1(state);
   };
   doy.hooks.roundEnd = (state) => {
@@ -4911,7 +5057,7 @@
       if (!state.pendingResolution) doyPendingR1(state);
       return;
     }
-    if (state.act.stage === 1 && doyAtStepsClues(state) >= 3 && !state.pendingResolution) {
+    if (state.act.stage === 1 && doyAtStepsClues(state) >= 3 && !state.pendingResolution && !state.pendingChoice) {
       E.helpers.advanceAct(state);
     }
   };
@@ -4924,7 +5070,10 @@
     if (loc && loc.cardId === '04291') {
       return {
         label: '行动：地图探索（抽 2 个连接地点并选择）', cost: 1,
-        can: (st, inv) => (supply(st, inv, 'map') ? null : '你没有地图'),
+        can: (st, inv) => {
+          if ((Number(loc.clues) || 0) > 0) return '岔路还有线索，必须先清空才能探索';
+          return supply(st, inv, 'map') ? null : '你没有地图';
+        },
         use: (st, inv) => {
           const deck = st.explorationDeck || [];
           const aside = [];
@@ -4970,12 +5119,16 @@
         can: (st, inv) => {
           if (!supply(st, inv, 'binoculars')) return '你没有双筒望远镜';
           if (Number(st.flags.doyBinocDepth) === doyDepth(st)) return '本深度已经用过';
+          if ((Number(loc.clues) || 0) <= 0) return '明亮峡谷没有线索';
           return null;
         },
-        use: (st) => {
+        use: (st, who) => {
           st.flags.doyBinocDepth = doyDepth(st);
-          loc.clues = (Number(loc.clues) || 0) + 2;
-          return { text: '你用双筒望远镜发现了 2 个线索' };
+          const n = Math.min(2, Number(loc.clues) || 0);
+          if (!n) return { ok: false, msg: '明亮峡谷没有线索' };
+          loc.clues = (Number(loc.clues) || 0) - n;
+          who.clues = (Number(who.clues) || 0) + n;
+          return { text: '你用双筒望远镜发现了 ' + n + ' 个线索' };
         }
       };
     }
@@ -4987,7 +5140,7 @@
       && e.location === enemy.location && /蛇族/.test(String(e.traits || '')));
   };
   doy.investigateBlocked = null;
-  doy.forceFailToken = (state, token) => token === 'tablet' && doyVengeance(state) >= 3;
+  doy.forceFailToken = (state, token) => token === 'elder_thing' && doyVengeance(state) >= 3;
   doy.handLimitFor = () => 8;
 
   E.registerEncounterEffect('doyPitWardenSpawn', (state, card, rng, inv) => {
@@ -5004,7 +5157,10 @@
       state.locations[loc].inPlay = true;
       state.locations[loc].revealed = true;
       state.locations[loc].links = state.locations[loc].links || [];
-      if (state.locations[loc].cardId === '04290') state.locations[loc].clues = doyDepth(state);
+      if (state.locations[loc].cardId === '04290') {
+        state.locations[loc].clues = 1 + doyDepth(state);
+        state.locations[loc].doyCavernDepthApplied = true;
+      }
     }
     const e = E.helpers.spawnEnemy(state, 'doyEater', loc);
     e.evade = doyDepth(state);
