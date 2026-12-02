@@ -5721,7 +5721,7 @@ window.ArkhamEngine = (function () {
       while (deck.length) {
         const entry = deck.shift();
         if (!entry) continue;
-        if (entry.kind === 'treachery') { treachery = entry; break; }
+        if (entry.kind === 'treachery' || entry.kind === 'enemy') { treachery = entry; break; }
         const loc = state.locations[entry.id || entry];
         if (!loc) continue;
         if (!connects(cur, loc)) { aside.push({ kind: 'location', id: loc.id }); log(state, loc.name + ' 与当前地点不相连，暂放一边'); continue; }

@@ -37,7 +37,7 @@
     oa_53028: 'oa_04113',
     oa_53038: 'oa_04161',
     oa_53045: 'oa_04205',
-    oa_53048: 'oa_04205',
+    oa_53048: 'oa_04205b',
     oa_53053: 'oa_04237',
     oa_53059: 'oa_04277',
     oa_53061: 'oa_04314',
@@ -4943,6 +4943,602 @@
 
     sc.how = '重返版：六个 Present-Day 地点逐对随机保留原版或新版；探索牌库只放 12 张单面古代地点，原探索遭遇牌回到遭遇牌库；04161 的预示者整体替换为 53018。其余 04161 的幕、议程、遭遇与结局继承。';
     sc.officialLocationCards = (sc.officialLocationCards || []).concat(NEW);
+  })();
+
+  /* 53045《重返久远腹地（上）》：53046 新 Act 1a、53046b 新翼蛇、53047 羽蛇、6 张探索牌库、
+     昆扬之口任意地点补给、成功探索回洗遭遇牌库顶。 */
+  (function install53045ReturnContent() {
+    var sc = E.SCENARIOS.oa_53045;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+
+    function addCard(id, name, type, extra) {
+      E.CARDS[id] = Object.assign({}, E.CARDS[id] || {}, { id: id, name: name, type: type }, extra || {});
+    }
+    addCard('53046', '熟悉的图案', 'act', {
+      englishName: 'A Familiar Pattern', stage: 1, clues: 2, cluesPerInvestigator: true,
+      traits: '意志', text: '<b>目标</b> - 在调查员拥有所需数量的线索时，必须立即花费线索并推进。'
+    });
+    addCard('53046b', '翼蛇（伊格之怒）', 'enemy', {
+      englishName: 'The Winged Serpent', fight: 4, evade: 4, health: 99, damage: 1, horror: 1,
+      traits: '怪物. 蛇族. 精英',
+      text: '生成 - 昆扬之口。猎手。庞大。不能被击败。不能进行趁乱攻击。\n强制 - 如果本敌人上有 5 点或更多伤害，或在昆扬之口放置支柱标记后：治愈本敌人的全部伤害并横置。本轮维持阶段它不重整。'
+    });
+    addCard('53047', '羽蛇', 'enemy', {
+      englishName: 'Feathered Serpent', fight: 3, evade: 3, health: 3, damage: 1, horror: 0, vengeance: 1,
+      traits: '生物. 蛇族',
+      text: '战斗值 X 等于昆扬之口上的支柱标记数。当 X 为 3 或更高时，羽蛇获得警戒和猎手。\n[action]：闪避。检查补给。如果你带有神秘权杖，你自动闪避羽蛇，并命令它对其所在地点的另一个敌人造成它的伤害。'
+    });
+
+    var newAct = {
+      stage: 1, cardId: '53046', name: '熟悉的图案', label: '第1幕 · 熟悉的图案',
+      clues: 2, cluesPerInvestigator: true, autoAdvance: false,
+      text: '<b>目标</b> - 在调查员拥有所需数量的线索时，必须立即花费线索并推进。',
+      advanceText: '', flavor: '六根石柱围绕洞穴入口，每一根都刻着错综复杂的图案。'
+    };
+    sc.act = [newAct].concat((sc.act || []).slice(1));
+    var WINGED = {
+      card: '53046b', cardId: '53046b', name: '翼蛇（伊格之怒）',
+      fight: 4, evade: 4, health: 99, damage: 1, horror: 1,
+      hunter: true, massive: true, elite: true, cannotBeDefeated: true,
+      traits: '怪物. 蛇族. 精英',
+      text: '生成 - 昆扬之口。猎手。庞大。不能被击败。不能进行趁乱攻击。\n强制 - 5+ 伤害或放置支柱后：治愈全部伤害并横置，本轮不重整。'
+    };
+    var FEATHERED = {
+      card: '53047', cardId: '53047', name: '羽蛇', fight: 3, evade: 3, health: 3,
+      damage: 1, horror: 0, vengeance: 1, traits: '生物. 蛇族',
+      text: '战斗值 X = 昆扬之口支柱数；X≥3 时获得警戒与猎手。行动：闪避；有神秘权杖则自动闪避并令其伤害另一敌人。'
+    };
+    E.registerContent({ enemies: { rt53045Winged: WINGED, rt53045Feathered: FEATHERED } });
+    sc.enemies = Object.assign({}, sc.enemies || {}, {
+      hoteWinged: WINGED,
+      hoteFeathered: FEATHERED
+    });
+    sc.encounters = (sc.encounters || []).concat([{ id: '53047', key: 'rt53045Feathered', quantity: 2, name: '羽蛇' }]);
+    sc.how = '重返版：Act 1a 替换为 53046《熟悉的图案》，旧翼蛇替换为 53046b；加入 53047 羽蛇 2 张；探索牌库只保留 6 张丛林地点；昆扬之口补给可从任意地点使用；成功探索后遭遇牌库顶洗入探索牌库。其余 04205 的幕、议程、遭遇与结局继承。';
+
+    function shuffle(state, deck, rng) {
+      for (var i = deck.length - 1; i > 0; i--) {
+        var j = Math.floor((rng || state.rng || Math.random)() * (i + 1));
+        var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+      }
+      return deck;
+    }
+    function living(state) { return (state.players || []).filter(function (p) { return !p.defeated; }); }
+    function pillarCount(state) { var m = state.locations && state.locations['04206']; return Number((m || {}).pillars) || 0; }
+    function nameOf(state, c) {
+      if (!c) return '';
+      var l = state.locations && state.locations[c.id];
+      if (l && l.name) return l.name;
+      var card = E.CARDS[c.id] || {};
+      return card.name || c.name || c.key || c.id;
+    }
+    function isEnemyEntry(c) {
+      if (!c) return false;
+      if (c.kind === 'enemy') return true;
+      if ((E.CARDS[c.id] || {}).type === 'enemy') return true;
+      return !!(c.key && E.ENEMIES && E.ENEMIES[c.key]);
+    }
+    function isTreacheryEntry(c) {
+      if (!c) return false;
+      if (c.kind === 'treachery') return true;
+      return ((E.CARDS[c.id] || {}).type === 'treachery');
+    }
+    function supply(state, inv, key) {
+      if (state.tfaSupplies && state.tfaSupplies[key]) return true;
+      if (inv && inv.supplies && inv.supplies[key]) return true;
+      return !!(state.flags && state.flags['supply_' + key]);
+    }
+    function evadeEnemy(state, inv, e) {
+      e.exhausted = true;
+      e.engaged = false;
+      e.engagedWith = [];
+      e.evadedBy = inv && inv.id;
+      H.log(state, inv.name + ' 闪避了' + e.name + '。');
+    }
+    function healWinged(state, e) {
+      if (!e || String(e.cardId) !== '53046b' || e.health <= 0) return;
+      e.health = Number(e.maxHealth) || 99;
+      e.damageTaken = 0;
+      e.exhausted = true;
+      e.noAutoReady = true;
+      H.log(state, '翼蛇治愈全部伤害并横置，本轮不重整。');
+    }
+    function askCompass(state, inv) {
+      var top = (state.explorationDeck || []).slice(0, 3);
+      if (!top.length) { H.log(state, '探索牌库为空，无法查看。'); return; }
+      state.rt53045CompassTop = top.slice();
+      state.pendingChoice = {
+        id: 'rt53045_compass', inv: inv.id, invName: inv.name,
+        title: '检查补给（指南针）', text: '查看探索牌库顶 3 张。选择 1 张放在牌库底，其余 2 张按原顺序放回牌库顶。',
+        options: top.map(function (c, i) { return { key: 'c' + i, label: nameOf(state, c) }; })
+      };
+      H.log(state, '指南针：查看探索牌库顶 ' + top.length + ' 张。');
+    }
+    function resolveCompass(state, payload) {
+      var idx = Number(String(payload.choice || '').replace(/^c/, ''));
+      var top = (state.rt53045CompassTop || (state.explorationDeck || []).slice(0, 3)).slice();
+      if (!top.length || !isFinite(idx) || idx < 0 || idx >= top.length) return;
+      var picked = top[idx];
+      var rest = top.filter(function (_, i) { return i !== idx; });
+      var remain = (state.explorationDeck || []).filter(function (c) { return top.indexOf(c) < 0; });
+      state.rt53045CompassTop = null;
+      state.explorationDeck = rest.concat(remain, [picked]);
+      H.log(state, '指南针：将 ' + nameOf(state, picked) + ' 放在探索牌库底。');
+    }
+    function forcedShuffleTopEncounter(state) {
+      if (!state.encounter || !state.encounter.deck || !state.encounter.deck.length) return;
+      var top = state.encounter.deck.shift();
+      if (!top) return;
+      var entry = Object.assign({}, top);
+      entry.kind = isEnemyEntry(top) ? 'enemy' : (isTreacheryEntry(top) ? 'treachery' : (top.kind || 'treachery'));
+      state.explorationDeck = state.explorationDeck || [];
+      state.explorationDeck.push(entry);
+      shuffle(state, state.explorationDeck);
+      H.log(state, '成功探索：将遭遇牌库顶的' + nameOf(state, top) + '洗入探索牌库。');
+    }
+    function attachFeathered(state, e) {
+      if (!e || String(e.cardId) !== '53047') return;
+      e.actionAbility = {
+        label: '行动：闪避羽蛇（检查神秘权杖）', cost: 1,
+        canUse: function (st, who) { return e.exhausted ? false : true; },
+        custom: function (st, who, enemy, action, rng) {
+          if (supply(st, who, 'scepter')) {
+            evadeEnemy(st, who, enemy);
+            var others = (st.enemies || []).filter(function (x) {
+              return x !== enemy && x.health > 0 && x.location === enemy.location && !x.vanished;
+            });
+            if (!others.length) {
+              H.log(st, '神秘权杖：羽蛇已被闪避，但同地点没有其他敌人。');
+              return { ok: true, state: st };
+            }
+            if (others.length === 1) {
+              H.damageEnemy(st, others[0], Number(enemy.damage) || 1, { source: 'rt53047' });
+              H.log(st, '神秘权杖：羽蛇将伤害打向' + others[0].name + '。');
+              return { ok: true, state: st };
+            }
+            st.pendingChoice = {
+              id: 'rt53047_target', inv: who.id, invName: who.name, enemyId: enemy.id,
+              title: '神秘权杖：选择另一个敌人', text: '羽蛇对其造成 ' + (Number(enemy.damage) || 1) + ' 点伤害。',
+              options: others.map(function (x) { return { key: x.id, label: x.name }; })
+            };
+            return { ok: true, state: st };
+          }
+          return H.runTestThen(st, 'agi', 3, rng || st.rng || Math.random, { inv: who }, function (ok) {
+            if (ok) evadeEnemy(st, who, enemy);
+            else H.log(st, '羽蛇闪避检定失败。');
+            return { ok: true, state: st };
+          });
+        }
+      };
+    }
+    function syncFeathered(state) {
+      (state.enemies || []).forEach(function (e) {
+        if (String(e.cardId) !== '53047') return;
+        attachFeathered(state, e);
+        if (pillarCount(state) >= 3) { e.alert = true; e.hunter = true; }
+      });
+    }
+
+    var baseSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      state.tfaSupplies = Object.assign({ scepter: false }, state.tfaSupplies || {});
+      state.act.cardId = '53046';
+      state.act.label = '第1幕 · 熟悉的图案';
+      state.act.name = '熟悉的图案';
+      state.explorationDeck = ['04069', '04070', '04071', '04072', '04073', '04217'].map(function (id) {
+        return { kind: 'location', id: id };
+      });
+      shuffle(state, state.explorationDeck, rng);
+      state.explorationSetAside = [];
+      state.flags.rt53045StrictDeck = true;
+      state.flags.rt53045Deck = ['04069', '04070', '04071', '04072', '04073', '04217'];
+      state.enemies.hoteWinged = Object.assign({}, WINGED);
+      state.enemies.hoteFeathered = Object.assign({}, FEATHERED);
+      state.encounter = state.encounter || { deck: [], discard: [] };
+      state.encounter.deck = state.encounter.deck || [];
+      for (var i = 0; i < 2; i++) state.encounter.deck.push({ id: '53047', key: 'rt53045Feathered', quantity: 1 });
+      shuffle(state, state.encounter.deck, rng);
+      syncFeathered(state);
+      H.log(state, '重返久远腹地（上）：探索牌库 ' + state.explorationDeck.length + ' 张；遭遇牌库 ' + state.encounter.deck.length + ' 张。');
+    };
+
+    var baseExplore = sc.hooks.explore;
+    sc.hooks.explore = function (state, payload) {
+      if (baseExplore) baseExplore(state, payload);
+      if (payload && payload.success) forcedShuffleTopEncounter(state);
+    };
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (payload && payload.stage === 2 && !state.flags.rt53045WingedSpawned) {
+        state.flags.rt53045WingedSpawned = true;
+        var e = H.spawnEnemy(state, 'rt53045Winged', '04206');
+        if (e) H.log(state, '新翼蛇从云层中降下，在昆扬之口生成。');
+      }
+    };
+    var baseEnemySpawned = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (baseEnemySpawned) baseEnemySpawned(state, payload);
+      var e = payload && payload.enemy;
+      if (!e) return;
+      if (String(e.cardId) === '53047') {
+        if (pillarCount(state) >= 3) { e.alert = true; e.hunter = true; }
+        attachFeathered(state, e);
+      }
+      if (String(e.cardId) === '53046b') { e.maxHealth = e.maxHealth || e.health; }
+    };
+    var baseEnemyDamaged = sc.hooks.enemyDamaged;
+    sc.hooks.enemyDamaged = function (state, payload) {
+      if (baseEnemyDamaged) baseEnemyDamaged(state, payload);
+      var e = payload && payload.enemy;
+      if (e && String(e.cardId) === '53046b' && (Number(e.damageTaken) || 0) >= 5) healWinged(state, e);
+    };
+    var baseRoundStart = sc.hooks.roundStart;
+    sc.hooks.roundStart = function (state, payload) {
+      if (baseRoundStart) baseRoundStart(state, payload);
+      syncFeathered(state);
+    };
+    var baseChoice = sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (baseChoice) baseChoice(state, payload);
+      if (!payload) return;
+      if (payload.id === 'rt53045_compass') { resolveCompass(state, payload); return; }
+      if (payload.id === 'rt53047_target') {
+        var e = (state.enemies || []).filter(function (x) { return x.id === payload.enemyId; })[0];
+        var other = (state.enemies || []).filter(function (x) { return x.id === payload.choice; })[0];
+        if (e && other) {
+          H.damageEnemy(state, other, Number(e.damage) || 1, { source: 'rt53047' });
+          H.log(state, '神秘权杖：' + e.name + ' 将伤害打向' + other.name + '。');
+        }
+      }
+    };
+    sc.enemyBonus = function (state, e, key) {
+      if (e && String(e.cardId) === '53047' && key === 'enemyFightBonus') return pillarCount(state) - 3;
+      return 0;
+    };
+
+    var baseLocFor = sc.locationAbilityFor;
+    var baseLocsFor = sc.locationAbilitiesFor;
+    function mouthCompassAbility(state, loc, inv) {
+      return {
+        label: '行动：检查补给（指南针，任意地点）：查看探索牌库顶 3 张', cost: 1,
+        can: function (st, who, l) {
+          if (!supply(st, who, 'compass')) return '你没有指南针';
+          return null;
+        },
+        use: function (st, who) { askCompass(st, who); return { text: '你用指南针查看探索牌库顶。' }; }
+      };
+    }
+    sc.locationAbilityFor = function (state, loc, inv) {
+      var one = baseLocFor ? baseLocFor(state, loc, inv) : null;
+      if (one) return one;
+      return loc ? mouthCompassAbility(state, loc, inv) : null;
+    };
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var list = baseLocsFor ? (baseLocsFor(state, loc, inv) || []) : [];
+      if (!loc) return list;
+      var mouth = mouthCompassAbility(state, loc, inv);
+      if (!list.some(function (ab) { return ab && ab.label === mouth.label; })) list.push(mouth);
+      return list.filter(Boolean);
+    };
+  })();
+
+  /* 53048《重返久远腹地（下）》：53049–53052 新地点、53018 新预示者、5 张探索牌库、
+     昆扬之口任意地点地图补给（弃敌人与诡计）、成功探索回洗遭遇牌库顶。 */
+  (function install53048ReturnContent() {
+    var sc = E.SCENARIOS.oa_53048;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+
+    function addCard(id, name, type, extra) {
+      E.CARDS[id] = Object.assign({}, E.CARDS[id] || {}, { id: id, name: name, type: type }, extra || {});
+    }
+    addCard('53049', '昆扬遗迹', 'location', {
+      englishName: "Ruins of K'n-yan", shroud: 4, clues: 2, cluesPerInvestigator: true, victory: 1,
+      traits: '古代. 洞穴. 遗迹',
+      text: '[action][action]：检查补给。如果你带有指南针，发现昆扬遗迹的 2 个线索。（团队每场游戏仅限一次。）'
+    });
+    addCard('53050', '地下沼泽', 'location', {
+      englishName: 'Subterranean Swamp', shroud: 2, clues: 2, cluesPerInvestigator: true, victory: 1,
+      traits: '古代. 洞穴',
+      text: '[fast] 如果地下沼泽上没有线索：检查补给。如果你带有水壶，在本地点放置 1 个毁灭标记并在补给中记录“黏液团”。（团队每场游戏仅限一次。）\n强制 - 在你调查地下沼泽检定失败后：检查补给。如果你没有折叠小刀，失去所有剩余行动并结束回合。'
+    });
+    addCard('53051', '钻地魔虫深渊', 'location', {
+      englishName: 'Chthonian Depths', shroud: 3, clues: 1, cluesPerInvestigator: true, victory: 1,
+      traits: '古代. 洞穴',
+      text: '强制 - 在钻地魔虫深渊的最后一个线索被发现后：检查补给。如果本地点没有调查员带有火把，在其上放置 1 个毁灭标记。'
+    });
+    addCard('53052', '险恶坡道', 'location', {
+      englishName: 'Treacherous Descent', shroud: 6, clues: 1, cluesPerInvestigator: true, victory: 1,
+      traits: '古代. 洞穴',
+      text: '[action]：检查补给。如果你带有鹤嘴锄，本场景剩余时间险恶坡道的隐蔽值降低 2 点。（团队每场游戏最多 3 次。）'
+    });
+
+    var NEW_IDS = (sc.returnToAddedLocations || []).slice();
+    var NEW_BY_CARD = {};
+    NEW_IDS.forEach(function (id) {
+      var l = sc.locations && sc.locations[id];
+      var cardId = String((l || {}).cardId || '');
+      if (cardId) NEW_BY_CARD[cardId] = id;
+    });
+    var CARD_TO_ID = {
+      '53049': NEW_BY_CARD['53049'], '53050': NEW_BY_CARD['53050'],
+      '53051': NEW_BY_CARD['53051'], '53052': NEW_BY_CARD['53052']
+    };
+
+    var HARBINGER = {
+      card: '53018', cardId: '53018', name: '瓦卢西亚的预示者（沉睡者归来）',
+      fight: 3, evade: 3, health: 10, damage: 2, horror: 2,
+      alert: true, hunter: true, retaliate: true, vengeance: 5, elite: true,
+      traits: '类人. 怪物. 蛇族. 精英',
+      text: '警戒。猎手。反击。受到 5/人以上伤害时 +2 战斗、-2 敏捷。成功攻击或闪避后放置 1 资源；达到 2/人资源时遁去，保留伤害。'
+    };
+    E.registerContent({ enemies: { rt53048Harbinger: HARBINGER } });
+    sc.enemies = Object.assign({}, sc.enemies || {}, {
+      hote2Harbinger: HARBINGER
+    });
+    sc.how = '重返版：53049–53052 四个新地点加入探索牌库；53018 新预示者整体替换原版；探索牌库只保留 5 张古代地点；昆扬之口地图补给可从任意地点使用且弃掉敌人与诡计；成功探索后遭遇牌库顶洗入探索牌库。其余 04205b 的幕、议程、遭遇与结局继承。';
+
+    function playersN(state) { return Math.max(1, (state.players || []).filter(function (p) { return !p.defeated; }).length); }
+    function shuffle(state, deck, rng) {
+      for (var i = deck.length - 1; i > 0; i--) {
+        var j = Math.floor((rng || state.rng || Math.random)() * (i + 1));
+        var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+      }
+      return deck;
+    }
+    function supply(state, inv, key) {
+      if (state.tfaSupplies && state.tfaSupplies[key]) return true;
+      if (inv && inv.supplies && inv.supplies[key]) return true;
+      return !!(state.flags && state.flags['supply_' + key]);
+    }
+    function nameOf(state, c) {
+      if (!c) return '';
+      var l = state.locations && state.locations[c.id];
+      if (l && l.name) return l.name;
+      return (E.CARDS[c.id] || {}).name || c.name || c.key || c.id;
+    }
+    function isEnemyEntry(c) {
+      return !!c && (c.kind === 'enemy' || (E.CARDS[c.id] || {}).type === 'enemy' || !!(c.key && E.ENEMIES && E.ENEMIES[c.key]));
+    }
+    function isTreacheryEntry(c) {
+      return !!c && (c.kind === 'treachery' || (E.CARDS[c.id] || {}).type === 'treachery');
+    }
+    function addDiscard(state, c) {
+      if (!c) return;
+      state.encounter = state.encounter || { deck: [], discard: [] };
+      state.encounter.discard = state.encounter.discard || [];
+      state.encounter.discard.push({ id: c.id, key: c.key || c.id, name: nameOf(state, c) });
+    }
+    function forcedShuffleTopEncounter(state) {
+      if (!state.encounter || !state.encounter.deck || !state.encounter.deck.length) return;
+      var top = state.encounter.deck.shift();
+      if (!top) return;
+      var entry = Object.assign({}, top);
+      entry.kind = isEnemyEntry(top) ? 'enemy' : (isTreacheryEntry(top) ? 'treachery' : (top.kind || 'treachery'));
+      state.explorationDeck = state.explorationDeck || [];
+      state.explorationDeck.push(entry);
+      shuffle(state, state.explorationDeck);
+      H.log(state, '成功探索：将遭遇牌库顶的' + nameOf(state, top) + '洗入探索牌库。');
+    }
+    function mapAbility(state, loc, inv) {
+      return {
+        label: '行动：检查补给（地图）：查看探索牌库顶 2 张，弃掉敌人与诡计', cost: 1,
+        can: function (st, who) { return supply(st, who, 'map') ? null : '你没有地图'; },
+        use: function (st) {
+          var top = (st.explorationDeck || []).splice(0, 2);
+          var kept = [];
+          top.forEach(function (c) {
+            if (isEnemyEntry(c) || isTreacheryEntry(c)) {
+              addDiscard(st, c);
+              H.log(st, '地图：弃掉' + nameOf(st, c) + '。');
+            } else kept.push(c);
+          });
+          st.explorationDeck = kept.concat(st.explorationDeck || []);
+          shuffle(st, st.explorationDeck);
+          return { text: '你查看并清理了探索牌库顶。' };
+        }
+      };
+    }
+    function resourceOnHarbinger(state, e) {
+      if (!e || String(e.cardId) !== '53018' || e.health <= 0 || e.vanished) return;
+      e.rtResources = (Number(e.rtResources) || 0) + 1;
+      var need = 2 * playersN(state);
+      H.log(state, e.name + ' 身上放置 1 个资源（' + e.rtResources + '/' + need + '）。');
+      if (e.rtResources >= need) {
+        e.vanished = true; e.location = null; e.engaged = false; e.engagedWith = []; e.exhausted = true;
+        H.log(state, e.name + ' 带着所有伤害遁去，置于场外。');
+      }
+    }
+    function attachNewLocations(state) {
+      Object.keys(CARD_TO_ID).forEach(function (cardId) {
+        var id = CARD_TO_ID[cardId];
+        var l = id && state.locations[id];
+        if (!l) return;
+        l.inPlay = false; l.revealed = false; l.links = [];
+        l.symbol = { '53049': 'blue', '53050': 'green', '53051': 'red', '53052': 'orange' }[cardId];
+        l.connectionSymbols = ['blue', 'green', 'red', 'purple', 'orange'];
+        l.multiSymbols = l.connectionSymbols.slice();
+        l.rt53048New = true;
+      });
+    }
+
+    var baseSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      var rng = (payload && payload.rng) || state.rng || Math.random;
+      state.enemies = state.enemies || {};
+      state.enemies.hote2Harbinger = Object.assign({}, HARBINGER);
+      attachNewLocations(state);
+
+      var PAIRS = [
+        { sym: 'purple', ids: ['04226', '53052'] },
+        { sym: 'blue', ids: ['04224', '53049'] },
+        { sym: 'green', ids: ['04225', '53050'] },
+        { sym: 'red', ids: ['04223', '53051'] }
+      ];
+      var chosen = [];
+      PAIRS.forEach(function (p) {
+        var pick = p.ids[Math.floor(rng() * p.ids.length)];
+        chosen.push(CARD_TO_ID[pick] || pick);
+      });
+      var hub = '04222';
+      state.explorationDeck = chosen.concat([hub]).map(function (id) { return { kind: 'location', id: id }; });
+      shuffle(state, state.explorationDeck, rng);
+      state.explorationSetAside = [];
+      state.flags.rt53048StrictDeck = true;
+      state.flags.rt53048Deck = chosen.concat([hub]);
+      state.flags.rt53048New = chosen.filter(function (id) { return Object.keys(CARD_TO_ID).some(function (c) { return CARD_TO_ID[c] === id; }); });
+      H.log(state, '重返久远腹地（下）：探索牌库 ' + state.explorationDeck.length + ' 张；新地点 ' + state.flags.rt53048New.join('/') + '。');
+    };
+
+    var baseExplore = sc.hooks.explore;
+    sc.hooks.explore = function (state, payload) {
+      if (baseExplore) baseExplore(state, payload);
+      if (payload && payload.success) forcedShuffleTopEncounter(state);
+    };
+    var baseAgenda = sc.hooks.agendaAdvanced;
+    sc.hooks.agendaAdvanced = function (state, payload) {
+      if (baseAgenda) baseAgenda(state, payload);
+      if (!payload || payload.from !== 1) return;
+      var oldIdx = -1;
+      (state.enemies || []).forEach(function (e, i) {
+        if (e && e.key === 'hote2Harbinger' && String(e.cardId) !== '53018') oldIdx = i;
+      });
+      var old = oldIdx >= 0 ? state.enemies[oldIdx] : null;
+      if (!old) return;
+      var locId = old.location || '04206b';
+      var dmg = Number(old.damageTaken) || 0;
+      state.enemies.splice(oldIdx, 1);
+      var h = H.spawnEnemy(state, 'rt53048Harbinger', locId);
+      if (h) {
+        h.damageTaken = dmg;
+        h.health -= dmg;
+        state.flags.hote2HarbingerEntered = true;
+        H.log(state, '瓦卢西亚的预示者（沉睡者归来）在' + ((state.locations[locId] || {}).name || locId) + '生成，带有 ' + dmg + ' 点伤害。');
+      }
+    };
+    var baseInvestigate = sc.hooks.investigate;
+    sc.hooks.investigate = function (state, payload) {
+      if (baseInvestigate) baseInvestigate(state, payload);
+      if (!payload || !payload.location) return;
+      var cardId = String(payload.location.cardId || '');
+      if (cardId === '53050' && !payload.success) {
+        if (!supply(state, payload.inv, 'pocketknife')) {
+          if (payload.inv) payload.inv.actions = 0;
+          state.flags.endTurnAfter = true;
+          H.log(state, '地下沼泽：检定失败且没有折叠小刀，失去剩余行动并结束回合。');
+        }
+      }
+      if (cardId === '53051' && payload.success && Number(payload.location.clues) <= 0) {
+        var hasTorch = (state.players || []).some(function (p) { return !p.defeated && p.location === payload.location.id && supply(state, p, 'torch'); });
+        if (!hasTorch) {
+          payload.location.doom = (Number(payload.location.doom) || 0) + 1;
+          H.log(state, '钻地魔虫深渊：最后一个线索被发现且无人带火把，放置 1 个毁灭。');
+        }
+      }
+    };
+    var baseAttacked = sc.hooks.enemyAttackedByInvestigator;
+    sc.hooks.enemyAttackedByInvestigator = function (state, payload) {
+      if (baseAttacked) baseAttacked(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    var baseEvade = sc.hooks.evade;
+    sc.hooks.evade = function (state, payload) {
+      if (baseEvade) baseEvade(state, payload);
+      if (payload && payload.success) resourceOnHarbinger(state, payload.enemy);
+    };
+    sc.enemyBonus = function (state, e, key) {
+      if (!e || String(e.cardId) !== '53018') return 0;
+      var dmg = Number(e.damageTaken) || (Number(e.maxHealth) - Number(e.health)) || 0;
+      if (dmg < 5 * playersN(state)) return 0;
+      if (key === 'enemyFightBonus') return 2;
+      if (key === 'enemyEvadeBonus') return -2;
+      return 0;
+    };
+
+    var baseLocFor = sc.locationAbilityFor;
+    function extraLocationAbility(state, loc, inv) {
+      var cardId = String((loc || {}).cardId || '');
+      if (cardId === '53049') {
+        return {
+          label: '行动，行动：检查补给（指南针）发现 2 个线索', cost: 2,
+          can: function (st, who) {
+            if (!supply(st, who, 'compass')) return '你没有指南针';
+            if (st.flags.rt53049Used) return '本局已经用过一次';
+            if (who.location !== loc.id) return '必须在此地点';
+            return null;
+          },
+          use: function (st, who, l) {
+            st.flags.rt53049Used = true;
+            var found = Math.min(2, Number(l.clues) || 0);
+            l.clues = (Number(l.clues) || 0) - found;
+            H.gainClues(st, who, found, l);
+            H.log(st, who.name + ' 在昆扬遗迹发现 ' + found + ' 个线索。');
+            return { text: '发现 ' + found + ' 个线索' };
+          }
+        };
+      }
+      if (cardId === '53050') {
+        return {
+          label: '快速：检查补给（水壶）放置 1 毁灭并记录黏液团', cost: 0,
+          can: function (st, who) {
+            if (Number(loc.clues) > 0) return '地下沼泽仍有线索';
+            if (!supply(st, who, 'water')) return '你没有水壶';
+            if (st.flags.rt53050Goop) return '本局已经记录过黏液团';
+            return null;
+          },
+          use: function (st, who, l) {
+            st.flags.rt53050Goop = true;
+            l.doom = (Number(l.doom) || 0) + 1;
+            H.log(st, '地下沼泽：放置 1 个毁灭并记录“黏液团”。');
+            return { text: '放置 1 毁灭并记录黏液团' };
+          }
+        };
+      }
+      if (cardId === '53052') {
+        return {
+          label: '行动：检查补给（鹤嘴锄）本场景隐蔽 -2', cost: 1,
+          can: function (st, who) {
+            if (!supply(st, who, 'pickaxe')) return '你没有鹤嘴锄';
+            if (Number(st.flags.rt53052Count) >= 3) return '本局已经用过 3 次';
+            if (who.location !== loc.id) return '必须在此地点';
+            return null;
+          },
+          use: function (st, who, l) {
+            st.flags.rt53052Count = (Number(st.flags.rt53052Count) || 0) + 1;
+            l.shroud = Math.max(0, Number(l.shroud) - 2);
+            H.log(st, '险恶坡道：隐蔽值降低 2（' + st.flags.rt53052Count + '/3）。');
+            return { text: '险恶坡道隐蔽 -2' };
+          }
+        };
+      }
+      return null;
+    }
+    sc.locationAbilityFor = function (state, loc, inv) {
+      var one = extraLocationAbility(state, loc, inv);
+      if (one) return one;
+      if (String((loc || {}).cardId || '') === '04206b') return loc ? mapAbility(state, loc, inv) : null;
+      var base = baseLocFor ? baseLocFor(state, loc, inv) : null;
+      if (base && !/检查补给（地图）/.test(base.label || '')) return base;
+      return loc ? mapAbility(state, loc, inv) : null;
+    };
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      if (!loc) return [];
+      var list = [];
+      var extra = extraLocationAbility(state, loc, inv);
+      if (extra) list.push(extra);
+      var base = baseLocFor ? baseLocFor(state, loc, inv) : null;
+      if (base && !/检查补给（地图）/.test(base.label || '')) list.push(base);
+      var map = mapAbility(state, loc, inv);
+      if (!list.some(function (ab) { return ab && ab.label === map.label; })) list.push(map);
+      return list.filter(Boolean);
+    };
   })();
 
   E.returnToBaseMap = RETURN_TO_BASE;

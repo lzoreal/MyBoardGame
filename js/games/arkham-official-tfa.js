@@ -2660,10 +2660,18 @@
     mouth.resources = (Number(mouth.resources) || 0) + amount;
     E.helpers.log(state, '昆扬之口放置 ' + amount + ' 个支柱标记（当前 ' + mouth.pillars + ' / 6）。');
     (state.enemies || []).forEach((e) => {
-      if (e.cardId === '04209b' && e.health > 0) {
+      if ((e.cardId === '04209b' || e.cardId === '53046b') && e.health > 0) {
+        if (e.cardId === '53046b') {
+          e.health = Number(e.maxHealth) || Number(e.health) || 99;
+          e.damageTaken = 0;
+        }
         e.exhausted = true;
         e.noAutoReady = true;
-        E.helpers.log(state, '翼蛇被支柱的震动震慑，横置且本轮不重整。');
+        E.helpers.log(state, (e.cardId === '53046b' ? '新翼蛇' : '翼蛇') + '被支柱的震动震慑，治愈全部伤害、横置且本轮不重整。');
+      }
+      if (e.cardId === '53047' && mouth.pillars >= 3) {
+        e.alert = true;
+        e.hunter = true;
       }
     });
     hoteBasiliskRound(state);
