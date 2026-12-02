@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T19:20:27.094Z",
+  "generatedAt": "2026-12-02T20:21:13.103Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -16,17 +16,17 @@
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 27,
-    "A-已深审(待实测确认)": 28,
+    "A-已深审(待实测确认)": 29,
     "A-自动无红旗": 4,
-    "D-高风险": 70,
+    "D-高风险": 69,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1786,
-    "ruleGaps": 1354,
-    "mismatch": 38,
-    "keyword": 394,
-    "process": 106,
+    "flags": 1774,
+    "ruleGaps": 1349,
+    "mismatch": 36,
+    "keyword": 389,
+    "process": 104,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -59,7 +59,8 @@
     "53045",
     "53048",
     "53053",
-    "53059"
+    "53059",
+    "53061"
   ],
   "rows": [
     {
@@ -5481,85 +5482,13 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "field": "damage",
-            "official": 1,
-            "engine": 2
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "field": "horror",
-            "official": 1,
-            "engine": 2
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "keyword": "生成"
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "keyword": "涌动|Surge"
-          },
-          {
-            "id": "04084",
-            "name": "幽嘶蛇人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04084",
-            "name": "幽嘶蛇人",
-            "keyword": "反击"
-          },
-          {
-            "id": "04084",
-            "name": "幽嘶蛇人",
-            "keyword": "猎手"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "53062",
-            "name": "塞拉伊诺大图书馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "53065",
-            "name": "不可知的过去",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04096",
-            "name": "阴影笼罩",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "53065",
-            "name": "不可知的过去",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 0,
@@ -5576,9 +5505,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 12,
-      "hard": 1,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttfa 卡面收口，探索牌库只保留 53062 与 04327/04328/04329 四张单面异界地点、53063/53064 放在一边并在 Act 2b 与基础 6 张破碎地点合计 8 张洗入、53065 两张按来源二选一、成功探索后遭遇牌库顶洗入探索牌库，53062 反应/53063 毁灭/53064 封印均接入，专项 70/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "53066",
