@@ -3474,7 +3474,8 @@
   });
 
   function cityTaskCount(state) {
-    const keys = ['cityFoundProcess', 'cityDissectedOrgan', 'cityInterviewedSubject', 'cityRealizedYear', 'cityActivatedDevice', 'cityCustodianControlled'];
+    const keys = ['cityFoundProcess', 'cityDissectedOrgan', 'cityInterviewedSubject', 'cityRealizedYear', 'cityActivatedDevice', 'cityCustodianControlled',
+      'cityReadAboutEarth', 'citySawFamiliarSpecimen'];
     return keys.filter((k) => !!state.flags[k]).length;
   }
   function cityCustodian(state) {
@@ -3507,7 +3508,8 @@
   function cityMarkTask(state, key, label) {
     if (state.flags[key]) return;
     state.flags[key] = true;
-    E.helpers.log(state, '任务完成：' + label + '（' + cityTaskCount(state) + '/6）');
+    const total = state.scenario === 'oa_53053' ? 8 : 6;
+    E.helpers.log(state, '任务完成：' + label + '（' + cityTaskCount(state) + '/' + total + '）');
     cityUpdateYithianEnemies(state);
     if (state.act.stage === 2 && cityTaskCount(state) >= 3) {
       E.helpers.log(state, '已完成三项任务，第二幕自动推进。');
@@ -3517,9 +3519,11 @@
   function cityUpdateYithianEnemies(state) {
     const found = !!state.flags.cityFoundProcess || !!state.flags.cityRealizedYear;
     const lab = !!state.flags.cityActivatedDevice || !!state.flags.cityDissectedOrgan;
+    const earthOrSample = !!state.flags.cityReadAboutEarth || !!state.flags.citySawFamiliarSpecimen;
     state.enemies.forEach((e) => {
       if (e.cardId === '04257' && found) { e.aloof = false; e.hunter = true; }
       if (e.cardId === '04258' && lab) { e.aloof = false; e.hunter = true; }
+      if (e.cardId === '53058' && earthOrSample) { e.aloof = false; e.hunter = true; }
     });
   }
   function cityApplyRoute(state, choice) {
@@ -3560,9 +3564,16 @@
     return { text: '花费 1 线索抽 ' + n + ' 张牌' };
   }
   function cityHandCap(state, inv) {
-    if (inv.cityIgnoresHandPenalty) return 8 + (state.locations[inv.location] && state.locations[inv.location].cardId === '04252' ? 2 : 0);
-    return Math.max(1, 8 - (Number(state.flags.cityHandPenalty) || 0) + (state.locations[inv.location] && state.locations[inv.location].cardId === '04252' ? 2 : 0));
+    const here = state.locations[inv.location];
+    const conservatory = here && here.cardId === '53057' ? -2 : 0;
+    if (inv.cityIgnoresHandPenalty) return Math.max(1, 8 + (here && here.cardId === '04252' ? 2 : 0) + conservatory);
+    return Math.max(1, 8 - (Number(state.flags.cityHandPenalty) || 0) + (here && here.cardId === '04252' ? 2 : 0) + conservatory);
   }
+  city._cityTaskCount = cityTaskCount;
+  city._cityMarkTask = cityMarkTask;
+  city._cityUpdateYithianEnemies = cityUpdateYithianEnemies;
+  city._cityHandCap = cityHandCap;
+  city._cityLinkAll = cityLinkAll;
   function cityCheckAct3(state) {
     if (state.phase === 'ended' || state.act.stage !== 3) return;
     const alive = living(state);
@@ -3946,12 +3957,16 @@
         }
       };
     }
-    if (loc.cardId === '04248' || loc.cardId === '04249' || loc.cardId === '04250') {
+    if (loc.cardId === '04248' || loc.cardId === '04249' || loc.cardId === '04250' || loc.cardId === '53055') {
       return {
         label: '弃 1 张手牌移动到另一条大厅', cost: 0,
         can: () => inv.cityHallsMovedThisTurn ? '本回合已经移动过' : ((inv.hand || []).length < 1 ? '没有手牌可弃' : null),
         use: () => {
-          const halls = ['04248', '04249', '04250'].filter((id) => id !== loc.id);
+          const halls = Object.keys(state.locations).filter((hid) => {
+            const h = state.locations[hid];
+            if (!h || hid === loc.id || h.inPlay === false) return false;
+            return h.cardId === '04248' || h.cardId === '04249' || h.cardId === '04250' || h.cardId === '53055';
+          });
           const options = [];
           (inv.hand || []).forEach((id, idx) => {
             halls.forEach((hid) => {

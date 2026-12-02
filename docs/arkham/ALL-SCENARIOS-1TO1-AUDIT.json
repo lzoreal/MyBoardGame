@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T18:27:11.069Z",
+  "generatedAt": "2026-12-02T18:42:52.658Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -16,17 +16,17 @@
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 27,
-    "A-已深审(待实测确认)": 26,
+    "A-已深审(待实测确认)": 27,
     "A-自动无红旗": 4,
-    "D-高风险": 72,
+    "D-高风险": 71,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1812,
-    "ruleGaps": 1368,
+    "flags": 1800,
+    "ruleGaps": 1364,
     "mismatch": 38,
-    "keyword": 406,
-    "process": 110,
+    "keyword": 398,
+    "process": 108,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -57,7 +57,8 @@
     "53028",
     "53038",
     "53045",
-    "53048"
+    "53048",
+    "53053"
   ],
   "rows": [
     {
@@ -5407,78 +5408,11 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "53058",
-            "name": "被奴役的实验体",
-            "keyword": "生成"
-          },
-          {
-            "id": "53058",
-            "name": "被奴役的实验体",
-            "keyword": "反击"
-          },
-          {
-            "id": "53058",
-            "name": "被奴役的实验体",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "04257",
-            "name": "大图书馆的监守人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04257",
-            "name": "大图书馆的监守人",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04258",
-            "name": "伊斯科学家",
-            "keyword": "猎手"
-          },
-          {
-            "id": "04258",
-            "name": "伊斯科学家",
-            "keyword": "猎手"
-          },
-          {
-            "id": "01177",
-            "name": "伊斯观测者",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "53054",
-            "name": "自由通行",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "04261",
-            "name": "残酷拷问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "01178",
-            "name": "提供力量",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
-          {
-            "kind": "无该剧本专项测试引用"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
-      "test": false,
+      "test": true,
       "detail": {
         "official": {
           "acts": 1,
@@ -5495,9 +5429,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 12,
-      "hard": 2,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rttfa 卡面收口，53055 南侧走廊设置时入场并与东西走廊双向连接、53056/53057 第一幕后入场、Act 2a 替换为 53054 八项任务任意三项推进、53058 囚禁对象生成于异星温室，专项 56/0，页面已验收",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "53059",

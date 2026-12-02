@@ -5555,5 +5555,264 @@
     };
   })();
 
+  /* 53053《重返天机之城》：南侧走廊、独眼穹库、异星温室、无限制进入与囚禁对象。 */
+  (function install53053ReturnContent() {
+    var sc = E.SCENARIOS.oa_53053;
+    if (!sc || !E.helpers) return;
+    var H = E.helpers;
+    var EAST = 'oa_04237_04248';
+    var WEST = 'oa_04237_04249';
+    var NORTH = 'oa_04237_04250';
+    var ID55 = 'oa_53053_rt_oa_53053_53055';
+    var ID56 = 'oa_53053_rt_oa_53053_53056';
+    var ID57 = 'oa_53053_rt_oa_53053_53057';
+
+    function clone(o) { return JSON.parse(JSON.stringify(o || {})); }
+
+    /* 通用安装把同名的“纳克特廊道”误替换成南侧走廊；先还原东/西/北三条基础走廊。 */
+    var eastNode = sc.locations[EAST];
+    if (eastNode) {
+      eastNode.cardId = '04248';
+      eastNode.name = '纳克特城大厅：东侧走廊';
+      eastNode.text = '[fast]在你回合期间，选择并弃掉一张手牌：移动到另一个纳克特城大厅。(每回合仅限一次。)';
+      eastNode.returnToCardId = null;
+      delete eastNode.returnToCardId;
+    }
+    if (sc.locations[WEST]) sc.locations[WEST].name = '纳克特城大厅：西侧走廊';
+    if (sc.locations[NORTH]) sc.locations[NORTH].name = '纳克特城大厅：北侧走廊';
+
+    sc.locations[ID55] = {
+      id: ID55, cardId: '53055', name: '纳克特城大厅：南侧走廊',
+      englishName: 'Halls of Pnakotus (Southern Corridors)',
+      clues: 1, shroud: 3, inPlay: true, revealed: true,
+      traits: '古代. 纳克特', x: 50, y: 68,
+      symbol: 'plus', connectionSymbols: ['red', 'green', 'orange', 'purple'],
+      text: '本地点与纳克特城大厅：东侧走廊和纳克特城大厅：西侧走廊互相连接。\n[fast]在你回合期间，选择并弃掉一张手牌：移动到另一个纳克特城大厅。（每回合仅限一次。）',
+      links: [EAST, WEST, ID56, ID57]
+    };
+    sc.locations[ID56] = Object.assign({}, sc.locations[ID56] || {}, {
+      id: ID56, cardId: '53056', name: '独眼穹库', englishName: 'Cyclopean Vaults',
+      clues: 1, shroud: 5, victory: 1, inPlay: false, revealed: false,
+      traits: '古代. 纳克特', x: 50, y: 36,
+      symbol: 'purple', connectionSymbols: ['plus', 'orange'],
+      text: '[action]：弃掉你手中所有非弱点卡牌。\n如果你手中没有卡牌，记住你“阅读了关于地球的知识”。\n[action][action]：如果你手中少于 5 张卡牌，抽卡直到你恰好有 5 张手牌。\n胜利 1。',
+      links: [ID55, ID57]
+    });
+    sc.locations[ID57] = Object.assign({}, sc.locations[ID57] || {}, {
+      id: ID57, cardId: '53057', name: '异星温室', englishName: 'Alien Conservatory',
+      clues: 1, shroud: 2, inPlay: false, revealed: false,
+      traits: '古代. 纳克特', x: 84, y: 36,
+      symbol: 'orange', connectionSymbols: ['plus', 'purple'],
+      text: '当你在异星温室时，你的手牌上限减少 2。\n[action]：检定[willpower](1)。如果成功，检定[agility](2)。如果成功，检定[intellect](3)。如果成功，记住你“看到了一个熟悉的标本”。',
+      links: [ID55, ID56]
+    });
+    sc.returnToAddedLocations = (sc.returnToAddedLocations || []).filter(function (id) { return id !== ID55; }).concat([ID55]);
+    sc.returnToLocationCards = sc.returnToLocationCards || {};
+    sc.returnToLocationCards['53055'] = ID55;
+    sc.returnToLocationCards['53056'] = ID56;
+    sc.returnToLocationCards['53057'] = ID57;
+
+    E.CARDS['53054'] = Object.assign({}, E.CARDS['53054'] || {}, {
+      id: '53054', cardId: '53054', name: '无限制进入', englishName: 'Unrestricted Access', type: 'act'
+    });
+    E.CARDS['53055'] = Object.assign({}, E.CARDS['53055'] || {}, {
+      id: '53055', name: '纳克特城大厅：南侧走廊', englishName: 'Halls of Pnakotus (Southern Corridors)', type: 'location'
+    });
+    E.CARDS['53056'] = Object.assign({}, E.CARDS['53056'] || {}, {
+      id: '53056', name: '独眼穹库', englishName: 'Cyclopean Vaults', type: 'location'
+    });
+    E.CARDS['53057'] = Object.assign({}, E.CARDS['53057'] || {}, {
+      id: '53057', name: '异星温室', englishName: 'Alien Conservatory', type: 'location'
+    });
+
+    var CAPTIVE = {
+      card: '53058', cardId: '53058', name: '囚禁对象', englishName: 'Captive Subjects',
+      fight: 2, evade: 4, health: 5, damage: 0, horror: 2,
+      aloof: true, retaliate: true, spawnAt: ID57,
+      traits: '怪物',
+      text: '生成：异星温室。隐蔽。反击。如果有调查员“阅读了关于地球的知识”或“看到了一个熟悉的标本”，囚禁对象失去隐蔽并获得猎手。'
+    };
+    E.registerContent({ enemies: { oa_e_53053_53058: CAPTIVE } });
+    sc.enemies = Object.assign({}, sc.enemies || {}, { rt53053Captive: CAPTIVE });
+    E.CARDS['53058'] = Object.assign({}, E.CARDS['53058'] || {}, {
+      id: '53058', name: '囚禁对象', englishName: 'Captive Subjects', type: 'enemy'
+    });
+
+    /* Act 2a：53054 Unrestricted Access，8 项任务中任意 3 项为真即推进。 */
+    var stage2 = sc.act[1];
+    var stage2All = sc.actAll && sc.actAll[1];
+    if (stage2) {
+      var newAct2 = Object.assign({}, stage2, {
+        id: '53054', cardId: '53054', name: '无限制进入', label: '场景 2 · 无限制进入',
+        text: '目标 - 如果以下任意三项为真，你必须推进：找到过程；解剖器官；访谈对象；意识到年份；启动装置；控制保管者；阅读关于地球的知识；看到一个熟悉的标本。'
+      });
+      sc.act[1] = newAct2;
+      if (stage2All) sc.actAll[1] = Object.assign({}, stage2All, newAct2);
+    }
+    sc.encounters = (sc.encounters || []).concat([
+      { key: 'oa_e_53053_53058', name: '囚禁对象' },
+      { key: 'oa_e_53053_53058', name: '囚禁对象' }
+    ]);
+
+    function nodeByCard(state, cardId) {
+      return Object.keys(state.locations).filter(function (id) {
+        return String((state.locations[id] || {}).cardId) === String(cardId);
+      })[0];
+    }
+    function exactLinks(state) {
+      var ids = {
+        53055: nodeByCard(state, '53055'), 53056: nodeByCard(state, '53056'), 53057: nodeByCard(state, '53057'),
+        04248: nodeByCard(state, '04248'), 04249: nodeByCard(state, '04249'), 04250: nodeByCard(state, '04250')
+      };
+      var id55 = ids[53055], id56 = ids[53056], id57 = ids[53057];
+      var e = ids[04248], w = ids[04249], n = ids[04250];
+      if (!id55 || !e || !w) return;
+      var want55 = [e, w, id56, id57].filter(Boolean);
+      Object.keys(state.locations).forEach(function (id) {
+        var l = state.locations[id];
+        if (!l || !l.links) return;
+        if (id !== id55) {
+          l.links = l.links.filter(function (x) { return x !== id55; });
+          if (id === id56 || id === id57) l.links = [id55, id === id56 ? id57 : id56].filter(Boolean);
+        }
+      });
+      state.locations[id55].links = want55;
+      [e, w].forEach(function (id) {
+        var l = state.locations[id];
+        l.links = l.links || [];
+        if (l.links.indexOf(id55) < 0) l.links.push(id55);
+      });
+      if (n) n.links = (n.links || []).filter(function (x) { return x !== id55; });
+    }
+
+    var baseSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function (state, payload) {
+      if (baseSetup) baseSetup(state, payload);
+      state.flags = state.flags || {};
+      var id55 = nodeByCard(state, '53055');
+      var id56 = nodeByCard(state, '53056');
+      var id57 = nodeByCard(state, '53057');
+      if (id55) { state.locations[id55].inPlay = true; state.locations[id55].revealed = true; state.locations[id55].clues = 1; }
+      [id56, id57].forEach(function (id) {
+        if (!id) return;
+        state.locations[id].inPlay = false;
+        state.locations[id].revealed = false;
+        state.locations[id].clues = 1;
+      });
+      exactLinks(state);
+      state.flags.rt53053Locations = { south: id55, vaults: id56, conservatory: id57 };
+      H.log(state, '重返天机之城：南侧走廊入场；独眼穹库与异星温室放在一边，等待第一幕后入场。');
+    };
+
+    var baseActAdv = sc.hooks.actAdvanced;
+    sc.hooks.actAdvanced = function (state, payload) {
+      if (baseActAdv) baseActAdv(state, payload);
+      if (!payload || payload.from !== 1) return;
+      var id56 = nodeByCard(state, '53056');
+      var id57 = nodeByCard(state, '53057');
+      [id56, id57].forEach(function (id) {
+        if (!id) return;
+        state.locations[id].inPlay = true;
+        state.locations[id].revealed = true;
+        if (state.locations[id].clues == null) state.locations[id].clues = 1;
+      });
+      if (sc._cityLinkAll) sc._cityLinkAll(state);
+      exactLinks(state);
+      H.log(state, '第一幕后：独眼穹库与异星温室进入游戏。');
+    };
+
+    var baseSpawn = sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (baseSpawn) baseSpawn(state, payload);
+      var e = payload && payload.enemy;
+      if (e && String(e.cardId) === '53058'
+        && (state.flags.cityReadAboutEarth || state.flags.citySawFamiliarSpecimen)) {
+        e.aloof = false; e.hunter = true;
+      }
+    };
+
+    function mark(state, key, label) {
+      if (sc._cityMarkTask) sc._cityMarkTask(state, key, label);
+      else {
+        state.flags[key] = true;
+        if (sc._cityUpdateYithianEnemies) sc._cityUpdateYithianEnemies(state);
+      }
+    }
+    function isWeaknessCard(id) {
+      var c = E.CARDS[id] || {};
+      return /weakness/i.test(String(c.subtype || '')) || /弱点/i.test(String(c.type || ''));
+    }
+
+    var baseLocFor = sc.locationAbilityFor;
+    function extraAbilities(state, loc, inv) {
+      var cardId = String((loc || {}).cardId || '');
+      if (cardId === '53056') {
+        return [{
+          label: '行动：弃掉所有非弱点手牌（空手则记录阅读地球）', cost: 1,
+          can: function (st) { return st.flags.cityReadAboutEarth ? '已经阅读过关于地球的知识' : null; },
+          use: function (st, who) {
+            var kept = [];
+            var n = 0;
+            (who.hand || []).forEach(function (id) {
+              if (isWeaknessCard(id)) kept.push(id);
+              else { who.discard = who.discard || []; who.discard.push(id); n += 1; }
+            });
+            who.hand = kept;
+            if (!who.hand.length) {
+              mark(st, 'cityReadAboutEarth', '阅读了关于地球的知识');
+              H.log(st, who.name + ' 在独眼穹库读完了关于地球的全部知识。');
+              return { text: '弃掉 ' + n + ' 张手牌，记录“阅读了关于地球的知识”' };
+            }
+            return { text: '弃掉 ' + n + ' 张非弱点手牌' };
+          }
+        }, {
+          label: '行动，行动：手牌少于 5 张时补至 5 张', cost: 2,
+          can: function (st, who) { return (who.hand || []).length >= 5 ? '手牌已有至少 5 张' : null; },
+          use: function (st, who) {
+            var n = 5 - (who.hand || []).length;
+            if (n > 0) H.drawCards(st, who, n);
+            H.log(st, who.name + ' 在独眼穹库补足手牌至 5 张。');
+            return { text: '抽 ' + Math.max(0, n) + ' 张手牌' };
+          }
+        }];
+      }
+      if (cardId === '53057') {
+        return [{
+          label: '行动：意志 1 → 敏捷 2 → 智力 3，记住熟悉的标本', cost: 1,
+          can: function (st) { return st.flags.citySawFamiliarSpecimen ? '已经看过熟悉的标本' : null; },
+          use: function (st, who, l, rng) {
+            return H.runTestThen(st, 'will', 1, rng || Math.random, { inv: who }, function (ok1) {
+              if (!ok1) return { text: '意志检定失败，标本被惊扰' };
+              return H.runTestThen(st, 'agi', 2, rng || Math.random, { inv: who }, function (ok2) {
+                if (!ok2) return { text: '敏捷检定失败，标本逃脱' };
+                return H.runTestThen(st, 'int', 3, rng || Math.random, { inv: who }, function (ok3) {
+                  if (!ok3) return { text: '智力检定失败，无法理解标本' };
+                  mark(st, 'citySawFamiliarSpecimen', '看到了一个熟悉的标本');
+                  H.log(st, who.name + ' 在异星温室认出了熟悉的标本。');
+                  return { text: '记录“看到了一个熟悉的标本”' };
+                });
+              });
+            });
+          }
+        }];
+      }
+      return null;
+    }
+    sc.locationAbilityFor = function (state, loc, inv) {
+      var extra = extraAbilities(state, loc, inv);
+      if (extra && extra.length) return extra[0];
+      return baseLocFor ? baseLocFor(state, loc, inv) : null;
+    };
+    sc.locationAbilitiesFor = function (state, loc, inv) {
+      var extra = extraAbilities(state, loc, inv);
+      if (extra) return extra;
+      var base = baseLocFor ? baseLocFor(state, loc, inv) : null;
+      return base ? [base] : [];
+    };
+
+    sc.how = '重返版：53055 南侧走廊设置时入场并与东西走廊双向连接；53056 独眼穹库、53057 异星温室放在一边，第一幕后入场；Act 2a 替换为 53054 无限制进入（8 项任务任意 3 项推进）；53058 囚禁对象生成于异星温室，阅读地球或看到标本后失去隐蔽并获得猎手。其余 04237 合作/反抗、六项基础任务、议程与结局继承。';
+  })();
+
   E.returnToBaseMap = RETURN_TO_BASE;
 })();
