@@ -3766,6 +3766,15 @@ window.ArkhamEngine = (function () {
     (inv.assetInstances || []).forEach((a) => { a.exhausted = false; });
   }
 
+  function frozenExtra(state, inv, type) {
+    if (!inv || !(inv.threats || []).some((t) => t.cardId === '03226')) return 0;
+    return state.flags && state.flags['__round:frozen:' + type] === state.round ? 0 : 1;
+  }
+  function markFrozen(state, inv, type) {
+    if (!inv || !(inv.threats || []).some((t) => t.cardId === '03226')) return;
+    state.flags = state.flags || {};
+    state.flags['__round:frozen:' + type] = state.round;
+  }
   function spendAction(inv, n) {
     if (inv.actions < n) return false;
     inv.actions -= n;
@@ -5533,7 +5542,9 @@ window.ArkhamEngine = (function () {
       const moveCardExtra = typeof scMove.actionCost === 'function'
         ? Math.max(0, Number(scMove.actionCost(state, inv, 'move')) || 0)
         : 0;
-      if (!spendAction(inv, 1 + moveExtra + moveCardExtra)) return { ok: false, msg: '行动点不够' };
+      const frozMove = frozenExtra(state, inv, 'move');
+      if (!spendAction(inv, 1 + moveExtra + moveCardExtra + frozMove)) return { ok: false, msg: '行动点不够' };
+      if (frozMove) markFrozen(state, inv, 'move');
       if (typeof scMove.actionCostPaid === 'function') scMove.actionCostPaid(state, inv, 'move');
       inv.movesThisRound = (Number(inv.movesThisRound) || 0) + 1;
       const finishMove = () => {
@@ -5987,7 +5998,9 @@ window.ArkhamEngine = (function () {
       const fightCardExtra = typeof scFight.actionCost === 'function'
         ? Math.max(0, Number(scFight.actionCost(state, inv, 'fight')) || 0)
         : 0;
-      if (!spendAction(inv, 1 + fightCardExtra)) return { ok: false, msg: '行动点不够' };
+      const frozFight = frozenExtra(state, inv, 'fight');
+      if (!spendAction(inv, 1 + fightCardExtra + frozFight)) return { ok: false, msg: '行动点不够' };
+      if (frozFight) markFrozen(state, inv, 'fight');
       if (typeof scFight.actionCostPaid === 'function') scFight.actionCostPaid(state, inv, 'fight');
       let attackDmg = 1;
       (inv.assets || []).forEach((a) => { if (CARDS[a].damage) attackDmg += CARDS[a].damage; });
@@ -6067,7 +6080,9 @@ window.ArkhamEngine = (function () {
       const evadeCardExtra = typeof scEvade.actionCost === 'function'
         ? Math.max(0, Number(scEvade.actionCost(state, inv, 'evade')) || 0)
         : 0;
-      if (!spendAction(inv, 1 + evadeCardExtra)) return { ok: false, msg: '行动点不够' };
+      const frozEvade = frozenExtra(state, inv, 'evade');
+      if (!spendAction(inv, 1 + evadeCardExtra + frozEvade)) return { ok: false, msg: '行动点不够' };
+      if (frozEvade) markFrozen(state, inv, 'evade');
       if (typeof scEvade.actionCostPaid === 'function') scEvade.actionCostPaid(state, inv, 'evade');
       state.testAction = 'evade';
       state.lastTestEnemyTraits = e.traits || '';

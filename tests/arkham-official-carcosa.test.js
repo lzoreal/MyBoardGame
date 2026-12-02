@@ -1180,8 +1180,8 @@ eq('队列结算完毕', lkSt.pendingChoice, null);
 /* ---------------- 03200 真相幻影 ---------------- */
 st = newGame('oa_03200');
 eq('真相幻影已注册', !!E.SCENARIOS.oa_03200, true);
-eq('起点蒙巴纳斯', st.inv.location, '03208');
-eq('地点数量', Object.keys(st.locations).length, 13);
+eq('起点奥赛火车站', st.inv.location, '03214');
+eq('设置后保留 10 个地点', Object.keys(st.locations).length, 10);
 eq('第一幕 2 线索', st.act.clues, 2);
 eq('第一议程 6 doom', st.agenda.max, 6);
 ok('第一幕卡面是 03204/03205', ['03204', '03205'].includes(st.act.cardId));
@@ -1190,28 +1190,47 @@ st.inv.clues = 2;
 st.inv.actions = 3;
 st = E.act(st, { type: 'advanceAct' }, st.inv.id, rng).state;
 eq('推进到第二幕', st.act.stage, 2);
-eq('线索路径进入闻风追影', st.act.cardId, '03206');
-eq('风琴手在队长所在地点生成', st.enemies.some((e) => e.key === 'poOrganist' && e.location === '03208'), true);
+eq('v.I 线索路径进入闻风追影', st.act.cardId, '03206');
+eq('风琴手在队长所在地点生成', st.enemies.some((e) => e.key === 'poOrganist' && e.location === st.inv.location), true);
 eq('风琴手不能受伤', E.SCENARIOS.oa_03200.enemies.poOrganist.immuneDamage, true);
 eq('风琴手初始线索 0', st.enemies.find((e) => e.key === 'poOrganist').clues, 0);
 
-st.inv.clues = 3;
+st.inv.clues = 0;
 st.inv.actions = 10;
-for (let i = 0; i < 3; i++) E.act(st, { type: 'actAbility' }, st.inv.id, rng);
+for (let i = 0; i < 3; i++) {
+  st.round = i + 1;
+  st.flags['__round:poCluesRound'] = 0;
+  st.inv.clues = 1;
+  st.pendingChoice = null;
+  E.SCENARIOS.oa_03200.hooks.enemyAttackedByInvestigator(st, { success: true, enemy: st.enemies.find((e) => e.key === 'poOrganist'), inv: st.inv });
+  const choice = st.pendingChoice.options[0].key;
+  st = E.act(st, { type: 'choose', choice }, st.inv.id, rng).state;
+}
 eq('风琴手拿到 3 线索', st.enemies.find((e) => e.key === 'poOrganist').clues, 3);
 eq('进入 R1/R2 选择', st.pendingResolution && st.pendingResolution.choices.join(','), 'R1,R2');
 
-/* 毁灭路径 */
+/* 毁灭路径：v.I 仍进入 2a，只是风琴手改在最远地点生成并全员受 2 恐惧 */
 st = newGame('oa_03200');
 st.agenda.doom = 3;
+const beforeHorror = st.inv.horror;
 E.SCENARIOS.oa_03200.hooks.roundEnd(st);
 eq('轮末毁灭≥3进入第二幕', st.act.stage, 2);
-eq('毁灭路径卡面 03207', st.act.cardId, '03207');
-eq('另一版本风琴手生成', st.enemies.some((e) => e.key === 'poOrganist2'), true);
+eq('v.I 毁灭路径仍进入 03206', st.act.cardId, '03206');
+eq('毁灭推进全员受 2 恐惧', st.inv.horror, beforeHorror + 2);
+
+/* v.II 毁灭推进才进入 03207 */
+st = newGame('oa_03200');
+st.flags.poActVersion = 'II';
+st.act.cardId = '03205';
+st.agenda.doom = 3;
+E.SCENARIOS.oa_03200.hooks.roundEnd(st);
+eq('v.II 毁灭路径卡面 03207', st.act.cardId, '03207');
+eq('v.II 毁灭路径生成藐视绝望', st.enemies.some((e) => e.key === 'poOrganist2'), true);
 
 /* 议程 2 生成拜亚基 */
 st = newGame('oa_03200');
 E.helpers.advanceAgenda(st);
+st = E.act(st, { type: 'choose', choice: 'stay' }, st.inv.id, rng).state;
 E.helpers.advanceAgenda(st);
 eq('议程到第 3 段', st.agenda.stage, 3);
 eq('拜亚基在卢森堡公园', st.enemies.some((e) => e.key === 'poByakhee' && e.location === '03220'), true);
@@ -1224,10 +1243,14 @@ eq('苍白面具已注册', !!E.SCENARIOS.oa_03240, true);
 eq('起点地狱之门', st.inv.location, '03247');
 eq('11 个墓穴地点全部入场', Object.keys(st.locations).length, 11);
 eq('第一幕 0 线索', st.act.clues, 0);
-eq('死亡鬼灵在地狱之门', st.enemies.some((e) => e.key === 'pmSpirit' && e.location === '03247'), true);
+eq('死亡鬼灵不预先入场', st.enemies.some((e) => e.key === 'pmSpirit'), false);
 eq('地狱之门只连接初始放出的 2 个地点', st.locations['03247'].links.length, 2);
 eq('地下墓穴牌库剩 8 张', st.flags.pmDeck.length, 8);
+eq('牌库底部 5 张含暗影坟墓与堵塞通道', st.flags.pmDeck.slice(-5).includes('03256') && st.flags.pmDeck.slice(-5).includes('03257'), true);
 eq('开局共有 3 个地点入场', Object.keys(st.locations).filter((id) => st.locations[id].inPlay !== false).length, 3);
+
+E.helpers.advanceAgenda(st);
+eq('第一议程结束死亡鬼灵在起始地点', st.enemies.some((e) => e.key === 'pmSpirit' && e.location === '03247'), true);
 
 E.SCENARIOS.oa_03240.hooks.enterLocation(st, { location: st.locations['03257'] });
 eq('暗影坟墓揭示推进第二幕', st.act.stage, 2);
@@ -1725,13 +1748,16 @@ eq('尖啸拜亚基与调查员交战', st.inv.engagedWith.length > 0, true);
 /* 03200 地点修正与锁定 */
 st = newGame('oa_03200');
 st.inv.location = '03213';
+if (!st.locations['03213']) {
+  st.locations['03213'] = Object.assign({ id: '03213', name: '加尼叶歌剧院', inPlay: true, revealed: true, links: [], clues: 1, shroud: 6 }, E.SCENARIOS.oa_03200._locSpec['03213']);
+}
 E.helpers.runTest(st, 'int', 8, rng, { investigate: true });
 eq('歌剧院基础值翻倍', st.lastTest.base, st.inv.stats.int * 2);
 st.inv.location = '03215';
 st.locations['03215'].clues = 0;
 E.SCENARIOS.oa_03200.hooks.investigate(st, { success: true, location: st.locations['03215'], inv: st.inv });
 eq('公墓最后线索后锁移动', st.inv.moveLock.loc, '03215');
-E.SCENARIOS.oa_03200.hooks.enterLocation(st, { location: st.locations['03218'], inv: st.inv });
+E.SCENARIOS.oa_03200.hooks.enterLocation(st, { location: { id: '03218' }, inv: st.inv, wasRevealed: false });
 eq('玛黑区进入后锁移动', st.inv.moveLock.loc, '03218');
 const canalEnemy = E.helpers.spawnEnemy(st, 'poByakhee', '03216');
 st.inv.location = '03216';

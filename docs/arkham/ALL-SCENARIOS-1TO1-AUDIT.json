@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T03:36:51.310Z",
+  "generatedAt": "2026-12-02T04:12:32.622Z",
   "scripts": 64,
   "failedScripts": [],
   "official": 153,
@@ -12,21 +12,21 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 26,
+    "B-轻风险": 24,
     "D-已深审未修": 1,
     "D-占位": 1,
-    "C-中风险": 30,
-    "A-已深审(待实测确认)": 9,
+    "C-中风险": 29,
+    "A-已深审(待实测确认)": 12,
     "A-自动无红旗": 4,
     "D-高风险": 77,
     "B-单红旗": 5
   },
   "totals": {
-    "flags": 1947,
-    "ruleGaps": 1458,
+    "flags": 1936,
+    "ruleGaps": 1450,
     "mismatch": 42,
-    "keyword": 447,
-    "process": 132,
+    "keyword": 444,
+    "process": 129,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -35,6 +35,9 @@
     "03061",
     "03120",
     "03159",
+    "03200",
+    "03240",
+    "03274",
     "03316",
     "01120",
     "02195",
@@ -3149,23 +3152,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "03216",
-            "name": "圣马丁运河",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "03217",
-            "name": "玛黑区",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -3184,9 +3172,10 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方规则书与 apot 全卡逐项收口，10 个地点、v.I/v.II 两版第一幕、2a/2b、三夜确信/疑惑分流、风琴手两版本与 5 张遭遇，专项 51/51，Carcosa 630/630",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03274",
@@ -3200,23 +3189,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "03275",
-            "name": "浪潮汹涌",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "03278",
-            "name": "仪式开始",
-            "kind": "议程规则文本无自定义入口"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -3235,9 +3209,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 bsr 全卡逐项审计，双议程轨道、两版第一/第二幕、第三幕 3a/3c、R1-R3、全部遭遇与地点，四个专项 33+81+65+39 全过",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03316",
@@ -3488,50 +3463,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "03258",
-            "name": "地下墓穴讲师",
-            "keyword": "生成"
-          },
-          {
-            "id": "03259",
-            "name": "尸体寄居者",
-            "keyword": "生成"
-          },
-          {
-            "id": "03259",
-            "name": "尸体寄居者",
-            "keyword": "涌动|Surge"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "03257",
-            "name": "暗影坟墓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "03259",
-            "name": "尸体寄居者",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "03262",
-            "name": "地下深坑",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "03262",
-            "name": "地下深坑",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -3550,9 +3484,10 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方规则书与 tpm 全卡逐项收口，11 个墓穴、随机起点与底部 5 张牌库、死亡鬼灵/石丸春子/苍白面具、逃出生天与引领道路，专项 29/29，Carcosa 630/630",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03159",
@@ -16643,7 +16578,7 @@
           "acts": 3,
           "agendas": 3,
           "locations": 13,
-          "enemies": 3,
+          "enemies": 4,
           "encounters": 5
         },
         "official": {

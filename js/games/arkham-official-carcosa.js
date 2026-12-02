@@ -5906,19 +5906,19 @@
       '03253': { revealDirs: ['up', 'down', 'right'] },
       '03254': { revealDirs: ['up', 'right'], preMoveTest: { stat: 'agi', difficulty: 3, damage: 1, onlyUnrevealed: true } },
       '03255': { revealDirs: ['down', 'right'], text: '回合结束受 1 直接伤害，或失去 5 资源。' },
-      '03256': { onReveal: [{ damage: 2 }, { log: '堵塞通道：你受到 2 点伤害，本轮不能离开。' }] },
+      '03256': {},
       '03257': { onReveal: [{ flag: 'pmFoundShadow' }, { log: '暗影坟墓：苍白面具下的男子就在这里。' }] }
     },
     encounters: [
-      { id: '03260', cardId: '03260', name: '墙中之眼', ops: [{ test: { stat: 'will', difficulty: 3, label: '墙中之眼', onFail: [{ horror: 1 }, { horror: 1 }, { horror: 1 }] } }] },
-      { id: '03261', cardId: '03261', name: '身后暗影', ops: [{ horror: 1 }, { log: '身后暗影：你总觉得有人跟着，受 1 恐惧。' }] },
-      { id: '03262', cardId: '03262', name: '地下深坑', ops: [{ flag: 'pmPit' }, { log: '地下深坑附属到当前地点，隐藏值 +1。' }] }
+      { id: '03260', cardId: '03260', name: '墙中之眼', effect: 'pmEyes' },
+      { id: '03261', cardId: '03261', name: '身后暗影', effect: 'pmShadow' },
+      { id: '03262', cardId: '03262', name: '地下深坑', effect: 'pmPit' }
     ],
     enemies: {
       pmSpirit: {
-        card: '03241b', name: '死亡鬼灵', fight: 3, evade: 3, health: 5,
-        damage: 2, horror: 2, hunter: true, retaliate: true, elite: true,
-        spawnAt: '03247', traits: '怪物. 灵怪. 精英'
+        card: '03241b', name: '死亡鬼灵', fight: 3, evade: 3, health: 5, healthPerInvestigator: true,
+        damage: 2, horror: 2, hunter: true, retaliate: true, elite: true, victory: 2,
+        traits: '怪物. 灵怪. 精英'
       },
       pmTeacher: {
         card: '03258', name: '地下墓穴讲师', fight: 3, evade: 2, health: 2,
@@ -5927,6 +5927,10 @@
       pmHost: {
         card: '03259', name: '尸体寄居者', fight: 3, evade: 4, health: 5,
         damage: 2, horror: 1, hunter: true, retaliate: true, traits: '怪物'
+      },
+      pmHaruko: {
+        card: '03069b', name: '石丸春子', fight: 2, evade: 4, health: 5,
+        damage: 0, horror: 2, hunter: true, elite: true, traits: '怪物. 附身. 精英'
       },
       pmMask: {
         card: '03059', name: '苍白面具下的男子', fight: 4, evade: 4, health: 4,
@@ -5962,6 +5966,48 @@
   });
 
   const pm = E.SCENARIOS.oa_03240;
+  E.registerEncounterEffect('pmEyes', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'will', 3, rng, { inv: inv, label: '墙中之眼' }, (success) => {
+      if (success) return;
+      const t = state.lastTest || {};
+      const failBy = Math.max(1, (Number(t.difficulty) || 3) - (Number(t.total) || 0));
+      E.helpers.takeHorror(state, inv, failBy);
+      logAdd(state, '墙中之眼：意志(3)失败 ' + failBy + ' 点，受 ' + failBy + ' 恐惧。');
+    });
+  });
+  E.registerEncounterEffect('pmShadow', (state, card, rng, inv) => {
+    inv.threats = inv.threats || [];
+    if (inv.threats.some((t) => t.cardId === '03261')) {
+      logAdd(state, '身后暗影：每名调查员限 1 张，已有副本则弃掉新的一张。');
+      return;
+    }
+    const threat = {
+      id: inv.threats.length + 1, cardId: '03261', name: '身后暗影', type: 'treachery', invId: inv.id,
+      resolve: (s, who, t) => {
+        who.threats = who.threats.filter((x) => x !== t);
+        logAdd(state, '身后暗影：你回头看了一眼，暗影散去。');
+        return { text: '你回头看了一眼。' };
+      }
+    };
+    inv.threats.push(threat);
+    logAdd(state, '身后暗影进入 ' + inv.name + ' 的威胁区。');
+  });
+  E.registerEncounterEffect('pmPit', (state, card, rng, inv) => {
+    state.encounterAttachments = state.encounterAttachments || [];
+    const old = state.encounterAttachments.find((a) => a.cardId === '03262');
+    if (old) {
+      const oldLoc = state.locations[old.location];
+      if (oldLoc) oldLoc.shroud = Math.max(0, (Number(oldLoc.shroud) || 0) - 1);
+      state.encounterAttachments = state.encounterAttachments.filter((a) => a !== old);
+      logAdd(state, '地下深坑：已有副本，弃掉旧的一张并涌浪。');
+      E.helpers.drawEncounter(state, rng, inv);
+    }
+    const loc = state.locations[inv.location];
+    if (!loc) return;
+    loc.shroud = (Number(loc.shroud) || 0) + 1;
+    state.encounterAttachments.push({ cardId: '03262', name: '地下深坑', location: inv.location, ownerId: inv.id });
+    logAdd(state, '地下深坑附属于' + loc.name + '，隐蔽 +1。');
+  });
 
   const PM_DIR = { up: [0, -18], down: [0, 18], left: [-22, 0], right: [22, 0] };
 
@@ -6043,19 +6089,25 @@
       l.links = [];
       l.revealed = false;
     });
-    const start = state.locations['03247'];
-    start.inPlay = true;
-    start.revealed = true;
-    start.x = 50;
-    start.y = 50;
-    state.flags.pmDeck = pmShuffle(PM_LOCS.filter((id) => id !== '03247'));
-    pmPlace(state, '03247', 'up');
-    pmPlace(state, '03247', 'down');
-    const placed = Object.keys(state.locations).filter((id) => state.locations[id].inPlay !== false);
-    E.helpers.spawnEnemy(state, 'pmSpirit', '03247');
-    const teacherLoc = placed.find((id) => id !== '03247') || '03247';
-    E.helpers.spawnEnemy(state, 'pmTeacher', teacherLoc);
-    logAdd(state, '死亡鬼灵在地狱之门，地下墓穴讲师在' + state.locations[teacherLoc].name + '。');
+    const startPool = PM_LOCS.filter((id) => id !== '03247' && id !== '03256' && id !== '03257');
+    const start = state.flags.pmAwokeInCatacombs
+      ? startPool[Math.floor(Math.random() * startPool.length)]
+      : '03247';
+    state.flags.pmStartId = start;
+    const startLoc = state.locations[start];
+    startLoc.inPlay = true;
+    startLoc.revealed = true;
+    startLoc.x = 50;
+    startLoc.y = 50;
+    const rest = PM_LOCS.filter((id) => id !== start && id !== '03256' && id !== '03257');
+    const bottomExtra = pmShuffle(rest).slice(0, 3);
+    const bottom = ['03256', '03257'].concat(bottomExtra);
+    const top = rest.filter((id) => bottomExtra.indexOf(id) < 0);
+    state.flags.pmDeck = pmShuffle(top).concat(bottom);
+    for (const p of living(state)) p.location = start;
+    state.inv.location = start;
+    pmRevealDraw(state, startLoc);
+    logAdd(state, '设置：起始地点为' + startLoc.name + '，地下墓穴牌库底部 5 张含暗影坟墓与堵塞通道。');
   };
 
   /* 揭示时按卡面方向从地下墓穴牌库顶放置地点。 */
@@ -6066,7 +6118,11 @@
       const n = pmRevealDraw(state, loc);
       if (n) logAdd(state, loc.name + '：从地下墓穴牌库放置 ' + n + ' 个地点。');
     }
-    if (loc.id === '03256' && payload.inv) {
+    if (loc.id === '03256' && payload.inv && state.act.cardId !== '03246') {
+      if (payload.wasRevealed === false) {
+        E.helpers.takeDamage(state, payload.inv, 2);
+        logAdd(state, '堵塞通道：你受到 2 点伤害。');
+      }
       payload.inv.moveLock = { loc: '03256', round: state.round };
       logAdd(state, '堵塞通道：本轮不能离开。');
     }
@@ -6100,6 +6156,17 @@
     if (!payload) return;
     const inv = (state.players || []).find((p) => p.id === payload.inv);
     if (!inv) return;
+    if (payload.id === 'pm-shadow') {
+      if (payload.choice === 'resources') {
+        inv.resources = 0;
+        logAdd(state, '身后暗影：弃掉全部资源。');
+      } else {
+        inv.hand.forEach((id) => inv.discard.push(id));
+        inv.hand = [];
+        logAdd(state, '身后暗影：弃掉全部手牌。');
+      }
+      inv.threats = (inv.threats || []).filter((t) => t.cardId !== '03261');
+    }
     if (payload.id === 'pm-well') {
       if (payload.choice === 'horror') E.helpers.takeHorror(state, inv, 1);
       else {
@@ -6146,6 +6213,21 @@
   pm.hooks.actAdvanced = (state, payload) => {
     if (pmActBase) pmActBase(state, payload);
     if (!payload) return;
+    if (payload.stage === 2) {
+      const harukoSlain = !!(state.flags.lkHarukoSlain || state.flags['VIPs Slain']);
+      if (!harukoSlain) {
+        E.helpers.spawnEnemy(state, 'pmHaruko', state.flags.pmStartId || '03247');
+        logAdd(state, '第一幕后：石丸春子不在 VIPs Slain，她在起始地点生成。');
+      }
+      if (!(state.enemies || []).some((e) => e.key === 'pmMask')) {
+        const mask = E.helpers.spawnEnemy(state, 'pmMask', '03257');
+        if (mask) {
+          const n = Math.max(1, living(state).length);
+          mask.health += n;
+          mask.maxHealth += n;
+        }
+      }
+    }
     if (payload.stage === 3) {
       state.act.cardId = state.flags.pmConviction ? '03245' : '03246';
     }
@@ -6172,15 +6254,69 @@
     }
   };
 
+  const pmAgendaBase = pm.hooks.agendaAdvanced;
+  pm.hooks.agendaAdvanced = (state, payload) => {
+    if (pmAgendaBase) pmAgendaBase(state, payload);
+    if (!payload || payload.stage !== 2) return;
+    const start = state.flags.pmStartId || '03247';
+    if (!(state.enemies || []).some((e) => e.key === 'pmSpirit')) {
+      E.helpers.spawnEnemy(state, 'pmSpirit', start);
+      logAdd(state, '第一议程结束：死亡鬼灵在起始地点生成。');
+    }
+  };
+
   /* 第三幕：轮末地狱之门在场时弃掉最远地点；全员到位则推进。 */
+  pm.hooks.playerTurnEnd = (state, payload) => {
+    const inv = (payload && payload.inv) || state.inv;
+    if (!inv || !(inv.threats || []).some((t) => t.cardId === '03261')) return;
+    if (state.pendingChoice) return;
+    state.pendingChoice = {
+      id: 'pm-shadow', inv: inv.id, invName: inv.name,
+      q: '身后暗影：回合结束前没有回头。弃掉全部资源，或弃掉全部手牌？',
+      options: [{ key: 'resources', label: '弃掉全部资源' }, { key: 'hand', label: '弃掉全部手牌' }]
+    };
+  };
+
   pm.hooks.roundEnd = (state) => {
+    const pits = (state.encounterAttachments || []).filter((a) => a.cardId === '03262');
+    if (pits.length) {
+      pits.forEach((at) => {
+        const loc = state.locations[at.location];
+        if (!loc) return;
+        living(state).filter((p) => p.location === at.location).forEach((p) => E.helpers.takeDamage(state, p, 3));
+        loc.shroud = Math.max(0, (Number(loc.shroud) || 0) - 1);
+        logAdd(state, '地下深坑：' + loc.name + ' 的调查员各受 3 伤害，深坑弃掉。');
+      });
+      state.encounterAttachments = (state.encounterAttachments || []).filter((a) => a.cardId !== '03262');
+    }
     if (state.act.stage !== 3) return;
     const target = state.act.cardId === '03245' ? '03247' : '03256';
     if (state.act.cardId === '03245' && state.locations['03247'] && state.locations['03247'].inPlay !== false) {
-      const far = PM_LOCS.find((id) => !living(state).some((p) => p.location === id));
+      let far = null;
+      let farDist = -1;
+      Object.keys(state.locations).forEach((id) => {
+        if (id === '03247' || state.locations[id].inPlay === false) return;
+        const route = E.helpers.nextStepToward(state, '03247', id);
+        const dist = route ? route.dist : 0;
+        if (dist > farDist) { far = id; farDist = dist; }
+      });
       if (far) {
+        const farLoc = state.locations[far];
+        const links = (farLoc.links || []).filter((id) => state.locations[id]);
+        const dest = links[0] || '03247';
+        const movedPlayers = living(state).filter((p) => p.location === far);
+        const movedEnemies = (state.enemies || []).filter((e) => e.location === far && e.health > 0);
+        movedPlayers.forEach((p) => {
+          p.location = dest;
+          E.helpers.takeDamage(state, p, 2);
+        });
+        movedEnemies.forEach((e) => {
+          e.location = dest;
+          E.helpers.damageEnemy(state, e, 2);
+        });
         Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== far); });
         delete state.locations[far];
+        logAdd(state, '逃出生天：最远的' + farLoc.name + '塌陷，其中调查员与敌人被移到' + (state.locations[dest] ? state.locations[dest].name : dest) + '并各受 2 伤害。');
       }
     }
     if (living(state).every((p) => p.location === target)) {
@@ -6201,15 +6337,15 @@
     campaign: 'The Path to Carcosa',
     name: '真相幻影', subtitle: 'Phantom of Truth',
     order: 30005, next: 'oa_03240', xp: 3,
-    start: '03208', startLabel: '在蒙巴纳斯下车',
+    start: '03214', startLabel: '在奥赛火车站开始',
     intro: '巴黎的夜雾里，风琴声从每一条街巷传来。你们追着那个穿黑衣的高个子，越走越深。',
     how: '官方流程：巴黎轨道沿线地点互通，剧院/公墓/运河为支线。第一幕可花 2 线索推进，也可在轮末场上毁灭≥3 时推进；两条路决定第二幕版本。第二幕「闻风追影」要把 3 线索放到风琴手上；「暗影缠身」改为熬过三个夜晚。风琴手不能受到伤害，只能靠线索/躲避推进。',
     map: '03208>03209,03210,03211;03209>03208,03211,03212;03210>03209,03211,03212;03211>03209,03210,03212;03212>03214,03217,03218;03213>03214;03214>03212,03213,03215,03216;03215>03214;03216>03214,03217;03217>03218,03219;03218>03217,03219;03219>03218,03220;03220>03219',
     locations: {
-      '03208': { ability: { label: '快速：弃 1 张手牌换资源', ops: [{ discardHand: 1 }, { resource: 2 }] } },
+      '03208': { ability: { label: '快速：弃 1 张手牌，获得等同意志图标数的资源（每轮一次）', cost: 0, oncePerRound: 'poMontparnasse' } },
       '03209': { ability: { label: '行动：揭示每人牌库顶，可打出支援（每轮一次）', oncePerRound: 'poTopCard', ops: [{ draw: 1 }, { log: '你打出揭示的支援牌。' }] } },
       '03210': { ability: { label: '行动：花 1 资源放补给/子弹', ops: [{ resource: -1 }, { log: '你在控制的一张卡上放置 1 个补给或子弹。' }] } },
-      '03211': { onReveal: [{ horror: 2 }, { log: '大木偶剧场：你受到 2 点恐惧。' }] },
+      '03211': {},
       '03212': { doubleCommitIcons: true },
       '03213': { doubleBase: true },
       '03214': { ability: { label: '行动：花 1 资源移动到任意轨道沿线地点', ops: [{ resource: -1 }, { log: '奥赛火车站。' }] } },
@@ -6224,6 +6360,7 @@
       poOrganist: {
         card: '03221', name: '风琴手（神秘莫测）', fight: 5, evade: 3, health: 99,
         damage: 0, horror: 3, hunter: true, elite: true, immuneDamage: true,
+        noAttackAfterHunterMove: true,
         traits: '类人. 化身. 精英'
       },
       poOrganist2: {
@@ -6234,6 +6371,11 @@
       poByakhee: {
         card: '03222', name: '潜行的拜亚基', fight: 5, evade: 3, health: 2,
         damage: 2, horror: 1, hunter: true, traits: '怪物. 拜亚基'
+      },
+      poJordan: {
+        card: '03066b', name: '乔丹·佩里', fight: 2, evade: 2, health: 8,
+        damage: 1, horror: 1, hunter: true, elite: true,
+        traits: '怪物. 附身. 精英'
       }
     },
     agenda: [
@@ -6255,7 +6397,7 @@
         ]
       },
       {
-        id: '03203', doom: 5, resolution: 'R3'
+        id: '03203', doom: 5, terminal: true
       }
     ],
     act: [
@@ -6264,32 +6406,48 @@
         onAdvance: [{ flag: 'poCluePath' }]
       },
       {
-        id: '03206', clues: 0, resolutionChoices: ['R1', 'R2'],
-        action: {
-          label: '行动：把 1 个线索放到风琴手上（3 个即可推进）',
-          cost: 1,
-          use(state, inv) {
-            const organist = (state.enemies || []).find((e) => e.key === 'poOrganist' || e.key === 'poOrganist2');
-            if (!organist) return { ok: false, msg: '风琴手不在场上' };
-            if (organist.location !== inv.location) return { ok: false, msg: '必须与风琴手同地点' };
-            if (!(Number(inv.clues) > 0)) return { ok: false, msg: '没有线索可以放到风琴手上' };
-            inv.clues -= 1;
-            organist.clues = (Number(organist.clues) || 0) + 1;
-            if (organist.clues >= 3) E.helpers.advanceAct(state);
-            return { text: '你把 1 个线索放到风琴手上（' + organist.clues + '/3）。' };
-          }
-        }
+        id: '03206', clues: 0, resolutionChoices: ['R1', 'R2']
       },
       {
-        id: '03207', clues: 0, autoAdvance: { flag: 'poSurvived' }
+        id: '03207', clues: 0,
+        action: {
+          label: '快速：团队花 1/人 线索，放置 1 毁灭或自动躲避风琴手（每轮一次）',
+          cost: 0,
+          can(state) {
+            if (state.act.cardId !== '03207') return '当前不是「暗影缠身」';
+            if (state.flags['__round:poFast'] === state.round) return '本团队本轮已经用过了';
+            const players = living(state);
+            const need = players.length;
+            const total = players.reduce((n, p) => n + (Number(p.clues) || 0), 0);
+            if (total < need) return '团队线索不够（需要 ' + need + '）';
+            return null;
+          },
+          use(state, inv) {
+            const players = living(state);
+            let due = players.length;
+            for (const p of players) {
+              const take = Math.min(due, Number(p.clues) || 0);
+              p.clues -= take;
+              due -= take;
+              if (!due) break;
+            }
+            state.flags['__round:poFast'] = state.round;
+            state.pendingChoice = {
+              id: 'po-fast', inv: inv.id, invName: inv.name,
+              q: '暗影缠身：在当前议程放 1 毁灭，或自动躲避风琴手？',
+              options: [{ key: 'doom', label: '放置 1 毁灭' }, { key: 'evade', label: '自动躲避风琴手' }]
+            };
+            return { text: '团队花费 ' + players.length + ' 个线索。' };
+          }
+        }
       }
     ],
     encounters: [
-      { id: '03223', cardId: '03223', name: '双生太阳', ops: [{ test: { stat: 'int', difficulty: 4, label: '双生太阳', onFail: [{ horror: 1 }] } }] },
-      { id: '03224', cardId: '03224', name: '致命运数', ops: [{ test: { stat: 'will', difficulty: 3, label: '致命运数', onFail: [{ horror: 1 }, { damage: 1 }] } }] },
-      { id: '03225', cardId: '03225', name: '折磨和弦', ops: [{ test: { stat: 'will', difficulty: 5, label: '折磨和弦', onFail: [{ horror: 2 }] } }] },
-      { id: '03226', cardId: '03226', name: '呆若木鸡', ops: [{ action: -1 }, { log: '呆若木鸡：本回合第一次移动/攻击/躲避多花 1 行动。' }] },
-      { id: '03227', cardId: '03227', name: '失魂落魄', ops: [{ test: { stat: 'int', difficulty: 3, label: '失魂落魄', onFail: [{ horror: 1 }] } }] }
+      { id: '03223', cardId: '03223', name: '双生太阳', effect: 'poTwinSuns' },
+      { id: '03224', cardId: '03224', name: '致命运数', effect: 'poDeadlyFate' },
+      { id: '03225', cardId: '03225', name: '折磨和弦', effect: 'poChords' },
+      { id: '03226', cardId: '03226', name: '呆若木鸡', effect: 'poFrozen' },
+      { id: '03227', cardId: '03227', name: '失魂落魄', effect: 'poLostSoul' }
     ],
     resolutions: {
       R1: { label: 'R1 · 没有闯入密会', text: '你们击退了风琴手的幻影，但巴黎的夜还没有结束。', result: 'win', flags: { poEnding1: true } },
@@ -6301,37 +6459,208 @@
   });
 
   const po = E.SCENARIOS.oa_03200;
+  po.enemyFightBonus = (state, enemy) => {
+    if (enemy && enemy.key === 'poByakhee' && enemy.exhausted) return -3;
+    return 0;
+  };
 
-  /* 第一幕：花线索推进走 03206，毁灭≥3 推进走 03207。 */
+  E.registerEncounterEffect('poTwinSuns', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'int', 4, rng, { inv: inv, label: '双生太阳' }, (success) => {
+      if (success) return;
+      const t = state.lastTest || {};
+      const failBy = Math.max(1, (Number(t.difficulty) || 4) - (Number(t.total) || 0));
+      state.pendingChoice = {
+        id: 'po-twin', inv: inv.id, invName: inv.name,
+        q: '双生太阳失败 ' + failBy + ' 点：移除 1 个毁灭，或每失败 1 点受 1 恐惧',
+        options: [{ key: 'doom', label: '移除 1 个毁灭' }, { key: 'horror', label: '受 ' + failBy + ' 点恐惧' }]
+      };
+    });
+  });
+
+  E.registerEncounterEffect('poDeadlyFate', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'will', 3, rng, { inv: inv, label: '致命运数' }, (success) => {
+      if (success) return;
+      const found = E.helpers.searchEncounterEnemy(state, inv, 9, rng, { fallbackDraw: false });
+      const enemy = state.flags && state.flags.lastSearchEnemy;
+      if (!found || !enemy) {
+        E.helpers.takeHorror(state, inv, 1);
+        logAdd(state, '致命运数：遭遇牌库中没有敌人，受 1 恐惧。');
+        return;
+      }
+      state.pendingChoice = {
+        id: 'po-fate', inv: inv.id, invName: inv.name, data: { enemyId: enemy.id },
+        q: '致命运数：抽取该敌人，或让它从弃牌堆攻击你',
+        options: [{ key: 'draw', label: '抽取敌人' }, { key: 'attack', label: '让敌人攻击' }]
+      };
+    });
+  });
+
+  E.registerEncounterEffect('poLostSoul', (state, card, rng, inv) => {
+    const conv = poConviction(state);
+    const doubt = poDoubt(state);
+    const stat = conv > doubt ? 'int' : 'will';
+    const diff = conv > doubt ? (Number(inv.stats && inv.stats.will) || 3) : (Number(inv.stats && inv.stats.int) || 3);
+    E.helpers.runTestThen(state, stat, diff, rng, { inv: inv, label: '失魂落魄' }, (success) => {
+      if (success) return;
+      E.helpers.takeDamage(state, inv, 2);
+      logAdd(state, '失魂落魄：' + (stat === 'int' ? '智力' : '意志') + '(' + diff + ') 失败，受 2 伤害。');
+    });
+  });
+
+  E.registerEncounterEffect('poChords', (state, card, rng, inv) => {
+    E.helpers.runTestThen(state, 'will', 5, rng, { inv: inv, label: '折磨和弦' }, (success) => {
+      if (success) return;
+      const t = state.lastTest || {};
+      const failBy = Math.max(0, (Number(t.difficulty) || 5) - (Number(t.total) || 0));
+      inv.threats = inv.threats || [];
+      if (failBy <= 0) {
+        logAdd(state, '折磨和弦：失败差值为 0，弃掉。');
+        return;
+      }
+      inv.threats.push({
+        id: inv.threats.length + 1, cardId: '03225', name: '折磨和弦', type: 'treachery',
+        invId: inv.id, resources: failBy,
+        resolve: (s, who, th) => {
+          who.threats = who.threats.filter((x) => x !== th);
+          logAdd(state, '折磨和弦：你摆脱了这段刺耳的和弦。');
+          return { text: '你摆脱了这段和弦。' };
+        }
+      });
+      logAdd(state, '折磨和弦附身：带 ' + failBy + ' 个资源，之后每打出一张卡费用 +1 并移除 1 资源。');
+    });
+  });
+  E.registerEncounterEffect('poFrozen', (state, card, rng, inv) => {
+    inv.threats = inv.threats || [];
+    if (inv.threats.some((t) => t.cardId === '03226')) return;
+    inv.threats.push({
+      id: inv.threats.length + 1, cardId: '03226', name: '呆若木鸡', type: 'treachery',
+      invId: inv.id, extraActionFirst: true
+    });
+    logAdd(state, '呆若木鸡进入 ' + inv.name + ' 的威胁区：每轮首次移动/攻击/躲避多花 1 行动。');
+  });
+  po.cardCostModifier = (state, inv, card) => {
+    if (!inv || !(inv.threats || []).some((t) => t.cardId === '03225' && (Number(t.resources) || 0) > 0)) return 0;
+    return 1;
+  };
+  po.additionalPlayCost = (state, inv, card) => {
+    const th = (inv && inv.threats || []).find((t) => t.cardId === '03225' && (Number(t.resources) || 0) > 0);
+    if (!th) return null;
+    th.resources = Math.max(0, (Number(th.resources) || 0) - 1);
+    if (th.resources <= 0) {
+      inv.threats = inv.threats.filter((x) => x !== th);
+      logAdd(state, '折磨和弦：最后一个资源被移除，弃掉。');
+    }
+    return null;
+  };
+  po.hooks.playerTurnEnd = (state, payload) => {
+    const inv = (payload && payload.inv) || state.inv;
+    const th = (inv && inv.threats || []).find((t) => t.cardId === '03226');
+    if (!th) return;
+    E.helpers.runTestThen(state, 'will', 3, state.rng || Math.random, { inv: inv, label: '呆若木鸡' }, (success) => {
+      if (!success) {
+        logAdd(state, '呆若木鸡：意志(3)失败，本回合结束时未能挣脱。');
+        return;
+      }
+      inv.threats = inv.threats.filter((x) => x !== th);
+      logAdd(state, '呆若木鸡：意志(3)成功，弃掉。');
+    });
+  };
+
+  function poConviction(state) {
+    const f = state.flags || {};
+    if (typeof f.poConviction === 'number') return f.poConviction;
+    if (typeof f.convictionCount === 'number') return f.convictionCount;
+    return (f.ccConviction ? 1 : 0) + (f.pmConviction ? 1 : 0) + (Number(f.conviction) || 0);
+  }
+  function poDoubt(state) {
+    const f = state.flags || {};
+    if (typeof f.poDoubt === 'number') return f.poDoubt;
+    if (typeof f.doubtCount === 'number') return f.doubtCount;
+    return (f.ccDoubt ? 1 : 0) + (f.pmDoubt ? 1 : 0) + (Number(f.doubt) || 0);
+  }
+  function poChooseVersion(state) {
+    const conv = poConviction(state);
+    const doubt = poDoubt(state);
+    return conv > doubt ? 'II' : 'I';
+  }
+  function poStartLocation(state) {
+    const f = state.flags || {};
+    const interviewed = !!(f.lkInterviewed || f.lkJordanInterviewed || f['VIPs Interviewed']);
+    const slain = !!(f.lkJordanSlain || f['VIPs Slain']);
+    if (interviewed && !slain) {
+      for (const p of living(state)) p.resources = (Number(p.resources) || 0) + 3;
+      return '03208';
+    }
+    return '03214';
+  }
+  function poRemoveLocation(state, id) {
+    if (!state.locations[id]) return;
+    delete state.locations[id];
+    Object.keys(state.locations).forEach((x) => {
+      const l = state.locations[x];
+      if (l && Array.isArray(l.links)) l.links = l.links.filter((y) => y !== id);
+    });
+  }
+
+  /* 官方设置：按确信/疑惑选第一幕版本，三组双面地点各随机保留一张。 */
   po.hooks.setup = (state) => {
-    state.flags.poPath = 'clue';
-    const cards = ['03204', '03205'];
-    state.act.cardId = cards[Math.floor(Math.random() * cards.length)];
+    state.flags = state.flags || {};
+    state.flags.poActVersion = poChooseVersion(state);
+    state.act.cardId = state.flags.poActVersion === 'II' ? '03205' : '03204';
+    const pairs = [['03209', '03210'], ['03212', '03213'], ['03217', '03218']];
+    for (const pair of pairs) {
+      const keep = pair[Math.floor(Math.random() * pair.length)];
+      pair.forEach((id) => { if (id !== keep) poRemoveLocation(state, id); });
+    }
+    const start = poStartLocation(state);
+    for (const p of living(state)) p.location = start;
+    state.inv.location = start;
+    if (state.locations[start]) state.locations[start].revealed = true;
+    logAdd(state, '设置：第一幕使用 v.' + state.flags.poActVersion + '，从' + state.locations[start].name + '开始。');
   };
   const poActBase = po.hooks.actAdvanced;
   po.hooks.actAdvanced = (state, payload) => {
     if (poActBase) poActBase(state, payload);
     if (!payload) return;
-    if (payload.stage === 2) {
-      const doom = state.flags.poDoomPath;
-      state.act.cardId = doom ? '03207' : '03206';
-      if (doom) {
-        const far = Object.keys(state.locations).find((id) => state.locations[id].inPlay !== false);
-        E.helpers.spawnEnemy(state, 'poOrganist2', far || '03220');
-        for (const p of living(state)) E.helpers.takeHorror(state, p, 2);
-        logAdd(state, '毁灭推进：风琴手在离你们最远的地点现身，全员受 2 恐惧。');
+    if (payload.stage !== 2) return;
+    const version = state.flags.poActVersion || 'I';
+    const byDoom = !!state.flags.poDoomPath;
+    const players = living(state);
+    const lead = players[0] || state.inv;
+    const far = Object.keys(state.locations)
+      .filter((id) => state.locations[id] && state.locations[id].inPlay !== false && id !== (lead && lead.location))
+      .sort((a, b) => {
+        const dist = (id) => Math.min(...players.map((p) => (E.helpers.nextStepToward(state, id, p.location) || {}).dist || 999));
+        return dist(b) - dist(a);
+      })[0] || '03220';
+    if (version === 'II') {
+      state.act.cardId = '03207';
+      const at = byDoom ? lead.location : far;
+      E.helpers.spawnEnemy(state, 'poOrganist2', at);
+      if (byDoom) {
+        for (const p of players) E.helpers.takeHorror(state, p, 2);
+        logAdd(state, 'v.II 毁灭推进：风琴手（藐视绝望）在队长所在地点现身，全员受 2 恐惧。');
       } else {
-        E.helpers.spawnEnemy(state, 'poOrganist', state.inv.location);
-        logAdd(state, '线索推进：风琴手在队长所在地点现身。');
+        logAdd(state, 'v.II 线索推进：风琴手（藐视绝望）在离全员最远的地点现身。');
+      }
+    } else {
+      state.act.cardId = '03206';
+      const at = byDoom ? far : lead.location;
+      E.helpers.spawnEnemy(state, 'poOrganist', at);
+      if (byDoom) {
+        for (const p of players) E.helpers.takeHorror(state, p, 2);
+        logAdd(state, 'v.I 毁灭推进：风琴手（神秘莫测）在最远地点现身，全员受 2 恐惧。');
+      } else {
+        logAdd(state, 'v.I 线索推进：风琴手（神秘莫测）在队长所在地点现身。');
       }
     }
   };
 
-  /* 轮末：第一幕且毁灭≥3 -> 走毁灭分支。 */
+  /* 轮末：第一幕且毁灭≥3 -> 记录毁灭推进方式。 */
   po.hooks.roundEnd = (state) => {
     if (state.act.stage === 1 && (Number(state.agenda.doom) || 0) >= 3) {
       state.flags.poDoomPath = true;
-      logAdd(state, '轮末毁灭达到 3：风琴手的幻影逼近。');
+      logAdd(state, '轮末毁灭达到 3：风琴手以毁灭方式推进第一幕。');
       E.helpers.advanceAct(state);
     }
   };
@@ -6345,15 +6674,75 @@
     const from = organist.location;
     const links = (state.locations[from] && state.locations[from].links) || [];
     if (!links.length) return;
-    const invLoc = state.inv.location;
-    const pick = links.find((id) => id !== invLoc && !living(state).some((p) => p.location === id));
-    if (pick) organist.location = pick;
+    const players = living(state);
+    const dist = (id) => Math.min(...players.map((p) => (E.helpers.nextStepToward(state, id, p.location) || {}).dist || 999));
+    const empty = links.filter((id) => state.locations[id] && !players.some((p) => p.location === id));
+    const pool = empty.length ? empty : links.filter((id) => state.locations[id]);
+    if (!pool.length) return;
+    pool.sort((a, b) => dist(b) - dist(a));
+    organist.location = pool[0];
+    organist.exhausted = false;
+    logAdd(state, '风琴手退向' + state.locations[pool[0]].name + '。');
   }
   const poAgendaBase = po.hooks.agendaAdvanced;
   po.hooks.agendaAdvanced = (state, payload) => {
     if (poAgendaBase) poAgendaBase(state, payload);
     if (!payload) return;
     poMoveOrganistAway(state);
+    if (payload.stage === 2) {
+      const slain = !!(state.flags.lkJordanSlain || state.flags['VIPs Slain']);
+      if (!slain && state.locations['03208']) {
+        E.helpers.spawnEnemy(state, 'poJordan', '03208');
+        logAdd(state, '第二夜结束：乔丹·佩里不在 VIPs Slain，他在蒙巴纳斯生成。');
+      }
+      living(state).forEach((p) => {
+        const links = ((state.locations[p.location] || {}).links || []).filter((id) => state.locations[id] && state.locations[id].inPlay !== false && id !== p.location);
+        if (!links.length) return;
+        E.helpers.queueChoice(state, {
+          id: 'po-back-move', inv: p.id, invName: p.name,
+          q: '第二夜结束：你可以移动到连接地点',
+          options: [{ key: 'stay', label: '留在原地' }].concat(links.map((id) => ({ key: id, label: state.locations[id].name })))
+        });
+      });
+    }
+    if (payload.stage === 3 && payload.terminal) {
+      const conv = poConviction(state);
+      const doubt = poDoubt(state);
+      if (doubt >= conv) {
+        state.pendingResolution = { id: state.scenario + '-agenda-resolution', title: '第三夜结束', text: '', choices: ['R3'] };
+        logAdd(state, '第三夜结束：疑惑不少于确信，进入 R3。');
+        return;
+      }
+      if (state.act.cardId === '03206') {
+        state.act.cardId = '03207';
+        state.act.label = '第2幕 · 暗影缠身';
+        logAdd(state, '第三夜结束：确信多于疑惑，推进到第二幕「暗影缠身」。');
+      }
+      const choice = (state.flags.poCrashedSecret || state.flags.ccCrashedSecret) ? 'R2' : 'R1';
+      state.pendingResolution = { id: state.scenario + '-act-resolution', title: '熬过三个夜晚', text: '', choices: [choice] };
+      logAdd(state, '熬过三个夜晚：进入 ' + choice + '。');
+    }
+  };
+
+  po.hooks.enemyMoved = (state, payload) => {
+    if (!payload || !payload.enemy || state.phase !== 'enemy') return;
+    const e = payload.enemy;
+    if (e.key !== 'poOrganist' || !e.hunter || e.health <= 0) return;
+    if ((e.engagedWith || []).length || e.engaged) return;
+    if (state.flags['__round:poHunterExtra'] === state.round) return;
+    if (e.skipAttackRound !== state.round) return;
+    const players = living(state);
+    if (!players.length) return;
+    let best = null;
+    for (const p of players) {
+      const route = E.helpers.nextStepToward(state, e.location, p.location);
+      if (route && (!best || route.dist < best.dist)) best = { step: route.step, dist: route.dist };
+    }
+    if (!best) return;
+    state.flags['__round:poHunterExtra'] = state.round;
+    E.helpers.enterEnemyLocation(state, e, best.step);
+    e.skipAttackRound = state.round;
+    logAdd(state, '风琴手（神秘莫测）因猎手移动后仍未交战，再次结算猎手移动。');
   };
 
   po.hooks.investigate = (state, payload) => {
@@ -6395,6 +6784,26 @@
     logAdd(state, '圣马丁运河：' + e.name + ' 被移到' + state.locations[free[0]].name + '。');
   };
 
+  po.hooks.enemyAttackedByInvestigator = (state, payload) => {
+    if (!payload || !payload.success || !payload.enemy) return;
+    if (state.act.stage !== 2 || state.act.cardId !== '03206') return;
+    if (!/^poOrganist/.test(String(payload.enemy.key || ''))) return;
+    if (state.flags['__round:poClues'] == null && state.flags['__round:poCluesRound'] !== state.round) {
+      state.flags['__round:poClues'] = 0;
+      state.flags['__round:poCluesRound'] = state.round;
+    }
+    const used = state.flags['__round:poCluesRound'] === state.round ? (Number(state.flags['__round:poClues']) || 0) : 0;
+    const limit = living(state).length;
+    if (used >= limit) return;
+    const eligible = living(state).filter((p) => p.location === payload.inv.location && (Number(p.clues) || 0) > 0);
+    if (!eligible.length || state.pendingChoice) return;
+    state.pendingChoice = {
+      id: 'po-clue', inv: payload.inv.id, invName: payload.inv.name,
+      q: '成功攻击风琴手：同地点一名调查员可放置 1 个线索到风琴手（团队本轮 ' + used + '/' + limit + '）',
+      options: eligible.map((p) => ({ key: 'po-clue:' + p.id, label: p.name + '（线索 ' + p.clues + '）' }))
+    };
+  };
+
   po.hooks.turnStart = (state, payload) => {
     if (!payload || !payload.inv || payload.inv.location !== '03217') return;
     const key = '__round:poMarais';
@@ -6402,6 +6811,27 @@
     state.flags[key] = state.round;
     E.helpers.drawCards(state, payload.inv, 1);
     logAdd(state, '玛黑区：回合开始抽 1 张牌。');
+  };
+
+  function poWillIcons(card) {
+    if (!card) return 0;
+    if (card.icons && typeof card.icons.will === 'number') return card.icons.will;
+    if (card.icons && typeof card.icons.willpower === 'number') return card.icons.willpower;
+    return Number(card.will) || Number(card.willpower) || Number(card.skill_willpower) || 0;
+  }
+  po.locationAbilities['03208'].use = (state, inv) => {
+    const key = '__round:poMontparnasse';
+    if (state.flags[key] === state.round) return { ok: false, msg: '蒙巴纳斯本轮已经用过了' };
+    if (!inv.hand || !inv.hand.length) return { ok: false, msg: '没有手牌可弃' };
+    state.pendingChoice = {
+      id: 'po-will-discard', inv: inv.id, invName: inv.name,
+      q: '蒙巴纳斯：弃 1 张手牌，获得等同意志图标数的资源',
+      options: inv.hand.map((id, i) => ({
+        key: 'po-will:' + i,
+        label: ((E.CARDS[id] && E.CARDS[id].name) || id) + '（意志 ' + poWillIcons(E.CARDS[id]) + '）'
+      }))
+    };
+    return { text: '蒙巴纳斯：选择要弃掉的手牌' };
   };
 
   po.locationAbilities['03209'].use = (state, inv) => {
@@ -6435,7 +6865,9 @@
 
   po.locationAbilities['03214'].use = (state, inv, loc, rng) => {    if ((Number(inv.resources) || 0) < 1) return { ok: false, msg: '资源不足' };
     const options = Object.keys(state.locations)
-      .filter((id) => state.locations[id].inPlay !== false && id !== inv.location)
+      .filter((id) => state.locations[id].inPlay !== false && id !== inv.location
+        && (/Rail|铁路/.test(String(state.locations[id].traits || ''))
+          || ['03208', '03209', '03210', '03212', '03213', '03217', '03218', '03219'].indexOf(id) >= 0))
       .map((id) => ({ key: id, label: state.locations[id].name }));
     if (!options.length) return { ok: false, msg: '没有可前往的轨道沿线地点' };
     state.pendingChoice = { id: 'po-rail', inv: inv.id, invName: inv.name, q: '选择要前往的轨道沿线地点', options };
@@ -6443,6 +6875,8 @@
   };
 
   po.locationAbilities['03219'].use = (state, inv, loc, rng) => {
+    if (state.flags.poNotreDameUsed) return { ok: false, msg: '巴黎圣母院每场只能使用一次' };
+    state.flags.poNotreDameUsed = true;
     return E.helpers.runTestThen(state, 'will', 6, rng || Math.random, { inv }, (ok) => {
     if (!ok) {
       logAdd(state, '巴黎圣母院：意志检定失败。');
@@ -6460,6 +6894,80 @@
     if (!payload) return;
     const inv = (state.players || []).find((p) => p.id === payload.inv);
     if (!inv) return;
+    if (payload.id === 'po-back-move') {
+      if (payload.choice !== 'stay' && state.locations[payload.choice]) {
+        inv.location = payload.choice;
+        logAdd(state, inv.name + '在第二夜结束后移动到' + state.locations[payload.choice].name + '。');
+      }
+    }
+    if (payload.id === 'po-twin') {
+      if (payload.choice === 'doom') {
+        state.agenda.doom = Math.max(0, (Number(state.agenda.doom) || 0) - 1);
+        logAdd(state, '双生太阳：移除 1 个毁灭。');
+      } else {
+        const t = state.lastTest || {};
+        const failBy = Math.max(1, (Number(t.difficulty) || 4) - (Number(t.total) || 0));
+        E.helpers.takeHorror(state, inv, failBy);
+        logAdd(state, '双生太阳：受 ' + failBy + ' 点恐惧。');
+      }
+    }
+    if (payload.id === 'po-fate') {
+      const e = (state.enemies || []).find((x) => String(x.id) === String(payload.data && payload.data.enemyId));
+      if (e) {
+        if (payload.choice === 'attack') {
+          E.helpers.enemyAttackNow(state, e, inv, e.damage, e.horror);
+          state.enemies = state.enemies.filter((x) => x !== e);
+          logAdd(state, '致命运数：' + e.name + ' 从弃牌堆攻击后回到弃牌堆。');
+        } else {
+          e.location = inv.location;
+          e.engaged = true;
+          e.engagedWith = [inv.id];
+          logAdd(state, '致命运数：抽取并交战 ' + e.name + '。');
+        }
+      }
+    }
+    if (payload.id === 'po-will-discard') {
+      const m = /^po-will:(\d+)$/.exec(String(payload.choice || ''));
+      const idx = m ? Number(m[1]) : -1;
+      const cardId = idx >= 0 ? inv.hand[idx] : null;
+      if (cardId) {
+        const card = E.CARDS[cardId] || {};
+        const gain = poWillIcons(card);
+        inv.hand.splice(idx, 1);
+        inv.discard.push(cardId);
+        inv.resources = (Number(inv.resources) || 0) + gain;
+        state.flags['__round:poMontparnasse'] = state.round;
+        logAdd(state, '蒙巴纳斯：弃掉「' + (card.name || cardId) + '」，获得 ' + gain + ' 资源。');
+      }
+    }
+    if (payload.id === 'po-fast') {
+      if (payload.choice === 'doom') {
+        E.helpers.addDoom(state, 1);
+        logAdd(state, '暗影缠身：团队花费线索，在当前议程放置 1 个毁灭。');
+      } else if (payload.choice === 'evade') {
+        const organist = (state.enemies || []).find((e) => e.key === 'poOrganist' || e.key === 'poOrganist2');
+        if (organist) {
+          organist.exhausted = true;
+          organist.engaged = false;
+          organist.engagedWith = [];
+          logAdd(state, '暗影缠身：风琴手被自动躲避并横置。');
+        }
+      }
+    }
+    if (payload.id === 'po-clue') {
+      const who = (state.players || []).find((p) => 'po-clue:' + p.id === payload.choice);
+      const organist = (state.enemies || []).find((e) => e.key === 'poOrganist');
+      if (who && organist && (Number(who.clues) || 0) > 0) {
+        who.clues -= 1;
+        organist.clues = (Number(organist.clues) || 0) + 1;
+        state.flags['__round:poClues'] = (Number(state.flags['__round:poClues']) || 0) + 1;
+        logAdd(state, who.name + ' 把 1 个线索放到风琴手上（' + organist.clues + '/' + (3 * living(state).length) + '）。');
+        if (organist.clues >= 3 * living(state).length) {
+          logAdd(state, '风琴手身上的线索达到阈值，第二幕推进。');
+          E.helpers.advanceAct(state);
+        }
+      }
+    }
     if (payload.id === 'po-puppet') {
       if (payload.choice === 'horror') {
         E.helpers.takeHorror(state, inv, 2);
