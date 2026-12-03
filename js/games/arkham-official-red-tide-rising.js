@@ -200,7 +200,7 @@
   Object.assign(ENEMIES, {
     rtrWizard: {
       name: '密会巫师', card: '01170', cardId: '01170',
-      fight: 4, evade: 2, health: 3, damage: 1, horror: 2, retaliate: true, victory: 1,
+      fight: 4, evade: 2, health: 2, damage: 1, horror: 0, retaliate: true, victory: 1,
       spawnAt: 'anyEmpty', doomOnSelfAtMythosEnd: true,
       traits: '类人. 巫师. 密会.',
       text: '生成—任意无人地点。反击。强制—神话阶段结束时：在密会巫师上放置 1 个毁灭标记。'
