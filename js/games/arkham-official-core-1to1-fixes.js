@@ -56,6 +56,10 @@
     };
   }
 
+  // 官方 01157 乌默尔多斯：猎手、庞大，+4 生命/调查员。
+  if (E.ENEMIES.e01157) Object.assign(E.ENEMIES.e01157, { massive: true, healthBonusPerInvestigator: 4 });
+  if (E.ENEMIES.ogUmordhoth) E.ENEMIES.ogUmordhoth.massive = true;
+
   // 官方第二章：所有地点入场，未揭示；全员从“你的房子”开始。
   const midnight = E.SCENARIOS && E.SCENARIOS.official_midnight;
   if (midnight) {
@@ -72,5 +76,41 @@
       (state.players || []).forEach(function (p) { p.location = 'om_house'; });
       if (state.inv) state.inv.location = 'om_house';
     };
+  }
+
+  // 官方第三章《地底噬魔》：地点 traits、显式 setup、主道路撤退行动。
+  const devourer = E.SCENARIOS && E.SCENARIOS.official_devourer;
+  if (devourer) {
+    devourer.fidelity = 'manual';
+    const traits = {
+      od_main: '树林', od_woods1: '树林', od_woods2: '树林', od_woods3: '树林',
+      od_woods4: '树林', od_woods5: '树林', od_woods6: '树林', od_ritual: '洞穴'
+    };
+    Object.keys(traits).forEach(function (id) {
+      const loc = devourer.locations && devourer.locations[id];
+      if (loc && !loc.traits) loc.traits = traits[id];
+    });
+    if (!Array.isArray(devourer.setup)) {
+      devourer.setup = [{
+        op: 'log',
+        text: '设置：主道路与随机 4 片阿卡姆密林入场，仪式地与乌默尔多斯放在一边。'
+      }];
+    }
+    devourer.locationAbilities = devourer.locationAbilities || {};
+    if (!devourer.locationAbilities.od_main) {
+      devourer.locationAbilities.od_main = {
+        label: '行动：撤退（主道路）',
+        cost: 1,
+        can: function (state, inv) {
+          if (state.phase === 'ended') return '这一章已经结束了';
+          return null;
+        },
+        use: function (state, inv) {
+          const r = E.act(state, { type: 'resign' }, inv.id);
+          if (!r || r.ok === false) return { ok: false, msg: (r && r.msg) || '现在不能撤退' };
+          return { text: '你沿着主道路撤出了阿卡姆。' };
+        }
+      };
+    }
   }
 })();

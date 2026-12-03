@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T02:42:53.860Z",
+  "generatedAt": "2026-12-03T08:55:50.657Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -10,10 +10,9 @@
     "D-非官方占位/近似": 5,
     "B-非官方入口自动无红旗": 27
   },
-  "officialManual": 152,
+  "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 40,
-    "D-占位": 1,
+    "A-已深审(待实测确认)": 41,
     "C-中风险": 26,
     "B-轻风险": 14,
     "A-自动无红旗": 4,
@@ -21,11 +20,11 @@
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1690,
-    "ruleGaps": 1279,
+    "flags": 1679,
+    "ruleGaps": 1277,
     "mismatch": 35,
-    "keyword": 376,
-    "process": 87,
+    "keyword": 367,
+    "process": 85,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -40,6 +39,7 @@
     "03274",
     "03316",
     "01120",
+    "01142",
     "02195",
     "02236",
     "02274",
@@ -153,73 +153,14 @@
       "name": "地底噬魔",
       "englishName": "The Devourer Below",
       "pack": "Core Set",
-      "fidelity": "engine",
+      "fidelity": "manual",
       "registered": true,
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "01149",
-            "name": "主道路",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01150",
-            "name": "阿卡姆密林",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01151",
-            "name": "阿卡姆密林",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01152",
-            "name": "阿卡姆密林",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01153",
-            "name": "阿卡姆密林",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01154",
-            "name": "阿卡姆密林",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01155",
-            "name": "阿卡姆密林",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01156",
-            "name": "仪式地",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "01157",
-            "name": "乌默尔多斯",
-            "keyword": "庞大"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "保真标记为 engine"
-          },
-          {
-            "id": "01149",
-            "name": "主道路",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -238,9 +179,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 11,
-      "hard": 1,
-      "tier": "D-占位"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：01149–01156 八处地点补齐 traits（七处树林、仪式地洞穴）；01157 乌默尔多斯补庞大与 +4 生命/调查员；第三章改为显式设置并保留随机四片密林的官方布置；01149 主道路 [action] 撤退接入 1 行动点；专项 26/0，全量 244/0，页面 9/9、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "12105",
@@ -4181,11 +4123,7 @@
             "kind": "how 自述近似/通用/未逐条"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
