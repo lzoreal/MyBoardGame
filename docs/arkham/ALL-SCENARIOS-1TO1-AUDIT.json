@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T23:41:13.020Z",
-  "scripts": 64,
+  "generatedAt": "2026-12-03T02:37:25.337Z",
+  "scripts": 65,
   "failedScripts": [],
   "official": 153,
   "registered": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 151,
   "tiers": {
-    "B-轻风险": 14,
+    "A-已深审(待实测确认)": 39,
     "D-已深审未修": 1,
     "D-占位": 1,
     "C-中风险": 26,
-    "A-已深审(待实测确认)": 39,
+    "B-轻风险": 14,
     "A-自动无红旗": 4,
     "D-高风险": 65,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1690,
-    "ruleGaps": 1277,
+    "flags": 1693,
+    "ruleGaps": 1280,
     "mismatch": 35,
     "keyword": 378,
     "process": 89,
@@ -31,6 +31,7 @@
     "victoryComparable": false
   },
   "deepAudited": [
+    "01104",
     "03043",
     "03061",
     "03120",
@@ -84,20 +85,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "01116",
-            "name": "食尸鬼祭司",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "01115",
-            "name": "客厅",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -117,9 +106,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方卡面收口：01116 食尸鬼祭司 5 生命/调查员、猎物战斗最高、胜利 2；01115 客厅谈判行动接入智力 4 取得丽塔控制与 +1 战斗；专项 9/0，全量 242/0，页面 7/7、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "01120",
@@ -3416,8 +3406,35 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [],
-        "ruleGaps": [],
+        "keywordGaps": [
+          {
+            "id": "03060",
+            "name": "皇家密使",
+            "keyword": "猎物|Prey"
+          }
+        ],
+        "ruleGaps": [
+          {
+            "id": "03055",
+            "name": "演员休息室",
+            "kind": "地点行动无locationAbilities"
+          },
+          {
+            "id": "03047b",
+            "name": "陌生人",
+            "kind": "幕未注册"
+          },
+          {
+            "id": "03047c",
+            "name": "陌生人",
+            "kind": "幕未注册"
+          },
+          {
+            "id": "03059",
+            "name": "苍白面具下的男子",
+            "kind": "enemy复杂文本未发现显式字段"
+          }
+        ],
         "processGaps": []
       },
       "test": true,
@@ -3437,10 +3454,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 0,
-      "hard": 0,
-      "manualClear": "已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 29 张、10 个地点节点、四幕两议程与 R1/R2，专项 432/432，页面已验收",
-      "tier": "A-已深审(待实测确认)"
+      "flagsCount": 5,
+      "hard": 2,
+      "tier": "B-轻风险"
     },
     {
       "id": "03061",
