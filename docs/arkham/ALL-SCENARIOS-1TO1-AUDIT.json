@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:24:41.211Z",
+  "generatedAt": "2026-12-03T09:28:02.626Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -14,16 +14,15 @@
   "tiers": {
     "A-已深审(待实测确认)": 47,
     "C-中风险": 26,
-    "A-自动无红旗": 4,
+    "A-自动无红旗": 6,
     "D-高风险": 65,
-    "B-轻风险": 10,
-    "B-单红旗": 1
+    "B-轻风险": 9
   },
   "totals": {
-    "flags": 1669,
-    "ruleGaps": 1267,
+    "flags": 1666,
+    "ruleGaps": 1265,
     "mismatch": 35,
-    "keyword": 367,
+    "keyword": 366,
     "process": 84,
     "missingVictory": 0,
     "victoryComparable": false
@@ -2853,13 +2852,7 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "90007",
-            "name": "死书之灵",
-            "keyword": "猎物|Prey"
-          }
-        ],
+        "keywordGaps": [],
         "ruleGaps": [],
         "processGaps": []
       },
@@ -2880,9 +2873,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 1,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-单红旗"
+      "tier": "A-自动无红旗"
     },
     {
       "id": "90065",
@@ -3550,18 +3543,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "51023",
-            "name": "黑暗指令",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "51023",
-            "name": "黑暗指令",
-            "kind": "地点/敌人附属未实现"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3581,9 +3563,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "tier": "A-自动无红旗"
     },
     {
       "id": "51025",

@@ -700,6 +700,58 @@
       E.runOps(state, state.inv || (state.players && state.players[0]), next.onAdvance, { source: 'oa_51020-agenda-forced' });
       H.log(state, '重返博物馆之夜：下一张议程的强制能力提前触发。');
     };
+
+    /* 51024 虚空之夜：在暗影之子上放 1 个资源（暗影之子不在场也照放）。 */
+    E.registerEncounterEffect('rt51024', function (state) {
+      var res = H.shadowSpawned(state, 1);
+      H.log(state, '虚空之夜：暗影之子上的资源增加到 ' + res + '。');
+    });
+    /* 51023 黑暗指令：附属在追猎恐魔上，即使它不在场；攻击时额外 1 伤 1 恐惧、治愈 2 伤并弃掉本卡。 */
+    E.registerEncounterEffect('rt51023', function (state) {
+      state.flags = state.flags || {};
+      var horror = (state.enemies || []).filter(function (e) { return e && e.name === '追猎恐魔' && e.health > 0; })[0];
+      if (horror) {
+        state.flags.rt51023EnemyId = horror.id;
+        H.log(state, '黑暗指令：附属到追猎恐魔上。');
+      } else {
+        state.flags.rt51023Pending = true;
+        H.log(state, '黑暗指令：追猎恐魔不在场，卡牌暂附在放一边的追猎恐魔上。');
+      }
+    });
+    var oldSpawn20 = sc.hooks && sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, p) {
+      if (oldSpawn20) oldSpawn20(state, p);
+      var e = p && p.enemy;
+      if (!e || e.name !== '追猎恐魔') return;
+      if (state.flags && state.flags.rt51023Pending) {
+        state.flags.rt51023Pending = false;
+        state.flags.rt51023EnemyId = e.id;
+        H.log(state, '黑暗指令随追猎恐魔入场，附属到它身上。');
+      }
+    };
+    var oldAttacked20 = sc.hooks && sc.hooks.enemyAttacked;
+    sc.hooks.enemyAttacked = function (state, p) {
+      if (oldAttacked20) oldAttacked20(state, p);
+      var e = p && p.enemy;
+      if (!e || e.name !== '追猎恐魔' || !state.flags || !state.flags.rt51023EnemyId) return;
+      if (String(state.flags.rt51023EnemyId) !== String(e.id)) return;
+      var target = p.target || (state.players || []).filter(function (x) { return String(x.id) === String((e.engagedWith || [])[0]); })[0];
+      if (!target) return;
+      H.takeDamage(state, target, 1);
+      H.takeHorror(state, target, 1);
+      e.health = Math.min(Number(e.maxHealth) || e.health, (Number(e.health) || 0) + 2);
+      state.flags.rt51023EnemyId = null;
+      H.log(state, '黑暗指令：' + target.name + ' 额外受到 1 伤 1 恐惧，追猎恐魔治愈 2 点伤害，黑暗指令被弃掉。');
+    };
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      var id = String(e && (e.id || e.key) || '');
+      return id !== '51023' && id !== '51024';
+    }).concat([
+      { key: 'rt51023', id: '51023', name: '黑暗指令', effect: 'rt51023', text: '显现 - 附属到追猎恐魔上，即使它不在场。强制 - 追猎恐魔攻击调查员时：该调查员额外受 1 伤 1 恐惧；追猎恐魔治愈 2 点伤害；弃掉黑暗指令。' },
+      { key: 'rt51023', id: '51023', name: '黑暗指令', effect: 'rt51023', text: '显现 - 附属到追猎恐魔上，即使它不在场。强制 - 追猎恐魔攻击调查员时：该调查员额外受 1 伤 1 恐惧；追猎恐魔治愈 2 点伤害；弃掉黑暗指令。' },
+      { key: 'rt51024', id: '51024', name: '虚空之夜', effect: 'rt51024', text: '显现 - 在暗影之子上放 1 个资源，即使它不在场。' },
+      { key: 'rt51024', id: '51024', name: '虚空之夜', effect: 'rt51024', text: '显现 - 在暗影之子上放 1 个资源，即使它不在场。' }
+    ]);
   }
 
   /* 51025 重返疯狂列车：官方设置替换议程、10 车厢抽 6、4 车头抽 1，

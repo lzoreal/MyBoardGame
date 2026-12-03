@@ -257,7 +257,7 @@
     enemies: {
       rodNamer: {
         card: '90007', name: '死书之灵', fight: 2, evade: 2, health: 3, damage: 1, horror: 1,
-        hunter: true, elite: true, victory: 0, cannotDefeat: true, parley: { custom: true }, preyId: 'scholar',
+        hunter: true, elite: true, victory: 0, cannotDefeat: true, parley: { custom: true }, preyId: 'scholar', prey: '黛西·沃克',
         traits: '怪物. 幽灵. 精英',
         text: '猎手。猎物 - 仅黛西·沃克。强制 - 当死书之灵将要被击败时：改为将其完全治愈、横置并移动到奥恩图书馆。[行动]如果你是黛西·沃克且控制至少4个非弱点书籍支援：谈判。检定[意志](18)，每张书籍支援使难度-2。成功则推进计划。'
       },

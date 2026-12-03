@@ -78,5 +78,28 @@ ag.agenda.stage = 2;
 H.runScenarioHook(ag, 'agendaAdvanced', { stage: 2, from: 1 });
 ok('议程 1b 推进后下一张议程强制能力提前触发', (ag.enemies || []).some((e) => e.name === '追猎恐魔'));
 
+const db = init();
+ok('遭遇表含 2 张黑暗指令与 2 张虚空之夜',
+  (db.encounter.deck || []).filter((c) => String(c.id) === '51023').length === 2
+  && (db.encounter.deck || []).filter((c) => String(c.id) === '51024').length === 2,
+  [(db.encounter.deck || []).filter((c) => String(c.id) === '51023').length,
+    (db.encounter.deck || []).filter((c) => String(c.id) === '51024').length]);
+
+H.runEncounterEffect('rt51023', db, { name: '黑暗指令' });
+ok('追猎恐魔不在场时黑暗指令暂附在一边', db.flags.rt51023Pending === true);
+const dbHorror = H.spawnEnemy(db, 'dwlHuntingHorror', '02127');
+ok('追猎恐魔入场后黑暗指令附属到它身上', db.flags.rt51023Pending === false && String(db.flags.rt51023EnemyId) === String(dbHorror.id));
+
+const dbDmg = db.inv.damage;
+const dbHor = db.inv.horror;
+H.runScenarioHook(db, 'enemyAttacked', { enemy: dbHorror, target: db.inv });
+ok('黑暗指令：攻击额外 1 伤 1 恐惧并弃掉本卡',
+  db.inv.damage === dbDmg + 1 && db.inv.horror === dbHor + 1 && !db.flags.rt51023EnemyId,
+  [db.inv.damage, db.inv.horror]);
+
+const night = init();
+H.runEncounterEffect('rt51024', night, { name: '虚空之夜' });
+ok('虚空之夜在暗影之子上放 1 资源', Number(night.flags.shadowSpawnedRes) === 1, String(night.flags.shadowSpawnedRes));
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);
