@@ -6079,6 +6079,10 @@ window.ArkhamEngine = (function () {
       if (e && e.notAtAnyLocation) return { ok: false, msg: e.name + ' 不在任何地点，不能以攻击或闪避接触' };
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
       if (e.noEvade) return { ok: false, msg: (e.name || '这个敌人') + ' 不能闪避' };
+      const scEvBlock = SCENARIOS[state.scenario] || {};
+      if (typeof scEvBlock.evadeBlocked === 'function' && scEvBlock.evadeBlocked(state, inv, e)) {
+        return { ok: false, msg: (e.name || '这个敌人') + ' 当前不能被躲避' };
+      }
       if (inv.entombed) return { ok: false, msg: '你被半身入土困住，不能脱离敌人' };
       const evadeValue = (Number(e.evade) || 0) + (e.doomStatBonus ? (Number(e.doom) || 0) : 0)
       + enemyScenarioBonus(state, e, 'enemyEvadeBonus');

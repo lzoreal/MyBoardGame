@@ -1227,6 +1227,254 @@
       + '遭遇牌库为基础 24 张 + 污点组 51018 骗术穿帮×2、51019 提高赌注×2，共 28 张。';
   }
 
+  /* 50032a 重返地底噬魔：4 片新阿卡姆密林、50037–50042 新遭遇、50032b 凡尘终陨之墟。 */
+  function install50032ReturnSetup(sc) {
+    var foes = {
+      rt50038: { key: 'rt50038', card: '50038', cardId: '50038', name: '噬尸者', fight: 2, evade: 2, health: 2, damage: 1, horror: 1, attackDiscard: 1, traits: '类人. 怪物. 食尸鬼' },
+      rt50039: { key: 'rt50039', card: '50039', cardId: '50039', name: '乌默尔多斯的侍僧', fight: 3, evade: 2, health: 3, damage: 1, horror: 1, preyFewestHand: true, traits: '类人. 怪物. 食尸鬼' },
+      rt50041: { key: 'rt50041', card: '50041', cardId: '50041', name: '吞噬者的门徒', fight: 3, evade: 1, health: 1, damage: 1, horror: 0, spawnAt: 'farthest', traits: '类人. 异教徒' },
+      rt50042: { key: 'rt50042', card: '50042', cardId: '50042', name: '收尸人', fight: 4, evade: 3, health: 3, damage: 1, horror: 2, spawnAt: 'farthest', traits: '怪物. 奴仆. 异教徒' }
+    };
+    E.registerContent({ enemies: foes });
+    sc.enemies = Object.assign({}, sc.enemies || {}, foes);
+    sc.start = 'od_main';
+    sc.startLabel = '进入密林';
+
+    /* 50037 乌默尔多斯的饥饿：每人随机弃 1 张手牌；无手牌者阵亡；场上每个敌人治愈 1 点伤害。 */
+    E.registerEncounterEffect('rt50037', function (state, card, rng, inv) {
+      var r = rng || Math.random;
+      H.livingPlayers(state).forEach(function (p) {
+        if ((p.hand || []).length) {
+          var i = Math.floor(r() * p.hand.length);
+          p.discard.push(p.hand.splice(i, 1)[0]);
+          H.log(state, '乌默尔多斯的饥饿：' + p.name + ' 随机弃掉 1 张手牌。');
+        } else {
+          H.log(state, '乌默尔多斯的饥饿：' + p.name + ' 没有手牌，阵亡。');
+          H.defeatInvestigator(state, p);
+        }
+      });
+      (state.enemies || []).forEach(function (e) {
+        if (!e || e.health <= 0) return;
+        e.health = Math.min(Number(e.maxHealth) || e.health, (Number(e.health) || 0) + 1);
+      });
+      H.log(state, '乌默尔多斯的饥饿：场上每个敌人治愈 1 点伤害。');
+    });
+    /* 50040 地底寒意：意志 3，每失败 1 点随机弃 1 张手牌，弃不出则受 1 点伤害。 */
+    E.registerEncounterEffect('rt50040', function (state, card, rng, inv) {
+      if (!inv || inv.defeated) return;
+      H.runTestThen(state, 'will', 3, rng || Math.random, { inv: inv }, function (ok) {
+        if (ok) return;
+        var by = Math.max(0, Number(state.lastTest && state.lastTest.by) || 0);
+        for (var i = 0; i < by; i++) {
+          if ((inv.hand || []).length) {
+            var idx = Math.floor(Math.random() * inv.hand.length);
+            inv.discard.push(inv.hand.splice(idx, 1)[0]);
+          } else {
+            H.takeDamage(state, inv, 1);
+          }
+        }
+        H.log(state, '地底寒意：' + inv.name + ' 失败 ' + by + ' 点，随机弃牌/受伤结算完成。');
+      });
+    });
+
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      var id = String(e && (e.id || e.key) || '');
+      return !/5003[7-9]|5004[0-2]/.test(id);
+    }).concat([
+      { key: 'rt50037', id: '50037', name: '乌默尔多斯的饥饿', effect: 'rt50037', text: '显现 - 每位调查员随机弃 1 张手牌；没有手牌的调查员阵亡。场上每个敌人治愈 1 点伤害。' },
+      { key: 'rt50037', id: '50037', name: '乌默尔多斯的饥饿', effect: 'rt50037', text: '显现 - 每位调查员随机弃 1 张手牌；没有手牌的调查员阵亡。场上每个敌人治愈 1 点伤害。' },
+      { key: 'rt50038', id: '50038', name: foes.rt50038.name, text: '强制 - 噬尸者攻击你后：随机弃 1 张手牌。' },
+      { key: 'rt50038', id: '50038', name: foes.rt50038.name, text: '强制 - 噬尸者攻击你后：随机弃 1 张手牌。' },
+      { key: 'rt50038', id: '50038', name: foes.rt50038.name, text: '强制 - 噬尸者攻击你后：随机弃 1 张手牌。' },
+      { key: 'rt50039', id: '50039', name: foes.rt50039.name, text: '猎物 - 手牌最少。与没有手牌的调查员交战时不能被躲避。' },
+      { key: 'rt50040', id: '50040', name: '地底寒意', effect: 'rt50040', text: '显现 - 检定意志 3。每失败 1 点随机弃 1 张手牌；每张弃不出的牌受到 1 点伤害。' },
+      { key: 'rt50040', id: '50040', name: '地底寒意', effect: 'rt50040', text: '显现 - 检定意志 3。每失败 1 点随机弃 1 张手牌；每张弃不出的牌受到 1 点伤害。' },
+      { key: 'rt50040', id: '50040', name: '地底寒意', effect: 'rt50040', text: '显现 - 检定意志 3。每失败 1 点随机弃 1 张手牌；每张弃不出的牌受到 1 点伤害。' },
+      { key: 'rt50041', id: '50041', name: foes.rt50041.name, text: '生成 - 最远的空地点。生成后：在它身上放 1 个毁灭，或把你 1 个线索放到它所在地点；当前议程不是议程 1 时改为两者都做。' },
+      { key: 'rt50041', id: '50041', name: foes.rt50041.name, text: '生成 - 最远的空地点。生成后：在它身上放 1 个毁灭，或把你 1 个线索放到它所在地点；当前议程不是议程 1 时改为两者都做。' },
+      { key: 'rt50041', id: '50041', name: foes.rt50041.name, text: '生成 - 最远的空地点。生成后：在它身上放 1 个毁灭，或把你 1 个线索放到它所在地点；当前议程不是议程 1 时改为两者都做。' },
+      { key: 'rt50042', id: '50042', name: foes.rt50042.name, text: '生成 - 最远的空地点。神话阶段结束时在它身上放 1 个毁灭；敌影阶段结束时向主道路移动 1 次，若已在主道路则把毁灭移到当前议程。' }
+    ]);
+
+    var oldSetup = sc.hooks && sc.hooks.setup;
+    sc.hooks.setup = function (state, ctx) {
+      if (oldSetup) oldSetup(state, ctx);
+      var ids = [];
+      Object.keys(state.locations || {}).forEach(function (id) {
+        var cd = String(state.locations[id].cardId || '');
+        if (cd >= '01150' && cd <= '01155') ids.push(id);
+        else if (['50033', '50034', '50035', '50036'].indexOf(cd) >= 0) ids.push(id);
+      });
+      var rng = (ctx && ctx.rng) || state.rng || Math.random;
+      var chosen = ids.slice().sort(function () { return rng() - 0.5; }).slice(0, 4);
+      ids.forEach(function (id) {
+        var L = state.locations[id];
+        if (!L) return;
+        L.inPlay = chosen.indexOf(id) >= 0;
+        L.revealed = false;
+        if (!L.inPlay) L.links = [];
+      });
+      if (state.locations.od_main) state.locations.od_main.links = chosen.slice();
+      var live = {};
+      chosen.concat(['od_main']).forEach(function (x) { live[x] = true; });
+      chosen.forEach(function (id) {
+        var L = state.locations[id];
+        if (!L) return;
+        L.links = (L.links || []).filter(function (to) { return live[to] || to === 'od_main'; });
+        if (L.links.indexOf('od_main') < 0 && id !== 'od_main') L.links.push('od_main');
+      });
+      state.flags.odWoods = chosen.slice();
+      H.log(state, '设置：从十片阿卡姆密林中随机选用四片（含重返新增的四片）进入游戏，其余放在一边。');
+      state.storyAssets = state.storyAssets || [];
+      if (!state.storyAssets.some(function (a) { return a && a.key === 'rt50032b'; })) {
+        var total = (sc.act || []).length || 3;
+        var res = Math.max(1, total - (Number(state.act && state.act.stage) || 1));
+        state.storyAssets.push({
+          key: 'rt50032b', cardId: '50032b', name: '凡尘终陨之墟', location: 'od_ritual',
+          resources: res, exhausted: false,
+          text: '不能离场。乌默尔多斯得到 +X 生命/调查员与 +X 攻击（X 为本卡资源数）。'
+        });
+        H.log(state, '设置：凡尘终陨之墟附在乌默尔多斯上，放置 ' + res + ' 个资源。');
+      }
+    };
+
+    var oldSpawn = sc.hooks && sc.hooks.enemySpawned;
+    sc.hooks.enemySpawned = function (state, payload) {
+      if (oldSpawn) oldSpawn(state, payload);
+      var e = payload && payload.enemy;
+      if (!e) return;
+      var cid = String(e.cardId || '');
+      if (e.boss && !e.rtVault) {
+        e.rtVault = true;
+        var va = (state.storyAssets || []).filter(function (a) { return a && a.key === 'rt50032b'; })[0];
+        var x = va ? Math.max(0, Number(va.resources) || 0) : 0;
+        if (x > 0) {
+          var n = (state.players || []).length;
+          e.fight = (Number(e.fight) || 0) + x;
+          e.maxHealth = (Number(e.maxHealth) || 0) + x * n;
+          e.health = (Number(e.health) || 0) + x * n;
+          H.log(state, '凡尘终陨之墟：乌默尔多斯 +' + x + ' 攻击、+' + (x * n) + ' 生命。');
+        }
+      }
+      if (cid !== '50041') return;
+      var agendaStage = Number(state.agenda && state.agenda.stage) || 1;
+      var who = H.livingPlayers(state).filter(function (p) { return p.location === e.location; })[0] || state.inv;
+      var putDoom = function () {
+        e.doom = (Number(e.doom) || 0) + 1;
+        H.log(state, '吞噬者的门徒：放置 1 个毁灭标记。');
+      };
+      var putClue = function () {
+        var src = who && who.clues > 0 ? who : H.livingPlayers(state).filter(function (p) { return p.clues > 0; })[0];
+        if (!src) { putDoom(); return; }
+        src.clues -= 1;
+        var L = state.locations[e.location];
+        if (L) L.clues = (Number(L.clues) || 0) + 1;
+        H.log(state, '吞噬者的门徒：' + src.name + ' 把 1 个线索放到' + (L ? L.name : '其地点') + '。');
+      };
+      if (agendaStage !== 1) {
+        putDoom();
+        putClue();
+        return;
+      }
+      if (who && who.clues > 0) {
+        state.pendingChoice = {
+          id: 'rt50041-choice', inv: who.id, invName: who.name,
+          title: '吞噬者的门徒', text: '选择在它身上放 1 个毁灭，或把你 1 个线索放到它所在地点。',
+          data: { enemyId: e.id },
+          options: [
+            { key: 'doom', label: '放置 1 个毁灭标记' },
+            { key: 'clue', label: '把 1 个线索放到它所在地点' }
+          ]
+        };
+      } else {
+        putDoom();
+      }
+    };
+    var oldChoice = sc.hooks && sc.hooks.choiceResolved;
+    sc.hooks.choiceResolved = function (state, payload) {
+      if (oldChoice) oldChoice(state, payload);
+      if (!payload || payload.id !== 'rt50041-choice') return;
+      var e = (state.enemies || []).filter(function (x) { return x.id === (payload.data || {}).enemyId; })[0];
+      if (!e) return;
+      var inv = (state.players || []).filter(function (p) { return p.id === payload.inv; })[0];
+      if (payload.choice === 'clue' && inv && inv.clues > 0) {
+        inv.clues -= 1;
+        var L = state.locations[e.location];
+        if (L) L.clues = (Number(L.clues) || 0) + 1;
+        H.log(state, '吞噬者的门徒：' + inv.name + ' 把 1 个线索放到' + (L ? L.name : '其地点') + '。');
+      } else {
+        e.doom = (Number(e.doom) || 0) + 1;
+        H.log(state, '吞噬者的门徒：放置 1 个毁灭标记。');
+      }
+    };
+
+    var oldMythosEnd = sc.hooks && sc.hooks.mythosPhaseEnd;
+    sc.hooks.mythosPhaseEnd = function (state, payload) {
+      if (oldMythosEnd) oldMythosEnd(state, payload);
+      (state.enemies || []).forEach(function (e) {
+        if (!e || String(e.cardId) !== '50042' || e.health <= 0) return;
+        e.doom = (Number(e.doom) || 0) + 1;
+        H.log(state, '收尸人：神话阶段结束，放置 1 个毁灭标记。');
+      });
+    };
+    var oldEnemyPhaseEnd = sc.hooks && sc.hooks.enemyPhaseEnd;
+    sc.hooks.enemyPhaseEnd = function (state, payload) {
+      if (oldEnemyPhaseEnd) oldEnemyPhaseEnd(state, payload);
+      (state.enemies || []).forEach(function (e) {
+        if (!e || String(e.cardId) !== '50042' || e.health <= 0) return;
+        if (e.location === 'od_main') {
+          var d = Math.max(0, Number(e.doom) || 0);
+          if (d > 0) {
+            state.agenda.doom = (Number(state.agenda.doom) || 0) + d;
+            e.doom = 0;
+            H.log(state, '收尸人：已在主道路，把 ' + d + ' 个毁灭移到当前议程。');
+          }
+          return;
+        }
+        var step = H.nextStepToward(state, e.location, 'od_main');
+        if (step && step.step) {
+          e.location = step.step;
+          e.engaged = false;
+          e.engagedWith = [];
+          H.log(state, '收尸人向主道路移动 1 次。');
+        }
+      });
+    };
+
+    /* 50033 阿卡姆密林：本地调查员在诡计上检定成功后，该诡计获得涌动（团队每轮一次）。 */
+    var oldTest = sc.hooks && sc.hooks.testResolved;
+    sc.hooks.testResolved = function (state, payload) {
+      if (oldTest) oldTest(state, payload);
+      if (!payload || !payload.inv || payload.success !== true || state.phase === 'ended') return;
+      var here = state.locations[payload.inv.location];
+      if (!here || String(here.cardId) !== '50033') return;
+      var cur = state.encounterCurrent;
+      if (!cur || !cur.test) return;
+      state.flags = state.flags || {};
+      if (state.flags.rt50033Round === state.round) return;
+      state.flags.rt50033Round = state.round;
+      H.log(state, '阿卡姆密林：诡计检定成功，该诡计获得涌动，再抽 1 张遭遇牌。');
+      H.drawEncounter(state, payload.inv, Math.random, {});
+    };
+
+    /* 50039 乌默尔多斯的侍僧：与没有手牌的调查员交战时不能被躲避。 */
+    sc.evadeBlocked = function (state, inv, e) {
+      if (!e || String(e.cardId) !== '50039') return false;
+      if (!inv) return false;
+      if (!(e.engagedWith || []).some(function (id) { return String(id) === String(inv.id); })) return false;
+      return (inv.hand || []).length === 0;
+    };
+
+    sc.how = '重返版：基础《地底噬魔》的官方三幕流程、议程与结局全部沿用；'
+      + '设置时从 6 片旧密林 + 4 片重返密林共 10 片中随机抽 4 片入场，其余放在一边；'
+      + '50032b 凡尘终陨之墟在乌默尔多斯入场时附上并按剩余场景牌放资源（+X 攻击、+X 生命/调查员）；'
+      + '新增遭遇 50037 饥饿（随机弃牌、无牌阵亡、敌人回血）、50038 噬尸者（攻击后弃 1 张）、'
+      + '50039 侍僧（猎物手牌最少、空手不可躲避）、50040 地底寒意（意志 3 逐点弃牌/受伤）、'
+      + '50041 门徒（最远空地点生成，毁灭或线索二选一，议程 ≥2 两者都做）、'
+      + '50042 收尸人（最远空地点生成，神话末放毁灭，敌影末向主道路移动或把毁灭交给议程）；'
+      + '四片重返密林的被动（诡计成功获得涌动、调查/躲避额外揭示标记、单次攻击伤害上限 1）已逐条接入。';
+  }
+
   /* 51012 重返课外活动：51013 沃伦天文台与 51014 被奴役的保安。 */
   function install51012ReturnSetup(sc) {
     var guard = {
@@ -1290,6 +1538,13 @@
       state.enemies = (state.enemies || []).filter(function (x) { return x.id !== e.id; });
       H.log(state, '被奴役的保安被躲避后击败。');
     };
+    /* 官方 51013 沃伦天文台的“每线索弃牌库顶 3 张”在重返地点额外层统一实现，这里不重复接线。 */
+    sc.how = '重返版：基础《课外活动》的手工流程沿用（大学广场出发，学生会/管理大楼/科学大楼推进两幕，'
+      + '“爵士”洗入遭遇牌库并在第二幕开锁，实验体在第三幕收束）；'
+      + '重返追加 51013 沃伦天文台与奥恩图书馆开局二选一（另一处移出游戏），'
+      + '51013 在本地发现线索后按每线索弃掉牌库顶 3 张；'
+      + '51014 被奴役的保安 2 张入场（2 战/4 闪/3 生命，猎手、反击，攻击后弃牌库顶 2 张，被躲避即被击败）；'
+      + '若已完成 51015 重返百赌百胜，则遭遇牌库只留 1 张保安，另 1 张在管理大楼生成。';
   }
 
   /* 51032 重返血色祭坛：官方 7 张新地点固定替换基础 6 处村庄与起点，
@@ -1848,7 +2103,7 @@
 
     merged.hooks = Object.assign({}, merged.hooks || {});
     merged.locationAbilities = Object.assign({}, merged.locationAbilities || {});
-    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017' || key === 'oa_54024');
+    var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017' || key === 'oa_54024' || key === 'oa_50032a');
     if (added.length) merged.returnToAddedLocations = added;
     if (key === 'oa_51020') install51020ReturnSetup(merged);
     merged.returnToLocationCards = {};
@@ -1871,6 +2126,7 @@
     }
     if (key === 'oa_51025') install51025ReturnSetup(merged);
     if (key === 'oa_51015') install51015ReturnSetup(merged);
+    if (key === 'oa_50032a') install50032ReturnSetup(merged);
     if (key === 'oa_51012') install51012ReturnSetup(merged);
     if (key === 'oa_51032') install51032ReturnSetup(merged);
     if (key === 'oa_51041') install51041ReturnSetup(merged);

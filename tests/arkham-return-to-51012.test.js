@@ -51,9 +51,10 @@ H.runScenarioHook(st, 'enemyEvaded', { enemy: guard, inv: st.inv });
 ok('保安被躲避后从游戏中移除', !(st.enemies || []).some((e) => e.cardId === '51014'));
 
 const s13 = makeWith();
-s13.inv.location = locId('51013');
+s13.locations[warId] = Object.assign({}, SC.locations[warId], { id: warId });
+s13.inv.location = warId;
 s13.inv.deck = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
-H.runScenarioHook(s13, 'clueGained', { inv: s13.inv, amount: 2, location: s13.locations[locId('51013')] });
+H.runScenarioHook(s13, 'clueGained', { inv: s13.inv, amount: 2, location: s13.locations[warId] });
 ok('沃伦天文台每发现 1 线索弃牌库顶 3 张', s13.inv.deck.length === 4 && s13.inv.discard.length === 6, s13.inv.deck.length + '/' + s13.inv.discard.length);
 
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
