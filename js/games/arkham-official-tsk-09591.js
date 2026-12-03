@@ -455,7 +455,9 @@
         st.pendingChoice = { id: 'dmAgendaBack', inv: lead.id, invName: lead.name, title: '议程背面 · ' + (st.agenda.label || ''), text: '调查员队长选择一项：寻找一个隐匿敌人并抽取；或揭示每位调查员牌库顶，抽取弱点，其余作为空洞。', data: {}, options: [{ key: 'enemy', label: '寻找并抽取隐匿敌人' }, { key: 'weakness', label: '揭示牌库顶，弱点入手，其余为空洞' }] };
     };
     sc.hooks.choiceResolved = function(st, p) {
-        var c = st.pendingChoice; if (!c || c.id !== 'dmAgendaBack') return false;
+        // 引擎在回调前已清空 pendingChoice，必须从载荷里取选择结果。
+        if (!p || p.id !== 'dmAgendaBack') return false;
+        var c = { choice: String(p.choice || ''), data: p.data || {} };
         if (c.choice === 'enemy') {
             var found = (st.encounter && st.encounter.deck || []).filter(function(x) { return x.enemy; })[0];
             if (found) { st.encounter.deck = st.encounter.deck.filter(function(x) { return x !== found; }); var e = H.spawnEnemy ? H.spawnEnemy(st, found.enemy, CAFE_B) : null; if (e) concealEnemy(st, e, 1, CAFE_B); }

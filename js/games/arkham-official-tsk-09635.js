@@ -627,8 +627,8 @@
             var exit = (loc(st, v.bourse).links || [])[0];
             if (exit) e.location = exit;
         }
-        // 同志会特工：进入阴影（隐匿 2），放置 1 个毁灭标记。
-        if (['dwAgentA', 'dwAgentB', 'dwAgentC'].indexOf(e.key) >= 0) {
+        // 同志会特工：进入阴影（隐匿 2），放置 1 个毁灭标记。揭露回场时不重复隐匿。
+        if (['dwAgentA', 'dwAgentB', 'dwAgentC'].indexOf(e.key) >= 0 && flags(st).dwRevealing !== e.key) {
             concealAgent(st, e, 2);
         }
         // 共享组：祭司/密会巫师进入 play 后的强制效果。
@@ -639,8 +639,8 @@
                 e.doom = (Number(e.doom) || 0) + Number(def.tskDoomOnEnter);
                 log(st, e.name + ' 进入 play：放置 ' + def.tskDoomOnEnter + ' 个毁灭标记。');
             }
-            // 隐匿敌人（同志会打手/刺客）：进入阴影，按隐匿值放迷你卡。
-            if (def.concealed && !e.concealed) {
+            // 隐匿敌人（同志会打手/刺客）：进入阴影，按隐匿值放迷你卡。揭露回场时不重复隐匿。
+            if (def.concealed && !e.concealed && flags(st).dwRevealing !== e.key) {
                 e.concealed = Number(def.concealed) || 1;
                 concealAgent(st, e, e.concealed);
             }
@@ -658,7 +658,8 @@
         });
     };
     sc.hooks.turnStart = function(st, p) {
-        var inv = p || st.inv;
+        // 引擎通过 runScenarioHook 传 { inv } 载荷；直接手调时也可能传玩家对象。
+        var inv = (p && p.inv) || p || st.inv;
         if (!inv) return;
         var comp = (inv.threats || []).filter(function(t) { return t && t.cardId === '09745'; })[0];
         if (!comp) return;
@@ -678,17 +679,25 @@
         if (!TS || typeof TS.actionGate !== 'function') return null;
         return TS.actionGate(st, inv, action);
     };
-    sc.hooks.playerTurnEnd = function(st, p) {
-        var inv = p || st.inv;
-        if (!inv) return;
-        var TS = window.ArkhamTSKSets;
-        if (TS && TS.resolveWarpedReality) TS.resolveWarpedReality(st, inv);
+    function warpedWillTest(st, inv) {
         var dis = (inv.threats || []).filter(function(t) { return t && t.cardId === '09746'; })[0];
-        if (dis) H.runTestThen(st, 'will', 3, Math.random, { inv: inv }, function(ok) {
+        if (!dis) return;
+        H.runTestThen(st, 'will', 3, Math.random, { inv: inv }, function(ok) {
             if (!ok) { log(st, '扭曲的推理：意志(3)失败，本卡留在威胁区。'); return; }
             inv.threats = (inv.threats || []).filter(function(t) { return t !== dis; });
             log(st, '扭曲的推理：意志(3)成功，弃掉本卡。');
         });
+    }
+    sc.hooks.playerTurnEnd = function(st, p) {
+        var inv = (p && p.inv) || p || st.inv;
+        if (!inv) return;
+        var TS = window.ArkhamTSKSets;
+        // 扭曲现实：多张候选时打开选择，选完再继续做扭曲的推理的意志检定。
+        if (TS && TS.resolveWarpedReality && TS.resolveWarpedReality(st, inv) === 'choice') {
+            flags(st).dwTurnEndPending = inv.id;
+            return;
+        }
+        warpedWillTest(st, inv);
     };
     sc.hooks.enemyWouldMove = function(st, req) {
         if (!req || !req.enemy) return;
@@ -809,6 +818,15 @@
         if (!p) return;
         var key = String(p.choice || '');
         var data = p.data || {};
+        var TS0 = window.ArkhamTSKSets;
+        if (TS0 && typeof TS0.handleChoice === 'function' && TS0.handleChoice(st, p)) {
+            if (flags(st).dwTurnEndPending && String(flags(st).dwTurnEndPending) === String(p.inv)) {
+                flags(st).dwTurnEndPending = null;
+                var who = pget(st, p.inv);
+                if (who) warpedWillTest(st, who);
+            }
+            return;
+        }
         if (p.id === 'dwCultist' || data.kind === 'dwCultistChoice') {
             var inv = pget(st, p.inv);
             if (!inv) return;
@@ -1205,28 +1223,52 @@
     function minis(st) { return flags(st).dwMinis || (flags(st).dwMinis = []); }
     function concealAgent(st, e, count) {
         var lid = e.location || QAI;
-        var s = { key: 'dwShadow' + (++flags(st).dwShadowSeq), enemyKey: e.key, name: e.name, loc: lid, doom: 1 };
+        var s = { key: 'dwShadow' + ((Number(flags(st).dwShadowSeq) || 0) + 1), enemyKey: e.key, name: e.name, loc: lid, doom: 1 };
+        flags(st).dwShadowSeq = Number(flags(st).dwShadowSeq) || 0;
+        flags(st).dwShadowSeq += 1;
         shadows(st).push(s);
         st.enemies = (st.enemies || []).filter(function(x) { return x.id !== e.id; });
-        for (var i = 0; i < count; i++) {
-            minis(st).push({ cardId: e.key, name: '同志会特工（隐匿）', loc: lid, revealed: false, shadowKey: s.key, doom: 1, agent: true });
+        // 官方 Concealed X：在该地点放 X 张迷你卡，其中 1 张是真正的敌人，其余 X-1 张是诱饵；
+        // 顺序洗乱，界面与日志都不暴露哪张是真的，揭露到诱饵只弃掉诱饵。
+        var n = Math.max(1, Number(count) || 1);
+        var cards = [];
+        for (var i = 0; i < n; i++) {
+            flags(st).dwMiniSeq = (Number(flags(st).dwMiniSeq) || 0) + 1;
+            cards.push({
+                uid: 'dwMini' + flags(st).dwMiniSeq,
+                cardId: e.key, name: '隐匿迷你卡', loc: lid, revealed: false,
+                decoy: i > 0, groupId: s.key, shadowKey: i === 0 ? s.key : null, doom: 1, agent: true
+            });
         }
-        log(st, e.name + ' 进入阴影（隐匿 ' + count + '），在' + (loc(st, lid) ? loc(st, lid).name : lid) + '放置 ' + count + ' 张迷你卡并放 1 个毁灭标记。');
+        var rnd = (typeof st.rng === 'function' && st.rng) || Math.random;
+        for (var j = cards.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.abs(Number(rnd())) * (j + 1)) % (j + 1);
+            var tmp = cards[j]; cards[j] = cards[k]; cards[k] = tmp;
+        }
+        cards.forEach(function(c) { minis(st).push(c); });
+        log(st, e.name + ' 进入阴影（隐匿 ' + n + '），在' + (loc(st, lid) ? loc(st, lid).name : lid) + '放置 ' + n + ' 张迷你卡并放 1 个毁灭标记。');
     }
     sc.minisAt = function(st, lid) { return minis(st).filter(function(m) { return String(m.loc) === String(lid); }); };
     sc.exposeConcealedMini = function(st, inv, lid, uid) {
-        var list = sc.minisAt(st, lid);
-        var m = list.filter(function(x) { return String(x.uid || x.cardId + '@' + x.loc) === String(uid); })[0] || list.filter(function(x) { return !x.revealed; })[0];
+        var list = sc.minisAt(st, lid).filter(function(x) { return !x.revealed; });
+        var m = uid ? list.filter(function(x) { return String(x.uid) === String(uid); })[0] : null;
+        if (!m) m = list[Math.floor(Math.random() * list.length)] || list[0];
         if (!m || !inv || inv.location !== lid) return false;
+        if (m.decoy || !m.shadowKey) {
+            flags(st).dwMinis = minis(st).filter(function(x) { return x !== m; });
+            log(st, '揭露的只是一张诱饵迷你卡，弃掉它；真正的敌人仍在别处。');
+            return true;
+        }
         var sh = shadows(st).filter(function(s) { return s.key === m.shadowKey; })[0] || {};
-        shadows(st).forEach(function(s) { s.doom = 0; });
-        flags(st).dwMinis = minis(st).filter(function(x) { return x.shadowKey !== m.shadowKey; });
+        flags(st).dwMinis = minis(st).filter(function(x) { return x.groupId !== m.groupId; });
         flags(st).dwShadows = shadows(st).filter(function(s) { return s.key !== m.shadowKey; });
         var TS = window.ArkhamTSKSets;
-        var def = TS ? ((TS.enemyDefs || {})[sh.enemyKey] || {}) : {};
+        var def = (TS && TS.enemyDefs && TS.enemyDefs[sh.enemyKey]) || (E.ENEMIES || {})[sh.enemyKey] || {};
         if (def.concealed) {
             // 同志会打手/刺客：揭露后回到场上并与你交战。
+            flags(st).dwRevealing = sh.enemyKey;
             var e = H.spawnEnemy ? H.spawnEnemy(st, sh.enemyKey, lid) : null;
+            flags(st).dwRevealing = null;
             if (e) {
                 e.engaged = true; e.engagedWith = inv.id;
                 log(st, '揭露' + e.name + '：它回到' + (loc(st, lid) ? loc(st, lid).name : lid) + '并与' + inv.name + '交战。');
@@ -1246,7 +1288,10 @@
         return true;
     };
     sc.concealedMiniOptionsAt = function(st, lid) {
-        return sc.minisAt(st, lid).filter(function(m) { return !m.revealed; }).map(function(m) { return { uid: m.uid || (m.cardId + '@' + m.loc), label: '揭露 ' + m.name }; });
+        var list = sc.minisAt(st, lid).filter(function(m) { return !m.revealed; });
+        return list.map(function(m, i) {
+            return { uid: m.uid, label: '揭露第 ' + (i + 1) + ' 张隐匿迷你卡' };
+        });
     };
 
     // ---------- 难度/费用/敌人修正 ----------

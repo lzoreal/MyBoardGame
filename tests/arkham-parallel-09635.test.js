@@ -325,8 +325,19 @@ eq('two concealed minis', st.flags.dwMinis.length, 2);
 eq('shadow doom 1', st.flags.dwShadows.length, 1 && st.flags.dwShadows[0].doom);
 const opts = S.concealedMiniOptionsAt(st, QAI);
 ok('concealed options listed', opts.length === 2);
-S.exposeConcealedMini(st, st.inv, QAI, opts[0].uid);
-eq('exposed agent discarded (minis gone)', st.flags.dwMinis.length, 0);
+ok('mini labels do not leak which is real', opts.every(o => /隐匿迷你卡/.test(o.label) && !/打手|刺客|特工/.test(o.label)));
+const miniList = S.minisAt(st, QAI);
+const decoy = miniList.find(m => m.decoy);
+const real = miniList.find(m => !m.decoy && m.shadowKey);
+ok('exactly one real mini, rest decoys', !!decoy && !!real && miniList.filter(m => m.decoy).length === 1);
+S.exposeConcealedMini(st, st.inv, QAI, decoy.uid);
+eq('exposing a decoy discards only it', st.flags.dwMinis.length, 1);
+eq('shadow remains after decoy', st.flags.dwShadows.length, 1);
+ok('decoy reveal does not spawn enemy', !st.enemies.some(e => e.key === 'dwAgentA'));
+S.exposeConcealedMini(st, st.inv, QAI, real.uid);
+eq('exposing the real mini clears all minis', st.flags.dwMinis.length, 0);
+eq('shadow gone after real reveal', st.flags.dwShadows.length, 0);
+ok('real reveal spawns agent engaged', st.enemies.some(e => e.key === 'dwAgentA' && e.engaged && e.engagedWith === st.inv.id));
 
 st = mk('I');
 st.inv.location = WIN;
@@ -392,10 +403,33 @@ st = mk('I');
 st.inv.hand = ['01020', '01021'];
 H.runEncounterEffect('tskWarpedReality', st, { cardId: '09743' }, () => 0.2, st.inv);
 ok('Warped Reality attached', (st.attachments || []).some(a => a.cardId === '09743'));
-ok('Warped Reality hollow on turn end', (function () {
+ok('Warped Reality asks a choice on turn end', (function () {
   S.hooks.playerTurnEnd(st, st.inv);
-  return (st.hollows || []).length === 1;
+  return st.pendingChoice && st.pendingChoice.id === 'tskWarpedReality';
 })());
+
+st = mk('I');
+st.inv.hand = ['01020', '01021'];
+H.runEncounterEffect('tskWarpedReality', st, { cardId: '09743' }, () => 0.2, st.inv);
+S.hooks.playerTurnEnd(st, st.inv);
+eq('扭曲现实：多张手牌时打开选择', st.pendingChoice && st.pendingChoice.id, 'tskWarpedReality');
+eq('扭曲现实：选项数量等于候选手牌', st.pendingChoice && st.pendingChoice.options.length, 2);
+const wrKey = st.pendingChoice.options[0].key;
+const wrPick = st.pendingChoice.data.pool[Number(wrKey)];
+const wrOther = st.inv.hand.filter(x => x !== wrPick)[0];
+const wrRes = E.act(st, { type: 'choose', choice: wrKey }, st.inv.id, () => 0.2);
+ok('扭曲现实：选择被引擎接受', wrRes.ok === true);
+eq('扭曲现实：空洞就是所选的那张', (st.hollows || []).map(h => h.cardId), [wrPick]);
+ok('扭曲现实：另一张手牌留在手里', st.inv.hand.length === 1 && st.inv.hand[0] === wrOther);
+
+st = mk('I');
+st.inv.hand = ['01020', '01021'];
+H.runEncounterEffect('tskWarpedReality', st, { cardId: '09743' }, () => 0.2, st.inv);
+E.act(st, { type: 'endTurn' }, st.inv.id, () => 0.2);
+ok('结束回合先等扭曲现实选择', st.pendingChoice && st.pendingChoice.id === 'tskWarpedReality');
+E.act(st, { type: 'choose', choice: st.pendingChoice.options[0].key }, st.inv.id, () => 0.2);
+eq('选完空洞落地', (st.hollows || []).length, 1);
+ok('选完回合继续推进', st.phase === 'investigation' && st.round >= 2 && st.inv.actions === 3);
 
 console.log('\n== 封锁与攻击限制 ==');
 st = mk('I');

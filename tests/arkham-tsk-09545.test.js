@@ -202,6 +202,7 @@ console.log('\n== 履约夜魇 ==');
 /* ===== 10. 血色监视者敌军阶段结束 ===== */
 console.log('\n== 血色监视者 ==');
 {
+  const __rand = Math.random; Math.random = () => 0.2;
   const st = mk(2);
   H.spawnEnemy(st, WATCHER, MAYO);
   H.runScenarioHook(st, 'enemyPhaseEnd', {});
@@ -213,6 +214,7 @@ console.log('\n== 血色监视者 ==');
   const secondId = st.pendingChoice.inv;
   E.act(st, { type: 'choose', choice: 'horror' }, secondId, () => 0.2);
   eq('第二人受到2恐惧', st.players[1].horror, 2);
+  Math.random = __rand;
   eq('监视者选择队列结束', st.flags.sgWatcherQ.length, 0);
 }
 

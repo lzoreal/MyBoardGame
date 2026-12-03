@@ -216,5 +216,15 @@ st.flags.dmMinis = [{ uid: 'z', kind: 'decoy', loc: p.location }];
 ok('暴露迷你卡', S.exposeConcealedMini(st, p, p.location, 'z'));
 eq('暴露后移除', miniAt(st, p.location).length, 0);
 
+console.log('\n== 议程背面选择 ==');
+st = mk(); p = st.players[0];
+S.hooks.agendaAdvanced(st, {});
+eq('议程背面打开选择', st.pendingChoice && st.pendingChoice.id, 'dmAgendaBack');
+const enemiesBefore = (st.encounter.deck || []).filter(c => c.enemy).length;
+E.act(st, { type: 'choose', choice: 'enemy' }, p.id, () => 0.2);
+eq('议程背面选择被引擎结算', st.pendingChoice, null);
+eq('搜走 1 张敌人', (st.encounter.deck || []).filter(c => c.enemy).length, enemiesBefore - 1);
+ok('搜到的敌人进入阴影', (st.flags.dmShadows || []).length === 1);
+
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

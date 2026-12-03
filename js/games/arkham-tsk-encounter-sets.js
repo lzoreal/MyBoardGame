@@ -191,26 +191,52 @@
         return { ok: true };
     });
     // 供剧本在玩家回合结束时调用：处理所在地的"扭曲现实"。
+    // 官方是"选择一张非弱点手牌"，所以多张候选时打开选择，而不是自动挑最贵的那张。
+    function warpedCandidates(inv) {
+        return (inv.hand || []).filter(function (id) {
+            var c = (E.CARDS || {})[id] || {};
+            return !/弱点|Weakness/i.test(String(c.traits || ''));
+        });
+    }
+    function applyWarpedReality(st, inv, cardId) {
+        if (!inv) return false;
+        inv.hand = inv.hand || [];
+        var at = inv.hand.indexOf(cardId);
+        if (at < 0) return false;
+        inv.hand.splice(at, 1);
+        st.hollows = st.hollows || [];
+        var name = ((E.CARDS || {})[cardId] || {}).name || cardId;
+        st.hollows.push({ cardId: cardId, owner: inv.id, name: name });
+        log(st, inv.name + ' 把 ' + name + ' 放在场外作为空洞。');
+        return true;
+    }
     function resolveWarpedReality(st, inv) {
         var here = attachments(st).filter(function (a) {
             return a && a.cardId === '09743' && String(a.targetId) === String(inv.location);
         });
         if (!here.length) return false;
-        var pool = (inv.hand || []).filter(function (id) {
-            var c = (E.CARDS || {})[id] || {};
-            return !/弱点|Weakness/i.test(String(c.traits || ''));
-        });
+        var pool = warpedCandidates(inv);
         if (!pool.length) { log(st, '扭曲现实：没有非弱点手牌可作为空洞。'); return true; }
-        var pick = pool.slice().sort(function (a, b) {
-            return ((E.CARDS[b] || {}).cost || 0) - ((E.CARDS[a] || {}).cost || 0);
-        })[0];
-        inv.hand = inv.hand || [];
-        var at = inv.hand.indexOf(pick);
-        if (at < 0) return true;
-        inv.hand.splice(at, 1);
-        st.hollows = st.hollows || [];
-        st.hollows.push({ cardId: pick, owner: inv.id, name: ((E.CARDS || {})[pick] || {}).name || pick });
-        log(st, inv.name + ' 把 ' + (((E.CARDS || {})[pick] || {}).name || pick) + ' 放在场外作为空洞。');
+        if (pool.length === 1) { applyWarpedReality(st, inv, pool[0]); return true; }
+        st.pendingChoice = {
+            id: 'tskWarpedReality', inv: inv.id, invName: inv.name,
+            title: '扭曲现实', text: '选择一张非弱点手牌放在场外作为空洞。',
+            data: { kind: 'tskWarpedReality', pool: pool.slice() },
+            options: pool.map(function (id, i) {
+                var c = (E.CARDS || {})[id] || {};
+                return { key: String(i), label: (c.name || id) + (c.cost != null ? '（费用 ' + c.cost + '）' : '') };
+            })
+        };
+        log(st, '扭曲现实：' + inv.name + ' 需要选择一张手牌作为空洞。');
+        return 'choice';
+    }
+    function handleChoice(st, p) {
+        if (!p || p.id !== 'tskWarpedReality') return false;
+        var pool = (p.data && p.data.pool) || [];
+        var cardId = pool[Number(p.choice)];
+        var inv = (st.players || []).filter(function (x) { return String(x.id) === String(p.inv); })[0];
+        if (!inv || !cardId) return true;
+        applyWarpedReality(st, inv, cardId);
         return true;
     }
 
@@ -393,6 +419,8 @@
         isCoterie: isCoterie,
         coterieInPlay: coterieInPlay,
         resolveWarpedReality: resolveWarpedReality,
+        handleChoice: handleChoice,
+        applyWarpedReality: applyWarpedReality,
         // 敌人加成：剧本的 enemyBonus 钩子转发到这里。
         enemyBonus: function (st, e, key) {
             if (!e || !e.boundInRed) return 0;
