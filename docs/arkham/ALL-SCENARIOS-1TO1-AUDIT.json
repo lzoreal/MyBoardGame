@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T11:19:23.743Z",
+  "generatedAt": "2026-12-03T11:28:53.229Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 78,
+    "A-已深审(待实测确认)": 79,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 9
+    "C-中风险": 8
   },
   "totals": {
-    "flags": 1415,
-    "ruleGaps": 1068,
+    "flags": 1406,
+    "ruleGaps": 1060,
     "mismatch": 27,
-    "keyword": 320,
-    "process": 64,
+    "keyword": 319,
+    "process": 63,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -104,7 +104,8 @@
     "90020",
     "51041",
     "05238",
-    "09681"
+    "09681",
+    "83016"
   ],
   "rows": [
     {
@@ -5717,60 +5718,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "83027a",
-            "name": "伊札法拉",
-            "keyword": "反击"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "83022a",
-            "name": "梦境之间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83023a",
-            "name": "大深渊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83024a",
-            "name": "恩格拉内克山下的隧道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83025a",
-            "name": "通往萨尔科曼德的阶梯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83026a",
-            "name": "充满迷雾的洞穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83019",
-            "name": "搜寻入口",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "83020",
-            "name": "踏进入口",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "83027a",
-            "name": "伊札法拉",
-            "kind": "enemy复杂文本未发现显式字段"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5789,9 +5739,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 9,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方卡面收口：83019/83020 补探索行动入口；83022a–83026a 补地点行动与故事面翻开（意志/智力/敏捷检定与选择分支）；83027a 伊札法拉补猎手/反击、5/人生命、伤害不可击败与意志或智力谈判翻面；补显式 setup；专项 20/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "84001",

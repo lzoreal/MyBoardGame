@@ -72,5 +72,18 @@ ok('议程翻面同时推进第一幕', st2.act.stage === 2);
 E.helpers.runScenarioHook(st2, 'doomPlaced', { doom: 4 });
 eq('第 4 个毁灭标记再增强', st2.flags.deepForce, 3);
 
+const st3 = E.createInitial([], () => 0.2, { scenario: 'oa_83016', investigators: ['detective'] });
+const p3 = st3.players[0];
+const caveAb = (S.locationAbilitiesFor(st3, st3.locations[L.cave], p3) || [])[0];
+ok('迷雾洞穴有意志/敏捷行动', !!caveAb && /迷雾/.test(caveAb.label));
+p3.stats.agi = 99;
+st3.flags.nightCaveMist = false;
+caveAb.use(st3, p3);
+ok('穿雾成功标记故事面', st3.flags.nightCaveMist === true);
+const dreamAb = (S.locationAbilitiesFor(st3, st3.locations[L.dream], p3) || []).filter(a => /翻面/.test(a.label))[0];
+ok('梦境之间有调查翻面能力', !!dreamAb);
+dreamAb.use(st3, p3);
+ok('梦境之间翻面后大深渊入场', st3.flags.nightDreamFlipped && st3.locations[L.abyss].inPlay !== false);
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);

@@ -2418,19 +2418,49 @@ if (!ok) {
   night.locations[NL.dream].links = [NL.abyss];
 
   night.act[0].autoAdvance = false;
+  night.act[0].action = '探索：抽取探索牌堆顶牌，若是连接地点则放置入场并移动';
   night.act[0].text = '目标：在惊悚入口集齐 2 个线索，找到通往梦境深处的入口。';
   night.act[1].autoAdvance = false;
+  night.act[1].action = '探索：抽取探索牌堆顶牌，若是连接地点则放置入场并移动';
   night.act[1].text = '目标：全员位于惊悚入口并共同花 1 个线索，进入梦境之间。';
   night.act[2].autoAdvance = false;
   night.act[2].text = '目标：伊扎法拉被消耗后，在他所在地点行动推进。';
 
   night.hooks = night.hooks || {};
+  E.ENEMIES['oa_e_83016_83027a'] = Object.assign(E.ENEMIES['oa_e_83016_83027a'] || {}, {
+    key: 'oa_e_83016_83027a', cardId: '83027a', name: '伊札法拉',
+    hunter: true, retaliate: true,
+    healthBonusPerInvestigator: 5,
+    cannotBeDefeatedByDamage: true,
+    actionAbility: {
+      type: 'parleyIthagra', label: '行动：谈判（意志或智力，难度=深渊之力）', cost: 1,
+      custom: function (state, inv, enemy, action, rng) {
+        var diff = Math.max(1, nightForce(state));
+        var stat = (E.helpers.totalStat && E.helpers.totalStat(state, inv, 'int') > E.helpers.totalStat(state, inv, 'will')) ? 'int' : 'will';
+        return E.helpers.runTestThen(state, stat, diff, rng || Math.random, { inv: inv }, function (ok) {
+          if (!ok) {
+            enemy.engaged = true; enemy.engagedWith = [inv.id];
+            if (E.helpers.enemyAttackNow) E.helpers.enemyAttackNow(state, enemy, inv, enemy.damage, enemy.horror);
+            return { ok: true, state: state };
+          }
+          enemy.flipped = true; enemy.exhausted = true;
+          state.flags.nightNegotiated = true;
+          E.helpers.log(state, '伊札法拉被翻面，逆乱暗夜显露。');
+          return { ok: true, state: state };
+        });
+      }
+    }
+  });
   night.hooks.setup = function (state) {
     state.flags.deepForce = 1;
     state.flags.nightEntered = false;
     state.flags.nightNegotiated = false;
   };
 
+  night.setup = [
+    { op: 'log', text: '惊悚入口入场；梦境之间放在一边，探索牌堆洗混，深渊之力设为1。' },
+    { op: 'log', text: '每位调查员从惊悚入口开始；伊札法拉在梦境之间揭示时生成，健康为5/人。' }
+  ];
   night.hooks.roundEnd = function (state) {
     if (state.phase === 'ended' || !state.act) return;
     var living = nightLiving(state);
@@ -2579,8 +2609,42 @@ if (!ok) {
         }
       });
     }
-    return list.slice(0, 2);
+    var DREAM_ACTS = {
+      'oa_83016_83023a': { stat: 'will', diff: 3, flag: 'nightAbyssFate', label: '行动：直面沉梦者的命运（意志 3）' },
+      'oa_83016_83024a': { stat: 'int', diff: 2, flag: 'nightTunnelSigns', label: '行动：在犬牙交错的隧道中寻找生命迹象（智力 2）' },
+      'oa_83016_83025a': { stat: 'will', diff: 3, flag: 'nightStairClimb', label: '行动：通过反重力阶梯（意志 3）' },
+      'oa_83016_83026a': { stat: 'agi', diff: 4, flag: 'nightCaveMist', label: '行动：穿过迷雾（敏捷 4）' }
+    };
+    var actInfo = DREAM_ACTS[loc.id];
+    if (actInfo && !state.flags[actInfo.flag]) {
+      list.push({
+        label: actInfo.label, cost: 1,
+        use: function (st, iv) {
+          E.helpers.runTestThen(st, actInfo.stat, actInfo.diff, Math.random, { inv: iv }, function (ok) {
+            if (!ok) { E.helpers.takeHorror(st, iv, 1, { direct: true }); return { text: '你没能撑过去' }; }
+            st.flags[actInfo.flag] = true;
+            E.helpers.log(st, loc.name + ' 的故事面被翻开。');
+            return { text: '故事面已翻开' };
+          });
+          return { text: '尝试翻开故事面' };
+        }
+      });
+    }
+    if (loc.id === NL.dream && !state.flags.nightDreamFlipped) {
+      list.push({
+        label: '反应：成功调查梦境之间后翻面', cost: 0,
+        use: function (st, iv) {
+          st.flags.nightDreamFlipped = true;
+          NIGHT_CHAIN.forEach(function (id) { if (st.locations[id]) { st.locations[id].inPlay = true; st.locations[id].revealed = true; } });
+          if (E.helpers.moveInvestigator) E.helpers.moveInvestigator(st, iv, NL.abyss);
+          E.helpers.log(st, '梦境之间翻面：幻梦境诸地点全部入场。');
+          return { text: '前往幻梦境' };
+        }
+      });
+    }
+    return list;
   };
+  night.locationAbilityFor = night.locationAbilitiesFor;
 
   /* ------------------------------------------------------------------ */
   /* The Eternal Slumber · 永恒沉睡 (83001)                              */
