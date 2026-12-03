@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:13:50.185Z",
+  "generatedAt": "2026-12-03T10:15:09.594Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 66,
+    "A-已深审(待实测确认)": 67,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 21
+    "C-中风险": 20
   },
   "totals": {
-    "flags": 1506,
-    "ruleGaps": 1131,
+    "flags": 1499,
+    "ruleGaps": 1128,
     "mismatch": 35,
-    "keyword": 340,
-    "process": 74,
+    "keyword": 336,
+    "process": 73,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -92,7 +92,8 @@
     "12168",
     "51053",
     "08596",
-    "10605"
+    "10605",
+    "51032"
   ],
   "rows": [
     {
@@ -3431,50 +3432,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "51040",
-            "name": "受雇枪手",
-            "keyword": "险境|Peril"
-          },
-          {
-            "id": "51040",
-            "name": "受雇枪手",
-            "keyword": "涌动|Surge"
-          },
-          {
-            "id": "51040",
-            "name": "受雇枪手",
-            "keyword": "险境|Peril"
-          },
-          {
-            "id": "51040",
-            "name": "受雇枪手",
-            "keyword": "涌动|Surge"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "51033",
-            "name": "公共空地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02221",
-            "name": "灵魂之歌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02099",
-            "name": "紧追不舍",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -3493,9 +3453,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方重返版卡面收口：51040 补险境/涌动并去重；51033 公共空地补撤退能力；02099 紧追不舍补险境与无罪犯时涌动；02221 灵魂之歌补险境/涌动；setup 显式化；专项 20/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "51041",

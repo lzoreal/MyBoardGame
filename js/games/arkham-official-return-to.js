@@ -1813,7 +1813,7 @@
     var hired = {
       key: 'rt51040', cardId: '51040', name: '受雇枪手',
       fight: 3, evade: 1, health: 4, damage: 1, horror: 1,
-      traits: '类人. 罪犯. 犯罪团伙', hunter: true, preyResources: true,
+      traits: '类人. 罪犯. 犯罪团伙', hunter: true, preyResources: true, peril: true, surge: true,
       text: '每位[[罪犯]]敌人(包括受雇枪手)获得：“猎手。猎物 - 资源最多。”每张紧追不舍诡计获得险境和涌动。'
     };
     if (E.registerContent) E.registerContent({ enemies: { rt51040: hired } });
@@ -1845,15 +1845,63 @@
     sc.encounterSurge = function (state, inv, card) {
       return !!(card && (String(card.id) === '02099' || String(card.name) === '紧追不舍'));
     };
-    sc.encounters = (sc.encounters || []).concat([
-      { key: '02099', id: '02099', name: '紧追不舍', effect: 'rt51032Chase', peril: true, traits: '策略',
-        text: '显现 - 如果场上没有未与调查员交战的[[罪犯]]敌人，紧追不舍获得涌动。如果场上有未与调查员交战的[[罪犯]]敌人，这些敌人各朝你移动1个地点。每个以此效果与你交战的[[罪犯]]敌人立刻进行一次攻击。' },
-      { key: '02099', id: '02099', name: '紧追不舍', effect: 'rt51032Chase', peril: true, traits: '策略',
-        text: '显现 - 如果场上没有未与调查员交战的[[罪犯]]敌人，紧追不舍获得涌动。如果场上有未与调查员交战的[[罪犯]]敌人，这些敌人各朝你移动1个地点。每个以此效果与你交战的[[罪犯]]敌人立刻进行一次攻击。' },
-      { key: 'rt51040', id: '51040', name: hired.name, text: hired.text, traits: hired.traits },
-      { key: 'rt51040', id: '51040', name: hired.name, text: hired.text, traits: hired.traits }
-    ]);
-    sc.setup = [];
+    (function () {
+      var seen = {};
+      sc.encounters = (sc.encounters || []).filter(function (e) {
+        var k = String((e && (e.key || e.id || e.cardId)) || '');
+        if (seen[k]) return false;
+        seen[k] = 1;
+        return true;
+      });
+      function upsert(key, id, patch) {
+        var e = sc.encounters.filter(function (x) { return x && (x.key === key || x.id === id || x.cardId === id); })[0];
+        if (!e) { e = { key: key, id: id }; sc.encounters.push(e); }
+        Object.keys(patch).forEach(function (k2) { e[k2] = patch[k2]; });
+      }
+      upsert('02099', '02099', {
+        name: '紧追不舍', effect: 'rt51032Chase', peril: true, surgeIf: 'noCriminal', traits: '策略'
+      });
+      sc.encounters = sc.encounters.filter(function (e, i, arr) {
+        var id = String((e && (e.id || e.cardId)) || '');
+        if (id !== '51040') return true;
+        return arr.findIndex(function (x) { return String((x && (x.id || x.cardId)) || '') === '51040'; }) === i;
+      });
+      sc.encounters.forEach(function (e) {
+        var id = String((e && (e.id || e.cardId || e.key)) || '');
+        if (id.indexOf('51040') >= 0) {
+          e.name = hired.name; e.text = hired.text; e.traits = hired.traits; e.peril = true; e.surge = true;
+        }
+        if (id.indexOf('02221') >= 0) {
+          e.name = '灵魂之歌'; e.peril = true; e.surge = true;
+        }
+      });
+    })();
+    sc.locationAbilities = sc.locationAbilities || {};
+    Object.keys(sc.locations || {}).forEach(function (id) {
+      if (String(sc.locations[id].cardId || '') === '51033') {
+        sc.locationAbilities[id] = {
+          label: '行动：撤退（公共空地禁止抽取与资源行动）', cost: 1,
+          use: function (state, inv) {
+            if (!inv) return;
+            inv.resigned = true;
+            H.log(state, inv.name + ' 从公共空地撤退。');
+            if (H.checkAct) H.checkAct(state);
+            return { text: '你撤退了' };
+          }
+        };
+      }
+    });
+    sc.locationAbilities['oa_02195_02201'] = {
+      label: '行动：撤退（“这简直是自杀！我们晚上最好还是找个地方躲起来。”）', cost: 1,
+      use: function (state, inv) {
+        if (!inv) return;
+        inv.resigned = true;
+        H.log(state, inv.name + ' 从公共空地撤退。');
+        if (H.checkAct) H.checkAct(state);
+        return { text: '你撤退了' };
+      }
+    };
+    sc.setup = [{ op: 'log', text: '开局：村民据点；公共空地禁止抽取与资源行动，可 1 行动撤退。' }];
     var oldSetup = sc.hooks && sc.hooks.setup;
     var oldSpawned = sc.hooks && sc.hooks.enemySpawned;
     sc.hooks.enemySpawned = function (state, p) {
