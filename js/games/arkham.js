@@ -2331,7 +2331,7 @@ window.ArkhamEngine = (function () {
       && state.locations[inv.location] && state.locations[inv.location].spectral;
     const pool = spectral ? state.spectralEncounter : state.encounter;
     let card = null;
-    for (let surge = 0; surge < 2; surge++) {
+    for (let surge = 0; surge < 4; surge++) {
       if (!pool.deck.length) {
         pool.deck = shuffle(pool.discard.splice(0), rng);
       }
@@ -2352,7 +2352,7 @@ window.ArkhamEngine = (function () {
       }
       spawnEncounter(state, card, rng, inv);
       if (state.testFlow) return card;
-      if (typeof sc.encounterSurge !== 'function' || !sc.encounterSurge(state, inv, card)) break;
+      if (card.surge !== true && (typeof sc.encounterSurge !== 'function' || !sc.encounterSurge(state, inv, card))) break;
       log(state, card.name + '：涌动，再抽 1 张遭遇牌。');
     }
     return card;

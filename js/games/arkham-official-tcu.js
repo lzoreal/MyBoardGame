@@ -345,10 +345,10 @@
     '05084': { haunted: (st, inv) => { if (inv.hand.length) inv.discard.push(inv.hand.pop()); } }
   };
   const PROLOGUE_ENC = [
-    { id: '05107', effect: 'tcuTerrorNight', quantity: 3 },
-    { id: '05108', effect: 'tcuFateFools', quantity: 3 },
+    { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 3 },
+    { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 3 },
     { id: '05105', effect: 'tcuRealmTorment', quantity: 3 },
-    { id: '05106', effect: 'tcuShapesMist', quantity: 3 },
+    { id: '05106', effect: 'tcuShapesMist', surge: true, quantity: 3 },
     { id: '05104', effect: 'tcuTrappedSpirits', quantity: 3 },
     { id: '05102', effect: 'tcuWhispersDark', quantity: 2 },
     { id: '01168', effect: 'tcuObscuringFog', quantity: 2 },
@@ -377,6 +377,9 @@
     name: '暮色庄园失踪事件', englishName: 'Disappearance at the Twilight Estate',
     campaign: 'The Circle Undone', fidelity: 'manual', start: '05078', startLabel: '开始序章',
     fixedInvestigators: ['05046', '05047', '05048', '05049'], noOfficialWeakness: true, noDeck: true,
+    setup: [
+      { op: 'log', text: '设置：序章不构筑牌库，四名预组调查员在暮色庄园入口就位；按官方放置地点与幽灵。' }
+    ],
     chaosBag: ['0', '0', '+1', '-1', '-1', '-2', '-2', '-3', '-4', 'skull', 'skull', 'cultist', 'tablet', 'elder_thing', 'auto_fail', 'elder_sign'],
     map: map43,
     locations: Object.assign({
@@ -823,9 +826,9 @@
       { id: '05103', key: 'e05103', type: 'enemy', quantity: 2 },
       { id: '05104', effect: 'tcuTrappedSpirits', quantity: 2 },
       { id: '05105', effect: 'tcuRealmTorment', quantity: 2 },
-      { id: '05106', effect: 'tcuShapesMist', quantity: 2 },
-      { id: '05107', effect: 'tcuTerrorNight', quantity: 3 },
-      { id: '05108', effect: 'tcuFateFools', quantity: 3 },
+      { id: '05106', effect: 'tcuShapesMist', surge: true, quantity: 2 },
+      { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 3 },
+      { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 3 },
       { id: '05095', key: 'e05095', type: 'enemy', quantity: 2 },
       { id: '05096', key: 'e05096', type: 'enemy', quantity: 2 },
       { id: '05097', effect: 'tcuMysteriesLodge', quantity: 2 }
@@ -1094,10 +1097,10 @@
       { id: '05092', effect: 'tcuDiabolicVoices', quantity: 3 },
       { id: '05093', effect: 'tcuWracked', quantity: 2 },
       { id: '05094', effect: 'tcuBedeviled', quantity: 2 },
-      { id: '05107', effect: 'tcuTerrorNight', quantity: 2 },
-      { id: '05108', effect: 'tcuFateFools', quantity: 2 },
+      { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 2 },
+      { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 2 },
       { id: '05105', effect: 'tcuRealmTorment', quantity: 2 },
-      { id: '05106', effect: 'tcuShapesMist', quantity: 2 }
+      { id: '05106', effect: 'tcuShapesMist', surge: true, quantity: 2 }
     ],
     resolutions: {
       R1: {
@@ -1660,8 +1663,8 @@
       { id: '05092', effect: 'tcuDiabolicVoices', quantity: 2 },
       { id: '05093', effect: 'tcuWracked', quantity: 2 },
       { id: '05094', effect: 'tcuBedeviled', quantity: 2 },
-      { id: '05107', effect: 'tcuTerrorNight', quantity: 2 },
-      { id: '05108', effect: 'tcuFateFools', quantity: 2 }
+      { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 2 },
+      { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 2 }
     ],
     resolutions: {
       R1: {
@@ -3244,6 +3247,9 @@
     name: '混沌魔掌', englishName: 'In the Clutches of Chaos',
     campaign: 'The Circle Undone', fidelity: 'manual', start: '05294', startLabel: '从南城区开始',
     cluesPerInvestigator: true, agendaNoDoom: true,
+    setup: [
+      { op: 'log', text: '设置：按官方把“毁灭改为裂口”的战车规则置入；南城区为起点，裂口与入侵从随机地点开始扩散。' }
+    ],
     chaosBag: ['0', '0', '+1', '-1', '-1', '-2', '-2', '-3', '-4', 'skull', 'cultist', 'tablet', 'elder_thing', 'auto_fail', 'elder_sign'],
     locations: chaosLoc,
     act: [
@@ -3292,9 +3298,9 @@
       { id: '05307', effect: 'chaosGateway', quantity: 2 },
       { id: '05308', effect: 'chaosTerror', quantity: 2 },
       { id: '05309', key: 'e05309', type: 'enemy', quantity: 1 },
-      { id: '05310', effect: 'chaosSecrets', quantity: 2 },
+      { id: '05310', effect: 'chaosSecrets', quantity: 2, surgeIf: 'noBreach' },
       { id: '05311', key: 'e05311', type: 'enemy', quantity: 1 },
-      { id: '05312', effect: 'chaosToil', quantity: 2 },
+      { id: '05312', effect: 'chaosToil', quantity: 2, peril: true },
       { id: '01169', key: 'omAcolyte', type: 'enemy', quantity: 3 },
       { id: '01170', key: 'omWizard', type: 'enemy', quantity: 1 },
       { id: '01171', effect: 'om_mysterious_chanting', quantity: 2 },
@@ -3731,8 +3737,25 @@
     };
   });
 
-  if (ENEMY_DEFS.e05309) { ENEMY_DEFS.e05309.retaliate = true; ENEMY_DEFS.e05309.boss = false; }
-  if (ENEMY_DEFS.e05311) { ENEMY_DEFS.e05311.hunter = true; }
+  /* 05285 战车 · VII：任何要放在议程上的毁灭，改为在“调查员数 + 1”个不同随机地点各放 1 个裂口。 */
+  if (E.registerReplacement && !E.__chaosDoomReplacement) {
+    E.__chaosDoomReplacement = true;
+    E.registerReplacement('doom', (state, ctx) => {
+      if (!state || state.scenario !== 'oa_05284' || !ctx || !ctx.amount) return false;
+      const n = Math.max(0, Number(ctx.amount) || 0);
+      if (!n) return false;
+      ctx.amount = 0;
+      const count = 1 + (state.players || []).filter((p) => !p.defeated).length;
+      for (let i = 0; i < n; i++) chaosPlaceRandomBreaches(state, count);
+      log(state, '战车 · VII：毁灭改为在 ' + count + ' 个随机地点各放 1 个裂口。');
+      return true;
+    });
+  }
+  chaos.agendaDoomGuard = (state) => {
+    E.helpers.advanceAgenda(state);
+  };
+
+  if (ENEMY_DEFS.e05309) { ENEMY_DEFS.e05309.retaliate = true; ENEMY_DEFS.e05309.boss = false; }  if (ENEMY_DEFS.e05311) { ENEMY_DEFS.e05311.hunter = true; }
 
   /* ================= 05325 黑色王座 ================= */
   const BBT_LOCS = ['05332', '05333', '05334', '05335', '05336', '05337', '05338', '05339', '05340'];
@@ -4063,8 +4086,8 @@
       { id: '05345', effect: 'bbtDarkness', quantity: 2 },
       { id: '05088', key: 'e05088', type: 'enemy', quantity: 1 },
       { id: '05089', effect: 'tcuDaemonicPiping', quantity: 3 },
-      { id: '05107', effect: 'tcuTerrorNight', quantity: 3 },
-      { id: '05108', effect: 'tcuFateFools', quantity: 3 },
+      { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 3 },
+      { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 3 },
       { id: '01166', doom: 1, quantity: 3 },
       { id: '01169', key: 'omAcolyte', type: 'enemy', quantity: 3 },
       { id: '01170', key: 'omWizard', type: 'enemy', quantity: 1 },
@@ -4528,4 +4551,5 @@
   };
 
 })();
+
 

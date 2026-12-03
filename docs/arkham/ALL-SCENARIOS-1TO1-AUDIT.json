@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:28:02.626Z",
+  "generatedAt": "2026-12-03T09:34:45.996Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 47,
-    "C-中风险": 26,
-    "A-自动无红旗": 6,
+    "A-已深审(待实测确认)": 51,
+    "C-中风险": 25,
+    "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 9
+    "B-轻风险": 8
   },
   "totals": {
-    "flags": 1666,
-    "ruleGaps": 1265,
+    "flags": 1650,
+    "ruleGaps": 1249,
     "mismatch": 35,
     "keyword": 366,
-    "process": 84,
+    "process": 82,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -45,6 +45,10 @@
     "51015",
     "50032a",
     "51012",
+    "51020",
+    "90004",
+    "05043",
+    "05284",
     "02195",
     "02236",
     "02274",
@@ -2875,7 +2879,8 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "tier": "A-自动无红旗"
+      "manualClear": "已按官方卡面收口：90007 死书之灵补猎物字段（仅黛西·沃克），专项 35/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "90065",
@@ -3565,7 +3570,8 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "tier": "A-自动无红旗"
+      "manualClear": "已按官方 rtdwl 卡面收口：51023 黑暗指令 2 张（暂附/随追猎恐魔入场，攻击额外 1 伤 1 恐惧、治愈 2 伤后弃掉）与 51024 虚空之夜 2 张（暗影之子 +1 资源）接入；专项 24/0，全量 249/0",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "51025",
@@ -7689,16 +7695,6 @@
             "id": "05089",
             "name": "魔鬼的笛声",
             "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
           }
         ],
         "processGaps": [
@@ -7724,7 +7720,7 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 17,
+      "flagsCount": 15,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -7846,28 +7842,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "05285",
-            "name": "战车•VII",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "05310",
-            "name": "异界之秘",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05312",
-            "name": "不惮辛劳不惮烦",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7886,9 +7862,10 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 tcuc 卡面收口：05285 战车 · VII 把议程毁灭改为在“调查员数 + 1”个随机地点各放裂口（全局 doom 替代 + agendaDoomGuard 兜底）、05310 异界之秘未放裂口时涌动、05312 不惮辛劳不惮烦带险境、补显式 setup；专项 6/0，全量 250/0，页面 7/7、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "05043",
@@ -7902,28 +7879,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05106",
-            "name": "雾中身形",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7942,9 +7899,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 3,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 tcu 卡面收口：05106 雾中身形带涌动、05107 恐怖夜色失败 3+ 获得涌动（效果内已抽牌）、05108 所有愚者的命运带险境、补显式 setup；专项 6/0，全量 250/0，页面 7/7、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "05050",
@@ -8099,21 +8057,6 @@
             "kind": "地点行动无locationAbilities"
           },
           {
-            "id": "05106",
-            "name": "雾中身形",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          },
-          {
             "id": "05097",
             "name": "秘社玄仪",
             "kind": "Surge未接线"
@@ -8142,7 +8085,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 10,
+      "flagsCount": 7,
       "hard": 0,
       "tier": "C-中风险"
     },
@@ -8183,21 +8126,6 @@
             "id": "05098",
             "name": "邪恶往昔",
             "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05106",
-            "name": "雾中身形",
-            "kind": "Surge未接线"
           }
         ],
         "processGaps": [
@@ -8223,9 +8151,9 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 8,
+      "flagsCount": 5,
       "hard": 2,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "05238",
@@ -8431,16 +8359,6 @@
             "id": "05098",
             "name": "邪恶往昔",
             "kind": "Surge未接线"
-          },
-          {
-            "id": "05107",
-            "name": "恐怖夜色",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05108",
-            "name": "愚人的命运",
-            "kind": "Peril未接线"
           }
         ],
         "processGaps": [
@@ -8466,7 +8384,7 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 23,
+      "flagsCount": 21,
       "hard": 0,
       "tier": "D-高风险"
     },
