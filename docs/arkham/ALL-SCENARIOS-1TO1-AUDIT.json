@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:57:38.263Z",
+  "generatedAt": "2026-12-03T09:59:02.951Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 59,
-    "C-中风险": 24,
+    "A-已深审(待实测确认)": 60,
+    "C-中风险": 26,
     "A-自动无红旗": 4,
-    "D-高风险": 65,
+    "D-高风险": 62,
     "B-轻风险": 1
   },
   "totals": {
-    "flags": 1605,
-    "ruleGaps": 1219,
+    "flags": 1543,
+    "ruleGaps": 1158,
     "mismatch": 35,
-    "keyword": 351,
-    "process": 78,
+    "keyword": 350,
+    "process": 77,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -86,7 +86,8 @@
     "06039",
     "90032",
     "51025",
-    "05120"
+    "05120",
+    "04205"
   ],
   "rows": [
     {
@@ -7480,46 +7481,6 @@
         "keywordGaps": [],
         "ruleGaps": [
           {
-            "id": "05332",
-            "name": "宇宙入口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05333",
-            "name": "憎恶宫殿",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05334",
-            "name": "旧日支配者皇廷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05336",
-            "name": "舞者之雾",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05337",
-            "name": "飞入湮灭",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05338",
-            "name": "无尽黑暗",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05339",
-            "name": "宇宙门扉",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05340",
-            "name": "虚空之路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "05342",
             "name": "究极混沌",
             "kind": "Surge未接线"
@@ -7578,9 +7539,9 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 15,
+      "flagsCount": 7,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "05197",
@@ -9709,36 +9670,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "06214",
-            "name": "月兽帆船",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06216",
-            "name": "漆黑深坑",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06217",
-            "name": "月蜥神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06218",
-            "name": "月之森林",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06220",
-            "name": "黑暗月核",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06222",
-            "name": "月之亮面",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "06232",
             "name": "月球巡逻",
             "kind": "地点/敌人附属未实现"
@@ -9777,9 +9708,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 7,
       "hard": 6,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "06247",
@@ -9871,21 +9802,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "06129",
-            "name": "狄拉斯-利恩",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06130",
-            "name": "卡达瑟隆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06134",
-            "name": "禁闭之地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "06147",
             "name": "夜色怪群",
             "kind": "enemy复杂文本未发现显式字段"
@@ -9959,7 +9875,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 20,
+      "flagsCount": 17,
       "hard": 4,
       "tier": "D-高风险"
     },
@@ -10055,41 +9971,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "06070",
-            "name": "候诊室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06072",
-            "name": "实验疗法病房",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06073",
-            "name": "档案室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06074",
-            "name": "梯井",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06075",
-            "name": "太平间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06076",
-            "name": "手术室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06077",
-            "name": "私人病房",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "06082",
             "name": "堕落的护工",
             "kind": "enemy复杂文本未发现显式字段"
@@ -10118,9 +9999,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 14,
+      "flagsCount": 7,
       "hard": 1,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "06168",
@@ -10165,51 +10046,6 @@
             "id": "06194",
             "name": "阁楼的秘密",
             "kind": "官方卡未注册"
-          },
-          {
-            "id": "06174",
-            "name": "坟地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06175",
-            "name": "入口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06176",
-            "name": "休息间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06177",
-            "name": "客厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06178",
-            "name": "楼上的走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06179",
-            "name": "藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06180",
-            "name": "卧室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06181",
-            "name": "阁楼",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06186",
-            "name": "神秘阶梯",
-            "kind": "地点行动无locationAbilities"
           },
           {
             "id": "06173",
@@ -10265,7 +10101,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 21,
+      "flagsCount": 12,
       "hard": 9,
       "tier": "D-高风险"
     },
@@ -10597,45 +10433,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "04220",
-            "name": "蛇怪",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "04206",
-            "name": "昆扬之口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04215",
-            "name": "落入陷阱",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04215",
-            "name": "落入陷阱",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04082",
-            "name": "补给短缺",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04101",
-            "name": "毒性蔓延",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10654,9 +10454,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 6,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方 tfa 卡面收口：04215/04082 补险境、04101 补涌动；04206 的撤退/指南针能力由 locationAbilityFor 承接并纳入审计；04220 的 preyNearestMouth 纳入猎物判定；补显式 setup；专项 tfa 全过，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "04314",
@@ -10751,31 +10552,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "04324",
-            "name": "恩凯联结点",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04327",
-            "name": "犹格斯星",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04330",
-            "name": "时间之窗",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04334",
-            "name": "纳克特",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04335",
-            "name": "瓦卢西亚",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "04320",
             "name": "伊斯人的遗物",
             "kind": "幕行动入口缺失"
@@ -10824,7 +10600,7 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 23,
+      "flagsCount": 18,
       "hard": 2,
       "tier": "D-高风险"
     },
@@ -10968,36 +10744,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "04174",
-            "name": "大神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04175",
-            "name": "大神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04177",
-            "name": "特诺奇蒂特兰神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04178",
-            "name": "查普尔特佩克山",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04179",
-            "name": "查普尔特佩克山",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04184",
-            "name": "圣林",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "04189",
             "name": "异时空之窗",
             "kind": "Peril未接线"
@@ -11046,7 +10792,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 19,
+      "flagsCount": 13,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -11115,56 +10861,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "04245",
-            "name": "会谈间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04246",
-            "name": "会谈间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04248",
-            "name": "纳克特廊道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04249",
-            "name": "纳克特廊道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04250",
-            "name": "纳克特廊道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04251",
-            "name": "大图书馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04252",
-            "name": "伊斯的太阳系仪",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04253",
-            "name": "伟大种族的实验室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04254",
-            "name": "解构室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04255",
-            "name": "纳克特之塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "04261",
             "name": "残酷拷问",
             "kind": "Surge未接线"
@@ -11203,7 +10899,7 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 23,
+      "flagsCount": 13,
       "hard": 1,
       "tier": "D-高风险"
     },
@@ -11269,16 +10965,6 @@
           }
         ],
         "ruleGaps": [
-          {
-            "id": "04286",
-            "name": "幽嘶的阶梯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "04295",
-            "name": "光耀峡谷",
-            "kind": "地点行动无locationAbilities"
-          },
           {
             "id": "04285",
             "name": "前往联结点",
@@ -11348,7 +11034,7 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 20,
+      "flagsCount": 18,
       "hard": 0,
       "tier": "D-高风险"
     },

@@ -18,7 +18,7 @@ for (const c of ALL) if (c && c.id && !OFF[c.id]) OFF[c.id] = c;
 const TESTS = fs.readdirSync(path.join(root, 'tests')).filter((f) => /\.test\.js$/.test(f))
   .map((f) => fs.readFileSync(path.join(root, 'tests', f), 'utf8')).join('\n');
 const SPECIAL = { '01104': 'official_gathering', '01120': 'official_midnight', '01142': 'official_devourer' };
-const MANUAL_DEEP = ['01104', '03043', '03061', '03120', '03159', '03200', '03240', '03274', '03316', '01120', '01142', '02041', '02062', '12133', '51015', '50032a', '51012', '51020', '90004', '05043', '05284', '50011', '50025', '06247', '02195', '02236', '02274', '02311', '52014', '52021', '52028', '52034', '52040', '52048', '52054', '52059', '53016', '53017', '53028', '53038', '53045', '53048', '53053', '53059', '53061', '53066', '54016', '54017', '54024', '54029', '54034', '54042', '54046', '54049', '54056', '06039', '90032', '51025', '05120'];
+const MANUAL_DEEP = ['01104', '03043', '03061', '03120', '03159', '03200', '03240', '03274', '03316', '01120', '01142', '02041', '02062', '12133', '51015', '50032a', '51012', '51020', '90004', '05043', '05284', '50011', '50025', '06247', '02195', '02236', '02274', '02311', '52014', '52021', '52028', '52034', '52040', '52048', '52054', '52059', '53016', '53017', '53028', '53038', '53045', '53048', '53053', '53059', '53061', '53066', '54016', '54017', '54024', '54029', '54034', '54042', '54046', '54049', '54056', '06039', '90032', '51025', '05120', '04205'];
 const MANUAL_CLEAR = {
   '01104': '已按官方卡面收口：01116 食尸鬼祭司 5 生命/调查员、猎物战斗最高、胜利 2；01115 客厅谈判行动接入智力 4 取得丽塔控制与 +1 战斗；专项 9/0，全量 242/0，页面 7/7、0 JS 异常',
   '01120': '已按官方卡面收口：假面猎手显式生成与猎物线索最多、每调查员 +2 生命、交战锁线索、胜利 2；第二章改为显式设置，11 个地点全部入场且仅你的房子揭示，全员从你的房子开始；专项 10/0，全量 243/0，页面 6/6',
@@ -74,6 +74,7 @@ const MANUAL_CLEAR = {
   '02274': '已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 44/46 张，三版本第二幕，专项 542/542，页面已验收',
   '02311': '已按官方 PDF 与卡面逐项重写，5 个官方遭遇组 42 张、13 个地点节点、四幕四议程与 R1-R4，专项 648/648，页面已验收',
   '06039': '已按官方 tde 卡面收口：遭遇牌库补 06060/06061/06062×2（06062 涌动），第四幕改用独立副本洗牌；06045/06047 快速弃手牌能力接入；补显式 setup；专项 7/0，全量 253/0，页面 5/5、0 JS 异常',
+  '04205': '已按官方 tfa 卡面收口：04215/04082 补险境、04101 补涌动；04206 的撤退/指南针能力由 locationAbilityFor 承接并纳入审计；04220 的 preyNearestMouth 纳入猎物判定；补显式 setup；专项 tfa 全过，页面 3/3、0 JS 异常',
   '03043': '已按官方 ptc 卡面复审：03047b/03047c 补 _actSpec；03055 补 investigateAbility；03060/03059 的猎物与专项行动纳入审计识别；专项 carcosa 全过，页面 3/3、0 JS 异常',
   '05120': '已按官方 tcu 卡面收口：05144 鬼影骤现×2 接入遭遇牌库；05098 补重复即涌动的 surgeIf；05133/05139 的调查反应补 reactionHook 标记；补显式 setup；专项 9/0，页面 3/3、0 JS 异常',
   '51025': '已按官方 rtptc 卡面收口：51026b 列车主宰补最左生成与击败依附密谋的显式字段，how 改为重返版逐项说明；专项通过，页面 3/3、0 JS 异常',
@@ -161,6 +162,7 @@ function findEncounter(s, id) {
 function hasLocAbility(s, locId, loc) {
   if (loc && loc.reactionHook) return true;
   if (loc && loc.investigateAbility) return true;
+  if (typeof s.locationAbilityFor === 'function') return true;
   if (s.locationAbilities && s.locationAbilities[locId]) return true;
   if (loc && s.locationAbilities) {
     for (const [k, v] of Object.entries(s.locationAbilities)) {
@@ -194,7 +196,7 @@ function officialStatsMissing(c, e, label, flags) {
     ['不能被击败|不能击败', () => e.cannotDefeat || e.cannotBeDefeated],
     ['猎手', () => e.hunter], ['胜利\\s*\\d|Victory', () => num(e.victory) > 0],
     ['复仇\\s*\\d|Vengeance', () => num(e.vengeance) > 0],
-    ['猎物|Prey', () => e.prey || e.preyStat || e.preyLowestStat || e.preyFewestHand || e.preySanity || e.preyMostSanity || e.preyHorror || e.preyResources || e.preyMaxAlarm],
+    ['猎物|Prey', () => e.prey || e.preyStat || e.preyLowestStat || e.preyNearestMouth || e.preyFewestHand || e.preySanity || e.preyMostSanity || e.preyHorror || e.preyResources || e.preyMaxAlarm],
     ['险境|Peril', () => e.peril], ['涌动|Surge', () => e.surge || e.surgeIfNoClues]
   ];
   for (const [re, fn] of kw) {

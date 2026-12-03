@@ -2554,7 +2554,7 @@
     { id: '04219', key: 'hoteApex', quantity: 2 },
     { id: '04220', key: 'hoteBasilisk', quantity: 2 },
     { id: '04221', effect: 'hoteAnts', quantity: 3 },
-    { id: '04215', effect: 'hotePitfall', quantity: 3 },
+    { id: '04215', effect: 'hotePitfall', peril: true, quantity: 3 },
     { id: '04216', effect: 'hoteSpores', quantity: 3 },
     { id: '04076', effect: 'tfaOvergrowth', quantity: 2 },
     { id: '04077', effect: 'tfaVoiceJungle', quantity: 2 },
@@ -2562,8 +2562,8 @@
     { id: '04079', key: 'tfaBoa', quantity: 1 },
     { id: '04080', effect: 'tfaSnakeBite', quantity: 3 },
     { id: '04081', effect: 'tfaLostWilds', quantity: 3 },
-    { id: '04082', effect: 'tfaLowSupplies', quantity: 2 },
-    { id: '04101', effect: 'tfaCreepingPoison', quantity: 2 }
+    { id: '04082', effect: 'tfaLowSupplies', peril: true, quantity: 2 },
+    { id: '04101', effect: 'tfaCreepingPoison', surge: true, quantity: 2 }
   ];
 
   const hote = E.defineScenario({
@@ -2847,6 +2847,9 @@
     state.flags.hoteTimeWrackedUsed = true;
     E.helpers.log(state, '饱经时间摧残的树林：' + entry.name + ' 从胜利区放入遭遇弃牌堆。');
   }
+  hote.setup = [
+    { op: 'log', text: '开局：从昆扬之口出发；6 张丛林地点 + 随机 1 张遗迹组成探索牌库上层，陷阱/蚂蚁/迷失荒野/补给短缺混入；支柱谜题从 0 开始。' }
+  ];
   hote.hooks.setup = (state, payload) => {
     const rng = (payload && payload.rng) || state.rng || Math.random;
     state.flags = state.flags || {};
