@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:43:25.209Z",
+  "generatedAt": "2026-12-03T09:46:21.923Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 53,
+    "A-已深审(待实测确认)": 54,
     "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 6
+    "B-轻风险": 5
   },
   "totals": {
-    "flags": 1642,
-    "ruleGaps": 1245,
+    "flags": 1638,
+    "ruleGaps": 1241,
     "mismatch": 35,
     "keyword": 362,
-    "process": 82,
+    "process": 81,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -51,6 +51,7 @@
     "05284",
     "50011",
     "50025",
+    "06247",
     "02195",
     "02236",
     "02274",
@@ -9928,33 +9929,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "06251",
-            "name": "进入地下世界(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "06269",
-            "name": "夺命猛火",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "06270",
-            "name": "意外伏击",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "06275",
-            "name": "梦中苏醒",
-            "kind": "遭遇卡未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9973,9 +9949,10 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 4,
-      "hard": 4,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 tde 卡面收口：第一幕 06250/06251 两版均注册（06251 放入 _actSpec 与 actAll）；06268/06269/06270/06275 补齐 id 与名称，06275 作为 setAside 剧情卡放在议程旁带 1 毁灭、不进遭遇牌库；补显式 setup；现有专项 76/0 与地图 5/0 全过，全量 252/0，页面 6/6、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "06119",
@@ -15343,9 +15320,6 @@
         "ruleGaps": [],
         "processGaps": [
           {
-            "kind": "无显式 setup 步骤"
-          },
-          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -15359,7 +15333,7 @@
           "agendas": 2,
           "locations": 12,
           "enemies": 4,
-          "encounters": 8
+          "encounters": 9
         },
         "official": {
           "acts": 0,

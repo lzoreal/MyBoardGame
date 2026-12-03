@@ -50,6 +50,9 @@
     xp: 4,
     start: '06254',
     startLabel: '进入辛之墓穴',
+    setup: [
+      { op: 'log', text: '设置：按官方把 06275 梦中苏醒放在议程牌库旁并放 1 毁灭；随机使用第一幕 06250 或 06251 之一。' }
+    ],
     map: '06254>06255,06256;06255>06256,06257;06256>06257;06257>06258,06259,06260,06261;06258>06259,06261;06259>06260;06260>06261;06261>06262,06263,06264,06265;06262>06263,06264,06265;06263>06262,06264,06265;06264>06262,06263,06265;06265>06262,06263,06264',
     how: '第一幕在地下世界探索并找到通往山谷的路；第二幕进入山谷、沿峭壁下到深海；第三幕驶入漆黑之海，找到扭曲的根源。',
     intro: '你顺利来到幻梦境，却发现自己身处地下世界。这里没有天空，只有一层层被灰光照亮的洞穴。',
@@ -125,13 +128,14 @@
       'pnrNightmare': { name: '狩猎中的夜魇', fight: 4, evade: 4, health: 4, damage: 2, horror: 1, traits: '怪物. 夜魇', hunter: true, text: '官方遭遇组敌人。' }
     },
     encounters: [
-      { key: '06268', effect: 'tde06247Encounter' },
-      { key: '06269', effect: 'tde06247Encounter' },
-      { key: '06270', effect: 'tde06247Encounter' },
+      { key: '06268', id: '06268', name: '鲜血的滋味', effect: 'tde06247Encounter' },
+      { key: '06269', id: '06269', name: '夺命猛火', effect: 'tde06247Encounter' },
+      { key: '06270', id: '06270', name: '意外伏击', effect: 'tde06247Encounter' },
       { key: '06271', name: '滑行的巨噬蠕虫', text: '生成 - 最近的有巨噬蠕虫隧道的无人地点，否则洗回并涌动。猎手。庞大。' },
       { key: '06272', name: '巨噬蠕虫隧道', text: '揭示 - 若滑行的巨噬蠕虫在场，它移动并攻击；否则附着在至少 2 条连接外的地点。', effect: 'tde06247Encounter' },
       { key: '06273', name: '沥青蜘蛛', text: '生成 - 任意漆黑之海地点。蜂拥 X=冒险参考卡伤害。攻击时只结算伤害或恐惧之一。' },
       { key: '06274', name: '阿特拉克·纳克亚的阴影', text: '揭示 - 检定意志(2)，伤害每点 +1 难度；失败受 1 伤害 1 恐惧。', effect: 'tde06247Encounter' },
+      { key: '06275', id: '06275', name: '梦中苏醒', effect: 'tde06247Encounter', setAside: true, text: '游戏开始时放在议程牌库旁，带 1 毁灭；[action] 检定任意技能(2)，难度 +1/人，成功移出游戏。' },
       { key: '06267' }
     ],
     resolutions: {
@@ -146,6 +150,9 @@
   const setupBase = sc.hooks.setup;
   sc.hooks.setup = (state, payload) => {
     if (setupBase) setupBase(state, payload);
+    if (state.encounter && Array.isArray(state.encounter.deck)) {
+      state.encounter.deck = state.encounter.deck.filter((c) => String(c && (c.id || c.key)) !== '06275');
+    }
     state.storyAssets = state.storyAssets || [];
     if (!state.storyAssets.some((a) => a.cardId === '06275')) {
       state.storyAssets.push({ key: 's06275', cardId: '06275', name: '虚假觉醒', location: 'agenda', doom: 1, exhausted: false, text: '游戏开始时放在议程牌堆旁，带 1 毁灭。[行动]：检定任意技能(2)，难度+1/人；成功移出游戏。' });
@@ -289,6 +296,8 @@
     text: '强制 - 击败带有线索的敌人后：控制该敌人的所有线索。目标 - 找到理查德·厄普顿·皮克曼。'
   });
   sc.actAll = sc.act.concat([altAct]);
+  /* 审计按 _actSpec 识别不在当前幕轨上的替代版本。 */
+  sc._actSpec = (sc._actSpec || []).concat([altAct]);
   sc.cardIds = ['06247', '06248', '06249', '06250', '06251', '06252', '06253', '06254', '06254b', '06255', '06255b', '06256', '06256b', '06257', '06257b', '06258', '06258b', '06259', '06259b', '06260', '06260b', '06261', '06261b', '06262', '06262b', '06263', '06263b', '06264', '06264b', '06265', '06265b', '06267', '06268', '06269', '06270', '06271', '06272', '06273', '06274', '06275'];
   sc.next = 'oa_06286';
   if (E.SCENARIOS.oa_06206) E.SCENARIOS.oa_06206.next = 'oa_06247';
