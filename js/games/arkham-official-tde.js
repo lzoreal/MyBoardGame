@@ -72,6 +72,9 @@
     startLabel: '踏上七十级台阶',
     xp: 2,
     next: 'oa_06063',
+    setup: [
+      { op: 'log', text: '设置：七十级台阶已入场，其余台阶与魔幻森林放在一边；按官方移除遭遇牌库，第三幕后再用冒险卡牌组成遭遇牌库。' }
+    ],
     intro: '你从离开最初梦境的那扇门走出，来到一条石质阶梯。成千上万条楼梯在此相互连接，所有楼梯交汇之处形成了一条螺旋通道，向下深入幻梦境。',
     map: '06045 > 06046\n06046 > 06047\n06047 > 06048\n06048 > 06049\n06049 > 06050,06051,06052,06053,06054,06055,06056',
     locations: {
@@ -134,7 +137,12 @@
       }
     ],
     enemies: ENEMY_DEFS,
-    encounters: [],
+    encounters: [
+      { key: '06060', id: '06060', name: '辛劳的古革巨人' },
+      { key: '06061', id: '06061', name: '远古祖格鼠' },
+      { key: '06062', id: '06062', name: '森林迷途', effect: 'tde06039ForestLost', surge: true },
+      { key: '06062', id: '06062', name: '森林迷途', effect: 'tde06039ForestLost', surge: true }
+    ],
     resolutions: {
       R1: { label: 'R1 · 后退并观察', result: 'win', xp: 2, text: '你后退并观察这离奇的一幕。金发年轻人安抚了鼠群，猫群也退入森林。你仍走在道路之上。', flags: { tdeDreamersOnPath: true }, next: 'oa_06063' },
       R2: { label: 'R2 · 打断那只猫', result: 'win', xp: 2, text: '你打断那只猫的发言，自己来处理此事。鼠群暂时退去，但你已离开道路；幻梦境记住了你的选择。', flags: { tdeDreamersOffPath: true }, next: 'oa_06063' },
@@ -150,6 +158,33 @@
     at(state, '06049').inPlay = false;
     FORESTS.forEach((id) => { at(state, id).inPlay = false; at(state, id).revealed = false; });
     state.encounter = { deck: [], discard: [] };
+  });
+
+  /* 06045 / 06047 的 [fast]：选择并弃掉你 1 张手牌。 */
+  sc.locationAbilities = Object.assign({}, sc.locationAbilities || {});
+  ['06045', '06047'].forEach((locId) => {
+    sc.locationAbilities[locId] = {
+      label: '快速：选择并弃掉你 1 张手牌',
+      cost: 0,
+      can: (state, inv) => ((inv.hand || []).length ? null : '没有手牌可以弃掉'),
+      use: (state, inv) => {
+        state.pendingChoice = {
+          id: 'tde-stair-discard', inv: inv.id, invName: inv.name,
+          q: '选择并弃掉 1 张手牌（' + at(state, locId).name + '）',
+          options: (inv.hand || []).map((c, i) => ({ key: String(i), label: (c && (c.name || c.id)) || String(c) }))
+        };
+        return { ok: true };
+      }
+    };
+  });
+  wrapHook(sc, 'choiceResolved', (state, p) => {
+    if (!p || p.id !== 'tde-stair-discard') return;
+    const inv = (state.players || []).find((x) => x.id === p.inv || x.id === p.invId);
+    const idx = Number(p.choice);
+    if (inv && inv.hand && inv.hand[idx] != null) {
+      inv.discard.push(inv.hand.splice(idx, 1)[0]);
+      log(state, inv.name + '弃掉 1 张手牌。');
+    }
   });
 
   // 线索清空后解锁下一段台阶；在火焰洞穴进入火焰洞穴时 act1 自动推进。
@@ -291,12 +326,7 @@
         delete state.locations[id];
         Object.values(state.locations).forEach((l) => { l.links = (l.links || []).filter((x) => x !== id); });
       });
-      const deck = [
-        { key: '06060', name: '辛劳的古革巨人' },
-        { key: '06061', name: '远古祖格鼠' },
-        { key: '06062', name: '森林迷途', effect: 'tde06039ForestLost' },
-        { key: '06062', name: '森林迷途', effect: 'tde06039ForestLost' }
-      ];
+      const deck = sc.encounters.slice();
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         const t = deck[i]; deck[i] = deck[j]; deck[j] = t;

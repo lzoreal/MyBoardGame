@@ -272,14 +272,17 @@
       btb_downtown2: { cardId: '01131', name: '商业区', shroud: 4, clues: 2, x: 82, y: 50, links: ['btb_easttown', 'btb_northside', P], text: '[行动]：治愈 3 点恐惧。（每场游戏仅限一次）' },
       btb_southside1: { cardId: '01126', name: '南区', shroud: 3, clues: 1, x: 50, y: 50, links: ['btb_rivertown', 'btb_stmary', 'btb_miskatonic'], text: '[行动]：抽 3 张牌。（每场游戏仅限一次）' },
       btb_southside2: { cardId: '01127', name: '南区', shroud: 2, clues: 1, x: 50, y: 50, links: ['btb_rivertown', 'btb_stmary', 'btb_miskatonic'], text: '[行动]：从牌库查找 1 张[[盟友]]支援加入手牌并混洗牌库。（每场游戏仅限一次）' },
-      btb_police: { cardId: '90036', name: '阿卡姆警察局', shroud: 2, clues: 4, x: 50, y: 82, links: ['btb_rivertown', 'btb_downtown1', 'btb_downtown2', 'btb_easttown'], text: '[快速]：移动到一个连接地点。\n[快速]选择本地点的一个非弱点[[邪教徒]]敌人并花费等于其剩余生命的线索：谈判。将其加入胜利区。' }
+      btb_police: { cardId: '90036', name: '阿卡姆警察局', shroud: 2, clues: 4, x: 50, y: 82, traits: '阿卡姆', links: ['btb_rivertown', 'btb_downtown1', 'btb_downtown2', 'btb_easttown'], text: '[快速]：移动到一个连接地点。\n[快速]选择本地点的一个非弱点[[邪教徒]]敌人并花费等于其剩余生命的线索：谈判。将其加入胜利区。' }
     },
-    setup: [],
+    setup: [
+      { op: 'log', text: '开局：9 个阿卡姆地点各扣置 1 名面朝下的阴谋者，格雷先生与罗兰·班克斯在阿卡姆警察局交战；罗兰获得 1 个线索。' }
+    ],
     enemies: {
       btbGrey: {
         card: '90033b', name: '格雷先生', subname: '腐败政客', fight: 3, evade: 2, health: 3,
         healthBonusPerInvestigator: 2, damage: 1, horror: 1, hunter: true, cultist: true,
         elite: true, victory: 1, defeatHealsTo: 1, traits: '人形. 邪教徒. 精英',
+        spawnAt: 'btb_police', prey: '罗兰·班克斯',
         text: '生成 - 与罗兰·班克斯交战。猎手。格雷先生获得 +2[per_investigator] 生命。强制 - 格雷先生攻击一名调查员后：该调查员抽取遭遇牌库顶牌。'
       },
       btbWolf: {
@@ -322,7 +325,7 @@
       btbGoatSpawn: { card: '01180', name: '山羊子嗣', fight: 3, evade: 2, health: 3, damage: 1, horror: 0, hunter: true, retaliate: true, monster: true, defeatHorror: 1, traits: '怪物. 类人', text: '猎手。反击。强制 - 被击败时：所在地点每名调查员受到 1 点恐惧。' }
     },
     encounters: [
-      { key: 'btbShadow3', id: '01135', name: '追猎之影', quantity: 3, effect: 'btbHuntingShadow' },
+      { key: 'btbShadow3', id: '01135', name: '追猎之影', quantity: 3, peril: true, effect: 'btbHuntingShadow' },
       { key: 'btbFalse2', id: '01136', name: '错误线索', quantity: 2, test: { stat: 'int', difficulty: 4, failPerPoint: { cluesToLocation: 1 } }, surgeIfNoClues: true },
       { key: 'btbChill2', id: '01167', name: '地穴寒意', quantity: 2, effect: 'btbCryptChill' },
       { key: 'btbFog2', id: '01168', name: '遮蔽的浓雾', quantity: 2, effect: 'btbObscuringFog' },
@@ -332,7 +335,7 @@
       { key: 'btbGoatSpawn', id: '01180', name: '山羊子嗣', quantity: 2 },
       { key: 'btbEvils3', id: '01166', name: '远古的邪恶', quantity: 3, doom: 1 },
       { key: 'btbDoor2', id: '01174', name: '锁住的门', quantity: 2, effect: 'btbLockedDoor' },
-      { key: 'btbOffer2', id: '01178', name: '力量的献礼', quantity: 2, effect: 'btbOfferOfPower' },
+      { key: 'btbOffer2', id: '01178', name: '力量的献礼', quantity: 2, peril: true, effect: 'btbOfferOfPower' },
       { key: 'btbVoices1', id: '01165', name: '不和谐之声', quantity: 1, effect: 'btbDissonantVoices' }
     ],
     act: [{
@@ -389,6 +392,104 @@
   s.fidelity = 'manual';
   s.canResign = true;
   s.hooks = s.hooks || {};
+
+  s.locationAbilities = s.locationAbilities || {};
+  s.locationAbilities[P] = {
+    label: '快速：移动到一个连接地点',
+    cost: 0,
+    use: function (st, inv) {
+      var l = (s.locations || {})[inv.location];
+      st.pendingChoice = {
+        id: 'btb-police-move', title: '快速移动', text: '选择一个连接地点。',
+        data: { invId: inv.id },
+        options: (l.links || []).map(function (id) { return { key: id, label: ((s.locations[id] || {}).name || id) }; })
+      };
+      return { ok: true };
+    }
+  };
+
+  s.locationAbilitiesFor = function (state, loc) {
+    if (!loc) return [];
+    if (loc.id === P) {
+      return [
+        {
+          label: '快速：移动到一个连接地点',
+          cost: 0,
+          can: function (st, inv) {
+            var l = (s.locations || {})[inv.location];
+            return (l && l.links && l.links.length) ? null : '这里没有连接地点';
+          },
+          use: function (st, inv) {
+            var l = (s.locations || {})[inv.location];
+            st.pendingChoice = {
+              id: 'btb-police-move',
+              title: '快速移动',
+              text: '选择一个连接地点。',
+              data: { invId: inv.id },
+              options: (l.links || []).map(function (id) {
+                return { key: id, label: ((s.locations[id] || {}).name || id) };
+              })
+            };
+            return { ok: true };
+          }
+        },
+        {
+          label: '快速：花费等于剩余生命的线索谈判一名非弱点邪教徒',
+          cost: 0,
+          can: function (st, inv) {
+            var l = (s.locations || {})[inv.location];
+            var list = (st.enemies || []).filter(function (e) {
+              return e.location === inv.location && e.cultist && !e.weakness && e.health > 0 && !e.inVictory;
+            });
+            if (!list.length) return '本地点没有可谈判的邪教徒';
+            var cost = Math.max.apply(null, list.map(function (e) { return e.health; }));
+            return Number(inv.clues) >= Math.min.apply(null, list.map(function (e) { return e.health; })) ? null
+              : '线索不足（最少需要 ' + Math.min.apply(null, list.map(function (e) { return e.health; })) + '）';
+          },
+          use: function (st, inv) {
+            var list = (st.enemies || []).filter(function (e) {
+              return e.location === inv.location && e.cultist && !e.weakness && e.health > 0 && !e.inVictory;
+            });
+            st.pendingChoice = {
+              id: 'btb-police-parley',
+              title: '警察局谈判',
+              text: '选择一名邪教徒，花费等于其剩余生命的线索。',
+              data: { invId: inv.id },
+              options: list.map(function (e) {
+                return { key: e.id, label: e.name + '（' + e.health + ' 线索）' };
+              })
+            };
+            return { ok: true };
+          }
+        }
+      ];
+    }
+    var one = (s.locationAbilities || {})[loc.id];
+    return one ? [one] : [];
+  };
+
+  s.hooks.choiceResolved = function (state, payload) {
+    if (!payload) return;
+    var inv = (state.players || []).filter(function (p) { return p.id === payload.invId; })[0] ||
+      (state.players || [])[0];
+    if (!inv) return;
+    if (payload.id === 'btb-police-move') {
+      var dest = String(payload.choice || '');
+      if (!(s.locations || {})[dest]) return;
+      inv.location = dest;
+      log(state, inv.name + ' 快速移动到 ' + s.locations[dest].name + '。');
+      return;
+    }
+    if (payload.id === 'btb-police-parley') {
+      var e = (state.enemies || []).filter(function (x) { return x.id === payload.choice; })[0];
+      if (!e || e.health <= 0 || e.inVictory) return;
+      var cost = e.health;
+      if (Number(inv.clues) < cost) return;
+      inv.clues -= cost;
+      catchCultist(state, e, '被谈判');
+      log(state, inv.name + ' 花费 ' + cost + ' 个线索与 ' + e.name + ' 谈判。');
+    }
+  };
 
   s.hooks.enemyAttacked = function (state, payload) {
     var e = payload && payload.enemy;

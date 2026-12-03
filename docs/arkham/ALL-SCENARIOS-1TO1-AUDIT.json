@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:46:21.923Z",
+  "generatedAt": "2026-12-03T09:52:04.237Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 54,
+    "A-已深审(待实测确认)": 56,
     "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 5
+    "B-轻风险": 3
   },
   "totals": {
-    "flags": 1638,
-    "ruleGaps": 1241,
+    "flags": 1629,
+    "ruleGaps": 1234,
     "mismatch": 35,
-    "keyword": 362,
-    "process": 81,
+    "keyword": 360,
+    "process": 79,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -82,7 +82,9 @@
     "54042",
     "54046",
     "54049",
-    "54056"
+    "54056",
+    "06039",
+    "90032"
   ],
   "rows": [
     {
@@ -2639,40 +2641,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "90036",
-            "name": "阿卡姆警察局",
-            "keyword": "地点traits缺失"
-          },
-          {
-            "id": "90033b",
-            "name": "格雷先生",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "90036",
-            "name": "阿卡姆警察局",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "01135",
-            "name": "追猎鬼影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01178",
-            "name": "提供力量",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -2691,9 +2662,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 5,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方平行调查员卡面收口：90036 补 traits 阿卡姆与两条 [fast]（免费移动、花剩余生命线索谈判邪教徒入胜利区）；90033b 补 spawnAt/prey；01135/01178 补险境；补显式 setup；专项 73/0，全量 253/0，页面 5/5、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "90094",
@@ -10111,33 +10083,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "06062",
-            "name": "森林迷途",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "06045",
-            "name": "七十级台阶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06047",
-            "name": "七百级台阶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "06062",
-            "name": "森林迷途",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10153,12 +10100,13 @@
           "agendas": 1,
           "locations": 12,
           "enemies": 4,
-          "treacheries": 0
+          "treacheries": 1
         }
       },
-      "flagsCount": 4,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 tde 卡面收口：遭遇牌库补 06060/06061/06062×2（06062 涌动），第四幕改用独立副本洗牌；06045/06047 快速弃手牌能力接入；补显式 setup；专项 7/0，全量 253/0，页面 5/5、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "06063",
