@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:52:04.237Z",
+  "generatedAt": "2026-12-03T09:53:40.691Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 56,
+    "A-已深审(待实测确认)": 57,
     "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 3
+    "B-轻风险": 2
   },
   "totals": {
-    "flags": 1629,
-    "ruleGaps": 1234,
+    "flags": 1624,
+    "ruleGaps": 1231,
     "mismatch": 35,
-    "keyword": 360,
+    "keyword": 358,
     "process": 79,
     "missingVictory": 0,
     "victoryComparable": false
@@ -84,7 +84,8 @@
     "54049",
     "54056",
     "06039",
-    "90032"
+    "90032",
+    "51025"
   ],
   "rows": [
     {
@@ -3559,33 +3560,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "51026b",
-            "name": "列车主宰",
-            "keyword": "生成"
-          },
-          {
-            "id": "51026b",
-            "name": "列车主宰",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "51026b",
-            "name": "列车主宰",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "51026b",
-            "name": "列车主宰",
-            "kind": "enemy复杂文本未发现显式字段"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3605,9 +3581,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 5,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtptc 卡面收口：51026b 列车主宰补最左生成与击败依附密谋的显式字段，how 改为重返版逐项说明；专项通过，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "51032",

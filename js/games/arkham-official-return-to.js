@@ -775,12 +775,18 @@
       return !String((e && e.key) || '').startsWith('oa_g_51025');
     });
     if (!sc.encounters.some(function (e) { return e.name === '列车主宰'; })) {
-      sc.encounters.push({ id: '51026b', name: '列车主宰', traits: '怪物. 精英', ops: [{ spawnLeftmost: 'theConductor' }] });
+      sc.encounters.push({ id: '51026b', name: '列车主宰', traits: '怪物. 精英', spawnAt: 'leftmost', ops: [{ spawnLeftmost: 'theConductor' }] });
     }
+    sc.how = '重返版官方设置：议程 0a 换成 51026 烟雾缭绕（毁灭 2）、1a 换成 51027 现实的裂口(版本二)；'
+      + '10 节车厢洗混抽 6 节，4 个车头随机抽 1 节，从左到右排成一列；'
+      + '51029/51030 作为新的车厢地点、51028 作为新的车头地点参与随机；'
+      + '51031 火车机修工放在一边，进入其所在地点后可花 1 行动谈判（意志/智力 4），成功取得控制或发现 1 线索；'
+      + '51026b 列车主宰从最左车厢生成，猎手、庞大；被击败时附属到当前密谋，推进后再次生成；所在地点离场时向右移动一节而不是弃掉。';
     sc.enemies = Object.assign({}, sc.enemies || {});
     sc.enemies.theConductor = {
       card: '51026b', name: '列车主宰', fight: 3, health: 4, evade: 3,
       damage: 2, horror: 1, hunter: true, massive: true, elite: true,
+      spawnAt: 'leftmost', wouldBeDefeated: true, afterDefeat: '依附当前密谋',
       traits: '怪物. 精英', moveRightWhenLocationLeaves: true
     };
     if (E.registerContent) E.registerContent({ enemies: { theConductor: sc.enemies.theConductor } });
