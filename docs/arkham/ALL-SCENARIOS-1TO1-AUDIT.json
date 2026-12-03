@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T12:31:49.360Z",
-  "scripts": 67,
+  "generatedAt": "2026-12-03T12:45:28.618Z",
+  "scripts": 68,
   "failedScripts": [],
   "official": 153,
   "registered": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 80,
+    "A-已深审(待实测确认)": 81,
     "A-自动无红旗": 4,
-    "D-高风险": 62,
+    "D-高风险": 61,
     "C-中风险": 7
   },
   "totals": {
-    "flags": 1399,
-    "ruleGaps": 1053,
-    "mismatch": 27,
+    "flags": 1392,
+    "ruleGaps": 1038,
+    "mismatch": 35,
     "keyword": 319,
-    "process": 62,
+    "process": 61,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -106,7 +106,8 @@
     "05238",
     "09681",
     "83016",
-    "08648"
+    "08648",
+    "08501"
   ],
   "rows": [
     {
@@ -637,88 +638,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "08502",
-            "name": "坠机点",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08503",
-            "name": "冰冻海岸",
-            "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "08504",
-            "name": "危险道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08505",
-            "name": "不稳定冰盖",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08506",
-            "name": "辽阔雪地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08508",
-            "name": "岩石峭壁",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08508",
-            "name": "岩石峭壁",
-            "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "08509",
-            "name": "雪冢",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08510",
-            "name": "破冰船登陆点",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08511",
-            "name": "严寒洞穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08512",
-            "name": "屏障营地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08513",
-            "name": "莱克营地遗址",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08514",
-            "name": "水晶洞穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08517",
-            "name": "零能见度",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "08517",
-            "name": "零能见度",
-            "kind": "地点/敌人附属未实现"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -737,9 +658,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 15,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "D-高风险"
+      "manualClear": "已按官方 Campaign Guide 第 10–17 页与 08501–08548 卡面整体重写为三部分：第一部分 13 地点逐圈揭示、四地点起始、九处未勘之地放在一边、进入地点自动放入相邻地点、营地庇护值与三议程；第二部分把 8 名 MIA 队员与故事卡压到九个未勘之地，逐张翻牌、附身敌人谈判与胜利区救回；第三部分按营地位置表生成渗出梦魇、八张幻灵均分其下、议程 7 翻出幻灵、营地 4 线索撤退与双结局；混沌袋 skull=-ceil(庇护/2)、cultist/tablet/elder_thing 修正与失败后果接入；专项 54/0，审计 0，全量 254/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "08549",
@@ -750,7 +672,64 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [],
+        "mismatch": [
+          {
+            "id": "08575",
+            "name": "狩猎失败之记忆",
+            "field": "fight",
+            "official": 5,
+            "engine": 3
+          },
+          {
+            "id": "08575",
+            "name": "狩猎失败之记忆",
+            "field": "evade",
+            "official": 2,
+            "engine": 3
+          },
+          {
+            "id": "08580",
+            "name": "无法述说的恶魔之记忆",
+            "field": "fight",
+            "official": 4,
+            "engine": 3
+          },
+          {
+            "id": "08580",
+            "name": "无法述说的恶魔之记忆",
+            "field": "evade",
+            "official": 4,
+            "engine": 3
+          },
+          {
+            "id": "08580",
+            "name": "无法述说的恶魔之记忆",
+            "field": "horror",
+            "official": 2,
+            "engine": 1
+          },
+          {
+            "id": "08581",
+            "name": "可怕发现之记忆",
+            "field": "health",
+            "official": 4,
+            "engine": 3
+          },
+          {
+            "id": "08582",
+            "name": "翻译异星文字之记忆",
+            "field": "evade",
+            "official": 5,
+            "engine": 3
+          },
+          {
+            "id": "08582",
+            "name": "翻译异星文字之记忆",
+            "field": "health",
+            "official": 4,
+            "engine": 3
+          }
+        ],
         "missingVictory": [],
         "keywordGaps": [
           {
@@ -984,7 +963,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 41,
+      "flagsCount": 49,
       "hard": 0,
       "tier": "D-高风险"
     },
