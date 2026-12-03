@@ -1918,6 +1918,8 @@
     var l59 = locByCard['51059'];
     var l60 = locByCard['51060'];
     if (!l57 || !l58 || !l59 || !l60) return;
+    sc.how = '重返版官方流程：沿用《迷失时空》的幕与议程，宇宙边缘换为 51057 时间之外、51058–51060 三处新地点（开局放在一边，随事件入场）；'
+      + '第三幕推进时移除宇宙边缘并把时间缝隙放入场；赛斯·毕晓普 5/5、4 血、反击、精英；遭遇组按官方接入「辽阔无边／帷幕彼端／世外诡影／提供力量」。';
 
     // 第三幕推进时“将宇宙的边缘从游戏中移除，并将时间缝隙放入场”。
     var oldActAdvanced = sc.hooks && sc.hooks.actAdvanced;
@@ -1941,6 +1943,121 @@
         }
       }
     });
+    sc.enemies = Object.assign(sc.enemies || {}, { rt51053Seth: E.ENEMIES.rt51053Seth });
+
+    // 本剧本遭遇到的四张官方诡计：补齐涌动/险境标记与显现效果。
+    sc.encounters = (sc.encounters || []).slice();
+    (function () {
+      var vast = sc.encounters.filter(function (x) { return x && x.key === 'oa_t_02311_02333'; })[0];
+      if (vast) {
+        vast.cardId = '02333'; vast.name = '辽阔无边'; vast.type = 'treachery'; vast.effect = 'rt51053Vast';
+        vast.surgeIf = 'noOtherworld';
+      }
+      function findEntry(cid) {
+        return sc.encounters.filter(function (x) { return x && (x.cardId === cid || x.id === cid || x.key === cid); })[0];
+      }
+      function ensure(cid, patch) {
+        var e = findEntry(cid);
+        if (!e) {
+          e = { key: 'rt51053_' + cid, cardId: cid, id: cid, type: 'treachery' };
+          sc.encounters.push(e);
+        }
+        Object.keys(patch).forEach(function (k) { e[k] = patch[k]; });
+      }
+      ensure('02333', { name: '辽阔无边', effect: 'rt51053Vast', surgeIf: 'noOtherworld' });
+      ensure('02084', { name: '帷幕彼端', effect: 'rt51053Veil', surge: true });
+      ensure('02101', { name: '世外诡影', effect: 'rt51053Shadows', peril: true });
+      ensure('01178', { name: '提供力量', effect: 'rt51053OfferPower', peril: true });
+    })();
+
+    function rt51053OtherworldCount(state) {
+      return Object.keys(state.locations || {}).filter(function (id) {
+        var l = state.locations[id];
+        return l && l.inPlay !== false && /异次元/.test(String(l.traits || ''));
+      }).length;
+    }
+
+    E.registerEncounterEffect('rt51053Vast', function (state, card, rng, inv) {
+      if (!inv) return;
+      var n = Math.min(5, rt51053OtherworldCount(state));
+      if (n === 0) {
+        E.helpers.log(state, '场上没有异次元地点，辽阔无边获得涌动。');
+        if (E.helpers.drawEncounter) E.helpers.drawEncounter(state, inv);
+        return;
+      }
+      E.helpers.runTestThen(state, 'will', n, rng, { inv: inv }, function (ok, diff) {
+        if (ok) return;
+        var d = Math.max(1, Number(diff) || 1);
+        E.helpers.takeHorror(state, inv, d, { direct: true });
+      });
+    });
+
+    E.registerEncounterEffect('rt51053Veil', function (state, card, rng, inv) {
+      if (!inv) return;
+      inv.threats = inv.threats || [];
+      if (!inv.threats.some(function (t) { return t && t.kind === 'rt51053Veil'; })) {
+        inv.threats.push({ kind: 'rt51053Veil', cardId: '02084', name: '帷幕彼端',
+          text: '强制：如果你的牌库没有卡牌，受到 10 点伤害并弃掉此卡。' });
+        E.helpers.log(state, inv.name + ' 的威胁区出现帷幕彼端。');
+      }
+    });
+
+    E.registerEncounterEffect('rt51053Shadows', function (state, card, rng, inv) {
+      if (!inv) return;
+      var picks = [];
+      var first = !state._rt51053ShadowsThisPhase;
+      state._rt51053ShadowsThisPhase = true;
+      state.pendingChoice = {
+        id: 'rt51053-shadows', inv: inv.id, invName: inv.name,
+        title: '世外诡影', text: '选择一种卡牌类型，每位调查员弃掉手牌中该类型的每张卡牌。',
+        options: [{ key: 'asset', label: '支援' }, { key: 'event', label: '事件' }, { key: 'skill', label: '技能' }],
+        multi: !first, max: first ? 1 : 2, picks: picks
+      };
+    });
+
+    E.registerEncounterEffect('rt51053OfferPower', function (state, card, rng, inv) {
+      if (!inv) return;
+      state.pendingChoice = {
+        id: 'rt51053-offer', inv: inv.id, invName: inv.name,
+        title: '提供力量', text: '选择一项：抽取 2 张卡牌并在当前密谋上放置 2 个毁灭；或受到 2 点恐惧。',
+        options: [{ key: 'draw', label: '抽 2 张牌，密谋 +2 毁灭' }, { key: 'horror', label: '受到 2 点恐惧' }]
+      };
+    });
+
+    var oldChoice51053 = sc.hooks && sc.hooks.choiceResolved;
+    sc.hooks = sc.hooks || {};
+    sc.hooks.choiceResolved = function (state, p) {
+      if (oldChoice51053) oldChoice51053(state, p);
+      if (!p) return;
+      if (p.id === 'rt51053-offer') {
+        var inv1 = (state.players || []).filter(function (x) { return x.id === p.inv; })[0];
+        if (!inv1) return;
+        if (p.choice === 'draw') {
+          for (var i = 0; i < 2; i++) if (E.helpers.drawCard) E.helpers.drawCard(state, inv1);
+          if (state.agenda) state.agenda.doom = (Number(state.agenda.doom) || 0) + 2;
+          E.helpers.log(state, inv1.name + ' 抽取 2 张卡牌，当前密谋放置 2 个毁灭。');
+        } else {
+          E.helpers.takeHorror(state, inv1, 2, { direct: true });
+          E.helpers.log(state, inv1.name + ' 受到 2 点恐惧。');
+        }
+        return;
+      }
+      if (p.id === 'rt51053-shadows') {
+        var types = Array.isArray(p.choices) ? p.choices : [p.choice];
+        types = types.filter(Boolean);
+        if (!types.length) return;
+        (state.players || []).forEach(function (pl) {
+          if (pl.defeated || pl.resigned) return;
+          var keep = [], drop = [];
+          (pl.hand || []).forEach(function (c) {
+            if (types.indexOf(String(c.type || '')) >= 0) drop.push(c); else keep.push(c);
+          });
+          pl.hand = keep;
+          pl.discard = (pl.discard || []).concat(drop);
+          if (drop.length) E.helpers.log(state, pl.name + ' 弃掉 ' + drop.length + ' 张手牌。');
+        });
+      }
+    };
 
     [l57, l58, l59, l60].forEach(function (id) {
       var l = sc.locations[id];

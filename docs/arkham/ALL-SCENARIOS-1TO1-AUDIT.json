@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:05:31.159Z",
+  "generatedAt": "2026-12-03T10:10:08.719Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,16 +12,16 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 63,
+    "A-已深审(待实测确认)": 64,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 24
+    "C-中风险": 23
   },
   "totals": {
-    "flags": 1526,
-    "ruleGaps": 1148,
+    "flags": 1520,
+    "ruleGaps": 1143,
     "mismatch": 35,
-    "keyword": 343,
+    "keyword": 342,
     "process": 75,
     "missingVictory": 0,
     "victoryComparable": false
@@ -89,7 +89,8 @@
     "04205",
     "51047",
     "12105",
-    "12168"
+    "12168",
+    "51053"
   ],
   "rows": [
     {
@@ -3694,38 +3695,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "51056",
-            "name": "赛斯·毕晓普",
-            "keyword": "反击"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "02333",
-            "name": "辽阔无边",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02084",
-            "name": "帷幕彼端",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "02101",
-            "name": "世外诡影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01178",
-            "name": "提供力量",
-            "kind": "Peril未接线"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3745,9 +3716,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 6,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方重返版卡面收口：51056 赛斯挂入 sc.enemies；02333 辽阔无边补无异次元时涌动与意志(X)；02084 帷幕彼端接威胁区；02101/01178 补险境与选择面；how 重写；专项 50/0 与 17/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "50011",
