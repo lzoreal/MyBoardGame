@@ -10006,6 +10006,14 @@
     sc.fidelity = 'manual';
     sc.how = '官方 1:1：第三幕替换为 54057《必须完成之事(版本二)》，Cosmos 加入 54058 梦魇裂隙、54059 星际深渊、54060 蜿蜒海湾；游戏开始时若场景资源 ≥2，可花 2 点让每名调查员获得夜魇坐骑。';
   })();
+  Object.keys(E.SCENARIOS || {}).forEach(function (k) {
+    var sc = E.SCENARIOS[k];
+    (sc && sc.encounters || []).forEach(function (c) {
+      var id = String(c && (c.cardId || c.id || c.key) || '');
+      if (id === '05269') { c.peril = true; c.surge = true; }
+      else if (id === '05270') { c.peril = true; c.surge = true; }
+    });
+  });
 })();
 
 

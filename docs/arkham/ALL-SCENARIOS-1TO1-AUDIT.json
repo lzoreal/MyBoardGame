@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T11:02:12.260Z",
+  "generatedAt": "2026-12-03T11:13:07.695Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 76,
+    "A-已深审(待实测确认)": 77,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 11
+    "C-中风险": 10
   },
   "totals": {
-    "flags": 1433,
-    "ruleGaps": 1081,
+    "flags": 1424,
+    "ruleGaps": 1072,
     "mismatch": 27,
     "keyword": 325,
-    "process": 66,
+    "process": 65,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -102,7 +102,8 @@
     "07041",
     "10704",
     "90020",
-    "51041"
+    "51041",
+    "05238"
   ],
   "rows": [
     {
@@ -7486,58 +7487,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "05272",
-            "name": "看守人的注视",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "05269",
-            "name": "灵魂之歌",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05269",
-            "name": "灵魂之歌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05270",
-            "name": "死期临近",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05270",
-            "name": "死期临近",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05269",
-            "name": "灵魂之歌",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05269",
-            "name": "灵魂之歌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05270",
-            "name": "死期临近",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05270",
-            "name": "死期临近",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7553,12 +7504,13 @@
           "agendas": 2,
           "locations": 9,
           "enemies": 6,
-          "treacheries": 4
+          "treacheries": 5
         }
       },
-      "flagsCount": 9,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：05269/05270 两套遭遇表补险境与涌动；05272 看守人的注视登记并实现所在地点/看守人地点闹鬼结算；补开局 setup；TCU 全九章 321/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "05161",
@@ -14075,9 +14027,6 @@
         "ruleGaps": [],
         "processGaps": [
           {
-            "kind": "无显式 setup 步骤"
-          },
-          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -14091,7 +14040,7 @@
           "agendas": 2,
           "locations": 9,
           "enemies": 0,
-          "encounters": 17
+          "encounters": 19
         },
         "official": {
           "acts": 0,
@@ -14115,9 +14064,6 @@
         "ruleGaps": [],
         "processGaps": [
           {
-            "kind": "无显式 setup 步骤"
-          },
-          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -14131,7 +14077,7 @@
           "agendas": 2,
           "locations": 9,
           "enemies": 0,
-          "encounters": 17
+          "encounters": 19
         },
         "official": {
           "acts": 0,
@@ -14155,9 +14101,6 @@
         "ruleGaps": [],
         "processGaps": [
           {
-            "kind": "无显式 setup 步骤"
-          },
-          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -14171,7 +14114,7 @@
           "agendas": 2,
           "locations": 9,
           "enemies": 0,
-          "encounters": 17
+          "encounters": 19
         },
         "official": {
           "acts": 0,

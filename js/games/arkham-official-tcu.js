@@ -2906,7 +2906,8 @@
       { id: '05271', effect: 'uadMarked', quantity: 2 },
       { id: '05087', effect: 'uadGrasp', quantity: 2 },
       { id: '05088', key: 'e05088', type: 'enemy', quantity: 1 },
-      { id: '05257', effect: 'uadGaze', quantity: 2 }
+      { id: '05257', effect: 'uadGaze', quantity: 2 },
+      { id: '05272', effect: 'uadWatcherGaze', quantity: 2 }
     ],
     resolutions: {
       N0: { label: '无结局 · 逃回河岸', result: 'resign', xp: 0, text: '你逃回船里，身后的仪式仍在继续。', apply: (st) => { st.flags.uadNoResolution = true; } },
@@ -2919,6 +2920,9 @@
     how: '在米斯卡塔尼克河上岸，先探索禁地海岸与两处随机无人岛。每处火盆都能用 Circle 行动点燃或熄灭。第一幕结束后，每名调查员会被随机送到一处新的无人岛；第二幕期间不能离开自己面前的地点。第三幕要求所有在场无人岛的火盆达到当前路线要求（会所路线点燃，女巫路线熄灭）。最后在幽魂陷阱击败守望者：束缚仪式要求火盆点燃，破碎仪式要求火盆熄灭。'
   });
 
+  uad.setup = (uad.setup || []).concat([
+    { op: 'log', text: '开局：从米斯卡塔尼克河上岸；禁地海岸与随机两处无人岛入场；按战役路线设置初始火盆；议程初始毁灭按已释放异教徒数量放置。' }
+  ]);
   uad.hooks.setup = (state, payload) => {
     const rng = (payload && payload.rng) || Math.random;
     const raw = state.flags || {};
@@ -3140,6 +3144,26 @@
     E.helpers.takeDamage(state, inv, Number(w.damage) || 1); E.helpers.takeHorror(state, inv, Number(w.horror) || 0);
     w.location = inv.location; w.engaged = true; w.engagedWith = [inv.id];
   });
+  E.registerEncounterEffect('uadWatcherGaze', (state, card, rng, inv) => {
+    const waiting = living(state).slice();
+    const watcher = (state.enemies || []).find((e) => e.cardId === '05086' && e.health > 0);
+    const nextGaze = () => {
+      const p = waiting.shift();
+      if (!p) return;
+      E.helpers.runTestThen(state, 'will', 5, rng || Math.random, { inv: p }, (ok) => {
+        if (!ok) {
+          const loc = state.locations[p.location];
+          const wloc = watcher && state.locations[watcher.location];
+          const target = loc && loc.haunted ? loc : (wloc && wloc.haunted ? wloc : null);
+          if (target) target.haunted(state, p);
+          else { E.helpers.takeDamage(state, p, 1); E.helpers.takeHorror(state, p, 1); }
+        }
+        nextGaze();
+      });
+    };
+    nextGaze();
+  });
+
   E.registerEncounterEffect('uadGaze', (state, card, rng, inv) => {
     const waiting = living(state).slice();
     const nextGaze = () => {
