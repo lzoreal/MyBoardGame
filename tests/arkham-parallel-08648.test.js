@@ -1,46 +1,99 @@
-/* 08648 疯狂之心：四处样本与封印 */
+﻿/* 08648《疯狂之心》官方两部分专项测试：
+   Part I 五封印流程；Part II 迷雾高塔与无名疯狂。 */
 const path = require('path');
 const root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
-function ok(name, cond, extra) {
-  if (cond) { pass++; console.log('  ok   ' + name + (extra === undefined ? '' : ' = ' + extra)); }
-  else { fail++; console.log('  FAIL ' + name + (extra === undefined ? '' : ' = ' + extra)); }
-}
-function eq(name, got, want) {
-  const a = JSON.stringify(got), b = JSON.stringify(want);
-  if (a === b) { pass++; console.log('  ok   ' + name + ' = ' + a); }
-  else { fail++; console.log('  FAIL ' + name + ' got=' + a + ' want=' + b); }
-}
+function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
+function eq(n, a, b) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + ' got=' + x + ' want=' + y); } }
 global.window = {};
-['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-parallel.js', 'arkham-official-core.js', 'arkham-official-dunwich.js', 'arkham-official-carcosa.js', 'arkham-official-tfa.js', 'arkham-official-tcu-cards.js', 'arkham-official-tcu.js', 'arkham-official-tde-cards.js', 'arkham-official-tde.js', 'arkham-official-fidelity.js', 'arkham-official-variants.js'].forEach((f) => require(path.join(root, 'js', 'games', f)));
+['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-parallel.js', 'arkham-official-eote-heart.js'].forEach((f) => require(path.join(root, 'js', 'games', f)));
 const E = global.window.ArkhamEngine;
 const S = E.SCENARIOS.oa_08648;
-const st = E.createInitial([], () => 0.2, { scenario: 'oa_08648', investigators: ['detective'] });
-const p = st.players[0];
-st.chaos = ['+1'];
-p.stats.int = 99; p.stats.intellect = 99; p.stats.will = 99; p.stats.willpower = 99; p.actions = 20; p.clues = 99;
-function use(label) {
-  const slot = S.locationAbilitiesFor(st, st.locations[p.location], p).findIndex((a) => a.label.indexOf(label) >= 0);
-  if (slot < 0) return { ok: false, msg: '未找到能力 ' + label + ' @' + p.location };
+const P = (x) => 'oa_08648_' + x;
+const SEALS = ['a', 'b', 'c', 'd', 'e'];
+const ICE = { a: '08664', b: '08665', c: '08666', d: '08667', e: '08668' };
+const ACT = { a: '08650', b: '08652', c: '08651', d: '08653', e: '08654' };
+
+function mk() { return E.createInitial([], () => 0.2, { scenario: 'oa_08648', investigators: ['detective'] }); }
+function act(st, p, label) {
+  const list = S.locationAbilitiesFor(st, st.locations[p.location], p) || [];
+  const slot = list.findIndex((a) => a.label.indexOf(label) >= 0);
+  if (slot < 0) return { ok: false, msg: '未找到 ' + label + ' @' + p.location };
   p.actions = 20;
   return E.act(st, { type: 'locationAbility', slot: slot }, p.id, () => 0.2);
 }
-eq('手工保真度', S.fidelity, 'manual');
-eq('起点在伊夸之门', p.location, 'oa_08648_08649');
-eq('8 个遗迹地点入场', Object.keys(st.locations).filter((id) => st.locations[id].inPlay).length, 8);
 
-for (const id of ['08649', '08651', '08653', '08655']) {
-  p.location = 'oa_08648_' + id;
-  ok('采集样本 ' + id, use('采集异常样本').ok === true);
+console.log('\n== Setup ==');
+let st = mk();
+let p = st.players[0];
+eq('fidelity', S.fidelity, 'manual');
+eq('start', st.start, P('08649'));
+eq('16 个地点（门 + 15 设施）', Object.keys(st.locations).length, 16);
+eq('15 个设施全部入场', Object.keys(st.locations).filter((k) => k !== P('08649') && st.locations[k].inPlay).length, 15);
+eq('五枚封印在一边', SEALS.map((s) => st.flags.heartSeals[s]), ['setaside', 'setaside', 'setaside', 'setaside', 'setaside']);
+eq('act 1', st.act.cardId, '08662');
+
+console.log('\n== Part I：冰封地点取封印 ==');
+p.stats.combat = 99; p.stats.int = 99; p.stats.will = 99; p.stats.agi = 99;
+p.clues = 99; p.resources = 99;
+for (const s of SEALS) {
+  p.location = P(ICE[s]);
+  S.hooks.enterLocation(st, { to: p.location });
+  eq('揭示后 seal_' + s + ' 休眠在冰封地点', st.flags.heartSeals[s], 'dormant');
+  const r = act(st, p, s === 'e' ? '取得 seal_e' : '取得 seal_' + s);
+  ok('取得 seal_' + s + ' 控制权', r.ok === true && st.flags.heartSeals[s] === 'controlled', r.msg || '');
 }
-eq('四处样本齐全', st.flags.p6HeartSamples, 4);
-ok('集齐样本进入第二幕', st.act.stage === 2);
-const shade = (st.enemies || []).filter((e) => e.key === 'p6HeartShade' && e.health > 0)[0];
-ok('疯狂之心的投影入场', !!shade && shade.location === 'oa_08648_08654', shade && shade.health);
+eq('五枚封印均由调查员控制', SEALS.filter((s) => st.flags.heartSeals[s] === 'controlled').length, 5);
 
-p.location = 'oa_08648_08656';
-const seal = use('封印疯狂之心');
-ok('共同线索并完成意志检定后封印', seal.ok === true && st.phase === 'ended' && st.resolution.result === 'win', seal.msg || '');
-eq('胜利文本', st.resolution.text, S.winText);
+console.log('\n== Part I：外环激活 ==');
+for (const s of SEALS) {
+  p.location = P(ACT[s]);
+  p.clues = 99;
+  const r = act(st, p, '激活 seal_' + s);
+  ok('激活 seal_' + s, r.ok === true && st.flags.heartSeals[s] === 'active', r.msg || '');
+}
+eq('五枚封印全部激活', SEALS.filter((s) => st.flags.heartSeals[s] === 'active').length, 5);
+
+console.log('\n== Part I：放上伊夸之门 ==');
+p.location = P('08649');
+p.clues = 99;
+for (let i = 0; i < 5; i++) {
+  if (st.flags.heartPart === 2) break;
+  const r = act(st, p, '将一枚激活封印放到伊夸之门上');
+  if (!r.ok) { ok('放上第 ' + (i + 1) + ' 枚封印', false, r.msg); break; }
+  if (st.pendingChoice) {
+    const c = st.pendingChoice;
+    c.choice = c.options[0].key;
+    S.hooks.choiceResolved(st);
+  }
+  ok('放上第 ' + (i + 1) + ' 枚封印', st.flags.heartPart === 2 || st.flags.heartGateSeals.length >= i + 1, st.flags.heartGateSeals.join(','));
+}
+eq('五枚封印触发第二部分', st.flags.heartPart, 2);
+eq('第二部分幕卡', st.act.cardId, '08673');
+eq('第二部分议程', st.agenda.cardId, '08671');
+eq('5 座迷雾高塔', Object.keys(st.locations).filter((k) => st.locations[k].tower).length, 5);
+eq('无名疯狂牌库 15', st.flags.heartNamelessPool + st.flags.heartNameless, 15);
+ok('幻影已生成', (st.enemies || []).some((e) => e.key === 'e08680'));
+
+console.log('\n== Part II：无名疯狂与高塔 ==');
+S.hooks.doomPlaced(st, { doom: 1 });
+eq('毁灭标记生成 1 张无名疯狂', st.flags.heartNameless, 1);
+ok('无名疯狂不可伤害', (E.ENEMIES['e08679'] || {}).immuneDamage === true);
+const towers = Object.keys(st.locations).filter((k) => st.locations[k].tower);
+p.location = towers[0];
+const atk = act(st, p, '攻击迷雾高塔');
+ok('可以攻击迷雾高塔', atk.ok === true, atk.msg || '');
+towers.forEach((k) => { st.locations[k].towerHealth = 0; st.locations[k].destroyed = true; });
+S.hooks.roundEnd(st);
+ok('全部高塔摧毁获胜', st.phase === 'ended' && st.resolution.result === 'win');
+
+console.log('\n== Part I 同地点双激活封印爆炸 ==');
+st = mk(); p = st.players[0];
+st.flags.heartSeals.a = 'active'; st.flags.heartSeals.b = 'active';
+st.flags.heartSealOwner = { a: p.id, b: p.id };
+p.location = P('08650');
+S.hooks.roundEnd(st);
+ok('同一地点两枚激活封印导致失败', st.phase === 'ended' && st.resolution.result === 'lose');
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);

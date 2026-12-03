@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T11:28:53.229Z",
-  "scripts": 65,
+  "generatedAt": "2026-12-03T12:19:49.376Z",
+  "scripts": 67,
   "failedScripts": [],
   "official": 153,
   "registered": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 79,
+    "A-已深审(待实测确认)": 80,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 8
+    "C-中风险": 7
   },
   "totals": {
-    "flags": 1406,
-    "ruleGaps": 1060,
+    "flags": 1399,
+    "ruleGaps": 1053,
     "mismatch": 27,
     "keyword": 319,
-    "process": 63,
+    "process": 62,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -105,7 +105,8 @@
     "51041",
     "05238",
     "09681",
-    "83016"
+    "83016",
+    "08648"
   ],
   "rows": [
     {
@@ -1173,48 +1174,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "08649",
-            "name": "伊夸之门",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08650",
-            "name": "地热口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08651",
-            "name": "被遗忘的神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08652",
-            "name": "寇斯图书馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08653",
-            "name": "原生质池",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08654",
-            "name": "无光之海大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08656",
-            "name": "拱形走廊",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1233,9 +1194,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方两部分整体重写：伊夸之门 + 15 席古代安装设施（5 辐条 × 3 环），冰封地点揭示休眠封印、外环地点检定并共付线索激活、门上门五枚切换第二部分；第二部分洗入 5 座迷雾高塔与 15 张无名疯狂，毁灭标记生成无名疯狂，高塔全毁获胜；专项 39/0，审计 0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "10501",
@@ -5741,7 +5703,7 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "manualClear": "已按官方卡面收口：83019/83020 补探索行动入口；83022a–83026a 补地点行动与故事面翻开（意志/智力/敏捷检定与选择分支）；83027a 伊札法拉补猎手/反击、5/人生命、伤害不可击败与意志或智力谈判翻面；补显式 setup；专项 20/0，页面 3/3、0 JS 异常",
+      "manualClear": "已整体重写为官方结构：开罗 8 地点 + 惊悚入口 + 幻梦境 5 地点共 14 席，13 张探索牌堆逐张放置与连接；六名兄弟会按地点埋伏并各自谈判取证；伊札法拉按意志/智力对深渊之力谈判翻面、猎手/反击/5+5/人生命/伤害不可击败；三幕两议程、毁灭标记增强深渊之力与第二议程信使；专项 25/0，审计 0，页面 3/3、0 JS 异常",
       "tier": "A-已深审(待实测确认)"
     },
     {

@@ -1,89 +1,91 @@
-/* 83016 夜之乱臣：探索入口、梦境之间、伊扎法拉谈判 */
+/* 83016《夜之乱臣》官方开罗探索 / 双面伊札法拉专项测试。 */
 const path = require('path');
 const root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
-function ok(name, cond, extra) {
-  if (cond) { pass++; console.log('  ok   ' + name + (extra === undefined ? '' : ' = ' + extra)); }
-  else { fail++; console.log('  FAIL ' + name + (extra === undefined ? '' : ' = ' + extra)); }
-}
-function eq(name, got, want) {
-  const a = JSON.stringify(got), b = JSON.stringify(want);
-  if (a === b) { pass++; console.log('  ok   ' + name + ' = ' + a); }
-  else { fail++; console.log('  FAIL ' + name + ' got=' + a + ' want=' + b); }
-}
+function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
+function eq(n, a, b) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + ' got=' + x + ' want=' + y); } }
 global.window = {};
-[
-  'arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js',
-  'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js',
-  'arkham-official-all.js', 'arkham-official-parallel.js',
-  'arkham-official-core.js', 'arkham-official-dunwich.js',
-  'arkham-official-carcosa.js', 'arkham-official-tfa.js', 'arkham-official-tcu-cards.js',
-  'arkham-official-tcu.js', 'arkham-official-tde-cards.js', 'arkham-official-tde.js',
-  'arkham-official-fidelity.js', 'arkham-official-variants.js'
-].forEach((f) => require(path.join(root, 'js', 'games', f)));
-
+['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-parallel.js', 'arkham-official-eote-heart.js', 'arkham-official-eote-night.js'].forEach((f) => require(path.join(root, 'js', 'games', f)));
 const E = global.window.ArkhamEngine;
 const S = E.SCENARIOS.oa_83016;
-const L = {
-  dream: 'oa_83016_83022a', abyss: 'oa_83016_83023a', tunnel: 'oa_83016_83024a',
-  stair: 'oa_83016_83025a', cave: 'oa_83016_83026a', entrance: 'oa_83016_83028'
-};
+const P = (x) => 'oa_83016_' + x;
+const CAMP = P('83037'), ENTRANCE = P('83028'), DREAM = P('83022a');
 
-const st = E.createInitial([], () => 0.2, { scenario: 'oa_83016', investigators: ['detective'] });
-const p = st.players[0];
-st.chaos = ['+1'];
-eq('手工保真度', S.fidelity, 'manual');
-eq('开局在惊悚入口', p.location, L.entrance);
-eq('深层梦境尚未入场', st.locations[L.abyss].inPlay, false);
-eq('深渊之力起始 1', st.flags.deepForce, 1);
+function mk() { return E.createInitial([], () => 0.2, { scenario: 'oa_83016', investigators: ['detective'] }); }
+function use(st, p, label) {
+  const list = S.locationAbilitiesFor(st, st.locations[p.location], p) || [];
+  const slot = list.findIndex((a) => a.label.indexOf(label) >= 0);
+  if (slot < 0) return { ok: false, msg: '未找到 ' + label + ' @' + p.location };
+  p.actions = 20;
+  return E.act(st, { type: 'locationAbility', slot: slot }, p.id, () => 0.2);
+}
 
-p.location = L.entrance;
-const explore = E.act(st, { type: 'locationAbility', slot: 0 }, p.id, () => 0.2);
-ok('探索入口翻开大深渊并移动', explore.ok === true && p.location === L.abyss, explore.msg || '');
+console.log('\n== Setup ==');
+let st = mk();
+let p = st.players[0];
+eq('fidelity', S.fidelity, 'manual');
+eq('start', st.start, CAMP);
+eq('14 个地点', Object.keys(st.locations).length, 14);
+eq('探索牌堆 13 张', st.flags.nightExplore.length, 13);
+eq('深渊之力 0', st.flags.nightForce, 0);
+eq('act 1', st.act.cardId, '83019');
+eq('agenda 1', st.agenda.cardId, '83017');
+ok('营地有探索与谈判', S.locationAbilitiesFor(st, st.locations[CAMP], p).length >= 2);
 
-p.location = L.entrance;
-p.clues = 2;
-E.helpers.runScenarioHook(st, 'roundEnd', {});
-eq('两线索推进第二幕', st.act.stage, 2);
+console.log('\n== 探索直到惊悚入口 ==');
+p.stats = p.stats || {};
+p.stats.will = 99; p.stats.int = 99; p.stats.agi = 99; p.stats.combat = 99;
+p.clues = 99;
+for (let i = 0; i < 13 && st.act.stage === 1; i++) {
+  const r = use(st, p, '探索');
+  if (!r.ok) { ok('第 ' + (i + 1) + ' 次探索', false, r.msg); break; }
+}
+eq('找到入口后进入第二幕', st.act.stage, 2);
+ok('惊悚入口已入场', st.locations[ENTRANCE].inPlay === true);
 
-p.location = L.entrance;
-p.clues = 1;
-E.helpers.runScenarioHook(st, 'roundEnd', {});
-eq('全员带线索进入第三幕', st.act.stage, 3);
-eq('进入梦境之间', p.location, L.dream);
-const boss = st.enemies.find((e) => e.key === 'oa_e_83016_83027a');
-ok('伊扎法拉在梦境之间生成', !!boss && boss.location === L.dream);
-eq('单人局伊扎法拉 10 生命', boss.health, 10);
+console.log('\n== 踏进入口 ==');
+p.location = ENTRANCE;
+p.clues = 99;
+const enter = use(st, p, '全员踏进入口');
+ok('全员在入口并花线索进入梦境', enter.ok === true, enter.msg || '');
+eq('进入第三幕', st.act.stage, 3);
+eq('调查员在梦境之间', p.location, DREAM);
+const boss = (st.enemies || []).filter((e) => e.key === 'e83027a')[0];
+ok('伊札法拉生成', !!boss && boss.location === DREAM, boss && boss.health);
+eq('单人局 10 生命', boss.health, 10);
 
+console.log('\n== 谈判伊札法拉 ==');
+st.flags.nightForce = 5;
 p.stats.will = 99;
-const talk = E.act(st, { type: 'locationAbility', slot: 0 }, p.id, () => 0.2);
-ok('谈判消耗伊扎法拉', talk.ok === true && st.flags.nightNegotiated, talk.msg || '');
-ok('伊扎法拉翻面并横置', boss.flipped === true && boss.exhausted === true);
-const finish = E.act(st, { type: 'locationAbility', slot: 0 }, p.id, () => 0.2);
-ok('趁消耗推进结局', finish.ok === true && st.phase === 'ended' && st.resolution.result === 'win');
+const talk = boss.actionAbility.custom(st, p, boss, null, () => 0.2);
+ok('谈判成功翻面', talk.ok === true && boss.flipped === true && st.flags.nightNegotiated === true);
+st.flags.nightEvidence = ['killedNightmare', 'cutRetreat', 'angeredLord'];
+const finish = use(st, p, '推进结局');
+ok('满足条件进入结局3', finish.ok === true && st.phase === 'ended' && st.resolution.result === 'win');
 
-const st2 = E.createInitial([], () => 0.2, { scenario: 'oa_83016', investigators: ['detective'] });
-const p2 = st2.players[0];
-st2.chaos = ['+1'];
-p2.clues = 2;
-E.helpers.runScenarioHook(st2, 'agendaAdvanced', { stage: 2, from: 1 });
-eq('议程翻面深渊之力 +1', st2.flags.deepForce, 2);
-ok('议程翻面同时推进第一幕', st2.act.stage === 2);
-E.helpers.runScenarioHook(st2, 'doomPlaced', { doom: 4 });
-eq('第 4 个毁灭标记再增强', st2.flags.deepForce, 3);
+console.log('\n== 兄弟会与深渊之力 ==');
+st = mk(); p = st.players[0];
+st.flags.nightForce = 2;
+eq('skull = -深渊之力', S.tokenModifier(st, 'skull'), -2);
+st.flags.nightExplore = ['oa_83016_83039'];
+p.location = CAMP;
+const exp = use(st, p, '探索');
+ok('探索到代赫舒尔沙漠', exp.ok === true && p.location === P('83039'), exp.msg || '');
+ok('莱拉在代赫舒尔沙漠生成', (st.enemies || []).some((e) => e.cardId === '83031a' && e.location === P('83039')));
+const ab = S.locationAbilitiesFor(st, st.locations[p.location], p).filter((a) => /谈判 莱拉/.test(a.label))[0];
+ok('有莱拉谈判行动', !!ab);
+p.hand = [];
+const parley = ab.use(st, p);
+ok('无手牌时谈判失败提示', parley.ok === false, parley.text || '');
 
-const st3 = E.createInitial([], () => 0.2, { scenario: 'oa_83016', investigators: ['detective'] });
-const p3 = st3.players[0];
-const caveAb = (S.locationAbilitiesFor(st3, st3.locations[L.cave], p3) || [])[0];
-ok('迷雾洞穴有意志/敏捷行动', !!caveAb && /迷雾/.test(caveAb.label));
-p3.stats.agi = 99;
-st3.flags.nightCaveMist = false;
-caveAb.use(st3, p3);
-ok('穿雾成功标记故事面', st3.flags.nightCaveMist === true);
-const dreamAb = (S.locationAbilitiesFor(st3, st3.locations[L.dream], p3) || []).filter(a => /翻面/.test(a.label))[0];
-ok('梦境之间有调查翻面能力', !!dreamAb);
-dreamAb.use(st3, p3);
-ok('梦境之间翻面后大深渊入场', st3.flags.nightDreamFlipped && st3.locations[L.abyss].inPlay !== false);
+console.log('\n== 议程与深渊之力 ==');
+st = mk();
+S.hooks.doomPlaced(st, { doom: 4 });
+eq('第 4 毁灭标记增强 1', st.flags.nightForce, 1);
+S.hooks.doomPlaced(st, { doom: 8 });
+eq('第 8 毁灭标记再增强 1', st.flags.nightForce, 2);
+S.hooks.agendaAdvanced(st, { stage: 2, from: 1 });
+ok('第二议程生成黑法老的信使', (st.enemies || []).some((e) => e.key === 'e83030'));
 
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);
