@@ -1070,6 +1070,33 @@
     };
     sc.how = '重返版官方设置：用 51048/51049 替换原山脚/上山道路；51050 加入分岔路池、51051 加入迷幻小路池；'
       + '每种地点在常规设置基础上再多移除 1 张（随机移除 2 张），最终各保留 3 张放在一边；内奥米·欧巴尼恩放在一边。';
+
+    var footIds51047 = idsFor(['51048']);
+    if (footIds51047.length && sc.locations[footIds51047[0]]) {
+      sc.locations[footIds51047[0]].retreatAbility = true;
+    }
+    var oldLAF51047 = sc.locationAbilitiesFor;
+    sc.locationAbilitiesFor = function (state, loc) {
+      var out = (typeof oldLAF51047 === 'function') ? (oldLAF51047(state, loc) || []) : [];
+      if (loc && locCard(loc) === '51048') {
+        out = out.concat([{
+          label: '行动：撤退（“叫我来可不是干这个的！”）', cost: 1,
+          use: function (st, inv) {
+            inv.resigned = true;
+            H.log(st, inv.name + ' 从山脚撤退。');
+            return { text: '你离开了哨兵山。' };
+          }
+        }]);
+      }
+      return out;
+    };
+
+    sc.encounters = (sc.encounters || []).map(function (e) {
+      if (e && String(e.id) === '02096') e.surgeIf = 'noAlien';
+      return e;
+    });
+    if (sc.enemies && sc.enemies.keyCultist) sc.enemies.keyCultist.moveTowardPeak = true;
+    if (sc.enemies && sc.enemies.shoggoth) sc.enemies.shoggoth.attackLethal = true;
   }
 
   /* 51041 重返无人知晓：4 张新的犹格·索托斯之子替换原版，并在每次放置时随机选择。 */

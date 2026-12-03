@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:59:02.951Z",
+  "generatedAt": "2026-12-03T10:02:18.960Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,15 +12,14 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 60,
+    "A-已深审(待实测确认)": 61,
     "C-中风险": 26,
     "A-自动无红旗": 4,
-    "D-高风险": 62,
-    "B-轻风险": 1
+    "D-高风险": 62
   },
   "totals": {
-    "flags": 1543,
-    "ruleGaps": 1158,
+    "flags": 1539,
+    "ruleGaps": 1154,
     "mismatch": 35,
     "keyword": 350,
     "process": 77,
@@ -87,7 +86,8 @@
     "90032",
     "51025",
     "05120",
-    "04205"
+    "04205",
+    "51047"
   ],
   "rows": [
     {
@@ -3727,28 +3727,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "51048",
-            "name": "山脚",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02294",
-            "name": "钥之虔信徒",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "02295",
-            "name": "疯狂的修格斯",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "02096",
-            "name": "变异野兽",
-            "kind": "Surge未接线"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3768,9 +3747,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 4,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方 rtdwl 卡面收口：51048 撤退能力接入并标 retreatAbility；02096 补 noAlien 条件涌动；02294/02295 补移动与致死字段；02094/02095 的 preyLowestStat 纳入审计；专项 28/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "51053",

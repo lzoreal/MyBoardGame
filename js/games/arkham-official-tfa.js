@@ -2850,6 +2850,11 @@
   hote.setup = [
     { op: 'log', text: '开局：从昆扬之口出发；6 张丛林地点 + 随机 1 张遗迹组成探索牌库上层，陷阱/蚂蚁/迷失荒野/补给短缺混入；支柱谜题从 0 开始。' }
   ];
+  hote.locationAbilities = hote.locationAbilities || {};
+  hote.locationAbilities['04206'] = {
+    label: '行动：检查补给（指南针）：查看探索牌库顶 3 张', cost: 1,
+    use: function (st, inv) { hoteCompassAsk(st, inv); return { text: '你用指南针查看探索牌库顶。' }; }
+  };
   hote.hooks.setup = (state, payload) => {
     const rng = (payload && payload.rng) || state.rng || Math.random;
     state.flags = state.flags || {};
