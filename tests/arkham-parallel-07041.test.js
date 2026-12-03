@@ -73,5 +73,18 @@ p2.flags.pitAir = false;
 E.helpers.runScenarioHook(st2, 'turnEnd', { inv: p2 });
 ok('完全淹没且未换气受到5点伤害', p2.damage >= 5, p2.damage);
 
+const st3 = E.createInitial([], () => 0.2, { scenario: 'oa_07041', investigators: ['detective'] });
+const p3 = st3.players[0];
+E.helpers.runEncounterEffect('pitFromDepths', st3, { key: 'oa_t_07041_07055' }, () => 0.2, p3);
+const b3 = st3.enemies.find((e) => e.key === 'oa_e_07041_07053');
+ok('来自深渊把混生畸物从深渊拉出并交战', !!b3 && b3.engaged && b3.location === p3.location);
+E.helpers.runEncounterEffect('pitFromDepths', st3, { key: 'oa_t_07041_07055' }, () => 0.2, p3);
+ok('来自深渊在畸物已入场时把它放回深渊', !st3.enemies.some((e) => e.key === 'oa_e_07041_07053') && st3.flags.pitBossDepth === true);
+ok('放回深渊后获得涌动', S.encounterSurge(st3, p3, { key: 'oa_t_07041_07055' }) === true);
+const before = p3.damage || 0;
+E.helpers.runEncounterEffect('pitEyeless', st3, { key: 'oa_t_07041_07054' }, () => 0.5, p3);
+const b4 = st3.enemies.find((e) => e.key === 'oa_e_07041_07053');
+ok('有眼无珠失败从深渊拉出畸物并立即攻击', !!b4 && b4.engaged && (p3.damage || 0) > before);
+
 console.log('\n' + pass + ' 通过 / ' + fail + ' 失败');
 if (fail) process.exit(1);

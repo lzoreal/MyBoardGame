@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:48:22.832Z",
+  "generatedAt": "2026-12-03T10:52:43.463Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 72,
+    "A-已深审(待实测确认)": 73,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 15
+    "C-中风险": 14
   },
   "totals": {
-    "flags": 1464,
-    "ruleGaps": 1105,
+    "flags": 1457,
+    "ruleGaps": 1098,
     "mismatch": 28,
     "keyword": 331,
-    "process": 69,
+    "process": 68,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -98,7 +98,8 @@
     "05325",
     "05065",
     "06063",
-    "06206"
+    "06206",
+    "07041"
   ],
   "rows": [
     {
@@ -11941,48 +11942,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "07048",
-            "name": "废弃骨坑",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07049",
-            "name": "群鱼坟场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07050",
-            "name": "达贡祭坛",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07051",
-            "name": "偶像洞室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07052",
-            "name": "封印出口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07055",
-            "name": "来自深渊",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "07055",
-            "name": "来自深渊",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -12001,9 +11962,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方卡面收口：五处洞室钥匙/祭坛地点行动统一暴露给引擎与审计；07054 有眼无珠改为失败时畸物重整/拉出并立即攻击；07055 来自深渊补深渊往返与条件涌动；混生畸物保留深渊生命；补开局 setup；专项 19/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "07056",

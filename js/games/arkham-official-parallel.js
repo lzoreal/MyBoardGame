@@ -1598,9 +1598,15 @@ if (!ok) return { text: '老猎人拒绝了' };
   pit.act[1].autoAdvance = false;
   pit.act[1].allResigned = true;
 
+  pit.setup = (pit.setup || []).concat([
+    { op: 'log', text: '开局：全员在陌生洞室醒来；五色钥匙分布在洞室，绿色钥匙在达贡祭坛；封印出口初始完全淹没。' }
+  ]);
+
   pit.hooks = pit.hooks || {};
   pit.hooks.setup = function (state) {
     state.flags.pitKeysFound = 0;
+    state.flags.pitBossDepth = true;
+    state.pitBossDepth = { health: 3, doom: 0 };
     Object.keys(state.locations).forEach(function (id) { state.locations[id].flood = 0; });
     state.locations[PL.exit].flood = 2;
   };
@@ -1621,11 +1627,7 @@ if (!ok) return { text: '老猎人拒绝了' };
     var lead = pitLiving(state)[0] || state.players[0];
     var b = pitBoss(state);
     if (!b && lead) {
-      b = E.helpers.spawnEnemy(state, 'oa_e_07041_07053', lead.location);
-      if (b) {
-        b.engaged = true;
-        b.engagedWith = [lead.id];
-      }
+      b = pitReleaseBoss(state, lead, false);
     }
     E.helpers.log(state, '混生畸物从淤泥里爬出，堵住了退路。');
   };
@@ -1693,8 +1695,7 @@ if (!ok) return { text: '老猎人拒绝了' };
     }
   };
 
-  pit.locationAbilitiesFor = function (state, loc, inv) {
-    if (!loc || !inv) return [];
+  pit.locationAbilitiesFor = function (state, loc, inv) {    if (!loc || !inv) return [];
     var list = [];
     if (loc.keyOn && !(Number(loc.clues) || 0) && !loc.revealedKeyTaken) {
       list.push({
@@ -1758,6 +1759,88 @@ if (!ok) return { text: '老猎人拒绝了' };
     }
     return list.slice(0, 2);
   };
+
+  pit.locationAbilityFor = pit.locationAbilitiesFor;
+
+  function pitStashBoss(state) {
+    var b = pitBoss(state);
+    if (!b) return false;
+    state.pitBossDepth = { health: Math.max(1, Number(b.health) || 3), doom: Number(b.doom) || 0 };
+    state.enemies = (state.enemies || []).filter(function (e) { return e !== b; });
+    state.flags.pitBossDepth = true;
+    E.helpers.log(state, '混生畸物沉回深渊。');
+    return true;
+  }
+
+  function pitReleaseBoss(state, inv, immediateAttack) {
+    if (!state || !inv) return null;
+    var b = pitBoss(state);
+    if (!b) {
+      b = E.helpers.spawnEnemy(state, 'oa_e_07041_07053', inv.location);
+      if (b && state.pitBossDepth) {
+        b.health = Math.max(1, Number(state.pitBossDepth.health) || b.health);
+        b.doom = Number(state.pitBossDepth.doom) || 0;
+      }
+    }
+    state.pitBossDepth = null;
+    state.flags.pitBossDepth = false;
+    if (!b) return null;
+    b.location = inv.location;
+    b.engaged = true;
+    b.engagedWith = [inv.id];
+    b.exhausted = false;
+    E.helpers.log(state, '混生畸物从深渊中爬出，与' + inv.name + '交战。');
+    if (immediateAttack) E.helpers.enemyAttackNow(state, b, inv, Number(b.damage) || 0, Number(b.horror) || 0);
+    return b;
+  }
+
+  pit.encounterSurge = function (state, inv, card) {
+    if (card && card.key === 'oa_t_07041_07055' && state.flags.pitDepthsSurge) {
+      state.flags.pitDepthsSurge = false;
+      return true;
+    }
+    return false;
+  };
+
+  E.registerEncounterEffect('pitEyeless', function (state, card, rng, inv) {
+    if (!inv) inv = state.inv;
+    E.helpers.runTestThen(state, 'agi', 3, rng || Math.random, { inv: inv }, function (ok) {
+      if (ok) return;
+      if (pitBoss(state)) {
+        var b = pitBoss(state);
+        b.exhausted = false;
+        b.location = inv.location;
+        b.engaged = true;
+        b.engagedWith = [inv.id];
+        E.helpers.log(state, '有眼无珠：混生畸物循声扑向' + inv.name + '。');
+        E.helpers.enemyAttackNow(state, b, inv, Number(b.damage) || 0, Number(b.horror) || 0);
+      } else {
+        pitReleaseBoss(state, inv, true);
+      }
+    });
+  });
+
+  E.registerEncounterEffect('pitFromDepths', function (state, card, rng, inv) {
+    if (!inv) inv = state.inv;
+    if (pitStashBoss(state)) {
+      state.flags.pitDepthsSurge = true;
+      E.helpers.log(state, '来自深渊：混生畸物沉入深渊，这张卡获得涌动。');
+      return;
+    }
+    pitReleaseBoss(state, inv, false);
+  });
+
+  (pit.encounters || []).forEach(function (c) {
+    var id = String(c.cardId || c.id || c.key || '');
+    if (id.indexOf('07054') >= 0) {
+      c.effect = 'pitEyeless';
+      delete c.test;
+    } else if (id.indexOf('07055') >= 0) {
+      c.effect = 'pitFromDepths';
+      c.surgeIf = 'pitBossInPlay';
+      delete c.test;
+    }
+  });
 
   /* ------------------------------------------------------------------ */
   /* The Drowned City · 溺亡城区 (11536)                                 */
