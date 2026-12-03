@@ -1142,10 +1142,10 @@
       { key: '01159', name: '鼠群', enemy: 'aonRats' },
       { key: '01159', name: '鼠群', enemy: 'aonRats' },
       { key: '01159', name: '鼠群', enemy: 'aonRats' },
-      { key: '51018', name: '骗术穿帮', effect: 'aonCaughtCheating' },
-      { key: '51018', name: '骗术穿帮', effect: 'aonCaughtCheating' },
-      { key: '51019', name: '提高赌注', effect: 'aonRaiseStakes' },
-      { key: '51019', name: '提高赌注', effect: 'aonRaiseStakes' }
+      { key: '51018', id: '51018', name: '骗术穿帮', effect: 'aonCaughtCheating', surge: true },
+      { key: '51018', id: '51018', name: '骗术穿帮', effect: 'aonCaughtCheating', surge: true },
+      { key: '51019', id: '51019', name: '提高赌注', effect: 'aonRaiseStakes' },
+      { key: '51019', id: '51019', name: '提高赌注', effect: 'aonRaiseStakes' }
     ];
     var base = E.SCENARIOS.oa_90011;
     var manual = !!(base && Array.isArray(base.act) && Array.isArray(base.agenda) && Array.isArray(base.setup));

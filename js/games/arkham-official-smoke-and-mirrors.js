@@ -506,6 +506,9 @@
       return { ok: true, state: state };
     });
   });
+  E.registerEncounterEffect('smokeMark', function (state, card, rng, inv) {
+    addMark(state, inv);
+  });
   E.registerEncounterEffect('smokeLangour', function (state, card, rng, inv) {
     inv.threats = inv.threats || [];
     if (!inv.threats.some(function (t) { return t.smokeLangour; })) {
@@ -522,7 +525,7 @@
     how: '手工化：9 个阿卡姆地点，随机商业区/住宅区各 1 个；2 张面朝下嫌疑人卡；俄洛寇斯在河岸区；6 名精英进入胜利区/幕下即推进 R1。',
     canResign: true,
     locations: locations,
-    setup: [],
+    setup: [{ op: 'log', text: '设置：从商业区与住宅区各随机选 1 个地点入场，俄洛寇斯在河岸区生成。' }],
     enemies: enemies,
     encounters: [
       { key: 'smokeFireCard', id: '12129', name: '火焰！', quantity: 5, effect: 'smokeFire' },
@@ -535,7 +538,8 @@
       { key: 'smokeFlashCard', id: '12159', name: '山洪', quantity: 2, effect: 'smokeFlashFlood' },
       { key: 'smokeAshenCard', id: '12176', name: '灰烬重生', quantity: 2, effect: 'smokeAshenRebirth' },
       { key: 'smokeDecayCard', id: '12191', name: '不自然的衰败', quantity: 2, effect: 'smokeUnnaturalDecay' },
-      { key: 'smokeVaporsCard', id: '12192', name: '腐臭蒸气', quantity: 2, effect: 'smokePutridVapors' }
+      { key: 'smokeVaporsCard', id: '12192', name: '腐臭蒸气', quantity: 2, effect: 'smokePutridVapors' },
+      { key: 'smokeMarkCard', id: '12137', name: '俄洛寇斯印记', quantity: 4, effect: 'smokeMark' }
     ],
     act: [{
       id: '12136', cardId: '12136', name: '火焰预兆', label: '第1幕 · 火焰预兆',

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:06:49.206Z",
+  "generatedAt": "2026-12-03T09:13:59.426Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,19 +12,19 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 43,
+    "A-已深审(待实测确认)": 45,
     "C-中风险": 26,
-    "B-轻风险": 12,
     "A-自动无红旗": 4,
     "D-高风险": 65,
+    "B-轻风险": 10,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1675,
-    "ruleGaps": 1273,
+    "flags": 1671,
+    "ruleGaps": 1269,
     "mismatch": 35,
     "keyword": 367,
-    "process": 85,
+    "process": 84,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -42,6 +42,8 @@
     "01142",
     "02041",
     "02062",
+    "12133",
+    "51015",
     "02195",
     "02236",
     "02274",
@@ -268,23 +270,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "12137",
-            "name": "俄洛寇斯印记",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "12137",
-            "name": "俄洛寇斯印记",
-            "kind": "遭遇卡未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -300,12 +287,13 @@
           "agendas": 2,
           "locations": 0,
           "enemies": 1,
-          "treacheries": 0
+          "treacheries": 1
         }
       },
-      "flagsCount": 2,
-      "hard": 2,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：12137 俄洛寇斯印记注册为 4 张遭遇并接入显现威胁区、回合末 1 伤害与双行动弃牌；补显式 setup；专项 11/0，全量 247/0，页面 9/9、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "12168",
@@ -3526,18 +3514,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "51018",
-            "name": "骗术穿帮",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "51019",
-            "name": "提高赌注",
-            "kind": "遭遇卡未注册"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3557,9 +3534,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 2,
-      "hard": 1,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：51018 骗术穿帮补 id 与涌动、51019 提高赌注补 id，两效果均接入；遭遇牌库 28 张；专项 12/0，全量 247/0，页面 9/9、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "51020",
