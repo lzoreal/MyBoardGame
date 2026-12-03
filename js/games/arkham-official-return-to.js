@@ -1279,6 +1279,95 @@
       + '遭遇牌库为基础 24 张 + 污点组 51018 骗术穿帮×2、51019 提高赌注×2，共 28 张。';
   }
 
+  /* 50011 重返聚集于此：替换第一幕为 50012 神秘通道，补 50022/50023 新敌人与 50024 狂信徒之印。 */
+  function install50011ReturnSetup(sc) {
+    var foes = {
+      e50022: { key: 'e50022', card: '50022', cardId: '50022', name: '嗜尸鬼', fight: 4, evade: 3, health: 3, damage: 2, horror: 2, hunter: true, spawnAt: 'oa_50011_rt_oa_50011_50015', monster: true, victory: 1, traits: '类人. 怪物. 食尸鬼' },
+      e50023: { key: 'e50023', card: '50023', cardId: '50023', name: '深渊食尸鬼', fight: 3, evade: 2, health: 4, damage: 1, horror: 1, retaliate: true, spawnAt: 'oa_50011_rt_oa_50011_50016', monster: true, victory: 1, traits: '类人. 怪物. 食尸鬼' }
+    };
+    E.registerContent({ enemies: foes });
+    sc.enemies = Object.assign({}, sc.enemies || {}, foes);
+    var GUEST = 'oa_50011_rt_oa_50011_50014';
+    var BATH = 'oa_50011_rt_oa_50011_50016';
+
+    /* 50012 神秘通道：只有会客厅内的调查员可以作为一个团队花费线索推进。 */
+    sc.act = (sc.act || []).slice();
+    if (sc.act[0]) {
+      sc.act[0] = Object.assign({}, sc.act[0], {
+        cardId: '50012', id: '50012', label: '第一幕 · 神秘通道',
+        clues: 3, cluesPerInvestigator: true, groupClues: true, groupAt: GUEST,
+        objective: '只有会客厅内的调查员可以作为一个团队花费线索来推进。',
+        advanceText: '地毯下的暗门通向一条不属于这栋房子的通道。'
+      });
+    }
+
+    /* 50013 书房：领队可花 2 行动抽 3 张牌；敌人试图在未入场地点生成时，先把该地点放入场。 */
+    sc.locationAbilities = sc.locationAbilities || {};
+    sc.locationAbilities.og_study = {
+      label: '行动：抽 3 张牌（仅领队）',
+      cost: 2,
+      can: function (state, inv) {
+        var lead = (state.players || [])[0];
+        if (lead && lead.id !== inv.id) return '只有领队可以激活此能力';
+        return null;
+      },
+      use: function (state, inv) {
+        H.drawCards(state, inv, 3);
+        return { ok: true };
+      }
+    };
+
+    /* 50024 狂信徒之印：手牌 ≤3 受伤受恐；手牌 ≥4 意志 2，失败随机弃 2 张。 */
+    E.registerEncounterEffect('rt50024', function (state, card, rng, inv) {
+      H.livingPlayers(state).forEach(function (p) {
+        var hand = (p.hand || []).length;
+        if (hand <= 3) {
+          H.takeDamage(state, p, 1);
+          H.takeHorror(state, p, 1);
+        } else {
+          H.runTestThen(state, 'will', 2, rng || Math.random, { inv: p }, function (ok) {
+            if (ok) return;
+            for (var i = 0; i < 2 && (p.hand || []).length; i++) {
+              var idx = Math.floor((rng || Math.random)() * p.hand.length);
+              p.discard.push(p.hand.splice(idx, 1)[0]);
+            }
+            H.log(state, '狂信徒之印：' + p.name + ' 失败，随机弃掉 2 张手牌。');
+          });
+        }
+      });
+    });
+
+    /* 敌人遭遇：替换自动生成的 50022 条目，并补 50023；50024 改走完整效果。 */
+    sc.encounters = (sc.encounters || []).filter(function (e) {
+      var id = String(e && (e.id || e.key) || '');
+      return !/50022|50023|50024/.test(id);
+    }).concat([
+      { key: 'e50022', id: '50022', type: 'enemy', quantity: 1, name: foes.e50022.name, text: '生成 - 卧室。猎手。' },
+      { key: 'e50023', id: '50023', type: 'enemy', quantity: 1, name: foes.e50023.name, text: '生成 - 浴室。反击。' },
+      { key: 'rt50024', id: '50024', name: '狂信徒之印', effect: 'rt50024', text: '显现 - 手牌 3 张或更少的调查员受到 1 点伤害和 1 点恐惧；手牌 4 张或更多的调查员检定意志 2，失败随机弃 2 张手牌。' }
+    ]);
+
+    /* 50023 的生成地浴室若尚未入场，按 50013 的强制效果先放入场。 */
+    var baseSpawned = sc.hooks && sc.hooks.enemySpawned;
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    sc.hooks.enemySpawned = function (state, p) {
+      if (baseSpawned) baseSpawned(state, p);
+      var e = p && p.enemy;
+      if (!e || String(e.cardId) !== '50023') return;
+      var loc = state.locations[BATH];
+      if (loc && loc.inPlay === false) {
+        loc.inPlay = true;
+        H.log(state, '深渊食尸鬼的生成地未入场：把浴室放入场。');
+      }
+    };
+
+    sc.how = '重返版：基础《聚集于此》的手工章节机制与结局保留；'
+      + '第一幕替换为 50012 神秘通道（只有会客厅内的调查员可团队花费线索推进）；'
+      + '书房改为 50013 版本（领队 2 行动抽 3 张；敌人试图在未入场地点生成时先放入场）；'
+      + '走廊/阁楼/地窖使用 50017/50018/50020 版本；新增会客厅、卧室、浴室、开阔坟场、食尸鬼洞穴；'
+      + '遭遇补 50022 嗜尸鬼×1（卧室、猎手）、50023 深渊食尸鬼×1（浴室、反击）、50024 狂信徒之印×1。';
+  }
+
   /* 50032a 重返地底噬魔：4 片新阿卡姆密林、50037–50042 新遭遇、50032b 凡尘终陨之墟。 */
   function install50032ReturnSetup(sc) {
     var foes = {
@@ -2157,6 +2246,7 @@
     merged.locationAbilities = Object.assign({}, merged.locationAbilities || {});
     var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017' || key === 'oa_54024' || key === 'oa_50032a');
     if (added.length) merged.returnToAddedLocations = added;
+    if (key === 'oa_50011') install50011ReturnSetup(merged);
     if (key === 'oa_51020') install51020ReturnSetup(merged);
     merged.returnToLocationCards = {};
     (merged.returnToReplacedLocations || []).forEach(function (x) {

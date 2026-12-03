@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:34:45.996Z",
+  "generatedAt": "2026-12-03T09:39:41.488Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 51,
+    "A-已深审(待实测确认)": 52,
     "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 8
+    "B-轻风险": 7
   },
   "totals": {
-    "flags": 1650,
-    "ruleGaps": 1249,
+    "flags": 1646,
+    "ruleGaps": 1247,
     "mismatch": 35,
-    "keyword": 366,
+    "keyword": 364,
     "process": 82,
     "missingVictory": 0,
     "victoryComparable": false
@@ -49,6 +49,7 @@
     "90004",
     "05043",
     "05284",
+    "50011",
     "02195",
     "02236",
     "02274",
@@ -3952,28 +3953,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "50023",
-            "name": "深渊食尸鬼",
-            "keyword": "生成"
-          },
-          {
-            "id": "50023",
-            "name": "深渊食尸鬼",
-            "keyword": "反击"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "50012",
-            "name": "神秘通道",
-            "kind": "幕未注册"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -3993,9 +3974,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 4,
-      "hard": 2,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtnotz 卡面收口：第一幕替换为 50012 神秘通道（仅会客厅团队花费 3 线索/人推进）；50013 书房领队 2 行动抽 3 张并在敌人试图于未入场地点生成时先放入场；50022 嗜尸鬼×1（4/3/2/2/3、卧室、猎手、胜利 1）与 50023 深渊食尸鬼×1（3/2/1/1/4、浴室、反击、胜利 1）注册；50024 狂信徒之印按手牌数分支；专项 10/0，全量 251/0，页面 6/6、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "50025",
