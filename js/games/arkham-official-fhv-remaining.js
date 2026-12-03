@@ -127,7 +127,9 @@
     E.ENEMIES.oa_e_10605_10607b = {
       name: '类熊混种', cardId: '10607b', health: 5, fight: 5, evade: 3, damage: 3, horror: 2,
       victory: 2, traits: '生物. 怪物. 突变. 精英', hunter: true, retaliate: true, elite: true,
-      healthBonusPerInvestigator: 2
+      healthBonusPerInvestigator: 2, spawn: 'codex',
+      text: '生成—[codex]（第37页）。猎手。反击。+2 生命/人。强制—在场景2将要被击败时：不放入胜利区，改为治愈全部伤害并放进追击区。',
+      wouldBeDefeated: 'scene2-returnToPursuit'
     };
     E.ENEMIES.oa_e_10605_10625 = {
       name: '猎踪混种', cardId: '10625', health: 2, fight: 3, evade: 3, damage: 1, horror: 1,
@@ -173,7 +175,26 @@
       cardId: '10606', name: '黑暗渐深', label: '黑暗渐深', doom: 3,
       loop: true, loopDoom: 0,
       text: '强制 - 地点被揭示后：从树林牌库顶把地点置于该地点上、下、左、右。\n强制 - 调查阶段结束时：位于黑暗地点的每名调查员必须选择抽出闪避值最高的追击敌人，或受到1点不可取消的恐惧。\n背面：黑暗等级+1；若达到6且战役模式，所有调查员被击败并受1点物理创伤。否则重置追击区与黑暗地点，并让提灯持有者意志(X)检定。'
+    }, {
+      cardId: '10609', name: '回到山谷', label: '议程二：回到山谷', doom: 3, terminal: true,
+      text: '目标：每名未被击败的调查员都已撤退。'
     }];
+    sc.locationAbilities = sc.locationAbilities || {};
+    sc.locationAbilities[L('10612')] = {
+      label: '行动：撤退（找到伯蒂后）；或治愈 1 点恐惧（每轮一次）', cost: 1,
+      use: function (st, iv) {
+        if (!st.flags.twFinal) return { ok: false, msg: '找到伯蒂之前不能撤退' };
+        iv.resigned = true;
+        if (H.checkAct) H.checkAct(st);
+        return { text: '你从荧光草地撤退' };
+      }
+    };
+    sc.locationAbilities[L('10618')] = {
+      label: '反应：发现线索后查看一个连接地点的已揭示面，并可移动过去', cost: 0, reactionHook: 'investigate',
+      use: function (st, iv) {
+        return { text: '本地点反应已接入调查流程' };
+      }
+    };
     sc.canResign = false;
     sc.resignMark = true;
     sc.resignGuard = function (st) { return !!st.flags.twFinal; };
@@ -967,7 +988,7 @@
     sc.encounters = [
       { key: 'oa_t_10605_10622', name: '暗影深深', effect: 'twDeepShadows', text: '意志(3，黑暗+2)：失败须选择受2恐惧，或提灯熄灭并放到连接地点。' },
       { key: 'oa_t_10605_10623', name: '惊惧潜伏', effect: 'twLurkingFear', text: '敏捷(3，黑暗+2)：失败须选择受2伤害，或最高攻击追击敌人现身交战。' },
-      { key: 'oa_t_10605_10624', name: '光明遭窃', effect: 'twStolenLight', text: '险境：选择在议程放1毁灭，或提灯熄灭并放到最远无人地点。' },
+      { key: 'oa_t_10605_10624', name: '光明遭窃', effect: 'twStolenLight', peril: true, text: '险境：选择在议程放1毁灭，或提灯熄灭并放到最远无人地点。' },
       { key: 'oa_e_10605_10625', name: '猎踪混种', effect: 'twStalker' },
       { key: 'oa_t_10605_10676', name: '虫群', effect: 'twSwarm', text: '敏捷(3)：每差1点，失去1资源或受1点伤害。' },
       { key: 'oa_e_10605_10732', name: '毒花', effect: 'twPoisonblossom' },

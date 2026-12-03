@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:12:03.943Z",
+  "generatedAt": "2026-12-03T10:13:50.185Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,16 +12,16 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 65,
+    "A-已深审(待实测确认)": 66,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 22
+    "C-中风险": 21
   },
   "totals": {
-    "flags": 1513,
-    "ruleGaps": 1137,
+    "flags": 1506,
+    "ruleGaps": 1131,
     "mismatch": 35,
-    "keyword": 341,
+    "keyword": 340,
     "process": 74,
     "missingVictory": 0,
     "victoryComparable": false
@@ -91,7 +91,8 @@
     "12105",
     "12168",
     "51053",
-    "08596"
+    "08596",
+    "10605"
   ],
   "rows": [
     {
@@ -1891,45 +1892,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "10607b",
-            "name": "类熊混种",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "10612",
-            "name": "荧光草地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10618",
-            "name": "扭曲小路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10609",
-            "name": "回到山谷",
-            "kind": "议程未注册"
-          },
-          {
-            "id": "10607b",
-            "name": "类熊混种",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "10624",
-            "name": "光明遭窃",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "10624",
-            "name": "光明遭窃",
-            "kind": "Peril未接线"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -1949,9 +1913,10 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 7,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 FHV 卡面收口：10609 回到山谷归位第二议程（毁灭3）；10607b 补生成/猎手/反击/场景2回追击区；10612 补撤退与每轮治愈1恐惧；10618 补调查反应；10624 补险境；测试 109/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "10626",
