@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:02:18.960Z",
+  "generatedAt": "2026-12-03T10:04:05.695Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 61,
-    "C-中风险": 26,
+    "A-已深审(待实测确认)": 62,
+    "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 62
   },
   "totals": {
-    "flags": 1539,
-    "ruleGaps": 1154,
+    "flags": 1533,
+    "ruleGaps": 1150,
     "mismatch": 35,
-    "keyword": 350,
-    "process": 77,
+    "keyword": 348,
+    "process": 76,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -87,7 +87,8 @@
     "51025",
     "05120",
     "04205",
-    "51047"
+    "51047",
+    "12105"
   ],
   "rows": [
     {
@@ -212,43 +213,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "12114",
-            "name": "*烈焰仆从",
-            "keyword": "反击"
-          },
-          {
-            "id": "12114",
-            "name": "*烈焰仆从",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "12113",
-            "name": "朋友的房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "12106",
-            "name": "宵禁时分",
-            "kind": "议程行动入口缺失"
-          },
-          {
-            "id": "12107",
-            "name": "火起",
-            "kind": "议程行动入口缺失"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -267,9 +234,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 6,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方平行调查员卡面收口：12106/12107 补谈判议程行动；12113 补把连接地点敌人拉来交战的地点能力；12114 挂入 sf.enemies 让猎手/反击/猎物可审计；how 重写并补 setup；专项 28/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "12133",

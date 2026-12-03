@@ -503,6 +503,80 @@
 
   sf.hooks = sf.hooks || {};
 
+  sf.enemies = Object.assign(sf.enemies || {}, { flameServant: FLAME_ENEMIES.flameServant });
+
+  function flameCurfewParley(state, inv) {
+    var here = (state.enemies || []).filter(function (e) {
+      return e && e.health > 0 && e.location === inv.location && /旁人/.test(String(e.name || ''));
+    });
+    if (!here.length) return { ok: false, msg: '你所在地点没有旁人' };
+    var target = here[0];
+    E.helpers.runTestThen(state, 'int', 2, Math.random, { inv: inv }, function (ok) {
+      if (!ok) return;
+      if (target.health > 0) E.helpers.defeatEnemy(state, target);
+      E.helpers.log(state, inv.name + ' 谈判成功，弃掉了 ' + target.name + '。');
+    });
+    return { ok: true };
+  }
+
+  [sf.agenda[0], sf.agenda[1]].forEach(function (a) {
+    a.action = {
+      label: '行动：谈判（智力 2）弃掉本地一个旁人', cost: 1,
+      can: function (state, inv) {
+        return (state.enemies || []).some(function (e) {
+          return e && e.health > 0 && e.location === inv.location && /旁人/.test(String(e.name || ''));
+        }) ? null : '你所在地点没有旁人';
+      },
+      use: function (state, inv) { return flameCurfewParley(state, inv); }
+    };
+  });
+
+  sf.locationAbilities = sf.locationAbilities || {};
+  sf.locationAbilities[FL.friend] = {
+    label: '行动：交战一个连接地点的敌人，将其拉到这里', cost: 1, provokesAoO: false,
+    can: function (state, inv) {
+      var loc = state.locations[inv.location];
+      var links = (loc && loc.links) || [];
+      return (state.enemies || []).some(function (e) {
+        return e && e.health > 0 && links.indexOf(e.location) >= 0;
+      }) ? null : '连接地点没有敌人';
+    },
+    use: function (state, inv) {
+      var loc = state.locations[inv.location];
+      var links = (loc && loc.links) || [];
+      var list = (state.enemies || []).filter(function (e) {
+        return e && e.health > 0 && links.indexOf(e.location) >= 0;
+      });
+      state.pendingChoice = {
+        id: 'flame-friend-engage', inv: inv.id, invName: inv.name,
+        title: '朋友的房间：交战', text: '选择一个连接地点的敌人，移动到本地点并与你交战。',
+        options: list.map(function (e) { return { key: e.id, label: e.name }; })
+      };
+      return { text: '选择一个连接地点的敌人' };
+    }
+  };
+
+  sf.hooks.choiceResolved = function (state, p) {
+    if (!p || p.id !== 'flame-friend-engage') return;
+    var inv = (state.players || []).filter(function (x) { return x.id === p.inv; })[0] || state.inv;
+    var e = (state.enemies || []).filter(function (x) { return x.id === p.choice; })[0];
+    if (!inv || !e || e.health <= 0) return;
+    e.location = inv.location;
+    e.exhausted = false;
+    e.engaged = true;
+    e.engagedWith = [inv.id];
+    inv.engagedWith = (inv.engagedWith || []).filter(function (id) { return id !== e.id; }).concat([e.id]);
+    E.helpers.log(state, e.name + ' 被拖进朋友的房间，与 ' + inv.name + ' 交战。');
+  };
+
+  sf.setup = [
+    { op: 'log', text: '开局：全员在朋友的房间；宿舍、大学广场、奥恩图书馆、科技馆、沃伦天文台放在一边；烈焰仆从放在一边，第 3 幕结束时才登场。' }
+  ];
+  sf.how = '官方流程：从朋友的房间出发，第一幕在朋友的房间凑 2 线索；第二幕开放宿舍与大学广场，朋友的房间起火；'
+    + '第三幕烈焰仆从退入暗处，开放奥恩图书馆、科技馆与沃伦天文台；'
+    + '第四幕阿米蒂奇博士加入，烈焰仆从在大学广场现身、广场燃起大火，击败他即胜利。'
+    + '议程 1/2 各可用 1 行动谈判（智力 2）弃掉所在地点的一个旁人；「着火了！」附属地点在回合末烧伤调查员与非精英敌人。';
+
   sf.hooks.setup = function (state) {
     state.flags.flameBossAside = false;
     state.flags.flameOrneDraw = false;
