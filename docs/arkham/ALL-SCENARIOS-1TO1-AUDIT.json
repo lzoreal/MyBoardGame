@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:39:41.488Z",
+  "generatedAt": "2026-12-03T09:43:25.209Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 52,
+    "A-已深审(待实测确认)": 53,
     "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 7
+    "B-轻风险": 6
   },
   "totals": {
-    "flags": 1646,
-    "ruleGaps": 1247,
+    "flags": 1642,
+    "ruleGaps": 1245,
     "mismatch": 35,
-    "keyword": 364,
+    "keyword": 362,
     "process": 82,
     "missingVictory": 0,
     "victoryComparable": false
@@ -50,6 +50,7 @@
     "05043",
     "05284",
     "50011",
+    "50025",
     "02195",
     "02236",
     "02274",
@@ -3990,28 +3991,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "50026b",
-            "name": "纳罗加斯",
-            "keyword": "生成"
-          },
-          {
-            "id": "50026b",
-            "name": "纳罗加斯",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "50026a",
-            "name": "猎人还是猎物？",
-            "kind": "议程未注册"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -4031,9 +4012,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 4,
-      "hard": 2,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 rtnotz 卡面收口：议程 1a 改 50026a 猎人还是猎物（毁灭 6），随机两版之一；背面为纳罗加斯时推进议程生成 50026b（3/3/1/2、4+3 生命/人、猎手、与另一异教徒最近的调查员交战、胜利 2）；纳罗加斯重整时封锁所在地点及连接地点的异教徒谈判；专项 10/0，全量 252/0，页面 6/6、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "50032a",

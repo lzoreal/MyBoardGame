@@ -1368,6 +1368,92 @@
       + '遭遇补 50022 嗜尸鬼×1（卧室、猎手）、50023 深渊食尸鬼×1（浴室、反击）、50024 狂信徒之印×1。';
   }
 
+  /* 50025 重返午夜假面：50026a 猎人还是猎物、50026b 纳罗加斯。 */
+  function install50025ReturnSetup(sc) {
+    var foes = {
+      e50026b: {
+        key: 'e50026b', card: '50026b', cardId: '50026b', name: '纳罗加斯',
+        fight: 3, evade: 3, health: 4, healthBonusPerInvestigator: 3, damage: 1, horror: 2,
+        hunter: true, cultist: true, monster: true, unique: true, victory: 2,
+        spawnAt: 'prey', prey: '与另一名异教徒敌人最近的调查员',
+        traits: '类人. 怪物. 异教徒. 精英'
+      }
+    };
+    E.registerContent({ enemies: foes });
+    sc.enemies = Object.assign({}, sc.enemies || {}, foes);
+
+    /* 议程 1a 随机使用两版之一：一版背面是纳罗加斯，另一版为普通背面。 */
+    sc.agenda = (sc.agenda || []).slice();
+    if (sc.agenda[0]) {
+      sc.agenda[0] = Object.assign({}, sc.agenda[0], {
+        cardId: '50026a', id: '50026a', label: '议程 1 · 猎人还是猎物？', doom: 6
+      });
+    }
+
+    sc.hooks = Object.assign({}, sc.hooks || {});
+    var baseSetup = sc.hooks.setup;
+    sc.hooks.setup = function (state, p) {
+      if (baseSetup) baseSetup(state, p);
+      if (state.flags.returnTo50025Narogath == null) {
+        state.flags.returnTo50025Narogath = Math.random() < 0.5;
+      }
+      H.log(state, state.flags.returnTo50025Narogath
+        ? '重返午夜假面：本局议程 1a 使用背面为纳罗加斯的版本。'
+        : '重返午夜假面：本局议程 1a 使用普通背面版本。');
+    };
+
+    function distMap(state, from) {
+      var dist = {}; var queue = [from]; dist[from] = 0;
+      while (queue.length) {
+        var cur = state.locations[queue.shift()];
+        if (!cur) continue;
+        (cur.links || []).forEach(function (n) {
+          if (dist[n] == null && state.locations[n]) { dist[n] = dist[cur.id] + 1; queue.push(n); }
+        });
+      }
+      return dist;
+    }
+    function spawnNarogath(state) {
+      if (state.flags.returnTo50025NarogathSpawned) return;
+      state.flags.returnTo50025NarogathSpawned = true;
+      var cultists = (state.enemies || []).filter(function (e) { return e && e.health > 0 && e.cultist && String(e.cardId) !== '50026b'; });
+      var target = null; var best = Infinity;
+      H.livingPlayers(state).forEach(function (p) {
+        var d = Infinity;
+        cultists.forEach(function (c) {
+          var m = distMap(state, c.location);
+          if (m[p.location] != null) d = Math.min(d, m[p.location]);
+        });
+        if (d < best) { best = d; target = p; }
+      });
+      var where = (target && target.location) || (H.livingPlayers(state)[0] || {}).location || sc.start;
+      var e = H.spawnEnemy(state, 'e50026b', where);
+      if (e) H.log(state, '议程翻开：纳罗加斯在' + (state.locations[where] ? state.locations[where].name : '') + '生成并与猎物交战。');
+    }
+
+    var baseAdvanced = sc.hooks.agendaAdvanced;
+    sc.hooks.agendaAdvanced = function (state, p) {
+      if (baseAdvanced) baseAdvanced(state, p);
+      if (!state.flags.returnTo50025Narogath) return;
+      if (state.agenda && Number(state.agenda.stage) >= 2) spawnNarogath(state);
+    };
+
+    /* 纳罗加斯重整时，所在地点与连接地点的调查员不能与异教徒谈判。 */
+    sc.parleyBlocked = function (state, inv, e) {
+      if (!e || !e.cultist || String(e.cardId) === '50026b') return false;
+      var n = (state.enemies || []).find(function (x) { return x && x.health > 0 && String(x.cardId) === '50026b'; });
+      if (!n || n.exhausted) return false;
+      if (n.location === inv.location) return true;
+      var here = state.locations[inv.location];
+      return !!(here && (here.links || []).indexOf(n.location) >= 0);
+    };
+
+    sc.how = '重返版：沿用基础《午夜假面》的手工章节机制、六名独特异教徒与结局；'
+      + '议程 1a 改为 50026a 猎人还是猎物（毁灭 6，可行动撤退），随机使用两版之一；'
+      + '若使用背面为纳罗加斯的版本，议程推进时 50026b 纳罗加斯（3/3/1/2、4+3 生命/人、猎手、胜利 2）'
+      + '在与另一名异教徒最近的调查员处生成并交战；其重整时，所在地点及连接地点不能与异教徒谈判。';
+  }
+
   /* 50032a 重返地底噬魔：4 片新阿卡姆密林、50037–50042 新遭遇、50032b 凡尘终陨之墟。 */
   function install50032ReturnSetup(sc) {
     var foes = {
@@ -2247,6 +2333,7 @@
     var added = mergeReturnLocations(merged, ret, key, key === 'oa_51020' || key === 'oa_51025' || key === 'oa_54017' || key === 'oa_54024' || key === 'oa_50032a');
     if (added.length) merged.returnToAddedLocations = added;
     if (key === 'oa_50011') install50011ReturnSetup(merged);
+    if (key === 'oa_50025') install50025ReturnSetup(merged);
     if (key === 'oa_51020') install51020ReturnSetup(merged);
     merged.returnToLocationCards = {};
     (merged.returnToReplacedLocations || []).forEach(function (x) {

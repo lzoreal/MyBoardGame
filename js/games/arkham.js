@@ -5902,6 +5902,10 @@ window.ArkhamEngine = (function () {
       const e = (state.enemies || []).find((x) => x.id === action.enemy && x.health > 0);
       if (!e || e.location !== inv.location) return { ok: false, msg: '这里没有这个敌人' };
       if (!e.parley) return { ok: false, msg: '这个敌人不能谈判' };
+      const scParley = SCENARIOS[state.scenario] || {};
+      if (typeof scParley.parleyBlocked === 'function' && scParley.parleyBlocked(state, inv, e)) {
+        return { ok: false, msg: '纳罗加斯在场，无法与异教徒谈判' };
+      }
       if (!spendAction(inv, 1)) return { ok: false, msg: '行动点不够' };
       if (e.parley.custom) {
         const sc = SCENARIOS[state.scenario] || {};
