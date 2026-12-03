@@ -14,6 +14,7 @@ const SEALS = ['a', 'b', 'c', 'd', 'e'];
 const ICE = { a: '08664', b: '08665', c: '08666', d: '08667', e: '08668' };
 const ACT = { a: '08650', b: '08652', c: '08651', d: '08653', e: '08654' };
 
+function scText(st) { return (st.resolution && st.resolution.text) || ''; }
 function mk() { return E.createInitial([], () => 0.2, { scenario: 'oa_08648', investigators: ['detective'] }); }
 function act(st, p, label) {
   const list = S.locationAbilitiesFor(st, st.locations[p.location], p) || [];
@@ -85,7 +86,23 @@ const atk = act(st, p, '攻击迷雾高塔');
 ok('可以攻击迷雾高塔', atk.ok === true, atk.msg || '');
 towers.forEach((k) => { st.locations[k].towerHealth = 0; st.locations[k].destroyed = true; });
 S.hooks.roundEnd(st);
-ok('全部高塔摧毁获胜', st.phase === 'ended' && st.resolution.result === 'win');
+ok('全部高塔摧毁进入最终幻景', st.flags.heartFinale === true && st.act.cardId === '08681');
+eq('终局仅剩门、四条坡道与隐秘隧道', Object.keys(st.locations).length, 6);
+eq('四条巨大坡道', Object.keys(st.locations).filter((k) => st.locations[k].cardId === '08685').length, 4);
+eq('调查员位于最左坡道', p.location, P('08685a'));
+p.location = P('08686');
+S.hooks.roundEnd(st);
+ok('默认无计划且未知真相进入结局2', st.phase === 'ended' && st.resolution.result === 'win' && /结局2/.test(st.resolution.text || scText(st)));
+
+console.log('\n== 最终幻景：计划达成结局1 ==');
+st = mk(); p = st.players[0];
+S.beginPartTwo(st);
+Object.keys(st.locations).filter((k) => st.locations[k].tower).forEach((k) => { st.locations[k].towerHealth = 0; st.locations[k].destroyed = true; });
+st.flags.heartKenslerPlan = true;
+S.beginFinale(st);
+p.location = P('08686');
+S.hooks.roundEnd(st);
+ok('有计划且高塔尽毁进入结局1', st.phase === 'ended' && st.resolution.result === 'win' && /结局1/.test(st.resolution.text || scText(st)));
 
 console.log('\n== Part I 同地点双激活封印爆炸 ==');
 st = mk(); p = st.players[0];

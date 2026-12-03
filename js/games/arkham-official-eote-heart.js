@@ -99,11 +99,12 @@
   var LOCS = baseLocations();
   sc.locations = LOCS;
   sc.start = GATE; sc.startLabel = '进入伊夸之门'; sc.fidelity = 'manual';
-  sc.how = '官方两部分手工化：第一部分按 5 辐条 × 3 环放置 15 个古代安装设施，五个冰封地点各藏一枚休眠封印，外环五个地点负责激活，伊夸之门负责放置或撤退，五枚激活封印全部放上后进入第二部分；第二部分在同一地图洗入 5 座迷雾高塔与 15 张无名疯狂，摧毁全部高塔获胜。';
+  sc.how = '官方两部分手工化：第一部分按 5 辐条 × 3 环放置 15 个古代安装设施，五个冰封地点各藏一枚休眠封印，外环五个地点负责激活，伊夸之门负责放置或撤退；五枚激活封印全部放上后进入第二部分，在同一地图洗入 5 座迷雾高塔与 15 张无名疯狂。摧毁全部高塔或十五张无名疯狂全部入场后进入最终幻景：四条巨大坡道与隐秘隧道展开，跑到隐秘隧道后按剧本日志判定结局 1/2/3。';
   sc.act = [
     { stage: 1, cardId: '08662', name: '蛰伏', label: '第1幕 · 蛰伏', clues: 0, autoAdvance: false, action: '将一个激活封印放到伊夸之门上', text: '目标：如果一个激活的封印被放到伊夸之门上，推进场景。' },
     { stage: 2, cardId: '08663', name: '巨大封印', label: '第2幕 · 巨大封印', clues: 0, autoAdvance: false, action: '在伊夸之门上放置全部五个激活封印', text: '目标：在里面的东西逃离前，将全部五个激活封印放到伊夸之门上。' },
-    { stage: 3, cardId: '08673', name: '摧毁高塔', label: '第2部分 · 摧毁高塔', clues: 0, autoAdvance: false, action: '攻击迷雾高塔，降低其生命至 0', text: '目标：当一轮结束时，如果所有迷雾高塔都被摧毁，推进场景。' }
+    { stage: 3, cardId: '08673', name: '摧毁高塔', label: '第2部分 · 摧毁高塔', clues: 0, autoAdvance: false, action: '攻击迷雾高塔，降低其生命至 0', text: '目标：当一轮结束时，如果所有迷雾高塔都被摧毁，推进场景。' },
+    { stage: 4, cardId: '08681', name: '最终幻景', label: '最终幻景', clues: 0, autoAdvance: false, action: '跑', text: '目标：跑。所有未被击败的调查员到达隐秘隧道后按剧本日志判定结局。' }
   ];
   sc.agenda = [
     { stage: 1, doom: 5, cardId: '08659', name: '跳动的心脏', label: '议程1 · 跳动的心脏' },
@@ -472,6 +473,71 @@
     }
     log(st, '五枚封印全部放上伊夸之门，第二部分开始：迷雾高塔与无名疯狂苏醒。');
   }
+
+  var FINAL_RAMPS = ['08685a', '08685b', '08685c', '08685d'];
+  var FINAL_TUNNEL = '08686';
+
+  function beginFinale(st) {
+    var towers = Object.keys(st.locations).filter(function (k) { return st.locations[k].tower; });
+    st.flags.heartFinalTowers = towers.length === 5 && towers.every(function (k) { return st.locations[k].destroyed; });
+    st.flags.heartPart = 3;
+    st.flags.heartFinale = true;
+    // 除 3 张外，其余无名疯狂放在一边。
+    var nameless = (st.enemies || []).filter(function (e) { return e.key === 'e08679'; });
+    var kept = nameless.slice(0, 3);
+    var aside = nameless.slice(3);
+    aside.forEach(function (e) { e.health = 0; e.defeated = true; e.aside = true; });
+    st.enemies = (st.enemies || []).filter(function (e) { return aside.indexOf(e) < 0; });
+    st.flags.heartNameless = kept.length;
+    st.flags.heartNamelessPool = 0;
+    // 每位调查员失去所有线索；除伊夸之门外的地点全部移出游戏。
+    living(st).forEach(function (p) { p.clues = 0; });
+    var gate = loc(st, GATE) || mkLoc(GATE, '08649', '伊夸之门', 0, 4, '', '古代安装设施', 12, 50);
+    gate.inPlay = true; gate.revealed = true; gate.links = [];
+    var next = {};
+    next[GATE] = gate;
+    var chain = [GATE].concat(FINAL_RAMPS.map(function (x) { return P(x); }), [P(FINAL_TUNNEL)]);
+    chain.forEach(function (id, i) {
+      if (id === GATE) return;
+      var isTunnel = id === P(FINAL_TUNNEL);
+      var cardId = isTunnel ? FINAL_TUNNEL : '08685';
+      var l = mkLoc(id, cardId, isTunnel ? '隐秘隧道' : '巨大坡道', 0, isTunnel ? 3 : 2,
+        isTunnel ? '目标：如果每位没有被击败的调查员都在隐秘隧道，推进场景。' : '离开巨大坡道的额外费用：敏捷(1)，失败则取消移动；所在地点或相邻地点的调查员可花费 1 线索使本次检定自动成功。',
+        '古代安装设施', 12 + i * 16, 50);
+      next[id] = l;
+    });
+    for (var i = 0; i < chain.length - 1; i++) {
+      next[chain[i]].links.push(chain[i + 1]);
+      next[chain[i + 1]].links.push(chain[i]);
+    }
+    st.locations = next;
+    // 弃掉这些地点上的所有其他卡牌；调查员与剩余无名疯狂放到最左边的巨大坡道。
+    var ramp1 = P(FINAL_RAMPS[0]);
+    st.enemies = (st.enemies || []).filter(function (e) { return e.key === 'e08679'; });
+    st.enemies.forEach(function (e) { e.location = ramp1; e.engaged = false; e.engagedWith = []; });
+    living(st).forEach(function (p) { p.location = ramp1; });
+    // 场景牌库与密谋牌库移出游戏，推进至最终幻景；它既是当前场景也是当前密谋。
+    st.act.stage = 4; st.act.cardId = '08681'; st.act.label = '最终幻景'; st.act.clues = 0; st.act.progress = 0; st.act.max = 0;
+    st.agenda.stage = 5; st.agenda.cardId = '08681'; st.agenda.label = '最终幻景'; st.agenda.doom = 0; st.agenda.max = 0; st.agenda.terminal = false;
+    st.actDefs = [{ stage: 4, cardId: '08681', name: '最终幻景', label: '最终幻景', clues: 0, autoAdvance: false, action: '跑', text: '目标：跑。' }];
+    st.agenda.stages = [{ stage: 5, doom: 0, cardId: '08681', name: '最终幻景', label: '最终幻景' }];
+    log(st, '设施崩塌：地点移出游戏，四条巨大坡道与隐秘隧道展开，最终幻景成为当前场景与密谋。');
+  }
+  sc.beginFinale = beginFinale;
+
+  function resolveFinale(st) {
+    var towers = !!st.flags.heartFinalTowers;
+    var plan = !!st.flags.heartKenslerPlan;
+    var truth = !!st.flags.heartMirageTruth;
+    if (towers && plan) {
+      if (H.endGame) H.endGame(st, 'win', '结局1：肯斯勒博士的计划奏效，你们摧毁了设施并封住了幻景。');
+    } else if (towers && !truth) {
+      if (H.endGame) H.endGame(st, 'win', '结局2：你们尚不明白幻景的真相，但高塔尽毁，你们逃出了崩塌的设施。');
+    } else {
+      if (H.endGame) H.endGame(st, 'lose', '结局3：幻景的真相吞没了你们，现实与疯狂再无边界。');
+    }
+  }
+
   sc.beginPartTwo = beginPartTwo;
 
   sc.hooks.doomPlaced = function (st, ctx) {
@@ -502,9 +568,14 @@
       if (boom) { if (H.endGame) H.endGame(st, 'lose', '同一地点两枚激活封印的能量聚合，静电爆炸摧毁了地球上的所有生命。'); return; }
       return;
     }
+    if (st.flags.heartFinale) {
+      var alive = living(st);
+      if (alive.length && alive.every(function (p) { return p.location === P(FINAL_TUNNEL); })) resolveFinale(st);
+      return;
+    }
     if (st.flags.heartPart === 2) {
       var towers = Object.keys(st.locations).filter(function (k) { return st.locations[k].tower; });
-      if (towers.every(function (k) { return st.locations[k].destroyed; })) { if (H.endGame) H.endGame(st, 'win', sc.winText); return; }
+      if (towers.length && towers.every(function (k) { return st.locations[k].destroyed; })) { beginFinale(st); return; }
       var ph = (st.enemies || []).filter(function (e) { return e.key === 'e08680' && e.health > 0; })[0];
       if (ph && !ph.exhausted) {
         var intact = Object.keys(st.locations).filter(function (k) { return st.locations[k].tower && !st.locations[k].destroyed; });
@@ -513,7 +584,7 @@
         if (best) { ph.location = best; log(st, '解开封印的幻影朝最近的迷雾高塔移动。'); }
       }
       if ((Number(st.flags.heartNameless) || 0) >= 15 && towers.some(function (k) { return !st.locations[k].destroyed; })) {
-        if (H.endGame) H.endGame(st, 'lose', '十五张无名疯狂全部入场，迷雾高塔仍未尽毁。');
+        beginFinale(st);
       }
     }
   };
