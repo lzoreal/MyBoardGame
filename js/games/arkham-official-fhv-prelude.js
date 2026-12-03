@@ -62,6 +62,10 @@
     '10712a': { code: 16, resident: '10698', resName: '基甸·米兹拉' }
   };
 
+  sc.setup = (sc.setup || []).concat([
+    { op: 'log', text: '开局：仅使用毒堇谷 8 个 Day 面地点；全员在十字路口集合；居民在对应 Codex 解决时加入。' }
+  ]);
+
   function codexDone(st, code) { return !!(st.flags.fvCodexDone && st.flags.fvCodexDone[code]); }
   function markCodex(st, code) {
     st.flags.fvCodexDone = st.flags.fvCodexDone || {};
@@ -185,6 +189,8 @@
     }
     return list;
   };
+
+  sc.locationAbilityFor = sc.locationAbilitiesFor;
 
   sc.hooks = sc.hooks || {};
   sc.hooks.choiceResolved = function (st, payload) {

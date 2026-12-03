@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:52:43.463Z",
+  "generatedAt": "2026-12-03T10:55:11.677Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 73,
+    "A-已深审(待实测确认)": 74,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 14
+    "C-中风险": 13
   },
   "totals": {
-    "flags": 1457,
-    "ruleGaps": 1098,
+    "flags": 1449,
+    "ruleGaps": 1090,
     "mismatch": 28,
     "keyword": 331,
-    "process": 68,
+    "process": 67,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -99,7 +99,8 @@
     "05065",
     "06063",
     "06206",
-    "07041"
+    "07041",
+    "10704"
   ],
   "rows": [
     {
@@ -2308,53 +2309,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "10705a",
-            "name": "旅舍",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10706a",
-            "name": "十字路口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10707a",
-            "name": "毒堇教堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10708a",
-            "name": "老磨坊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10709a",
-            "name": "阿特伍德宅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10710a",
-            "name": "泰德杂货店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10711a",
-            "name": "山谷学校",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10712a",
-            "name": "集会厅",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -2373,9 +2329,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 8,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方战役指南收口：8 个 Day 面地点行动统一暴露给引擎与审计，Codex 9–16、寄宿公寓治疗、十字路口快速移动全部识别；补开局 setup；专项 38/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "90011",
