@@ -197,6 +197,22 @@
     }
   };
 
+  Object.assign(ENEMIES, {
+    rtrWizard: {
+      name: '密会巫师', card: '01170', cardId: '01170',
+      fight: 4, evade: 2, health: 3, damage: 1, horror: 2, retaliate: true, victory: 1,
+      spawnAt: 'anyEmpty', doomOnSelfAtMythosEnd: true,
+      traits: '类人. 巫师. 密会.',
+      text: '生成—任意无人地点。反击。强制—神话阶段结束时：在密会巫师上放置 1 个毁灭标记。'
+    },
+    rtrByakhee: {
+      name: '尖叫的拜亚基', card: '01175', cardId: '01175',
+      fight: 3, evade: 3, health: 3, damage: 1, horror: 1, hunter: true, victory: 1,
+      preyLowestSanity: true, bonusVsLowSanity: true,
+      traits: '怪物. 夜魇.',
+      text: '猎物—剩余神智值最低。猎手。与剩余神智值 4 或以下的调查员交战时，它得到 +1 战力、+1 闪避。'
+    }
+  });
   const rep = (o, n) => Array.from({ length: n }, () => Object.assign({}, o));
   const ENCOUNTERS = [].concat(
     rep({ key: 'rtrPriestDagon', id: '07084', name: '达贡祭司', type: 'enemy' }, 1),
@@ -206,11 +222,11 @@
     rep({ id: '07106', name: '印斯茅斯之貌', type: 'treachery', effect: 'rtrLook', text: 'Revelation：意志(3)。失败受 1 恐惧且智力 -1 直到回合结束。' }, 2),
     rep({ id: '07107', name: '鬼祟的本地人', type: 'treachery', test: { stat: 'int', difficulty: 3, fail: { horror: 1 } }, text: 'Revelation：智力(3)。失败受 1 恐惧。' }, 2),
     rep({ id: '01167', name: '刺骨寒意', type: 'treachery', test: { stat: 'will', difficulty: 4, fail: { damage: 2 } }, text: 'Revelation：意志(4)。失败受 2 伤害。' }, 2),
-    rep({ id: '01168', name: '遮蔽的浓雾', type: 'treachery', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } }, effect2: 'rtrFogTrait', text: 'Revelation：意志(3)。失败受 1 恐惧并遮蔽 +1。' }, 2),
-    rep({ id: '01170', name: '锁住的门', type: 'treachery', effect: 'rtrLockedDoor', text: 'Revelation：附属到线索最多的地点。该地点不能被调查。[行动]：武力(4)或敏捷(4)打破门。' }, 2),
+    rep({ id: '01168', name: '朦胧之雾', type: 'treachery', effect: 'rtrMistyFog', text: 'Revelation：附属到你的地点（每地点限 1 张）。所附属地点隐藏值 +2。强制—该地点被成功调查后：弃掉朦胧之雾。' }, 2),
+    rep({ key: 'rtrWizard', id: '01170', name: '密会巫师', type: 'enemy' }, 1),
     rep({ id: '01173', name: '乘暗之翼', type: 'treachery', effect: 'rtrWings', text: 'Revelation：意志(4)。失败受 1 伤害、1 恐惧，然后移动到中央地点。' }, 2),
-    rep({ id: '01174', name: '假线索', type: 'treachery', test: { stat: 'int', difficulty: 3, fail: { horror: 2 } }, text: 'Revelation：智力(3)。失败受 2 恐惧。' }, 2),
-    rep({ id: '01175', name: '追猎之影', type: 'treachery', test: { stat: 'agi', difficulty: 3, fail: { damage: 1, horror: 1 } }, text: 'Revelation：敏捷(3)。失败受 1 伤害、1 恐惧。' }, 3)
+    rep({ id: '01174', name: '上锁的门', type: 'treachery', effect: 'rtrLockedDoor', text: 'Revelation：附属到线索最多且没有上锁的门的地点。所附属地点不能被调查。[行动]：武力(4)或敏捷(4)破门，成功弃掉上锁的门。' }, 2),
+    rep({ key: 'rtrByakhee', id: '01175', name: '尖叫的拜亚基', type: 'enemy' }, 2)
   );
 
   function playerById(state, id) { return (state.players || []).find((p) => String(p.id) === String(id)); }
@@ -880,10 +896,12 @@
         return { ok: true, state };
       });
     });
-    E.registerEncounterEffect('rtrFogTrait', function (state, card, rng, inv) {
+    E.registerEncounterEffect('rtrMistyFog', function (state, card, rng, inv) {
       const loc = state.locations[inv.location];
-      if (loc) loc.shroud = (Number(loc.shroud) || 0) + 1;
-      log(state, card.name + '：' + (loc ? loc.name : '当前地点') + ' 遮蔽 +1。');
+      if (!loc || loc.rtrMistyFog) return;
+      loc.rtrMistyFog = true;
+      loc.shroud = (Number(loc.shroud) || 0) + 2;
+      log(state, card.name + ' 附属于' + loc.name + '：隐藏值 +2。');
     });
   }
 
@@ -892,6 +910,34 @@
   function locationAbilitiesFor(state, loc, inv) {
     if (!loc) return [];
     const out = [];
+    if (loc.lockedDoor) {
+      out.push({
+        label: '行动：武力(4)破门，成功弃掉上锁的门', cost: 1,
+        can: function () { return null; },
+        use: function (st, iv) {
+          H.runTestThen(st, 'combat', 4, st.rng || Math.random, { inv: iv }, function (ok) {
+            if (!ok) return;
+            loc.lockedDoor = false;
+            loc.noInvestigate = false;
+            log(st, iv.name + ' 撞开了上锁的门。');
+          });
+          return { text: '你撞向门板' };
+        }
+      });
+      out.push({
+        label: '行动：敏捷(4)撬锁，成功弃掉上锁的门', cost: 1,
+        can: function () { return null; },
+        use: function (st, iv) {
+          H.runTestThen(st, 'agi', 4, st.rng || Math.random, { inv: iv }, function (ok) {
+            if (!ok) return;
+            loc.lockedDoor = false;
+            loc.noInvestigate = false;
+            log(st, iv.name + ' 撬开了门锁。');
+          });
+          return { text: '你摆弄门锁' };
+        }
+      });
+    }
     if (loc.id === '07064' && !state.flags.rtrGilmanUsed) {
       out.push({
         label: '吉尔曼旅馆：治愈 2 伤害/恐惧（每局一次）', cost: 1,
@@ -1262,6 +1308,21 @@
   SCENARIO.hooks.agendaAdvanced = function (state, ctx) {
     if (ctx && ctx.stage === 3) agenda2Start(state);
     return origAgendaAdvanced ? origAgendaAdvanced(state, ctx) : undefined;
+  };
+  SCENARIO.hooks.mythosEnd = function (state) {
+    (state.enemies || []).forEach(function (e) {
+      if (e && e.health > 0 && String(e.cardId || e.card) === '01170') {
+        e.doom = (Number(e.doom) || 0) + 1;
+        log(state, '密会巫师上放置 1 个毁灭标记。');
+      }
+    });
+  };
+  SCENARIO.hooks.clueGained = function (state, ctx) {
+    var loc = ctx && ctx.location;
+    if (!loc || !loc.rtrMistyFog) return;
+    loc.rtrMistyFog = false;
+    loc.shroud = Math.max(0, (Number(loc.shroud) || 0) - 2);
+    log(state, loc.name + ' 被成功调查，朦胧之雾散去。');
   };
 
   /* ---------- 卡牌事实 ---------- */

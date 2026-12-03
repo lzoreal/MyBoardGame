@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:15:09.594Z",
+  "generatedAt": "2026-12-03T10:28:02.138Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,16 +12,16 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 67,
+    "A-已深审(待实测确认)": 68,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 20
+    "C-中风险": 19
   },
   "totals": {
-    "flags": 1499,
-    "ruleGaps": 1128,
+    "flags": 1492,
+    "ruleGaps": 1126,
     "mismatch": 35,
-    "keyword": 336,
+    "keyword": 331,
     "process": 73,
     "missingVictory": 0,
     "victoryComparable": false
@@ -93,7 +93,8 @@
     "51053",
     "08596",
     "10605",
-    "51032"
+    "51032",
+    "90041"
   ],
   "rows": [
     {
@@ -2825,45 +2826,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "keyword": "生成"
-          },
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "keyword": "反击"
-          },
-          {
-            "id": "01175",
-            "name": "尖叫的拜亚基",
-            "keyword": "猎手"
-          },
-          {
-            "id": "01175",
-            "name": "尖叫的拜亚基",
-            "keyword": "猎手"
-          },
-          {
-            "id": "01175",
-            "name": "尖叫的拜亚基",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "01168",
-            "name": "朦胧之雾",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "01174",
-            "name": "上锁的门",
-            "kind": "地点/敌人附属未实现"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -2883,9 +2847,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按 ArkhamDB 卡面纠正四张错位卡：01170 密会巫师（敌）、01175 尖叫的拜亚基（敌×2）、01174 上锁的门、01168 朦胧之雾；补破门行动与调查后弃雾钩子；遭遇库 23 张；专项 82/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "03200",

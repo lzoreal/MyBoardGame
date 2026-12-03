@@ -62,11 +62,11 @@ ok('神秘相片起始选择为正面', s.flags.rtrPhotoSide === 'front');
 ok('温蒂起始签名卡已入场', p.assetInstances.some((a) => String(a.cardId) === '90038')
   && p.assetInstances.some((a) => String(a.cardId) === '90039'));
 ok('混乱袋 16 枚且含双骷髅', s.chaos.length === 16 && s.chaos.filter((t) => t === 'skull').length === 2);
-ok('遭遇牌库 25 张，含八组来源', s.encounter.deck.length === 25
+ok('遭遇牌库 23 张，含八组来源', s.encounter.deck.length === 23
   && s.encounter.deck.some((c) => c.name === '达贡祭司')
-  && s.encounter.deck.some((c) => c.name === '追猎之影')
-  && s.encounter.deck.some((c) => c.name === '假线索')
-  && s.encounter.deck.some((c) => c.name === '锁住的门'));
+  && s.encounter.deck.some((c) => c.name === '尖叫的拜亚基')
+  && s.encounter.deck.some((c) => c.name === '上锁的门')
+  && s.encounter.deck.some((c) => c.name === '朦胧之雾'));
 ok('状态栏显示迹象/胜利/议程/相片', SC.statusFor(s).some((x) => x.indexOf('迹象牌库 11') === 0)
   && SC.statusFor(s).some((x) => x.indexOf('胜利区 0/12') === 0)
   && SC.statusFor(s).some((x) => x.indexOf('神秘相片：正面') === 0));
