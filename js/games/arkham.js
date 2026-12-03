@@ -1646,7 +1646,7 @@ window.ArkhamEngine = (function () {
     runHooks('testFinished', state, state.lastTest);
     state.testFlow = null;
     const done = flow.onDone;
-    const doneResult = done ? done(success) : { success: success };
+    const doneResult = done ? done(success, total - flow.difficulty) : { success: success };
     if (flow.opts && flow.opts.peril) state.perilContext = null;
     if (!state.pendingChoice && !state.testFlow && state.testQueue && state.testQueue.length) {
       const q = state.testQueue.shift();

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T13:04:20.277Z",
+  "generatedAt": "2026-12-03T13:28:38.541Z",
   "scripts": 70,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 83,
+    "A-已深审(待实测确认)": 84,
     "A-自动无红旗": 4,
-    "D-高风险": 59,
+    "D-高风险": 58,
     "C-中风险": 7
   },
   "totals": {
-    "flags": 1324,
-    "ruleGaps": 992,
+    "flags": 1303,
+    "ruleGaps": 977,
     "mismatch": 27,
-    "keyword": 305,
-    "process": 59,
+    "keyword": 299,
+    "process": 58,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -109,7 +109,8 @@
     "08648",
     "08501",
     "08549",
-    "08621"
+    "08621",
+    "09591"
   ],
   "rows": [
     {
@@ -12000,120 +12001,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "09606a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "keyword": "反击"
-          },
-          {
-            "id": "09606a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "keyword": "警戒"
-          },
-          {
-            "id": "09606a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "keyword": "藏匿|隐匿"
-          },
-          {
-            "id": "09607a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "keyword": "反击"
-          },
-          {
-            "id": "09607a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "keyword": "警戒"
-          },
-          {
-            "id": "09607a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "keyword": "藏匿|隐匿"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "09600b",
-            "name": "月下餐厅",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09601",
-            "name": "马赛奥大道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09602",
-            "name": "热带花园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09602",
-            "name": "热带花园",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09603",
-            "name": "哈瓦那大剧院",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09604",
-            "name": "海景游艇俱乐部",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09605",
-            "name": "广场酒店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09595",
-            "name": "一失足(版本一)",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "09596",
-            "name": "一失色(版本一)",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "09597",
-            "name": "一失足(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "09598",
-            "name": "一失色(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "09599",
-            "name": "一失真相",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "09606a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "09607a",
-            "name": "德西德柔·戴佳多·欧瓦瑞兹",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "09608",
-            "name": "惨遭夺舍",
-            "kind": "遭遇卡未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -12132,9 +12022,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 21,
-      "hard": 3,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方《疯星乱舞》卡面重写：v.I/v.II 双开局、三幕五卡、三议程、七地点与逐项地点能力、隐匿迷你卡/诱饵、空洞、德西双面、混沌袋 tokenRules 与 09608 遭遇；专项 75/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "09609",
@@ -13757,7 +13648,7 @@
       "extra": true,
       "detail": {
         "present": {
-          "acts": 3,
+          "acts": 5,
           "agendas": 3,
           "locations": 7,
           "enemies": 0,
@@ -13794,7 +13685,7 @@
       "extra": true,
       "detail": {
         "present": {
-          "acts": 3,
+          "acts": 5,
           "agendas": 3,
           "locations": 7,
           "enemies": 0,

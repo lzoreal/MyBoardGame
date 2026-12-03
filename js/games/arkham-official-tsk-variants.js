@@ -13,10 +13,12 @@
         if (!sc || !b) return;
         Object.keys(b).forEach(function (k) { if (typeof b[k] === 'function') sc[k] = b[k]; });
         ['locations', 'encounters', 'agenda', 'act', 'boss', 'resolutions', 'start', 'startLabel',
-            'how', 'winText', 'loseText', 'actV2'].forEach(function (k) {
+            'how', 'winText', 'loseText', 'actV2', 'tokenRules', 'cluesPerInvestigator'].forEach(function (k) {
             if (b[k] !== undefined) sc[k] = clone(b[k]);
         });
         sc.fidelity = 'manual';
+        if (b.tokenRules) sc.tokenRules = b.tokenRules;
+        if (b.shroudModifier) sc.shroudModifier = b.shroudModifier;
         if (b.how) sc.how = b.how + ' 当前入口使用官方变体幕卡。';
         sc.hooks = Object.assign({}, b.hooks || {});
         var baseSetup = b.hooks && b.hooks.setup;

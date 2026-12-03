@@ -151,6 +151,8 @@
     sc.start = CAFE_A;
     sc.startLabel = '月下餐厅（据点）';
     sc.locations = LOC_DEF;
+    sc.cluesPerInvestigator = true;
+    sc.setup = [{ op: 'log', text: '09591：月下餐厅与哈瓦那地点、隐匿迷你卡、空洞与版本分支由 scenario hooks.setup 布置。' }];
     sc.fidelity = 'manual';
     sc.how = '手工化：时间决定 v.I/v.II 开局；诱饵/隐匿迷你卡、空洞、德西双面、三张议程。';
     var ACT_V1 = [
@@ -163,17 +165,39 @@
         { stage: 2, cardId: '09598', name: '一失色（版本二）', label: '第2幕 · 一失色（版本二）', clues: 0, autoAdvance: false, text: '敌人身上共有 4[per_investigator] 条线索时推进。' },
         { stage: 3, cardId: '09599', name: '一失真相', label: '第3幕 · 一失真相', clues: 0, autoAdvance: false, text: '击败任意一张德西。' }
     ];
-    sc.act = ACT_V1;
+    sc.act = ACT_V1.concat([ACT_V2[0], ACT_V2[1]]);
     sc.actV1 = ACT_V1;
     sc.actV2 = ACT_V2;
+    var resignAct = { label: '撤退', cost: 1, can: function() { return null; }, use: function(st) { if (H.endGame) H.endGame(st, 'resign', '你们撤出哈瓦那，德西的命运被留在雨里。'); return { ok: true, text: '撤退' }; } };
+    ACT_V1.concat(ACT_V2).forEach(function(a) { a.action = resignAct; });
+    ACT_V1[2].action = { label: '谈判 / 查看德西的另一面', cost: 1, can: function(st) { return st.act.stage >= 3 ? null : '尚未进入第三幕'; }, use: function(st) { log(st, '你问了一个只有德西才能回答的问题（不查看另一面）。'); return { ok: true, text: '谈判' }; } };
+    ACT_V2[2].action = ACT_V1[2].action;
     sc.agenda = [
         { doom: 6, cardId: '09592', label: '议程1 · 沉默之声', text: '空洞达到 5[per_investigator]：移除 3[per_investigator]，放 1 毁灭。' },
         { doom: 6, cardId: '09593', label: '议程2 · 笼中鸟', text: '空洞达到 4[per_investigator]：移除 2[per_investigator]，放 1 毁灭。' },
         { doom: 5, cardId: '09594', label: '议程3 · 眼见为虚', text: '空洞达到 3[per_investigator]：移除 1[per_investigator]，放 1 毁灭。', terminal: true, lose: true }
     ];
     sc.scenarios = undefined;
+    E.registerEncounterEffect('dmBodySnatched', function(st, card, rng, inv) {
+        if (!inv) return;
+        H.runTestThen(st, 'will', 4, Math.random, { inv: inv }, function(ok) {
+            if (ok) return { ok: true };
+            var assets = inv.assets || [];
+            if (assets.length) {
+                var inst = assets.shift();
+                var cid = inst.cardId || inst.id || inst;
+                var def = (E.CARDS || {})[cid] || { cardId: cid, name: (inst && inst.name) || cid };
+                addHollow(st, inv, def);
+                log(st, inv.name + '的' + (def.name || '支援') + '被放逐为空洞。');
+            } else if (H.takeHorror) {
+                H.takeHorror(st, inv, 2, { direct: true });
+            }
+            return { ok: true };
+        });
+    });
+
     sc.encounters = [
-        { key: '09608', name: '惨遭夺舍', test: { stat: 'will', difficulty: 4, fail: { horror: 2 } }, text: '显现：意志(4)失败，放逐一张盟友/道具为空洞。' },
+        { key: '09608', cardId: '09608', name: '惨遭夺舍', custom: 'dmBodySnatched', text: '显现：意志(4)失败，放逐一张你控制的盟友/道具为空洞；不能则受2恐惧。' },
         { key: '09737', name: '范式抹除者', enemy: '09737', quantity: 2 },
         { key: '09738', name: '物质倒置', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } }, quantity: 2 },
         { key: '09726a', name: '同志会打手 A', enemy: '09726a' },
@@ -198,8 +222,12 @@
 
     if (!E.ENEMIES) E.ENEMIES = {};
     [['09606a', '德西德柔·戴佳多·欧瓦瑞兹', 4, 3, 2, 2, 1, 1], ['09607a', '德西德柔·戴佳多·欧瓦瑞兹', 4, 3, 2, 2, 1, 1]].forEach(function(d) {
-        E.ENEMIES[d[0]] = Object.assign(E.ENEMIES[d[0]] || {}, { name: d[1], fight: d[2], evade: d[3], health: d[4], damage: d[5], horror: d[6], victory: d[7], hunter: true, alert: true, retaliate: true, traits: '人形. 同志会. 精英' });
+        E.ENEMIES[d[0]] = Object.assign(E.ENEMIES[d[0]] || {}, { name: d[1], fight: d[2], evade: d[3], health: d[4], damage: d[5], horror: d[6], victory: d[7], hunter: true, alert: true, retaliate: true, concealed: 1, healthBonusPerInvestigator: 2, customAction: 'desi', traits: '人形. 同志会. 精英' });
     });
+    sc.enemies = {
+        oa_e_09591_09606a: Object.assign({ cardId: '09606a', key: '09606a' }, E.ENEMIES['09606a']),
+        oa_e_09591_09607a: Object.assign({ cardId: '09607a', key: '09607a' }, E.ENEMIES['09607a'])
+    };
     [['09716a', '同志会特务 A', 1, 1, 1, 1, 0, 2], ['09716b', '同志会特务 B', 1, 1, 1, 1, 0, 2], ['09716c', '同志会特务 C', 1, 1, 1, 1, 0, 2], ['09726a', '同志会打手 A', 4, 1, 3, 0, 1, 1], ['09726b', '同志会打手 B', 4, 1, 3, 0, 2, 1], ['09727a', '同志会刺客 A', 2, 4, 2, 1, 0, 1], ['09727b', '同志会刺客 B', 2, 4, 2, 1, 0, 1], ['09734', '域外拟态', 3, 4, 2, 0, 2, 0], ['09737', '范式抹除者', 3, 3, 3, 1, 1, 0]].forEach(function(d) {
         E.ENEMIES[d[0]] = Object.assign(E.ENEMIES[d[0]] || {}, { name: d[1], fight: d[2], evade: d[3], health: d[4], damage: d[5], horror: d[6], concealed: d[7], hunter: true, traits: '人形. 同志会' });
     });
@@ -224,12 +252,21 @@
     function checkAct(st) {
         if (!st.act || st.gameOver) return;
         var total = living(st).reduce(function(n, p) { return n + (Number(p.clues) || 0); }, 0);
-        if (st.act.stage === 1 && total >= (st.flags.dmVersion === 'II' ? 2 : 3)) {
-            log(st, '第1幕完成。'); if (H.advanceAct) H.advanceAct(st);
+        if (st.act.stage === 1) {
+            var need = st.flags.dmVersion === 'II' ? 2 : 3;
+            if (total >= need) {
+                var due = need;
+                living(st).forEach(function(p) { var take = Math.min(due, Number(p.clues) || 0); p.clues -= take; due -= take; });
+                log(st, '第1幕完成：花费 ' + need + ' 条线索。'); if (H.advanceAct) H.advanceAct(st);
+            }
         } else if (st.act.stage === 2) {
             var enemyClues = (st.enemies || []).reduce(function(n, e) { return n + (Number(e.clues) || 0) + (Number(e.dmClues) || 0); }, 0);
-            if (shadows(st).length === 0 && (st.flags.dmVersion === 'I' || enemyClues >= 4 * countP(st))) {
-                log(st, '第2幕完成。'); if (H.advanceAct) H.advanceAct(st);
+            if (shadows(st).length === 0 && st.flags.dmVersion === 'I' && total >= 1) {
+                var lead = living(st)[0];
+                if (lead) lead.clues -= 1;
+                log(st, '第2幕完成：阴影中没有敌人，花费 1 条线索。'); if (H.advanceAct) H.advanceAct(st);
+            } else if (shadows(st).length === 0 && st.flags.dmVersion === 'II' && enemyClues >= 4 * countP(st)) {
+                log(st, '第2幕完成：敌人身上已有 ' + enemyClues + ' 条线索。'); if (H.advanceAct) H.advanceAct(st);
             }
         }
     }
@@ -241,28 +278,177 @@
         if (H.addDoom) H.addDoom(st, 1);
     }
 
+    function peekMini(st, m) {
+        if (!m) return false;
+        m.peeked = true;
+        log(st, '你查看了' + (m.kind === 'decoy' ? '一张诱饵' : '一张敌人迷你卡') + '的已揭示面。');
+        return true;
+    }
+    sc.locationAbilitiesFor = function(st, l, inv) {
+        var out = [];
+        if (!l || !inv) return out;
+        if (l.cardId === '09601') {
+            out.push({
+                label: '马赛奥大道：反应：揭露诱饵后再揭露一张（每轮一次）', cost: 0,
+                can: function() { return st.flags.dmMaleconRound === st.round ? '本轮已经使用' : (miniAt(st, l.id).length ? null : '本地没有隐匿迷你卡'); },
+                use: function(state, who) {
+                    var m = miniAt(state, l.id)[0];
+                    if (!m) return { ok: false, text: '没有迷你卡' };
+                    state.flags.dmMaleconRound = state.round;
+                    removeMiniWithDecoy(state, who, m);
+                    return { ok: true, text: '再揭露一张' };
+                }
+            });
+        }
+        if (l.cardId === '09602') {
+            out.push({
+                label: '热带花园：反应：成功调查超过3点后，取回一个空洞', cost: 0,
+                can: function() { return hollows(st).length ? null : '没有空洞'; },
+                use: function(state, who) { drawHollow(state, who); return { ok: true, text: '取回空洞' }; }
+            });
+        }
+        if (l.cardId === '09603') {
+            out.push({
+                label: '哈瓦那大剧院：快速：花费2资源，隐藏值-2直到回合结束（每回合一次）', cost: 0,
+                can: function() {
+                    if (st.flags.dmGranRound === st.round) return '本回合已经使用';
+                    return (Number(inv.resources) || 0) >= 2 ? null : '资源不足 2';
+                },
+                use: function(state, who) {
+                    if ((Number(who.resources) || 0) < 2) return { ok: false, text: '资源不足' };
+                    who.resources -= 2; state.flags.dmGranRound = state.round;
+                    log(state, '哈瓦那大剧院的隐藏值降低 2，直到本回合结束。');
+                    return { ok: true, text: '降低隐藏值' };
+                }
+            });
+        }
+        if (l.cardId === '09604') {
+            out.push({
+                label: '海景游艇俱乐部：行动：调查（不发现线索，改为查看隐匿迷你卡）', cost: 1,
+                can: function() { return miniAt(st, l.id).length ? null : '本地没有隐匿迷你卡'; },
+                use: function(state, who) {
+                    var shroud = H.effectiveLocationShroud ? H.effectiveLocationShroud(state, who, l) : l.shroud;
+                    return H.runTestThen(state, 'int', shroud, Math.random, { inv: who }, function(ok, by) {
+                        if (ok) {
+                            var n = 1 + Math.floor(Math.max(0, Math.abs(by || 0)) / 2);
+                            miniAt(state, l.id).slice(0, n).forEach(function(m) { peekMini(state, m); });
+                        }
+                        return { ok: true };
+                    });
+                }
+            });
+        }
+        if (l.cardId === '09605') {
+            out.push({
+                label: '广场酒店：快速：受到1恐惧，查看本地或连接地点一张隐匿迷你卡（每轮一次）', cost: 0,
+                can: function() { return st.flags.dmPlazaRound === st.round ? '本轮已经使用' : (miniAt(st, l.id).length || (l.links || []).some(function(x) { return miniAt(st, x).length; }) ? null : '附近没有迷你卡'); },
+                use: function(state, who) {
+                    state.flags.dmPlazaRound = state.round;
+                    if (H.takeHorror) H.takeHorror(state, who, 1, { direct: true });
+                    var m = miniAt(state, l.id)[0];
+                    if (!m) { (l.links || []).some(function(x) { m = miniAt(state, x)[0]; return !!m; }); }
+                    peekMini(state, m);
+                    return { ok: true, text: '查看迷你卡' };
+                }
+            });
+        }
+        return out;
+    };
+    sc.locationAbilityFor = sc.locationAbilitiesFor;
+
     sc.hooks = {};
+    sc.hooks.enterLocation = function(st, ctx) {
+        var to = ctx && (ctx.to || ctx.location);
+        var id = to && (to.id || to);
+        if (id !== CAFE_B) return;
+        var l = loc(st, CAFE_B);
+        if (l && Number(l.clues) <= 0) {
+            l.clues = countP(st);
+            log(st, '月下餐厅没有线索：补到 ' + l.clues + ' 条（1/人）。');
+        }
+    };
+    sc.hooks.investigate = function(st, ctx) {
+        if (!ctx || !ctx.location) return;
+        var l = ctx.location, inv = ctx.inv || st.inv;
+        if (l.cardId !== '09602') return;
+        var margin = ctx.successBy != null ? Number(ctx.successBy) : Number(st.flags.lastTestMargin) || 0;
+        if (ctx.success && margin >= 3) {
+            if (hollows(st).length) { drawHollow(st, inv); log(st, '热带花园：调查超过难度 3 点，取回一个空洞。'); }
+        } else if (!ctx.success && margin <= -3) {
+            addHollowFromHand(st, inv);
+            log(st, '热带花园：调查失败且低于难度 3 点，一张手牌成为空洞。');
+        }
+    };
+    sc.hooks.enemyWouldDamage = function(st, ctx) {
+        var e = ctx && ctx.enemy;
+        if (!e || !isDesi(e) || Number(st.act.stage) > 2) return null;
+        e.exhausted = true; e.engaged = false;
+        e.engagedWith = [];
+        if (ctx.inv) ctx.inv.engagedWith = (ctx.inv.engagedWith || []).filter(function(id) { return String(id) !== String(e.id); });
+        log(st, '德西在场景1/2受到伤害时改为自动躲避。');
+        return { prevented: true };
+    };
+    sc.hooks.evade = function(st, ctx) {
+        var e = ctx && ctx.enemy, inv = ctx && ctx.inv;
+        if (!e || !isDesi(e) || !ctx.success || Number(st.flags.lastTestMargin) < 2) return;
+        var other = (st.enemies || []).filter(function(x) { return isDesi(x) && x !== e && x.location === e.location && x.health > 0; })[0];
+        if (other && H.damageEnemy) { H.damageEnemy(st, other, 2); log(st, '德西躲避超过难度 2 点：另一张德西受到 2 点伤害。'); }
+    };
     sc.statusFor = function(st) {
         var out = ['版本 ' + (st.flags.dmVersion || 'I'), '空洞 ' + hollows(st).length, '阴影敌人 ' + shadows(st).length];
         if (st.flags.dmVersion === 'II') out.push('月下餐厅将受到阴影攻击');
         return out;
     };
-    sc.tokenModifier = function(st, token) {
-        if (token === 'skull') return -Math.min(st.flags.dmVersion === 'II' ? 5 : 3, shadows(st).length);
-        if (token === 'cultist') return st.flags.dmVersion === 'II' ? -6 : -4;
-        if (token === 'tablet') return -3;
-        if (token === 'elder_thing') return -1;
-        return 0;
-    };
-    sc.hooks.testFlowFinished = function(st, flow) {
-        if (!flow || flow.success) return;
-        var inv = pget(st, flow.invId);
-        if (!inv) return;
-        if (flow.token === 'tablet') addHollowFromHand(st, inv);
-        if (flow.token === 'elder_thing' && metaAt(st, inv.location)) {
-            if (H.takeDamage) H.takeDamage(st, inv, 1);
+    sc.tokenRules = {
+        skull: function(st) { return -Math.min(st.flags.dmVersion === 'II' ? 5 : 3, shadows(st).length); },
+        cultist: function(st) { return st.flags.dmVersion === 'II' ? -6 : -4; },
+        tablet: -3,
+        elder_thing: function(st) {
+            var at = st.inv && st.inv.location;
+            return at && miniAt(st, at).length ? (st.flags.dmVersion === 'II' ? -5 : -3) : -1;
         }
     };
+    sc.tokenModifier = function() { return 0; };
+    sc.shroudModifier = function(st, inv, l, base) {
+        var v = Number(base) || 0;
+        if (l && l.cardId === '09600b') {
+            v -= (st.enemies || []).filter(function(e) { return e.health > 0 && /域外|Outsider/.test(String(e.traits || '')); }).length;
+        }
+        if (l && l.cardId === '09603' && st.flags.dmGranRound === st.round) v -= 2;
+        return Math.max(0, v);
+    };
+    sc.hooks.testFlowFinished = function(st, flow) {
+        if (!flow) return;
+        var inv = pget(st, flow.invId) || flow.inv || st.inv;
+        if (!inv) return;
+        var hard = st.difficulty === 'hard' || st.difficulty === 'expert';
+        if (flow.token === 'tablet' && (!flow.success || hard)) hollowCommitted(st, inv, flow);
+        if (!flow.success && flow.token === 'cultist') {
+            addMini(st, 'decoy', inv.location, null);
+            var here = miniAt(st, inv.location);
+            if (here.length > 1) { shuffle(here); st.flags.dmMinis = minis(st).filter(function(x) { return String(x.loc) !== String(inv.location); }).concat(here); }
+            log(st, '邪教徒：一张诱饵在你所在地点入场，本地迷你卡被混洗。');
+        }
+        if (!flow.success && flow.token === 'elder_thing' && metaAt(st, inv.location)) {
+            if (H.takeDamage) H.takeDamage(st, inv, hard ? 2 : 1, { direct: true });
+        }
+    };
+    function hollowCommitted(st, inv, flow) {
+        var entries = (flow && flow.committedEntries) || [];
+        var n = 0;
+        entries.forEach(function(entry) {
+            var cid = entry && entry.id;
+            if (!cid) return;
+            var card = (E.CARDS || {})[cid] || { cardId: cid, name: entry.name || cid };
+            if (isWeak(card)) return;
+            var ix = (inv.discard || []).lastIndexOf(cid);
+            if (ix >= 0) inv.discard.splice(ix, 1);
+            addHollow(st, inv, card);
+            n++;
+        });
+        if (!n && entries.length === 0) addHollowFromHand(st, inv);
+        log(st, '石板：本次投入的 ' + n + ' 张非弱点卡被放在一边，成为空洞。');
+    }
     function metaAt(st, lid) { return miniAt(st, lid).length > 0; }
     sc.hooks.clueGained = function(st) { checkAct(st); };
     sc.hooks.agendaAdvanced = function(st, p) {
@@ -354,6 +540,11 @@
         st.flags.dmMiniSeq = 0; st.flags.dmShadowSeq = 0; st.flags.dmRevealing = false;
         setVersion(st);
         st.locations = JSON.parse(JSON.stringify(LOC_DEF));
+        Object.keys(st.locations).forEach(function(id) {
+            var l = st.locations[id];
+            l.clues = (Number(l.clues0 != null ? l.clues0 : l.clues) || 0) * countP(st);
+            l.clues0 = l.clues;
+        });
         var v = st.flags.dmVersion;
         ALL_LOCS.forEach(function(id) { if (loc(st, id)) loc(st, id).inPlay = (v === 'I' || id === CAFE_B); });
         var start = v === 'II' ? CAFE_B : CAFE_A;

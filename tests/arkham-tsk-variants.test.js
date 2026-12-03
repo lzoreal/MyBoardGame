@@ -16,7 +16,7 @@ eq('09597 act', st.act.cardId, '09597');
 eq('09597 version II', st.flags.dmVersion, 'II');
 eq('09597 only Cafe Luna', inPlay(st).length, 1);
 ok('09597 Desi shadow', st.flags.dmShadows.length === 1);
-eq('09597 skull', S.oa_v_09597.tokenModifier(st, 'skull'), -1);
+eq('09597 skull', S.oa_v_09597.tokenRules.skull(st), -1);
 st = mk('oa_v_09598');
 eq('09598 act stage', st.act.stage, 2);
 eq('09598 act card', st.act.cardId, '09598');
