@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:30:58.528Z",
+  "generatedAt": "2026-12-03T10:46:16.582Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 70,
+    "A-已深审(待实测确认)": 71,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 17
+    "C-中风险": 16
   },
   "totals": {
-    "flags": 1478,
-    "ruleGaps": 1114,
-    "mismatch": 33,
+    "flags": 1471,
+    "ruleGaps": 1112,
+    "mismatch": 28,
     "keyword": 331,
-    "process": 71,
+    "process": 70,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -96,7 +96,8 @@
     "51032",
     "90041",
     "05325",
-    "05065"
+    "05065",
+    "06063"
   ],
   "rows": [
     {
@@ -9579,62 +9580,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "06075",
-            "name": "太平间",
-            "field": "shroud",
-            "official": 5,
-            "engine": 3
-          },
-          {
-            "id": "06075",
-            "name": "太平间",
-            "field": "clues",
-            "official": 1,
-            "engine": 0
-          },
-          {
-            "id": "06076",
-            "name": "手术室",
-            "field": "shroud",
-            "official": 2,
-            "engine": 3
-          },
-          {
-            "id": "06076",
-            "name": "手术室",
-            "field": "clues",
-            "official": 1,
-            "engine": 0
-          },
-          {
-            "id": "06077",
-            "name": "私人病房",
-            "field": "shroud",
-            "official": 4,
-            "engine": 3
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "06083",
-            "name": "爆发",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "06082",
-            "name": "堕落的护工",
-            "kind": "enemy复杂文本未发现显式字段"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9650,12 +9600,13 @@
           "agendas": 3,
           "locations": 8,
           "enemies": 2,
-          "treacheries": 0
+          "treacheries": 1
         }
       },
-      "flagsCount": 7,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：06075/06076/06077 三处地下室背面数值改为太平间 5/1、手术室 2/1、私人病房 4/0；06082/06083 纳入遭遇表并接通爆发效果；06082 补显式减伤字段；补开局 setup；专项 43/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "06168",

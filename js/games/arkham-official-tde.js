@@ -432,7 +432,7 @@
     e06082: {
       name: '堕落的护工', card: '06082', cardId: '06082',
       fight: 2, evade: 2, health: 2, damage: 1, horror: 1,
-      traits: '类人. 职工. 蜘蛛', hunter: true,
+      traits: '类人. 职工. 蜘蛛', hunter: true, damageReduceAtWeb: 1,
       text: '猎手。位于蛛巢地点时受到至少 1 点伤害，取消其中 1 点。'
     }
   };
@@ -577,9 +577,9 @@
       '06072': { x: 84, y: 42, clues: 2, victory: 2 },
       '06073': { x: 50, y: 26, clues: 2, victory: 2 },
       '06074': { x: 50, y: 58, clues: 1, victory: 1, inPlay: false, revealed: false },
-      '06075': { x: 18, y: 66, name: '地下室门', text: '进入后翻面为太平间。', clues: 0, shroud: 3, traits: '圣玛丽医院. 地下室', inPlay: false, revealed: false, victory: 2 },
-      '06076': { x: 50, y: 66, name: '地下室门', text: '进入后翻面为手术室。', clues: 0, shroud: 3, traits: '圣玛丽医院. 地下室', inPlay: false, revealed: false, victory: 2 },
-      '06077': { x: 82, y: 66, name: '地下室门', text: '进入后翻面为私人病房。', clues: 0, shroud: 3, traits: '圣玛丽医院. 地下室', inPlay: false, revealed: false, victory: 0 }
+      '06075': { x: 18, y: 66, name: '地下室门', text: '进入后翻面为太平间。', clues: 1, shroud: 5, traits: '圣玛丽医院. 地下室', inPlay: false, revealed: false, victory: 2 },
+      '06076': { x: 50, y: 66, name: '地下室门', text: '进入后翻面为手术室。', clues: 1, shroud: 2, traits: '圣玛丽医院. 地下室', inPlay: false, revealed: false, victory: 2 },
+      '06077': { x: 82, y: 66, name: '地下室门', text: '进入后翻面为私人病房。', clues: 0, shroud: 4, traits: '圣玛丽医院. 地下室', inPlay: false, revealed: false, victory: 0 }
     },
     agenda: [
       { id: '06064', name: '圣玛丽医院的走廊', doom: 2, cardId: '06064' },
@@ -660,6 +660,13 @@
     state.flags.tdeBridgeSteps = (Number(state.flags.tdeBridgeSteps) || 0) + infestedLocs(state).length;
     return 'R5';
   };
+  sc.encounters = (sc.encounters || []).concat([
+    { key: 'e06082', id: '06082', cardId: '06082', name: '堕落的护工', type: 'enemy' },
+    { key: '06083', id: '06083', cardId: '06083', name: '爆发', type: 'treachery', effect: 'tde06063Outbreak' }
+  ]);
+  sc.setup = (sc.setup || []).concat([
+    { op: 'log', text: '开局：全员在圣玛丽医院候诊室；地下室门放在一边，第一幕推进后入场；蛛群滋生检定按地点标记执行。' }
+  ]);
 
   E.registerEncounterEffect('tde06063Outbreak', (state, card, rng, inv) => {
     if (!inv) return;
