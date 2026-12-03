@@ -5,7 +5,7 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
 function eq(n, a, b) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + ' got=' + x + ' want=' + y); } }
 global.window = {};
-['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-card-effects.js', 'arkham-official-tsk-09591.js'].forEach(f => require(path.join(root, 'js', 'games', f)));
+['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-card-effects.js', 'arkham-tsk-encounter-sets.js', 'arkham-official-tsk-09591.js'].forEach(f => require(path.join(root, 'js', 'games', f)));
 const E = global.window.ArkhamEngine, S = E.SCENARIOS.oa_09591;
 const P = x => 'oa_09591_' + x;
 const CAFE_A = P('09600a'), CAFE_B = P('09600b');
@@ -225,6 +225,23 @@ E.act(st, { type: 'choose', choice: 'enemy' }, p.id, () => 0.2);
 eq('议程背面选择被引擎结算', st.pendingChoice, null);
 eq('搜走 1 张敌人', (st.encounter.deck || []).filter(c => c.enemy).length, enemiesBefore - 1);
 ok('搜到的敌人进入阴影', (st.flags.dmShadows || []).length === 1);
+
+console.log('\n== 隐匿迷你卡（官方 Concealed X）==');
+st = mk(); addPlayer(st, 'scholar2');
+S.hooks.actAdvanced(st, { stage: 2 });
+const shDesi = (st.flags.dmShadows || []).find(s => s.key === '09606a');
+eq('隐匿值 2', shDesi && shDesi.concealed, 2);
+const atA = miniAt(st, CAFE_A);
+eq('该地点正好 2 张迷你卡', atA.length, 2);
+eq('其中只有 1 张是真敌人', atA.filter(m => m.kind === 'enemy').length, 1);
+ok('选项文案不暴露真假', S.concealedMiniOptions(st, CAFE_A).every(o => /隐匿迷你卡/.test(o.label) && !/诱饵|敌人/.test(o.label)));
+const decoyM = atA.find(m => m.kind === 'decoy');
+S.exposeConcealedMini(st, st.players[0], CAFE_A, decoyM.uid);
+eq('揭露诱饵后真敌人还在', miniAt(st, CAFE_A).filter(m => m.kind === 'enemy').length, 1);
+ok('阴影未解除', (st.flags.dmShadows || []).some(s => s.key === '09606a'));
+const enemyM = miniAt(st, CAFE_A).find(m => m.kind === 'enemy');
+S.exposeConcealedMini(st, st.players[0], CAFE_A, enemyM.uid);
+ok('揭露真敌人后阴影解除', !(st.flags.dmShadows || []).some(s => s.key === '09606a'));
 
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

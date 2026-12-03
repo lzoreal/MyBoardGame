@@ -85,11 +85,15 @@
         st.enemies = (st.enemies || []).filter(function(q) { return q !== e; });
         (st.players || []).forEach(function(p) { p.engagedWith = (p.engagedWith || []).filter(function(id) { return String(id) !== String(e.id); }); });
         st.flags.dmShadows.push(sh); addShadowAsset(st, sh);
-        var cards = [{ kind: 'enemy', enemyKey: sh.shadowKey }];
-        for (var i = 0; i < x; i++) cards.push({ kind: 'decoy' });
-        var pool = ALL_LOCS.filter(function(id) { return loc(st, id) && loc(st, id).inPlay !== false; });
-        if (!pool.length) pool = [CAFE_A];
-        cards.forEach(function(c, i) { addMini(st, c.kind, pool[(i + (Number(st.flags.dmMiniSeq) || 0)) % pool.length], c.enemyKey); });
+        // 官方 Concealed X：在生成地点放 X 张迷你卡，其中 1 张是真敌人、其余是诱饵，顺序洗乱。
+        var lid = anchor || e.location || CAFE_A;
+        var cards = [];
+        for (var i = 0; i < x; i++) cards.push({ kind: i === 0 ? 'enemy' : 'decoy', enemyKey: i === 0 ? sh.shadowKey : null });
+        for (var j = cards.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var t = cards[j]; cards[j] = cards[k]; cards[k] = t;
+        }
+        cards.forEach(function(c) { addMini(st, c.kind, lid, c.enemyKey); });
         log(st, (e.name || '同志会敌人') + '进入阴影（隐匿' + x + '）。');
         return sh;
     }
@@ -122,9 +126,11 @@
     }
     sc.minisAt = function(st, lid) { return miniAt(st, lid); };
     sc.hasConcealedMiniAt = function(st, lid) { return miniAt(st, lid).length > 0; };
-    sc.concealedMiniOptions = function(st, lid) { return miniAt(st, lid).map(function(m, i) { return { uid: m.uid, label: m.kind === 'decoy' ? '诱饵 ' + (i + 1) : '敌人 ' + (i + 1) }; }); };
+    sc.concealedMiniOptions = function(st, lid) { return miniAt(st, lid).map(function(m, i) { return { uid: m.uid, label: '揭露第 ' + (i + 1) + ' 张隐匿迷你卡' }; }); };
     sc.exposeConcealedMini = function(st, inv, lid, uid) {
-        var m = uid ? miniAt(st, lid).filter(function(x) { return x.uid === uid; })[0] : miniAt(st, lid)[0];
+        var here = miniAt(st, lid);
+        var m = uid ? here.filter(function(x) { return x.uid === uid; })[0] : null;
+        if (!m) m = here[Math.floor(Math.random() * here.length)];
         if (!m) return false;
         removeMiniWithDecoy(st, inv || st.inv, m);
         return true;
