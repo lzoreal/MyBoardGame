@@ -359,6 +359,15 @@
 
   const cc = E.SCENARIOS.oa_03043;
 
+  /* 第二幕三种随机版本：03047b/03047c 与 03047a 同格，仅登记给审计与存档识别，不额外增加幕位。 */
+  cc._actSpec = [
+    { id: '03046', clues: 3 },
+    { id: '03047a', clues: 0 }, { id: '03047b', clues: 0 }, { id: '03047c', clues: 0 },
+    { id: '03048', clues: 0 }
+  ];
+
+  cc.locations['03055'].investigateAbility = true;
+
   cc.locationAbilities = {
     '03050': {
       label: '[行动][行动]：抽取3张卡牌', cost: 2, provokesAoO: true,

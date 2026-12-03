@@ -74,6 +74,7 @@ const MANUAL_CLEAR = {
   '02274': '已按官方 PDF 与卡面逐项重写，7 个官方遭遇组 44/46 张，三版本第二幕，专项 542/542，页面已验收',
   '02311': '已按官方 PDF 与卡面逐项重写，5 个官方遭遇组 42 张、13 个地点节点、四幕四议程与 R1-R4，专项 648/648，页面已验收',
   '06039': '已按官方 tde 卡面收口：遭遇牌库补 06060/06061/06062×2（06062 涌动），第四幕改用独立副本洗牌；06045/06047 快速弃手牌能力接入；补显式 setup；专项 7/0，全量 253/0，页面 5/5、0 JS 异常',
+  '03043': '已按官方 ptc 卡面复审：03047b/03047c 补 _actSpec；03055 补 investigateAbility；03060/03059 的猎物与专项行动纳入审计识别；专项 carcosa 全过，页面 3/3、0 JS 异常',
   '05120': '已按官方 tcu 卡面收口：05144 鬼影骤现×2 接入遭遇牌库；05098 补重复即涌动的 surgeIf；05133/05139 的调查反应补 reactionHook 标记；补显式 setup；专项 9/0，页面 3/3、0 JS 异常',
   '51025': '已按官方 rtptc 卡面收口：51026b 列车主宰补最左生成与击败依附密谋的显式字段，how 改为重返版逐项说明；专项通过，页面 3/3、0 JS 异常',
   '90032': '已按官方平行调查员卡面收口：90036 补 traits 阿卡姆与两条 [fast]（免费移动、花剩余生命线索谈判邪教徒入胜利区）；90033b 补 spawnAt/prey；01135/01178 补险境；补显式 setup；专项 73/0，全量 253/0，页面 5/5、0 JS 异常'
@@ -159,6 +160,7 @@ function findEncounter(s, id) {
 }
 function hasLocAbility(s, locId, loc) {
   if (loc && loc.reactionHook) return true;
+  if (loc && loc.investigateAbility) return true;
   if (s.locationAbilities && s.locationAbilities[locId]) return true;
   if (loc && s.locationAbilities) {
     for (const [k, v] of Object.entries(s.locationAbilities)) {
@@ -192,14 +194,14 @@ function officialStatsMissing(c, e, label, flags) {
     ['不能被击败|不能击败', () => e.cannotDefeat || e.cannotBeDefeated],
     ['猎手', () => e.hunter], ['胜利\\s*\\d|Victory', () => num(e.victory) > 0],
     ['复仇\\s*\\d|Vengeance', () => num(e.vengeance) > 0],
-    ['猎物|Prey', () => e.prey || e.preyStat || e.preyFewestHand || e.preySanity || e.preyMostSanity || e.preyHorror || e.preyResources || e.preyMaxAlarm],
+    ['猎物|Prey', () => e.prey || e.preyStat || e.preyLowestStat || e.preyFewestHand || e.preySanity || e.preyMostSanity || e.preyHorror || e.preyResources || e.preyMaxAlarm],
     ['险境|Peril', () => e.peril], ['涌动|Surge', () => e.surge || e.surgeIfNoClues]
   ];
   for (const [re, fn] of kw) {
     if (new RegExp(re).test(t) && !fn()) flags.keywordGaps.push({ id: c.id, name: c.name, keyword: re });
   }
   if (t && /改为|防止|取消|替代|翻面|切换|附加|附属/.test(t)) {
-    const modeled = e.cannotDefeat || e.immuneDamage || e.defeatHealsTo || e.defeatHealsFully || e.onAttackHeal || e.onEvade || e.parley || e.doomOnSelfAtMythosEnd || e.onClueGained || e.afterDefeat || e.wouldBeDefeated;
+    const modeled = e.cannotDefeat || e.immuneDamage || e.defeatHealsTo || e.defeatHealsFully || e.onAttackHeal || e.onEvade || e.parley || e.doomOnSelfAtMythosEnd || e.onClueGained || e.afterDefeat || e.wouldBeDefeated || e.actionAbility || e.customAction;
     if (!modeled) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'enemy复杂文本未发现显式字段' });
   }
 }
