@@ -1102,11 +1102,17 @@
   /* 51041 重返无人知晓：4 张新的犹格·索托斯之子替换原版，并在每次放置时随机选择。 */
   function install51041ReturnSetup(sc) {
     var variants = [
-      { card: '51042', fight: 5, evade: 4, health: 1, per: 1, damage: 2, horror: 1, doubleMove: true },
-      { card: '51043', fight: 6, evade: 2, health: 2, per: 2, damage: 1, horror: 2 },
-      { card: '51044', fight: 7, evade: 3, health: 1, per: 1, damage: 2, horror: 1, retaliate: true },
-      { card: '51045', fight: 6, evade: 3, health: 1, per: 1, damage: 1, horror: 2, enterTest: true }
+      { card: '51042', fight: 5, evade: 4, health: 1, per: 1, damage: 2, horror: 1, massive: true, doubleMove: true },
+      { card: '51043', fight: 6, evade: 2, health: 2, per: 2, damage: 1, horror: 2, massive: true },
+      { card: '51044', fight: 7, evade: 3, health: 1, per: 1, damage: 2, horror: 1, massive: true, retaliate: true },
+      { card: '51045', fight: 6, evade: 3, health: 1, per: 1, damage: 1, horror: 2, massive: true, enterTest: true }
     ];
+    E.registerContent({ enemies: {
+      e51042: { name: '犹格·索托斯之子', cardId: '51042', massive: true, fight: 5, evade: 4, health: 1, damage: 2, horror: 1, traits: '异形. 精英', text: '庞大。生命 +1/人；仅深奥的咒文可伤害或攻击；每轮首次移动后未交战则再次随机移动。' },
+      e51043: { name: '犹格·索托斯之子', cardId: '51043', massive: true, fight: 6, evade: 2, health: 2, damage: 1, horror: 2, traits: '异形. 精英', text: '庞大。生命 +2/人；仅深奥的咒文可伤害或攻击。' },
+      e51044: { name: '犹格·索托斯之子', cardId: '51044', massive: true, retaliate: true, fight: 7, evade: 3, health: 1, damage: 2, horror: 1, traits: '异形. 精英', text: '庞大。反击。生命 +1/人；仅深奥的咒文可伤害或攻击。' },
+      e51045: { name: '犹格·索托斯之子', cardId: '51045', massive: true, fight: 6, evade: 3, health: 1, damage: 1, horror: 2, traits: '异形. 精英', text: '庞大。生命 +1/人；仅深奥的咒文可伤害或攻击。进入其地点或它进入你地点时意志(3)失败受 1 恐惧。' }
+    } });
     sc.encounters = (sc.encounters || []).filter(function (e) {
       return !String((e && e.key) || '').startsWith('oa_g_51041');
     });
@@ -1152,6 +1158,7 @@
       e.health = e.maxHealth;
       e.healthBonusPerInvestigator = v.per;
       e.retaliate = !!v.retaliate;
+      e.massive = !!v.massive;
       e.broodVariant = v.card;
       H.log(state, '犹格·索托斯之子使用重返版本 ' + v.card + '（' + e.fight + '/' + e.maxHealth + '/' + e.evade + '）');
       if (v.enterTest) test51045Here(state, e);
@@ -1193,9 +1200,9 @@
         if (e.broodVariant === '51045' && e.location === p.location && e.health > 0) test51045Here(state, e, inv);
       });
     };
-    sc.how = (sc.how || '') + ' 重返版本：4 张新的犹格·索托斯之子替换原版，'
-      + '放置时从放一边的 4 张中无重复随机选择；'
-      + '51042 首次移动后未交战会再次随机移动，51043 生命+2/人，51044 反击，'
+    sc.how = '重返版《无人知晓》1:1 手工化：沿用基础剧本的幕、议程、9 处阿卡姆地点、犹格·索托斯之子与深奥咒文机制；重返新增地点与遭遇并入地图；'
+      + '4 张新的犹格·索托斯之子（51042–51045）替换原版，放置时从放一边的 4 张中无重复随机选择，全部庞大并带各自受深奥咒文限制的伤害免疫；'
+      + '51042 首次移动后未交战会再次随机移动，51043 生命 +2/人，51044 反击，'
       + '51045 敌人进入你所在地点或你进入其地点时意志(3)失败受 1 恐惧；'
       + '51046 不可察觉的生物附属并移除目标 1 线索、赋予精英。';
   }
