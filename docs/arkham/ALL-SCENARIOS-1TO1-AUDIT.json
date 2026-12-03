@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T02:37:25.337Z",
+  "generatedAt": "2026-12-03T02:42:53.860Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -10,10 +10,9 @@
     "D-非官方占位/近似": 5,
     "B-非官方入口自动无红旗": 27
   },
-  "officialManual": 151,
+  "officialManual": 152,
   "tiers": {
-    "A-已深审(待实测确认)": 39,
-    "D-已深审未修": 1,
+    "A-已深审(待实测确认)": 40,
     "D-占位": 1,
     "C-中风险": 26,
     "B-轻风险": 14,
@@ -22,11 +21,11 @@
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1693,
-    "ruleGaps": 1280,
+    "flags": 1690,
+    "ruleGaps": 1279,
     "mismatch": 35,
-    "keyword": 378,
-    "process": 89,
+    "keyword": 376,
+    "process": 87,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -117,33 +116,14 @@
       "name": "午夜假面",
       "englishName": "The Midnight Masks",
       "pack": "Core Set",
-      "fidelity": "engine",
+      "fidelity": "manual",
       "registered": true,
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "01121b",
-            "name": "假面猎手",
-            "keyword": "生成"
-          },
-          {
-            "id": "01121b",
-            "name": "假面猎手",
-            "keyword": "猎物|Prey"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "保真标记为 engine"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -162,9 +142,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 3,
-      "hard": 1,
-      "tier": "D-已深审未修"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：假面猎手显式生成与猎物线索最多、每调查员 +2 生命、交战锁线索、胜利 2；第二章改为显式设置，11 个地点全部入场且仅你的房子揭示，全员从你的房子开始；专项 10/0，全量 243/0，页面 6/6",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "01142",
@@ -4160,11 +4141,7 @@
             "kind": "议程未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {

@@ -15,6 +15,20 @@
   if (E.ENEMIES.ogGhoulPriest) E.ENEMIES.ogGhoulPriest.healthPerInvestigator = true;
   if (E.ENEMIES.ogGhoulPriestEncounter) E.ENEMIES.ogGhoulPriestEncounter.healthPerInvestigator = true;
 
+  if (E.ENEMIES.e01121b) {
+    Object.assign(E.ENEMIES.e01121b, {
+      spawn: 'engaged-with-prey',
+      prey: 'clues',
+      hunter: true,
+      healthBonusPerInvestigator: 2,
+      clueLock: true,
+      victory: 2
+    });
+  }
+  if (E.ENEMIES.ogMaskedHunter) {
+    Object.assign(E.ENEMIES.ogMaskedHunter, { healthBonusPerInvestigator: 2, clueLock: true, victory: 2 });
+  }
+
   const s = E.SCENARIOS && E.SCENARIOS.official_gathering;
   if (!s) return;
   s.locationAbilities = s.locationAbilities || {};
@@ -39,6 +53,24 @@
           state.logs.push(inv.name + ' 与丽塔·钱德勒谈判成功，取得控制；丽塔提供 +1 战斗。');
         });
       }
+    };
+  }
+
+  // 官方第二章：所有地点入场，未揭示；全员从“你的房子”开始。
+  const midnight = E.SCENARIOS && E.SCENARIOS.official_midnight;
+  if (midnight) {
+    midnight.fidelity = 'manual';
+    midnight.setup = [{ op: 'log', text: '设置：所有地点入场，全部调查员从你的房子开始。' }];
+    midnight.hooks = midnight.hooks || {};
+    midnight.hooks.setup = function (state) {
+      Object.keys(midnight.locations || {}).forEach(function (id) {
+        const loc = state.locations[id];
+        if (!loc) return;
+        loc.inPlay = true;
+        loc.revealed = id === 'om_house';
+      });
+      (state.players || []).forEach(function (p) { p.location = 'om_house'; });
+      if (state.inv) state.inv.location = 'om_house';
     };
   }
 })();
