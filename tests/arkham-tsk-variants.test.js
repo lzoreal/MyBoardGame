@@ -36,7 +36,7 @@ st = mk('oa_v_09641');
 eq('09641 act', st.act.cardId, '09641');
 eq('09641 agenda', st.agenda.cardId, '09638');
 eq('09641 version III', st.flags.dwVersion, 'III');
-ok('09641 Beast with Light', st.enemies.some(e => e.key === '09655a') && st.keys.some(k => k.cardId === '09659a' && k.enemyId));
+ok('09641 Beast with Light', st.enemies.some(e => e.key === '09655b') && st.keys.some(k => k.cardId === '09659a' && k.enemyId));
 
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

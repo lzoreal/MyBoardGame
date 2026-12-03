@@ -1,7 +1,9 @@
-/* 猩红钥匙《战争疮痍 / Dogs of War》09635 手工实现。
-   依据：Campaign Guide 第 206–241 页、ArkhamDB 09635–09659b 卡面。
-   核心：亚历山大港、四个 Key Locus、三版本证券交易所/地下陵墓、
-   猩红骑士与深红斗篷恶兽、法罗斯之光、守城与重试。 */
+/* 猩红钥匙《战争疮痍 / Dogs of War》09635 手工化 1:1。
+   依据：官方卡面 09635–09659b（ArkhamDB 逐卡数据）与三版本地点/幕/议程结构。
+   核心：三个版本各含 1 幕 + 1 议程；法罗斯之光双面钥匙稳定/动荡；
+   钥匙节点 09653a（3 血，进胜利区）/09653b（6 血，移出游戏）；
+   暗红骑士 09654a、深红斗篷的恶兽 09655a/b、猩红野兽 09656、同志会煽动者 09657；
+   09635 混沌袋与 09658《节点脉冲》、09716a-c 同志会特工、09728《溜之大吉》。 */
 (function() {
     'use strict';
     var E = window.ArkhamEngine;
@@ -10,192 +12,1088 @@
     if (!sc) return;
     var H = E.helpers || {};
     var P = function(x) { return 'oa_09635_' + x; };
-    var BO1 = P('09642'), BO2 = P('09643'), BO3 = P('09644');
+    var B1 = P('09642'), B2 = P('09643'), B3 = P('09644');
     var WIN = P('09645'), VIC = P('09646'), QAI = P('09647'), COR = P('09648'), ZAN = P('09649');
-    var CAT1 = P('09650'), CAT2 = P('09651'), CAT3 = P('09652');
-    var SITES = [WIN, VIC, COR, ZAN];
-    var ALL = [BO1, BO2, BO3, WIN, VIC, QAI, COR, ZAN, CAT1, CAT2, CAT3];
-    var KNIGHT = '09654a', BEAST = '09655a', BEAST2 = '09655b', LIGHT = '09659a';
+    var C1 = P('09650'), C2 = P('09651'), C3 = P('09652');
+    var ALL = [B1, B2, B3, WIN, VIC, QAI, COR, ZAN, C1, C2, C3];
+    var RING = [C1, C2, C3, B2, B3, WIN, VIC, QAI, COR, ZAN];
+    var KNIGHT = '09654a', BEAST_A = '09655a', BEAST_B = '09655b', BEAST = '09656', AGITATOR = '09657';
+    var LOCUS_A = '09653a', LOCUS_B = '09653b', LIGHT = '09659a';
+    var VERSIONS = {
+        I: { bourse: B1, cat: C1, act: '09639', agenda: '09636', doom: 12, locus: LOCUS_A, hp: 3, knight: true, beast: BEAST_A },
+        II: { bourse: B2, cat: C3, act: '09640', agenda: '09637', doom: 14, locus: LOCUS_B, hp: 6, knight: true, beast: null },
+        III: { bourse: B3, cat: C2, act: '09641', agenda: '09638', doom: 14, locus: LOCUS_B, hp: 6, knight: false, beast: BEAST_B }
+    };
 
     function log(st, s) { if (H.log) H.log(st, s); }
     function living(st) { return (st.players || []).filter(function(p) { return !p.defeated && !p.resigned; }); }
     function countP(st) { return Math.max(1, living(st).length); }
     function pget(st, id) { return (st.players || []).filter(function(p) { return String(p.id) === String(id); })[0] || null; }
     function loc(st, id) { return (st.locations || {})[id] || null; }
-    function keys(st) { return st.flags.dwKeys || []; }
-    function keyAt(st, lid) { return keys(st).filter(function(k) { return String(k.location) === String(lid) && k.health > 0; })[0] || null; }
-    function keyStats(st, e) { return (st.flags.dwKeys || []).filter(function(k) { return String(k.location) === String(e && e.location) && k.health > 0; }); }
-    function boss(st) { return (st.enemies || []).filter(function(e) { return e.key === KNIGHT || e.key === BEAST || e.key === BEAST2; })[0] || null; }
-    function keyHolder(st) {
-        var k = (st.keys || []).filter(function(x) { return String(x.cardId) === LIGHT; })[0];
-        return k || null;
-    }
-    function attachLight(st, e) {
+    function flags(st) { st.flags = st.flags || {}; return st.flags; }
+    function cardOf(id) { return (E.CARDS || {})[id] || {}; }
+    function cardName(id) { var c = cardOf(id); return c.name || String(id); }
+    function ver(st) { return VERSIONS[flags(st).dwVersion] || VERSIONS.I; }
+    function hard(st) { return st.difficulty === 'hard' || st.difficulty === 'expert'; }
+    function keyLight(st) {
         st.keys = st.keys || [];
-        st.keys = st.keys.filter(function(k) { return String(k.cardId) !== LIGHT; });
-        st.keys.push({ key: LIGHT, cardId: LIGHT, label: '法罗斯之光', name: '法罗斯之光', attachedTo: 'enemy:' + e.id, enemyId: e.id, location: e.location, side: '稳定面' });
+        return st.keys.filter(function(k) { return k && k.key === LIGHT; })[0] || null;
     }
-    function setLightInv(st, inv) {
-        st.keys = st.keys || [];
-        st.keys = st.keys.filter(function(k) { return String(k.cardId) !== LIGHT; });
-        st.keys.push({ key: LIGHT, cardId: LIGHT, label: '法罗斯之光', name: '法罗斯之光', attachedTo: 'inv:' + inv.id, invId: inv.id, location: inv.location, side: '稳定面' });
-        st.flags.dwLightControlled = true;
-        log(st, inv.name + ' 控制了法罗斯之光。');
+    function alive(st, key) { return (st.enemies || []).filter(function(e) { return e && e.key === key && e.health > 0; }); }
+    function loci(st) { return (st.enemies || []).filter(function(e) { return e && e.isLocus && e.health > 0; }); }
+    function locusAt(st, lid) { return loci(st).filter(function(e) { return e.location === lid; })[0] || null; }
+    function locusLocations(st) {
+        var out = [];
+        loci(st).forEach(function(e) { if (e.location && out.indexOf(e.location) < 0) out.push(e.location); });
+        (st.keys || []).forEach(function(k) {
+            if (!k || k.key === LIGHT) return;
+            var lid = k.location || (k.enemyId && ((st.enemies || []).filter(function(e) { return e.id === k.enemyId; })[0] || {}).location);
+            if (lid && out.indexOf(lid) < 0) out.push(lid);
+        });
+        return out;
     }
-    function addKey(st, lid) {
-        st.flags.dwKeys = st.flags.dwKeys || [];
-        if (keyAt(st, lid)) return;
-        st.flags.dwKeys.push({ id: 'dwk' + (st.flags.dwKeySeq = (Number(st.flags.dwKeySeq) || 0) + 1), location: lid, health: 3, maxHealth: 3, doom: 0 });
-        var l = loc(st, lid); if (l) l.hasKeyLocus = true;
+    function locusLoc(st, e) {
+        var ls = loci(st).filter(function(x) { return x.location === e.location; });
+        if (ls.length) return ls[0].location;
+        var here = locusLocations(st).filter(function(id) { return id === e.location; });
+        return here[0] || null;
     }
-    function keyDoom(st) { return (st.flags.dwKeys || []).reduce(function(n, k) { return n + (Number(k.doom) || 0); }, 0); }
-    function damageKey(st, k, n) {
-        if (!k || k.health <= 0) return;
-        k.health -= Math.max(0, Number(n) || 0);
-        if (k.health <= 0) { k.health = 0; var l = loc(st, k.location); if (l) { l.hasKeyLocus = false; l.doom = 0; } log(st, '一个 Key Locus 被摧毁。'); }
+    function nearestLocus(st, from) {
+        var pool = locusLocations(st);
+        if (!pool.length) return null;
+        var best = pool[0], bestD = 99;
+        pool.forEach(function(id) {
+            var d = routeDist(st, from, id);
+            if (d < bestD) { bestD = d; best = id; }
+        });
+        return best;
+    }
+    function routeDist(st, from, to) {
+        if (!from || !to) return 99;
+        if (from === to) return 0;
+        var seen = {}, q = [[from, 0]];
+        while (q.length) {
+            var cur = q.shift(), id = cur[0], d = cur[1];
+            if (seen[id]) continue; seen[id] = 1;
+            var l = loc(st, id);
+            if (!l) continue;
+            for (var i = 0; i < (l.links || []).length; i++) {
+                var n = l.links[i];
+                if (n === to) return d + 1;
+                if (!seen[n] && loc(st, n)) q.push([n, d + 1]);
+            }
+        }
+        return 99;
+    }
+    function shuffle(a) {
+        for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+        return a;
+    }
+    function lightHere(st, lid) {
+        var k = keyLight(st);
+        if (!k) return false;
+        if (k.location && k.location === lid) return true;
+        if (k.enemyId) {
+            var e = (st.enemies || []).filter(function(x) { return x.id === k.enemyId; })[0];
+            return !!(e && e.location === lid);
+        }
+        return false;
+    }
+    function setLightSide(st, side) {
+        var k = keyLight(st);
+        if (k) { k.side = side; }
+    }
+    function shiftLight(st, why) {
+        var k = keyLight(st);
+        if (!k) return;
+        k.side = k.side === 'unstable' ? 'stable' : 'unstable';
+        log(st, '法罗斯之光翻到' + (k.side === 'unstable' ? '动荡面' : '稳定面') + '（' + why + '）。');
+    }
+    function allDoomOnCards(st) {
+        var sum = 0;
+        Object.keys(st.locations || {}).forEach(function(id) {
+            var l = st.locations[id];
+            if (l && l.inPlay !== false) sum += Number(l.doom) || 0;
+        });
+        (st.enemies || []).forEach(function(e) { if (e && e.health > 0) sum += Number(e.doom) || 0; });
+        (flags(st).dwShadows || []).forEach(function(s) { sum += Number(s.doom) || 0; });
+        return sum;
     }
 
-    var BASE = sc.locations || {};
-    Object.keys(BASE).forEach(function(id) { BASE[id] = JSON.parse(JSON.stringify(BASE[id])); });
-    [BO1, BO2, BO3].forEach(function(id) { if (BASE[id]) BASE[id].name = '证券交易所'; });
-    [CAT1, CAT2, CAT3].forEach(function(id) { if (BASE[id]) BASE[id].name = '亚历山大地下陵墓'; });
-    BASE[WIN].traits = '亚历山大. Locus Site'; BASE[VIC].traits = '亚历山大. Locus Site'; BASE[COR].traits = '亚历山大. Locus Site'; BASE[ZAN].traits = '亚历山大. Locus Site';
-    BASE[QAI].traits = '亚历山大';
-    BASE[BO1].links = [WIN, VIC, QAI, CAT1]; BASE[BO2].links = baseLinks(BO2); BASE[BO3].links = baseLinks(BO3);
-    function baseLinks(id) { return [WIN, VIC, QAI, CAT1]; }
-    BASE[WIN].links = [BO1, VIC, COR]; BASE[VIC].links = [BO1, WIN, ZAN]; BASE[QAI].links = [BO1, COR, ZAN];
-    BASE[COR].links = [WIN, QAI, CAT1]; BASE[ZAN].links = [VIC, QAI, CAT1];
-    BASE[CAT1].links = [BO1, COR, ZAN]; BASE[CAT2].links = BASE[CAT1].links; BASE[CAT3].links = BASE[CAT1].links;
+    // ---------- 地点 ----------
+    sc.locations = sc.locations || {};
+    function polishLoc(id, name, clues, shroud, traits, text, extra) {
+        var l = sc.locations[id];
+        if (!l) return;
+        Object.assign(l, { name: name, clues: clues, shroud: shroud, traits: traits, text: text, inPlay: true, revealed: true }, extra || {});
+    }
+    polishLoc(B1, '证券交易所（节点护卫）', 2, 2, '亚历山大. 地标', '调查员在此地每回合第一次攻击钥匙节点时，战斗 +1。敌人不能进入本地，除非暗红骑士是唯一在场的钥匙节点。', {});
+    polishLoc(B2, '证券交易所（同志会据点）', 3, 3, '亚历山大. 地标. 同志会', '本地未揭示前不能进入。摧毁其它所有地点的钥匙节点后揭示本地。', {});
+    polishLoc(B3, '证券交易所（商贸中心）', 1, 4, '亚历山大. 地标', '行动：团队花费 1 条线索/人：本回合调查员获得 +2 资源（已获得线索的检定难度改为 -2，改为获得 +1 资源）；每轮一次。', {});
+    polishLoc(WIN, '温莎宫酒店', 1, 2, '亚历山大. 地标', '你在此地打出道具或盟友卡时，费用 -1；打出事件卡时费用 +1。', {});
+    polishLoc(VIC, '维多利亚学院', 1, 4, '亚历山大. 地标', '反应：你在此地抽 1 张牌后，查看牌库顶 2 张，抽取其中 1 张并将另 1 张洗回；每轮一次。', {});
+    polishLoc(QAI, '奎贝堡', 1, 3, '亚历山大. 地标', '强制：你在此地调查失败后，本回合不能在本地发现线索。', {});
+    polishLoc(COR, '考尼什滨路', 1, 2, '亚历山大. 地标', '强制：你在此地成功调查后，本回合在本地进行的其它检定难度 +2。', {});
+    polishLoc(ZAN, '扎内特广场', 1, 3, '亚历山大. 地标', '本地敌人攻击你时战斗 +2。行动：支付 1 行动点，本回合本地敌人攻击时不再获得该加值。', {});
+    polishLoc(C1, '地下陵墓（恶兽之巢）', 2, 5, '亚历山大. 地下. 地标', '行动：意志(4)检定；成功则团队花费 1 条线索/人，给法罗斯之光放置 1 个资源（上限 3），然后本地调查员可控制它。', {});
+    polishLoc(C2, '地下陵墓（血腥联结）', 2, 5, '亚历山大. 地下. 地标', '本地未揭示前不能进入。议程上有 6 个或更多毁灭标记时揭示本地。行动：意志(4)检定；成功则团队花费 1 条线索/人，给法罗斯之光放置 1 个资源（上限 3），然后本地调查员可控制它。深红斗篷的恶兽不能离开本地。', {});
+    polishLoc(C3, '地下陵墓（古代坟墓）', 1, 5, '亚历山大. 地下. 地标', '行动：调查（难度 5）；成功则抽 3 张牌（若改为难度 3，则抽 2 张）。', {});
 
-    sc.start = QAI; sc.fidelity = 'manual';
-    sc.how = '手工化：三版本亚历山大布局、四个 Key Locus、猩红骑士/深红斗篷恶兽、法罗斯之光、守城议程。';
-    sc.locations = BASE;
-    sc.act = [
-        { stage: 1, cardId: '09639', name: '惊弓之鸟（版本一）', label: '第1幕 · 惊弓之鸟（版本一）', clues: 0, autoAdvance: false, text: '守住 Key Locus，直到议程给出指示。' }
-    ];
-    sc.agenda = [{ doom: 12, cardId: '09636', label: '议程1 · 酝酿灾祸（版本一）', terminal: true }];
-    sc.encounters = [
-        { key: '09658', name: '节点脉冲', test: { stat: 'agi', difficulty: 3, fail: { damage: 1, horror: 1 } }, quantity: 2 },
-        { key: '09656', name: '猩红野兽', enemy: '09656' },
-        { key: '09657', name: '同志会煽动者', enemy: '09657' },
-        { key: '09716a', name: '同志会特务 A', enemy: '09716a' },
-        { key: '09716b', name: '同志会特务 B', enemy: '09716b' },
-        { key: '09716c', name: '同志会特务 C', enemy: '09716c' },
-        { key: '09728', name: '迅速撤退', test: { stat: 'agi', difficulty: 3, fail: { horror: 1 } }, quantity: 2 }
-    ];
-    sc.winText = '你们守住了亚历山大，法罗斯之光仍在你们手中。';
-    sc.loseText = '风暴吞没了 Key Locus，亚历山大落入深红之手。';
+    // 连接：环位相邻互连，证券交易所连接全部在场环位。
+    var LINKS = {};
+    function ringNeighbors(st, id) {
+        var inPlay = RING.filter(function(x) { return loc(st, x) && loc(st, x).inPlay !== false; });
+        var i = inPlay.indexOf(id);
+        if (i < 0) return [];
+        var out = [inPlay[(i + 1) % inPlay.length], inPlay[(i - 1 + inPlay.length) % inPlay.length]];
+        return out.filter(function(v, k, a) { return a.indexOf(v) === k; });
+    }
+    function wireLinks(st) {
+        var v = ver(st);
+        ALL.forEach(function(id) {
+            var l = loc(st, id);
+            if (l) l.links = [];
+        });
+        RING.forEach(function(id) {
+            var l = loc(st, id);
+            if (!l || l.inPlay === false) return;
+            l.links = ringNeighbors(st, id);
+        });
+        var b = loc(st, v.bourse);
+        if (b) {
+            b.links = RING.filter(function(id) { return loc(st, id) && loc(st, id).inPlay !== false && id !== v.bourse; });
+            b.links.forEach(function(id) {
+                var l = loc(st, id);
+                if (l && (l.links || []).indexOf(v.bourse) < 0) l.links = (l.links || []).concat([v.bourse]);
+            });
+        }
+    }
 
+    // ---------- 敌人数据 ----------
     E.ENEMIES = E.ENEMIES || {};
-    E.ENEMIES[KNIGHT] = Object.assign(E.ENEMIES[KNIGHT] || {}, { name: '猩红骑士', fight: 4, evade: 3, health: 4, damage: 1, horror: 2, victory: 1, traits: '人形. 同志会. 精英' });
-    E.ENEMIES[BEAST] = Object.assign(E.ENEMIES[BEAST] || {}, { name: '深红斗篷的恶兽', fight: 3, evade: 4, health: 3, damage: 2, horror: 2, victory: 1, retaliate: true, traits: '人形. 同志会. 精英' });
-    E.ENEMIES[BEAST2] = Object.assign(E.ENEMIES[BEAST2] || {}, { name: '深红斗篷的恶兽', fight: 3, evade: 4, health: 5, damage: 2, horror: 2, victory: 1, traits: '人形. 同志会. 精英' });
-    E.ENEMIES['09656'] = Object.assign(E.ENEMIES['09656'] || {}, { name: '猩红野兽', fight: 2, evade: 4, health: 4, damage: 1, horror: 1, alert: true, hunter: true, retaliate: true, traits: '怪物. 猩红' });
-    E.ENEMIES['09657'] = Object.assign(E.ENEMIES['09657'] || {}, { name: '同志会煽动者', fight: 4, evade: 3, health: 2, damage: 0, horror: 1, aloof: true, traits: '人形. 同志会' });
-
-    function buildEncounter(st) {
-        st.encounter = st.encounter || { deck: [], discard: [] };
-        st.encounter.deck = []; st.encounter.discard = [];
-        sc.encounters.forEach(function(d) { for (var i = 0; i < (d.quantity || 1); i++) { var c = JSON.parse(JSON.stringify(d)); delete c.quantity; st.encounter.deck.push(c); } });
-        for (var j = st.encounter.deck.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = st.encounter.deck[j]; st.encounter.deck[j] = st.encounter.deck[k]; st.encounter.deck[k] = t; }
+    function defEnemy(id, name, fight, evade, health, damage, horror, traits, extra) {
+        var def = Object.assign({ id: id, name: name, fight: fight, evade: evade, health: health, damage: damage, horror: horror, traits: traits, victory: 0, text: '' }, extra || {});
+        E.ENEMIES[id] = def;
+        return def;
     }
-    function spawnBoss(st) {
-        var e = H.spawnEnemy ? H.spawnEnemy(st, st.flags.dwVersion === 'I' ? KNIGHT : (st.flags.dwVersion === 'II' ? KNIGHT : BEAST), st.flags.dwVersion === 'III' ? CAT : BO) : null;
-        if (e) { st.enemies.push(e); attachLight(st, e); }
+    defEnemy(KNIGHT, '暗红骑士', 4, 3, 4, 1, 2, '人形. 同志会. 精英', {
+        healthPerInvestigator: true, victory: 1, hunter: false, retaliate: false, afterDefeat: true, wouldBeDefeated: true,
+        text: '4 生命/人，1 伤害/2 恐惧，胜利 1。携带法罗斯之光；被击败时改为按版本推进议程或幕。'
+    });
+    defEnemy(BEAST_A, '深红斗篷的恶兽', 3, 4, 3, 2, 2, '怪物. 精英', {
+        healthPerInvestigator: true, victory: 1, patrol: true, retaliate: true, defeatHealsFully: true,
+        patrolTarget: function(s) { return locusLocations(s); }, wouldBeDefeated: true,
+        text: '3 生命/人，2 伤害/2 恐惧，胜利 1，巡逻，反击。将被击败时改为治愈全部伤害、横置、移动到地下陵墓，且不交战。'
+    });
+    defEnemy(BEAST_B, '深红斗篷的恶兽', 3, 4, 5, 2, 2, '怪物. 精英', {
+        healthPerInvestigator: true, victory: 1, patrol: true, retaliate: true, wouldBeDefeated: true,
+        patrolTarget: function(s) { return locusLocations(s); },
+        text: '5 生命/人，2 伤害/2 恐惧，胜利 1，巡逻，反击。在你于其地点检定失败后，若其已重整，变换其附属钥匙。'
+    });
+    defEnemy(BEAST, '猩红野兽', 2, 4, 4, 1, 1, '怪物. 生物', {
+        victory: 1, alert: true, hunter: true, retaliate: true,
+        text: '2 战斗/4 闪避，4 生命，1 伤害/1 恐惧，胜利 1，警戒，猎手，反击。在钥匙节点所在地时战斗 +2、闪避 -2。'
+    });
+    defEnemy(LOCUS_A, '钥匙节点', 4, 4, 3, 0, 0, '构造物', { isLocus: true, aloof: true, victory: 1, text: '可当作 4 战斗/3 生命的敌人攻击；被击败时进入胜利区。' });
+    defEnemy(LOCUS_B, '钥匙节点', 4, 4, 6, 0, 0, '构造物', { isLocus: true, aloof: true, victory: 0, text: '可当作 4 战斗/6 生命的敌人攻击；被击败时移出游戏。' });
+    defEnemy(AGITATOR, '同志会煽动者', 4, 3, 2, 0, 1, '人形. 同志会', {
+        aloof: true, patrol: true, victory: 1, spawn: 'nearestLocus', patrolTarget: function(s) { return locusLocations(s); },
+        text: '4 战斗/3 闪避，2 生命，0 伤害/1 恐惧，胜利 1，冷漠，巡逻。生成于最近的钥匙节点；重整时本地调查员不能攻击其它名称的敌人。'
+    });
+    ['dwAgentA', 'dwAgentB', 'dwAgentC'].forEach(function(id, i) {
+        defEnemy(id, '同志会特工', 1, 1, 1, 1, 0, '人形. 同志会. 隐匿', {
+            concealed: 2, noAttackValue: true, text: '1 战斗/1 闪避/1 生命，1 伤害，隐匿 2。进入阴影后放置 1 个毁灭标记；被揭露时弃掉。'
+        });
+    });
+
+    sc.enemies = {};
+    [KNIGHT, BEAST_A, BEAST_B, BEAST, AGITATOR].forEach(function(id) {
+        sc.enemies[id] = Object.assign({}, E.ENEMIES[id], { cardId: id, key: id });
+    });
+    ['09716a', '09716b', '09716c'].forEach(function(id) {
+        sc.enemies[id] = Object.assign({}, E.ENEMIES['dwAgent' + id.slice(-1).toUpperCase()], { cardId: id, key: id });
+    });
+    sc.boss = null; sc.bossRef = KNIGHT;
+
+    // ---------- 幕与议程 ----------
+    function buildActs(atVersion) {
+        var v = VERSIONS[atVersion] || VERSIONS.I;
+        var name = atVersion === 'I' ? '守住钥匙节点' : ('惊弓之鸟（版本' + (atVersion === 'II' ? '二' : '三') + '）');
+        return [{
+            stage: 1, cardId: v.act, name: name, label: '第1幕 · ' + name,
+            clues: 4, autoAdvance: false,
+            text: '目标：团队花费 4 条线索推进（只有一个地点有钥匙节点时，在该地点放置 1 条线索可视为 2 条）。',
+            action: { label: '团队花费线索推进第1幕', use: function(st) { return H.advanceAct(st); } }
+        }];
+    }
+    function buildAgenda(atVersion) {
+        var v = VERSIONS[atVersion] || VERSIONS.I;
+        return [{
+            stage: 1, doom: v.doom, cardId: v.agenda, terminal: true,
+            label: '议程1 · ' + (atVersion === 'I' ? '守夜' : atVersion === 'II' ? '同志会的报复' : '黑暗的献祭'),
+            text: atVersion === 'I'
+                ? '议程上每有 1 个毁灭标记，其它卡上的毁灭标记视为减少 1 个（两者相减）。到达 12 时推进：骑士带着法罗斯之光离开，进入 R3。'
+                : '到达 14 时推进：每位调查员选择承受 1 点直接伤害与 1 点肉体创伤并把议程翻回、放置 10 个毁灭标记，或全体撤退。'
+        }];
+    }
+    sc.act = buildActs('I');
+    sc.agenda = buildAgenda('I');
+    sc._actSpec = [buildActs('I')[0], buildActs('II')[0], buildActs('III')[0]];
+    sc._agendaSpec = [buildAgenda('I')[0], buildAgenda('II')[0], buildAgenda('III')[0]];
+
+    // ---------- 混沌袋 ----------
+    sc.tokenRules = {
+        skull: function(st, inv) {
+            var here = inv && locusHereAt(st, inv.location);
+            var base = here ? 3 : 1;
+            return -(base + (hard(st) ? 1 : 0));
+        },
+        cultist: function(st) { return hard(st) ? -5 : -3; },
+        tablet: function(st) { return -2; },
+        elder_thing: function(st) { return hard(st) ? -3 : -2; }
+    };
+    function locusHereAt(st, lid) {
+        if (locusAt(st, lid)) return true;
+        var k = keyLight(st);
+        if (k && k.location === lid) return true;
+        return (st.keys || []).some(function(x) { return x && x.key !== LIGHT && x.location === lid; });
+    }
+    sc.tokenText = function(st, token) {
+        if (token === 'skull') return '骷髅：-1（本地有钥匙节点则 -3；困难再 -1）';
+        if (token === 'cultist') return '教徒：-3（困难 -5），失败受 1 伤 1 恐或放置 1 毁灭';
+        if (token === 'tablet') return '石板：-2，攻击巡逻敌人后解除交战并结算巡逻（困难还反击）';
+        if (token === 'elder' || token === 'elder_thing') return '旧日支配者：-2（困难 -3），失败每差 1 点失去 1 资源（最多 3）';
+        return '';
+    };
+
+    // ---------- 剧情资产 ----------
+    function spawnLocus(st, lid, extra) {
+        var v = ver(st);
+        var e = H.spawnEnemy(st, v.locus, lid);
+        if (!e) return null;
+        e.isLocus = true;
+        e.name = '钥匙节点';
+        e.fight = 4; e.evade = 4;
+        e.health = v.hp; e.maxHealth = v.hp;
+        e.damage = 0; e.horror = 0;
+        e.aloof = true; e.victory = v.locus === LOCUS_A ? 1 : 0;
+        e.locusCard = v.locus;
+        e.text = v.locus === LOCUS_A ? '可当作 4 战斗/3 生命的敌人攻击；被击败时进入胜利区。' : '可当作 4 战斗/6 生命的敌人攻击；被击败时移出游戏。';
+        if (extra) Object.assign(e, extra);
+        e.location = lid;
         return e;
     }
-    var BO = P('09642'), CAT = P('09650');
-
-    function setVersion(st) {
-        st.flags.dwVersion = st.flags.dwVersion || (st.campaign && st.campaign.flags && st.campaign.flags.dwVersion) || 'I';
+    function lightAsset(st) {
+        return (st.storyAssets || []).filter(function(a) { return a && a.key === 'dwLight'; })[0] || null;
     }
-    sc.statusFor = function(st) {
-        var out = ['版本 ' + (st.flags.dwVersion || 'I'), 'Key Locus ' + keys(st).filter(function(k) { return k.health > 0; }).length];
-        var k = keyHolder(st); if (k) out.push('法罗斯之光：' + (k.invId ? '调查员' : '敌人'));
-        if (st.flags.dwTrauma) out.push('已受创伤 ' + st.flags.dwTrauma);
-        return out;
-    };
-    sc.hooks = {};
-    sc.hooks.enemyPhaseEnd = function(st) {
-        (st.enemies || []).filter(function(e) { return e.health > 0 && e.ready !== false; }).forEach(function(e) {
-            var ks = keyStats(st, e);
-            ks.forEach(function(k) { damageKey(st, k, (Number(e.damage) || 0) + (Number(e.horror) || 0)); log(st, e.name + ' 攻击 Key Locus。'); });
+    function ensureLight(st) {
+        st.storyAssets = st.storyAssets || [];
+        var sa = lightAsset(st);
+        if (!sa) {
+            sa = { key: 'dwLight', cardId: LIGHT, name: '法罗斯之光', location: null, controller: null, resources: 0, side: 'stable', type: 'story' };
+            st.storyAssets.push(sa);
+        }
+        var k = keyLight(st);
+        if (k) { sa.side = k.side; sa.location = k.location || sa.location; }
+        return sa;
+    }
+    function placeLight(st, lid) {
+        var k = keyLight(st);
+        var sa = ensureLight(st);
+        if (k) { k.location = lid; k.enemyId = null; k.holder = null; k.side = k.side || 'stable'; }
+        sa.location = lid; sa.controller = null;
+    }
+    function attachLight(st, enemy) {
+        var k = keyLight(st);
+        var sa = ensureLight(st);
+        if (k) { k.enemyId = enemy.id; k.location = enemy.location; k.holder = null; k.side = k.side || 'stable'; }
+        sa.location = enemy.location; sa.controller = null;
+        enemy.lightKey = true;
+    }
+    function detachLight(st, enemy) {
+        var k = keyLight(st);
+        var sa = ensureLight(st);
+        if (k && (k.enemyId === enemy.id || (!k.enemyId && k.location === enemy.location))) {
+            k.enemyId = null; k.location = enemy.location;
+            sa.location = enemy.location;
+        }
+        enemy.lightKey = false;
+    }
+    function takeControl(st, inv) {
+        var k = keyLight(st);
+        if (!k) return;
+        k.holder = inv.id; k.enemyId = null; k.location = null;
+        var sa = ensureLight(st);
+        sa.controller = inv.id; sa.location = null;
+        log(st, inv.name + ' 控制了法罗斯之光（' + (k.side === 'stable' ? '稳定面' : '动荡面') + '）。');
+        checkLightObjective(st);
+    }
+    function giveLightTo(st, invId) {
+        var k = keyLight(st);
+        if (!k) return;
+        var p = pget(st, invId);
+        k.holder = invId; k.enemyId = null; k.location = null;
+        var sa = ensureLight(st);
+        sa.controller = invId; sa.location = null;
+        log(st, (p ? p.name : '调查员') + ' 取得法罗斯之光。');
+        checkLightObjective(st);
+    }
+    function discardLight(st) {
+        var k = keyLight(st);
+        var sa = ensureLight(st);
+        if (k) { k.holder = null; k.enemyId = null; k.location = null; k.side = 'stable'; }
+        sa.controller = null; sa.location = null;
+    }
+
+    // ---------- 版本初始化 ----------
+    sc.setup = [
+        { op: 'log', text: '09635：按 09635 卡面选择版本 I/II/III；仅启用该版本证券交易所与地下陵墓，其余卡放一边。' },
+        { op: 'log', text: '法罗斯之光起始：版本 I 附属暗红骑士；版本 II 在证券交易所（同志会据点）；版本 III 在地下陵墓（血腥联结）。' },
+        { op: 'log', text: '钥匙节点：版本 I/II 使用 09653a（3 血，进胜利区），版本 III 使用 09653b（6 血，移出游戏）。' }
+    ];
+    sc.hooks = sc.hooks || {};
+    sc.hooks.setup = function(st) {
+        var v = ver(st);
+        flags(st).dwVersion = flags(st).dwVersion || 'I';
+        v = ver(st);
+        flags(st).dwLocusLocations = [];
+        sc.act = buildActs(flags(st).dwVersion);
+        sc.agenda = buildAgenda(flags(st).dwVersion);
+        st.act = { stage: 1, clues: 0, cardId: sc.act[0].cardId, name: sc.act[0].name, label: sc.act[0].label, text: sc.act[0].text };
+        st.agenda = { stage: 1, doom: 0, max: v.doom, stages: JSON.parse(JSON.stringify(sc.agenda)), cardId: sc.agenda[0].cardId, label: sc.agenda[0].label, text: sc.agenda[0].text };
+
+        var inPlay = [WIN, VIC, QAI, COR, ZAN, v.bourse, v.cat];
+        ALL.forEach(function(id) {
+            var l = st.locations[id];
+            if (!l) return;
+            l.inPlay = inPlay.indexOf(id) >= 0;
+            l.revealed = l.inPlay;
+            l.clues = l.inPlay ? (Number(sc.locations[id].clues) || 0) : 0;
+            l.doom = 0;
+            l.noEnter = false;
+            l.links = [];
+            l.clues0 = l.clues;
         });
-        // 巡逻到最近 Key Locus
+        wireLinks(st);
+        st.locations[v.bourse].revealed = true;
+        if (flags(st).dwVersion === 'II') {
+            st.locations[v.bourse].revealed = false;
+            st.locations[v.bourse].noEnter = true;
+            st.locations[v.bourse].clues = 0;
+        }
+        if (flags(st).dwVersion === 'III') {
+            st.locations[v.cat].revealed = false;
+            st.locations[v.cat].noEnter = true;
+            st.locations[v.cat].clues = 0;
+        }
+        living(st).forEach(function(p) { p.location = QAI; });
+        st.start = QAI;
+
+        flags(st).dwShadows = flags(st).dwShadows || [];
+        // 法罗斯之光
+        st.keys = st.keys || [];
+        st.keys = st.keys.filter(function(k) { return k.key !== LIGHT; });
+        st.keys.push({ key: LIGHT, cardId: LIGHT, name: '法罗斯之光', side: 'stable', holder: null, location: null, enemyId: null });
+        if (flags(st).dwVersion === 'I' || flags(st).dwVersion === 'II') {
+            var kn = H.spawnEnemy(st, KNIGHT, v.bourse);
+            if (kn) { kn.location = v.bourse; attachLight(st, kn); }
+        }
+        if (flags(st).dwVersion === 'II') {
+            placeLight(st, v.bourse);
+        } else if (flags(st).dwVersion === 'III') {
+            placeLight(st, v.cat);
+        }
+        // 钥匙节点：两个地点各 1 个（版本 I：证券交易所 + 地下陵墓）
+        spawnLocus(st, v.bourse);
+        spawnLocus(st, v.cat);
+        if (flags(st).dwVersion === 'I') {
+            var beastA = H.spawnEnemy(st, BEAST_A, v.cat);
+            if (beastA) { beastA.patrolTarget = function(s, e) { return locusLocations(s); }; }
+        }
+        if (flags(st).dwVersion === 'III') {
+            var beastB = H.spawnEnemy(st, BEAST_B, v.cat);
+            if (beastB) {
+                beastB.location = v.cat;
+                beastB.patrolTarget = function(s, e) { return locusLocations(s); };
+                attachLight(st, beastB);
+            }
+        }
+        // 议程 I：所有敌人改为巡逻最近钥匙节点。
+        if (flags(st).dwVersion === 'I') applyAgendaOne(st);
+        st.agenda.doom = 0;
+        flags(st).dwSetupDone = true;
+        log(st, '09635 版本 ' + flags(st).dwVersion + '：' + loc(st, v.bourse).name + ' + ' + loc(st, v.cat).name + '，起点奎贝堡。');
+    };
+
+    function applyAgendaOne(st) {
         (st.enemies || []).forEach(function(e) {
-            if (!/Patrol/i.test(String(e.text || '')) && !/09657/.test(String(e.key))) return;
-            var here = keyAt(st, e.location) || keys(st)[0]; if (here) e.location = here.location;
+            if (!e || e.health <= 0 || e.isLocus) return;
+            e.hunter = false;
+            e.patrol = true;
+            e.patrolTarget = function(s, en) { return locusLocations(s); };
         });
+    }
+
+    // ---------- 钩子 ----------
+    sc.hooks.actAdvanced = function(st, p) {
+        // 单幕结构：推进即结束。用 override 让引擎停在结局而不是报“已推进过”。
+        st.actAdvanceOverride = { ok: true, state: st };
+        spendGroupClues(st, 4);
+        if (flags(st).dwVersion === 'II') { H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text); return; }
+        if (flags(st).dwVersion === 'III') {
+            var k = keyLight(st);
+            var withKnight = !!(k && k.holder) || !!flags(st).dwKnightDefeated;
+            H.endGame(st, withKnight ? 'R5' : 'R6', ((withKnight ? sc.resolutions.R5 : sc.resolutions.R6) || {}).text);
+            return;
+        }
+        H.endGame(st, 'R1', (sc.resolutions.R1 || {}).text);
     };
-    sc.hooks.enemyDefeated = function(st, ctx) {
-        var e = ctx && ctx.enemy; if (!e) return;
-        if (e.key === BEAST && !st.flags.dwBeastReborn) {
-            st.flags.dwBeastReborn = true; e.health = e.maxHealth || 3; e.exhausted = true; e.location = P('09650');
-            log(st, '深红斗篷的恶兽第一次被击败，退回地下陵墓。'); return;
+    sc.hooks.agendaDoomGuard = function(st) {
+        var v = ver(st);
+        if (flags(st).dwVersion === 'I') {
+            var eff = (Number(st.agenda.doom) || 0) - allDoomOnCards(st);
+            if (eff >= Number(st.agenda.max)) {
+                log(st, '议程有效毁灭 ' + eff + '（议程 ' + st.agenda.doom + ' − 其它卡 ' + allDoomOnCards(st) + '）达到 ' + st.agenda.max + '，推进议程。');
+                H.advanceAgenda(st);
+            } else {
+                log(st, '其它卡上的毁灭标记压制了议程：有效毁灭 ' + eff + '/' + st.agenda.max + '。');
+            }
+            return;
         }
-        if (e.key === KNIGHT) {
-            if (keyHolder(st) && keyHolder(st).enemyId === e.id) setLightInv(st, living(st)[0]);
-            if (st.flags.dwVersion === 'I') { log(st, '骑士被击败：R3。'); if (H.endGame) H.endGame(st, 'R3'); }
-            else { log(st, '骑士被击败：R2。'); if (H.endGame) H.endGame(st, 'R2'); }
-        }
-        if (e.key === BEAST || e.key === BEAST2) {
-            if (keyHolder(st) && keyHolder(st).enemyId === e.id) setLightInv(st, living(st)[0]);
-            log(st, '恶兽被击败：R1/R2。'); if (H.endGame) H.endGame(st, 'R2');
-        }
+        if ((Number(st.agenda.doom) || 0) >= Number(st.agenda.max)) H.advanceAgenda(st);
     };
     sc.hooks.agendaAdvanced = function(st, p) {
         if (!p || !p.terminal) return;
-        if (st.flags.dwVersion === 'I') {
-            if ((st.enemies || []).some(function(e) { return e.key === KNIGHT && e.health <= 0; })) { if (H.endGame) H.endGame(st, 'R3'); }
-            else { log(st, '你们守住了 Key Locus：R1。'); if (H.endGame) H.endGame(st, 'R1'); }
-        } else {
-            st.pendingChoice = { id: 'dwAgendaBack', inv: living(st)[0] && living(st)[0].id, title: '风暴重临', text: '选择：全体承受 1 点直接伤害与 1 点肉体创伤，然后重置 10 毁灭；或全体撤退。', data: {}, options: [{ key: 'endure', label: '承受创伤，继续守城' }, { key: 'resign', label: '全体撤退' }] };
+        if (flags(st).dwVersion === 'I') {
+            H.endGame(st, 'R3', (sc.resolutions.R3 || {}).text);
+            return;
+        }
+        // 版本 II/III 背面：承受 1 直接伤害 + 1 肉体创伤并翻回放 10 毁灭，或全体撤退。
+        H.queueChoice(st, {
+            id: 'dwAgendaBack', kind: 'custom', inv: (living(st)[0] || {}).id || null,
+            title: '议程背面',
+            text: '选择：每位调查员承受 1 点直接伤害与 1 点肉体创伤，把议程翻回并放置 10 个毁灭标记；或全体撤退。',
+            options: [{ key: 'endure', label: '承受创伤并继续' }, { key: 'resign', label: '全体撤退' }],
+            data: { kind: 'dwAgendaBack' }
+        });
+    };
+    sc.hooks.customChoice = null;
+    sc.hooks.enemyDefeated = function(st, p) {
+        var e = p && p.enemy;
+        if (!e) return;
+        if (e.isLocus) {
+            log(st, '钥匙节点被摧毁：' + (e.locusCard === LOCUS_A ? '进入胜利区。' : '移出游戏（不进胜利区）。'));
+            if (e.locusCard !== LOCUS_A) {
+                st.gameRemoved = st.gameRemoved || [];
+                st.gameRemoved.push({ cardId: LOCUS_B, name: '钥匙节点' });
+            }
+            checkLocusObjectives(st);
+            return;
+        }
+        if (e.key === KNIGHT) {
+            flags(st).dwKnightDefeated = true;
+            detachLight(st, e);
+            var k = keyLight(st);
+            var holder = living(st)[0];
+            if (holder && k && !k.holder) giveLightTo(st, holder.id);
+            if (flags(st).dwVersion === 'I') {
+                log(st, '暗红骑士被击败：推进议程（R3）。');
+                H.advanceAgenda(st);
+            } else {
+                log(st, '暗红骑士被击败：推进幕（R2）。');
+                H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text);
+            }
+            return;
+        }
+        if (e.key === BEAST_B) {
+            var light = keyLight(st);
+            if (light && light.enemyId === e.id) {
+                var any = living(st)[0];
+                if (any) giveLightTo(st, any.id);
+            }
+            log(st, '深红斗篷的恶兽被击败：进入结局。');
+            if (flags(st).dwVersion === 'III') {
+                var held = keyLight(st) && keyLight(st).holder;
+                H.endGame(st, held ? 'R5' : 'R6', ((held ? sc.resolutions.R5 : sc.resolutions.R6) || {}).text);
+            } else {
+                H.advanceAct(st);
+            }
+            return;
+        }
+        if (e.key === AGITATOR) {
+            if (keyLight(st) && keyLight(st).enemyId === e.id) {
+                var p2 = living(st)[0];
+                if (p2) giveLightTo(st, p2.id);
+            }
+        }
+    };
+    sc.hooks.enemyWouldBeDefeated = function(st, p) {
+        var e = p && p.enemy;
+        if (!e || e.key !== BEAST_A) return;
+        p.prevented = true;
+        var v = ver(st);
+        e.health = Math.max(1, Number(e.maxHealth) || Number(e.health) || 1);
+        e.exhausted = true;
+        e.engaged = false;
+        e.engagedWith = [];
+        e.location = v.cat;
+        log(st, '深红斗篷的恶兽将败：治愈全部伤害、横置并移到' + loc(st, v.cat).name + '，不交战。');
+    };
+    sc.hooks.enemySpawned = function(st, p) {
+        var e = p && p.enemy;
+        if (!e) return;
+        var v = ver(st);
+        if (e.key === AGITATOR) {
+            var near = nearestLocus(st, e.location || QAI);
+            if (near && e.location !== near) { e.location = near; }
+        }
+        if (e.isLocus) return;
+        if (flags(st).dwVersion === 'I') {
+            e.hunter = false; e.patrol = true;
+            if (!e.patrolTarget) e.patrolTarget = function(s, en) { return locusLocations(s); };
+        }
+        // 敌人不能进入证券交易所（版本 I/II）
+        if ((flags(st).dwVersion === 'I' || flags(st).dwVersion === 'II') && e.location === v.bourse) {
+            var exit = (loc(st, v.bourse).links || [])[0];
+            if (exit) e.location = exit;
+        }
+        // 同志会特工：进入阴影（隐匿 2），放置 1 个毁灭标记。
+        if (['dwAgentA', 'dwAgentB', 'dwAgentC'].indexOf(e.key) >= 0) {
+            concealAgent(st, e, 2);
+        }
+    };
+    sc.hooks.enemyWouldMove = function(st, req) {
+        if (!req || !req.enemy) return;
+        var e = req.enemy;
+        var v = ver(st);
+        if (e.key === BEAST_B && e.location === v.cat && req.to !== v.cat) {
+            req.blocked = true;
+            log(st, '深红斗篷的恶兽不能离开' + loc(st, v.cat).name + '。');
+            return;
+        }
+        if (e.isLocus) { req.blocked = true; return; }
+        if ((flags(st).dwVersion === 'I' || flags(st).dwVersion === 'II') && req.to === v.bourse) {
+            var allowed = false;
+            if (flags(st).dwVersion === 'I') allowed = !loci(st).length && alive(st, KNIGHT).length > 0;
+            else allowed = !loci(st).length;
+            if (!allowed) {
+                req.blocked = true;
+                log(st, e.name + ' 不能进入' + loc(st, v.bourse).name + '（钥匙节点仍在别处）。');
+            }
+        }
+    };
+    sc.hooks.enterLocation = function(st, p) {
+        var l = p && p.location, inv = p && p.inv;
+        if (!l || !inv) return;
+        // 未揭示地点不能进入（noEnter 已由引擎处理）
+        if (l.id === QAI && flags(st).dwQaiFail) {
+            // 进入时清空上一轮标记
+            flags(st).dwQaiFail = false;
+        }
+    };
+    sc.hooks.investigate = function(st, p) {
+        var l = p && p.location, inv = p && p.inv;
+        if (!l || !inv) return;
+        if (l.id === QAI && !p.success) {
+            l.investigateNoClues = true;
+            flags(st).dwQaiFail = true;
+            log(st, '奎贝堡：调查失败，本回合不能在本地发现线索。');
+        }
+        if (l.id === COR && p.success) {
+            flags(st).dwCornicheRound = st.round;
+            log(st, '考尼什滨路：本回合在本地其它检定难度 +2。');
+        }
+    };
+    sc.hooks.roundEnd = function(st) {
+        Object.keys(st.locations || {}).forEach(function(id) {
+            var l = st.locations[id];
+            if (l) l.investigateNoClues = false;
+        });
+        flags(st).dwCornicheRound = 0;
+        flags(st).dwQaiFail = false;
+        // 版本 II：其它地点的钥匙节点全部被摧毁后揭示证券交易所。
+        var v = ver(st);
+        if (flags(st).dwVersion === 'II' && !loc(st, v.bourse).revealed) {
+            if (!loci(st).length) revealBourse(st);
+        }
+        // 版本 III：议程 6+ 毁灭揭示地下陵墓。
+        if (flags(st).dwVersion === 'III' && !loc(st, v.cat).revealed) {
+            if ((Number(st.agenda.doom) || 0) >= 6) revealCatacombs(st);
+        }
+    };
+    function revealBourse(st) {
+        var v = ver(st);
+        var l = loc(st, v.bourse);
+        if (!l) return;
+        l.revealed = true; l.noEnter = false;
+        l.clues = Number(l.clues0) || 0;
+        log(st, loc(st, v.bourse).name + ' 揭示：所有钥匙节点被摧毁。');
+        if (l.clues) l.clues = Number(sc.locations[v.bourse].clues) || 0;
+    }
+    function revealCatacombs(st) {
+        var v = ver(st);
+        var l = loc(st, v.cat);
+        if (!l) return;
+        l.revealed = true; l.noEnter = false;
+        l.clues = Number(sc.locations[v.cat].clues) || 0;
+        log(st, loc(st, v.cat).name + ' 揭示：议程上已有 6 个或更多毁灭标记。');
+    }
+    sc.hooks.testFlowFinished = function(st, p) {
+        var inv = p && p.inv;
+        var lt = st.lastTest || {};
+        var tok = p && (p.token || lt.token);
+        if (!inv) return;
+        var ok = !!(p && (p.success != null ? p.success : lt.success));
+        var margin = Number(lt.by || 0);
+        if (tok === 'cultist' && (!ok || hard(st))) {
+            H.queueChoice(st, {
+                id: 'dwCultist', kind: 'custom', inv: inv.id, invName: inv.name,
+                title: '教徒标记', text: '选择：承受 1 点伤害与 1 点恐惧，或在最近的钥匙节点/节点所在地放置 1 个毁灭标记。',
+                options: [{ key: 'damage', label: '承受 1 伤害 1 恐惧' }, { key: 'doom', label: '放置 1 个毁灭标记' }],
+                data: { kind: 'dwCultistChoice' }
+            });
+        }
+        if (tok === 'elder_thing' && !ok) {
+            var lost = Math.min(hard(st) ? 99 : 3, Math.max(1, margin));
+            inv.resources = Math.max(0, (Number(inv.resources) || 0) - lost);
+            log(st, '旧日支配者：' + inv.name + ' 失去 ' + lost + ' 资源。');
+        }
+        if (tok === 'tablet') {
+            var enemy = (st.enemies || []).filter(function(e) { return e.id === st.lastTestEnemyId; })[0];
+            if (enemy && enemy.patrol) {
+                if (hard(st) && !ok) { H.openAttackWindow(st, inv, enemy); }
+                enemy.engaged = false;
+                enemy.engagedWith = [];
+                var tgt = enemy.patrolTarget ? (enemy.patrolTarget(st, enemy) || [])[0] : null;
+                if (tgt && enemy.location !== tgt) {
+                    var step = null;
+                    var l0 = loc(st, enemy.location);
+                    if (l0 && (l0.links || []).indexOf(tgt) >= 0) step = tgt;
+                    else step = (l0 && (l0.links || []).filter(function(id) { return loc(st, id) && loc(st, id).inPlay !== false; })[0]) || null;
+                    if (step) { enemy.location = step; }
+                }
+                log(st, '石板：攻击后解除交战并结算巡逻。');
+            }
+        }
+        // 恶兽 B：在你于其地点检定失败后，若其已重整，变换其附属钥匙。
+        var b = alive(st, BEAST_B)[0];
+        if (b && inv.location === b.location && !ok && b.exhausted === false) {
+            var light = keyLight(st);
+            if (light && light.enemyId === b.id) shiftLight(st, '恶兽在你的失败中变换钥匙');
         }
     };
     sc.hooks.choiceResolved = function(st, p) {
-        var c = st.pendingChoice; if (!c || c.id !== 'dwAgendaBack') return false;
-        st.pendingChoice = null;
-        if (c.choice === 'endure') {
-            living(st).forEach(function(q) { if (H.takeDamage) H.takeDamage(st, q, 1); q.trauma = q.trauma || {}; q.trauma.physical = (Number(q.trauma.physical) || 0) + 1; });
-            st.flags.dwTrauma = (Number(st.flags.dwTrauma) || 0) + 1;
-            st.agenda.doom = 10; log(st, '你们选择继续守城，议程重新放置 10 毁灭。');
-        } else {
-            living(st).forEach(function(q) { q.resigned = true; });
-            if (H.endGame) H.endGame(st, 'none');
+        if (!p) return;
+        var key = String(p.choice || '');
+        var data = p.data || {};
+        if (p.id === 'dwCultist' || data.kind === 'dwCultistChoice') {
+            var inv = pget(st, p.inv);
+            if (!inv) return;
+            if (key === 'doom') {
+                var target = nearestLocus(st, inv.location) || inv.location;
+                var l = loc(st, target);
+                if (l) { l.doom = (Number(l.doom) || 0) + 1; log(st, '教徒：在' + l.name + '放置 1 个毁灭标记。'); }
+                else H.addDoom(st, 1);
+            } else {
+                H.takeDamage(st, inv, 1, { direct: true });
+                H.takeHorror(st, inv, 1, { direct: true });
+                log(st, '教徒：' + inv.name + ' 承受 1 伤害 1 恐惧。');
+            }
+            return;
         }
-        return true;
-    };
-    sc.hooks.enemySpawned = function(st, e) {
-        if (e && e.key === KNIGHT && st.flags.dwVersion !== 'III') attachLight(st, e);
-        if (e && e.key === BEAST && st.flags.dwVersion === 'III') attachLight(st, e);
-    };
-    sc.hooks.roundEnd = function(st) {
-        if (st.agenda && Number(st.agenda.doom) >= Number(st.agenda.max) && st.flags.dwVersion !== 'I') {
-            // 引擎会在神话阶段推进，这里只做保险。
-            if (H.advanceAgenda) H.advanceAgenda(st);
+        if (p.id === 'dwAgendaBack' || data.kind === 'dwAgendaBack') {
+            if (key === 'resign') {
+                living(st).forEach(function(x) { x.resigned = true; });
+                H.endGame(st, 'resign', '调查员们从亚历山大撤退。');
+                return;
+            }
+            living(st).forEach(function(x) {
+                H.takeDamage(st, x, 1, { direct: true });
+                x.physicalTrauma = (Number(x.physicalTrauma) || 0) + 1;
+            });
+            st.agenda.doom = 10;
+            st.agenda.stage = 1;
+            log(st, '议程翻回：每位调查员承受 1 点直接伤害与 1 点肉体创伤，议程放置 10 个毁灭标记。');
         }
     };
 
-    sc.hooks.setup = function(st) {
-        st.flags = st.flags || {}; setVersion(st);
-        st.flags.dwKeys = []; st.flags.dwKeySeq = 0; st.flags.dwBeastReborn = false; st.flags.dwLightControlled = false;
-        st.locations = JSON.parse(JSON.stringify(BASE));
-        var v = st.flags.dwVersion, bo = v === 'I' ? BO1 : (v === 'II' ? BO2 : BO3), cat = v === 'I' ? CAT1 : (v === 'II' ? CAT2 : CAT3);
-        ALL.forEach(function(id) { if (loc(st, id)) loc(st, id).inPlay = false; });
-        [WIN, VIC, QAI, COR, ZAN, bo, cat].forEach(function(id) { if (loc(st, id)) loc(st, id).inPlay = true; });
-        SITES.forEach(function(id) { addKey(st, id); if (v === 'I' && loc(st, id)) loc(st, id).doom = 1; });
-        st.start = QAI; living(st).forEach(function(p) { p.location = QAI; });
-        buildEncounter(st);
-        if (v === 'I' || v === 'II') {
-            var e = H.spawnEnemy ? H.spawnEnemy(st, KNIGHT, bo) : null;
-            if (e) { attachLight(st, e); if (v === 'I') e.name = '猩红骑士（剧情支援）'; }
+    // ---------- 钥匙能力 ----------
+    sc.equipmentAbilities = sc.equipmentAbilities || [];
+    sc.keyAbilitiesFor = function(st, k, inv) {
+        var out = [];
+        if (!k || k.key !== LIGHT) return out;
+        var atBoss = false;
+        if (k.holder && inv && String(k.holder) === String(inv.id)) atBoss = true;
+        if (k.enemyId) {
+            var e = (st.enemies || []).filter(function(x) { return x.id === k.enemyId; })[0];
+            if (e && inv && e.location === inv.location) atBoss = true;
         }
-        if (v === 'I') { var b = H.spawnEnemy ? H.spawnEnemy(st, BEAST, cat) : null; if (b) log(st, '深红斗篷的恶兽在地下陵墓现身。'); }
-        if (v === 'III') { var b2 = H.spawnEnemy ? H.spawnEnemy(st, BEAST, cat) : null; if (b2) attachLight(st, b2); }
-        st.actDefs = [{ stage: 1, cardId: v === 'I' ? '09639' : (v === 'II' ? '09640' : '09641'), name: v === 'I' ? '惊弓之鸟（版本一）' : (v === 'II' ? '惊弓之鸟（版本二）' : '惊弓之鸟（版本三）'), label: '第1幕 · 惊弓之鸟（版本' + (v === 'I' ? '一' : v === 'II' ? '二' : '三') + '）', clues: 0, autoAdvance: false, text: '守住 Key Locus，或击败持有法罗斯之光的敌人。' }];
-        st.act.stage = 1; st.act.clues = 0; st.act.cardId = st.actDefs[0].cardId; st.act.label = st.actDefs[0].label;
-        st.agenda.stage = 1; st.agenda.doom = 0; st.agenda.max = v === 'I' ? 12 : 14; st.agenda.cardId = v === 'I' ? '09636' : (v === 'II' ? '09637' : '09638'); st.agenda.label = '议程1 · 酝酿灾祸（版本' + (v === 'I' ? '一' : v === 'II' ? '二' : '三') + '）';
-        st.agenda.stages = [{ doom: st.agenda.max, cardId: st.agenda.cardId, label: st.agenda.label, terminal: true, loop: v !== 'I', loopDoom: 10 }];
-        log(st, '战争疮痍：版本 ' + v + '，亚历山大港。');
+        if (k.location && inv && k.location === inv.location) atBoss = true;
+        if (!atBoss) return out;
+        if (k.holder == null && !k.enemyId) {
+            out.push({ label: '取得法罗斯之光', cost: 0, use: function(s, i) { takeControl(s, i); return { text: i.name + ' 取得法罗斯之光。' }; } });
+        }
+        if (k.side === 'stable') {
+            out.push({
+                label: '稳定面：本回合打出一张牌费用 -3，并翻到动荡面', cost: 0,
+                can: function(s) { return flags(s).dwLightDiscount ? '本回合已经启动过。' : null; },
+                use: function(s) {
+                    flags(s).dwLightDiscount = s.round;
+                    setLightSide(s, 'unstable');
+                    log(s, '法罗斯之光稳定面：本回合打出一张牌费用 -3。');
+                    return { text: '本回合打出一张牌费用 -3，法罗斯之光翻到动荡面。' };
+                }
+            });
+        } else {
+            out.push({
+                label: '动荡面：全体随机弃 2 张手牌并翻回稳定面', cost: 0,
+                use: function(s) {
+                    living(s).forEach(function(p) {
+                        for (var i = 0; i < 2; i++) {
+                            var hand = (p.hand || []);
+                            if (!hand.length) break;
+                            var idx = Math.floor(Math.random() * hand.length);
+                            var cid = hand.splice(idx, 1)[0];
+                            p.discard = p.discard || []; p.discard.push(cid);
+                            log(s, p.name + ' 随机弃掉 ' + cardName(cid) + '。');
+                        }
+                    });
+                    setLightSide(s, 'stable');
+                    log(s, '法罗斯之光翻回稳定面。');
+                    return { text: '全体随机弃 2 张手牌，法罗斯之光翻回稳定面。' };
+                }
+            });
+        }
+        return out;
     };
+
+    // ---------- 地点能力 ----------
+    sc.locationAbilitiesFor = function(st, l, inv) {
+        var out = [];
+        if (!l || l.inPlay === false) return out;
+        var v = ver(st);
+        var locus = locusAt(st, l.id);
+        if (locus) {
+            out.push({
+                label: '攻击钥匙节点（4 战斗）', cost: 1,
+                use: function(s, i) {
+                    var e = locusAt(s, l.id);
+                    if (!e) return { ok: false, msg: '这里没有钥匙节点。' };
+                    H.runTestThen(s, 'combat', 4, Math.random, { inv: i, enemyId: e.id }, function(ok) {
+                        if (!ok) { log(s, '攻击钥匙节点失败。'); return; }
+                        var dmg = 1;
+                        (i.assets || []).forEach(function(a) { if (cardOf(a.cardId || a.id).damage) dmg += Number(cardOf(a.cardId || a.id).damage) || 0; });
+                        e.health = Number(e.health) - dmg;
+                        log(s, i.name + ' 对钥匙节点造成 ' + dmg + ' 点伤害（剩余 ' + Math.max(0, e.health) + '）。');
+                        if (e.health <= 0) H.defeatEnemy(s, e);
+                    });
+                    return { text: '你攻击钥匙节点。' };
+                }
+            });
+            if (l.id === v.bourse && flags(st).dwVersion === 'I') {
+                out.push({
+                    label: '本地每回合第一次攻击节点：战斗 +1（被动）', cost: 0,
+                    can: function() { return '自动生效：请直接攻击。'; },
+                    use: function() { return { text: '被动能力，无需手动触发。' }; }
+                });
+            }
+        }
+        if (l.id === v.bourse) {
+            out.push({
+                label: '团队花费线索：移除 1 个毁灭标记', cost: 1,
+                can: function(s) { return groupClues(s) >= countP(s) ? null : '线索不足（需要 ' + countP(s) + ' 条）。'; },
+                use: function(s, i) {
+                    spendGroupClues(s, countP(s));
+                    var target = null;
+                    Object.keys(s.locations || {}).forEach(function(id) {
+                        var x = s.locations[id];
+                        if (!target && x && x.inPlay !== false && Number(x.doom) > 0) target = x;
+                    });
+                    if (target) { target.doom -= 1; log(s, '移除' + target.name + '上的 1 个毁灭标记。'); }
+                    else { flags(s).dwDoomRemovedElse = true; log(s, '没有可移除的毁灭标记。'); }
+                    return { text: '团队花费 ' + countP(s) + ' 条线索。' };
+                }
+            });
+        }
+        if (l.id === v.bourse && flags(st).dwVersion === 'III') {
+            out.push({
+                label: '商贸中心：团队花费线索换资源', cost: 1,
+                can: function(s) { return flags(s).dwCommerceRound === s.round ? '本回合已经使用过。' : (groupClues(s) >= countP(s) ? null : '线索不足。'); },
+                use: function(s, i) {
+                    flags(s).dwCommerceRound = s.round;
+                    spendGroupClues(s, countP(s));
+                    living(s).forEach(function(p) { p.resources = (Number(p.resources) || 0) + 2; });
+                    log(s, '商贸中心：全体调查员各获得 2 资源。');
+                    return { text: '团队花费 ' + countP(s) + ' 条线索，全体 +2 资源。' };
+                }
+            });
+        }
+        if (l.id === v.cat) {
+            out.push({
+                label: '地下陵墓：给法罗斯之光放 1 资源', cost: 1,
+                can: function(s) { return groupClues(s) >= countP(s) ? null : '线索不足。'; },
+                use: function(s, i) {
+                    H.runTestThen(s, 'will', 4, Math.random, { inv: i }, function(ok) {
+                        if (!ok) { log(s, '意志检定失败，无法给法罗斯之光放资源。'); return; }
+                        spendGroupClues(s, countP(s));
+                        var sa = ensureLight(s);
+                        sa.resources = Math.min(3, (Number(sa.resources) || 0) + 1);
+                        log(s, '法罗斯之光获得 1 个资源（' + sa.resources + '/3）。');
+                        if (sa.resources >= 3) {
+                            var p = living(s).filter(function(x) { return x.location === l.id; })[0] || i;
+                            if (p) takeControl(s, p);
+                        }
+                    });
+                    return { text: '你进行意志(4)检定。' };
+                }
+            });
+            if (l.id === C3) {
+                out.push({
+                    label: '古代坟墓：调查并抽牌', cost: 1,
+                    use: function(s, i) {
+                        H.runTestThen(s, 'int', 5, Math.random, { inv: i }, function(ok) {
+                            if (!ok) { log(s, '调查失败，古代坟墓没有给出答案。'); return; }
+                            H.drawCards(s, i, 3);
+                            log(s, i.name + ' 从古代坟墓抽 3 张牌。');
+                        });
+                        return { text: '你调查古代坟墓。' };
+                    }
+                });
+            }
+        }
+        if (l.id === VIC) {
+            out.push({
+                label: '维多利亚学院：查看牌库顶 2 张抽 1', cost: 0,
+                can: function(s) { return flags(s).dwVicRound === s.round ? '本回合已经使用过。' : null; },
+                use: function(s, i) {
+                    flags(s).dwVicRound = s.round;
+                    var deck = i.deck || [];
+                    var two = deck.splice(0, 2);
+                    if (two.length) { (i.hand = i.hand || []).push(two[0]); }
+                    if (two.length > 1) { deck.push(two[1]); }
+                    log(s, i.name + ' 查看牌库顶 2 张，抽 1 张，另 1 张洗回。');
+                    return { text: '抽 1 张，另 1 张洗回。' };
+                }
+            });
+        }
+        if (l.id === ZAN) {
+            out.push({
+                label: '扎内特广场：本回合敌人攻击不再 +2', cost: 1,
+                can: function(s) { return flags(s).dwZanRound === s.round ? '本回合已经使用过。' : null; },
+                use: function(s) {
+                    flags(s).dwZanRound = s.round;
+                    log(s, '扎内特广场：本回合本地敌人攻击不再获得 +2 战斗。');
+                    return { text: '本回合本地敌人攻击不再 +2。' };
+                }
+            });
+        }
+        if (l.id === COR) {
+            out.push({
+                label: '考尼什滨路：调查（成功后在本地其它检定 +2 难度）', cost: 1,
+                use: function(s, i) { return null; }
+            });
+        }
+        // 法罗斯之光相关：所在地点可取回
+        var light = keyLight(st);
+        if (light && !light.holder && !light.enemyId && light.location === l.id) {
+            out.push({ label: '取得法罗斯之光', cost: 0, use: function(s, i) { takeControl(s, i); return { text: i.name + ' 取得法罗斯之光。' }; } });
+        }
+        return out;
+    };
+    function groupClues(st) {
+        return (st.players || []).reduce(function(n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    sc.locationAbilityFor = function(st, l, inv) {
+        var list = sc.locationAbilitiesFor(st, l, inv);
+        return (list && list[0]) || null;
+    };
+    function spendGroupClues(st, n) {
+        var left = n;
+        (st.players || []).forEach(function(p) {
+            if (left <= 0) return;
+            var take = Math.min(left, Number(p.clues) || 0);
+            p.clues -= take; left -= take;
+        });
+    }
+    function checkLocusObjectives(st) {
+        var v = ver(st);
+        if (flags(st).dwVersion === 'II' && !loc(st, v.bourse).revealed && !loci(st).length) revealBourse(st);
+    }
+    function checkLightObjective(st) {
+        var k = keyLight(st);
+        if (!k || !k.holder) return;
+        if (flags(st).dwVersion === 'II') {
+            log(st, '控制法罗斯之光：推进幕（R2）。');
+            H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text);
+        }
+        if (flags(st).dwVersion === 'III') {
+            log(st, '控制法罗斯之光：按战役日志进入 R5。');
+            H.endGame(st, 'R5', (sc.resolutions.R5 || {}).text);
+        }
+    }
+
+    // ---------- 遭遇 ----------
+    sc.encounters = [
+        { key: '09658', cardId: '09658', name: '节点脉冲', traits: '诡计. 巫术', custom: 'dwPulse', quantity: 2 },
+        { key: '09656', cardId: '09656', name: '猩红野兽', traits: '怪物. 生物', enemy: BEAST, quantity: 2 },
+        { key: '09657', cardId: '09657', name: '同志会煽动者', traits: '人形. 同志会', enemy: AGITATOR, quantity: 1 },
+        { key: '09716a', cardId: '09716a', name: '同志会特工', traits: '人形. 同志会. 隐匿', enemy: 'dwAgentA', quantity: 1 },
+        { key: '09716b', cardId: '09716b', name: '同志会特工', traits: '人形. 同志会. 隐匿', enemy: 'dwAgentB', quantity: 1 },
+        { key: '09716c', cardId: '09716c', name: '同志会特工', traits: '人形. 同志会. 隐匿', enemy: 'dwAgentC', quantity: 1 },
+        { key: '09728', cardId: '09728', name: '溜之大吉', traits: '诡计. 阴谋', custom: 'dwSwiftRetreat', surgeIfNoClues: true, concealed: 2, peril: false, quantity: 2 }
+    ];
+    E.registerEncounterEffect('dwPulse', function(st, card, rng, inv) {
+        if (!inv) return { ok: true };
+        var target = nearestLocus(st, inv.location);
+        var l = target ? loc(st, target) : loc(st, inv.location);
+        if (!l) return { ok: true };
+        l.doom = (Number(l.doom) || 0) + 0;
+        st.attachments = st.attachments || [];
+        st.attachments.push({ id: 'dwPulse' + (++flags(st).dwPulseSeq), name: '节点脉冲', targetType: 'location', targetId: l.id, cardId: '09658' });
+        log(st, '节点脉冲附属到' + l.name + '。');
+        living(st).filter(function(p) { return p.location === l.id; }).forEach(function(p) {
+            H.takeDamage(st, p, 1, { direct: true });
+            H.takeHorror(st, p, 1, { direct: true });
+        });
+        if (!locusHereAt(st, l.id)) {
+            st.attachments = st.attachments.filter(function(a) { return a.id !== ('dwPulse' + flags(st).dwPulseSeq); });
+            log(st, l.name + '没有钥匙节点，节点脉冲被弃掉。');
+        }
+        return { ok: true };
+    });
+    E.registerEncounterEffect('dwSwiftRetreat', function(st, card, rng, inv) {
+        var agitators = (st.enemies || []).filter(function(e) { return e && e.key === AGITATOR && e.health > 0; });
+        if (!agitators.length) { log(st, '溜之大吉：场上没有同志会敌人，涌动。'); H.runEncounterEffect && H.runEncounterEffect('surge', st, card, rng, inv); return { ok: true, surge: true }; }
+        var near = agitators[0];
+        if (inv) near = agitators.sort(function(a, b) { return routeDist(st, inv.location, a.location) - routeDist(st, inv.location, b.location); })[0];
+        if (inv) {
+            H.runTestThen(st, 'agi', 3, Math.random, { inv: inv, enemyId: near.id }, function(ok) {
+                if (ok) return;
+                H.enemyAttackNow(st, inv, near);
+                if (near.concealed) {
+                    concealAgent(st, near, Number(near.concealed) || 2);
+                }
+            });
+        }
+        return { ok: true };
+    });
+
+    // ---------- 隐匿特工 ----------
+    function shadows(st) { return flags(st).dwShadows || (flags(st).dwShadows = []); }
+    function minis(st) { return flags(st).dwMinis || (flags(st).dwMinis = []); }
+    function concealAgent(st, e, count) {
+        var lid = e.location || QAI;
+        var s = { key: 'dwShadow' + (++flags(st).dwShadowSeq), enemyKey: e.key, name: e.name, loc: lid, doom: 1 };
+        shadows(st).push(s);
+        st.enemies = (st.enemies || []).filter(function(x) { return x.id !== e.id; });
+        for (var i = 0; i < count; i++) {
+            minis(st).push({ cardId: e.key, name: '同志会特工（隐匿）', loc: lid, revealed: false, shadowKey: s.key, doom: 1, agent: true });
+        }
+        log(st, e.name + ' 进入阴影（隐匿 ' + count + '），在' + (loc(st, lid) ? loc(st, lid).name : lid) + '放置 ' + count + ' 张迷你卡并放 1 个毁灭标记。');
+    }
+    sc.minisAt = function(st, lid) { return minis(st).filter(function(m) { return String(m.loc) === String(lid); }); };
+    sc.exposeConcealedMini = function(st, inv, lid, uid) {
+        var list = sc.minisAt(st, lid);
+        var m = list.filter(function(x) { return String(x.uid || x.cardId + '@' + x.loc) === String(uid); })[0] || list.filter(function(x) { return !x.revealed; })[0];
+        if (!m || !inv || inv.location !== lid) return false;
+        shadows(st).forEach(function(s) { s.doom = 0; });
+        flags(st).dwMinis = minis(st).filter(function(x) { return x.shadowKey !== m.shadowKey; });
+        flags(st).dwShadows = shadows(st).filter(function(s) { return s.key !== m.shadowKey; });
+        log(st, '揭露同志会特工：按卡面弃掉它。');
+        return true;
+    };
+    sc.concealedMiniOptionsAt = function(st, lid) {
+        return sc.minisAt(st, lid).filter(function(m) { return !m.revealed; }).map(function(m) { return { uid: m.uid || (m.cardId + '@' + m.loc), label: '揭露 ' + m.name }; });
+    };
+
+    // ---------- 难度/费用/敌人修正 ----------
+    sc.cardCostModifier = function(st, inv, card, at) {
+        var extra = 0;
+        if (at === WIN || (inv && inv.location === WIN)) {
+            var traits = String(cardOf(card && (card.id || card.cardId)) || (card || {}).traits || '');
+            if (/道具|Item|盟友|Ally/i.test(traits)) extra -= 1;
+            if (/事件|Event/i.test(String((card || {}).type || ''))) extra += 1;
+        }
+        if (flags(st).dwLightDiscount === st.round && inv) {
+            var k = keyLight(st);
+            if (k && k.holder && String(k.holder) === String(inv.id)) {
+                extra -= 3;
+                flags(st).dwLightDiscount = 0;
+                setLightSide(st, 'unstable');
+                log(st, '法罗斯之光：本次打出费用 -3，翻到动荡面。');
+            }
+        }
+        return extra;
+    };
+    sc.testDifficultyModifier = function(st, inv, statKey, info) {
+        var d = 0;
+        if (flags(st).dwCornicheRound === st.round && inv && inv.location === COR) d += 2;
+        return d;
+    };
+    sc.enemyBonus = function(st, e, key) {
+        if (!e) return 0;
+        if (key === 'enemyFightBonus' || key === 'enemyEvadeBonus') {
+            if (e.key === BEAST && e.location && locusHereAt(st, e.location)) {
+                return key === 'enemyFightBonus' ? 2 : -2;
+            }
+            if (e.key === AGITATOR) return 0;
+        }
+        if (key === 'enemyFightBonus' && e.location === ZAN) {
+            var p = (st.players || []).filter(function(x) { return x.location === ZAN; })[0];
+            if (flags(st).dwZanRound !== st.round) return 2;
+        }
+        return 0;
+    };
+    sc.enemyFightBonus = function(st, e) { return sc.enemyBonus(st, e, 'enemyFightBonus'); };
+    sc.enemyEvadeBonus = function(st, e) { return sc.enemyBonus(st, e, 'enemyEvadeBonus'); };
+
+    // 煽动者：重整时本地调查员不能攻击其它名称的敌人。
+    sc.damageBlocked = function(st, inv, e) {
+        if (!e) return null;
+        var ag = (st.enemies || []).filter(function(x) { return x.key === AGITATOR && x.health > 0 && x.location === inv.location && !x.exhausted; })[0];
+        if (ag && e.id !== ag.id) return '同志会煽动者重整中：本地调查员不能攻击其它名称的敌人。';
+        return null;
+    };
+    // 版本 I 证券交易所：每回合第一次攻击钥匙节点战斗 +1
+    sc.fightBonus = function(st, inv, e) {
+        var v = ver(st);
+        if (e && e.isLocus && inv && inv.location === v.bourse && flags(st).dwVersion === 'I') return 1;
+        return 0;
+    };
+
+    // ---------- 结局 ----------
+    sc.resolutions = {
+        R1: { title: 'R1', text: '你们守住了钥匙节点，撑过 12 个毁灭标记。恶兽与在场的钥匙节点被扫入胜利区；法罗斯之光仍在亚历山大。' },
+        R2: { title: 'R2', text: '你们击败暗红骑士或夺下法罗斯之光，同志会在证券交易所的据点被拔除。' },
+        R3: { title: 'R3', text: '暗红骑士带着法罗斯之光离开，你们没能阻止他。' },
+        R5: { title: 'R5', text: '你们与骑士做了交易：法罗斯之光被交出，换来同志会的短暂庇护。' },
+        R6: { title: 'R6', text: '你们协助西里，击退深红斗篷的恶兽；法罗斯之光留在了你们手中。' }
+    };
+    sc.fidelity = 'manual';
+    sc.how = '手工化 1:1：三版本 1 幕 + 1 议程，09653a/09653b 双钥匙节点，09654a/09655a/09655b/09656/09657 全数值，法罗斯之光双面与稳定面 -3 费用，版本 II 证券交易所封锁、版本 III 议程 6+ 揭示地下陵墓，09635 混沌袋、09658 与 09716a-c、09728。';
+    sc.start = QAI;
+
+    // ---------- 状态 ----------
+    sc.canAdvanceAct = function(st) {
+        var v = ver(st);
+        if (Number(st.act && st.act.stage) === 1) {
+            if (groupClues(st) < 4) return '团队需要至少 4 条线索才能推进第1幕。';
+            if (flags(st).dwVersion === 'II' && loc(st, v.bourse) && !loc(st, v.bourse).revealed) {
+                // 版本 II 允许在其它地点凑线索推进，但证券交易所未揭示时仍可推进。
+            }
+            return null;
+        }
+        return null;
+    };
+    sc.statusFor = function(st) {
+        var lines = [];
+        var v = ver(st);
+        lines.push('版本 ' + (flags(st).dwVersion || 'I') + ' · 钥匙节点 ' + loci(st).length + ' · 毁灭 ' + (Number(st.agenda && st.agenda.doom) || 0) + '/' + v.doom);
+        var k = keyLight(st);
+        if (k) lines.push('法罗斯之光：' + (k.side === 'stable' ? '稳定' : '动荡') + (k.holder ? (' · ' + (pget(st, k.holder) || {}).name) : (k.enemyId ? ' · 附属敌人' : ' · ' + ((loc(st, k.location) || {}).name || '地上'))));
+        return lines;
+    };
+
+    // 让测试可以从外部拿到当前版本表
+    sc.versions = VERSIONS;
 })();

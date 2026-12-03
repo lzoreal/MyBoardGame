@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T13:56:19.438Z",
+  "generatedAt": "2026-12-03T14:43:53.828Z",
   "scripts": 70,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 85,
+    "A-已深审(待实测确认)": 86,
     "A-自动无红旗": 4,
-    "D-高风险": 57,
+    "D-高风险": 56,
     "C-中风险": 7
   },
   "totals": {
-    "flags": 1285,
-    "ruleGaps": 970,
+    "flags": 1259,
+    "ruleGaps": 951,
     "mismatch": 27,
-    "keyword": 288,
-    "process": 57,
+    "keyword": 281,
+    "process": 56,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -111,7 +111,8 @@
     "08549",
     "08621",
     "09591",
-    "09609"
+    "09609",
+    "09635"
   ],
   "rows": [
     {
@@ -12076,145 +12077,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "09655a",
-            "name": "深红斗篷的恶兽",
-            "keyword": "反击"
-          },
-          {
-            "id": "09655a",
-            "name": "深红斗篷的恶兽",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "09656",
-            "name": "猩红野兽",
-            "keyword": "反击"
-          },
-          {
-            "id": "09656",
-            "name": "猩红野兽",
-            "keyword": "警戒"
-          },
-          {
-            "id": "09657",
-            "name": "同志会煽动者",
-            "keyword": "生成"
-          },
-          {
-            "id": "09657",
-            "name": "同志会煽动者",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "09657",
-            "name": "同志会煽动者",
-            "keyword": "巡逻"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "09642",
-            "name": "证券交易所",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09643",
-            "name": "证券交易所",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09644",
-            "name": "证券交易所",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09646",
-            "name": "维多利亚学院",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09647",
-            "name": "奎贝堡",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09648",
-            "name": "滨海大道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09649",
-            "name": "妇女市集",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09650",
-            "name": "亚历山大地下陵墓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09651",
-            "name": "亚历山大地下陵墓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09652",
-            "name": "亚历山大地下陵墓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09640",
-            "name": "惊弓之鸟(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "09641",
-            "name": "惊弓之鸟(版本三)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "09637",
-            "name": "酝酿灾祸(版本二)",
-            "kind": "议程未注册"
-          },
-          {
-            "id": "09638",
-            "name": "酝酿灾祸(版本三)",
-            "kind": "议程未注册"
-          },
-          {
-            "id": "09654a",
-            "name": "暗红骑士",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "09655a",
-            "name": "深红斗篷的恶兽",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "09655b",
-            "name": "深红斗篷的恶兽",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "09658",
-            "name": "节点脉冲",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "09658",
-            "name": "节点脉冲",
-            "kind": "遭遇卡未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -12233,9 +12098,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 26,
-      "hard": 5,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方《战争疮痍》卡面重写：三版本各 1 幕 + 1 议程、09653a/09653b 双钥匙节点、暗红骑士与深红斗篷的恶兽双版本、猩红野兽与同志会煽动者、法罗斯之光稳定/动荡 Shift 与 -3 费用、版本 II 证券交易所封锁与版本 III 议程 6+ 揭示地下陵墓、09635 混沌袋与 09658/09716a-c/09728；专项 124/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "09660",
