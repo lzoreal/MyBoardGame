@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T09:53:40.691Z",
+  "generatedAt": "2026-12-03T09:56:15.439Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,18 +12,18 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 57,
+    "A-已深审(待实测确认)": 58,
     "C-中风险": 25,
     "A-自动无红旗": 4,
     "D-高风险": 65,
-    "B-轻风险": 2
+    "B-轻风险": 1
   },
   "totals": {
-    "flags": 1624,
-    "ruleGaps": 1231,
+    "flags": 1619,
+    "ruleGaps": 1226,
     "mismatch": 35,
     "keyword": 358,
-    "process": 79,
+    "process": 78,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -85,7 +85,8 @@
     "54056",
     "06039",
     "90032",
-    "51025"
+    "51025",
+    "05120"
   ],
   "rows": [
     {
@@ -8015,38 +8016,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "05144",
-            "name": "鬼影骤现",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "05133",
-            "name": "凯夏的房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05139",
-            "name": "物理教室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05144",
-            "name": "鬼影骤现",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "05098",
-            "name": "邪恶往昔",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -8062,12 +8033,13 @@
           "agendas": 4,
           "locations": 15,
           "enemies": 2,
-          "treacheries": 4
+          "treacheries": 5
         }
       },
-      "flagsCount": 5,
-      "hard": 2,
-      "tier": "B-轻风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方 tcu 卡面收口：05144 鬼影骤现×2 接入遭遇牌库；05098 补重复即涌动的 surgeIf；05133/05139 的调查反应补 reactionHook 标记；补显式 setup；专项 9/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "05238",

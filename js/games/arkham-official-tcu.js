@@ -1092,11 +1092,12 @@
       { id: '05147', effect: 'tcuDisquietingDreams', quantity: 2 },
       { id: '05148', key: 'e05148', type: 'enemy', quantity: 1 },
       { id: '01159', key: 'e01159', type: 'enemy', quantity: 3 },
-      { id: '05098', effect: 'tcuEvilPast', quantity: 2 },
+      { id: '05098', effect: 'tcuEvilPast', surgeIf: 'duplicate', quantity: 2 },
       { id: '05099', effect: 'tcuCenturies', quantity: 2 },
       { id: '05092', effect: 'tcuDiabolicVoices', quantity: 3 },
       { id: '05093', effect: 'tcuWracked', quantity: 2 },
       { id: '05094', effect: 'tcuBedeviled', quantity: 2 },
+      { id: '05144', effect: 'tcuGhostlyPresence', quantity: 2 },
       { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 2 },
       { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 2 },
       { id: '05105', effect: 'tcuRealmTorment', quantity: 2 },
@@ -1141,6 +1142,11 @@
   sc.resignMark = true;
   sc.resignResolution = 'R1';
   sc.locationAbilities = sc.locationAbilities || {};
+  if (sc.locations['05133']) sc.locations['05133'].reactionHook = 'investigate';
+  if (sc.locations['05139']) sc.locations['05139'].reactionHook = 'investigate';
+  sc.setup = [
+    { op: 'log', text: '开局：发霉的走道、沃尔特·吉尔曼的房间与三张破旧的门入场；其余未知地点组成未知地点牌库（底层含巫宅遗址）。' }
+  ];
 
   const secretHaunted = {
     '05128': (st, inv) => {
