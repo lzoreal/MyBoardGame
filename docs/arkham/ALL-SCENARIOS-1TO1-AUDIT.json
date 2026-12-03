@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T11:13:07.695Z",
+  "generatedAt": "2026-12-03T11:19:23.743Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 77,
+    "A-已深审(待实测确认)": 78,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 10
+    "C-中风险": 9
   },
   "totals": {
-    "flags": 1424,
-    "ruleGaps": 1072,
+    "flags": 1415,
+    "ruleGaps": 1068,
     "mismatch": 27,
-    "keyword": 325,
-    "process": 65,
+    "keyword": 320,
+    "process": 64,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -103,7 +103,8 @@
     "10704",
     "90020",
     "51041",
-    "05238"
+    "05238",
+    "09681"
   ],
   "rows": [
     {
@@ -13073,60 +13074,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "09690",
-            "name": "拟态克星",
-            "keyword": "反击"
-          },
-          {
-            "id": "09690",
-            "name": "拟态克星",
-            "keyword": "警戒"
-          },
-          {
-            "id": "09690",
-            "name": "拟态克星",
-            "keyword": "庞大"
-          },
-          {
-            "id": "09691",
-            "name": "原生质重组者",
-            "keyword": "生成"
-          },
-          {
-            "id": "09691",
-            "name": "原生质重组者",
-            "keyword": "庞大"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "09688",
-            "name": "域外来客之廷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09689",
-            "name": "域外来客之巢",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09686",
-            "name": "红色废墟",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "09690",
-            "name": "拟态克星",
-            "kind": "enemy复杂文本未发现显式字段"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -13145,9 +13095,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 9,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方卡面收口：09690 拟态克星改为弃空洞替代伤害并补回合结束强制空洞/攻击；09691 原生质重组者从最近调查员牌库顶生成带猎手的魔像、被击败成为空洞；09688 域外来客之廷补撤退地点行动；09686 幕行动入口与 setup 落库；专项 48/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "09694",

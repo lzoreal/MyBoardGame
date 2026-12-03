@@ -1,4 +1,4 @@
-/* 09681《不留痕迹》专项测试：异界牌库、三阴影、L/M/R 城墟、红手套男人。 */
+﻿/* 09681《不留痕迹》专项测试：异界牌库、三阴影、L/M/R 城墟、红手套男人。 */
 const path = require('path');
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
@@ -146,6 +146,35 @@ st.flags.owDeck = [];
 st.flags.owMinis = [{ uid: 'c1', kind: 'city', pos: 'L', loc: st.start }, { uid: 'c2', kind: 'city', pos: 'M', loc: st.start }, { uid: 'c3', kind: 'city', pos: 'R', loc: st.start }];
 S.exposeConcealedMini(st, st.inv, st.start, 'c1');
 ok('Cliffs minis moved off its position', (st.flags.owMinis || []).every(function(m) { return String(m.pos) !== 'L'; }));
+
+console.log('\n== Nemesis / Reassembler ==');
+st = mk();
+st.flags.owHollows = [{ owner: 'x', cardId: 'a', name: '空洞A' }, { owner: 'x', cardId: 'b', name: '空洞B' }];
+const nem = { key: '09690', name: '拟态克星', health: 3, damage: 1, horror: 1, location: st.start };
+st.enemies = [nem];
+let rep = S.hooks.enemyWouldDamage(st, { enemy: nem, amount: 2 });
+ok('Nemesis damage replaced by 2 hollows', !!rep && rep.prevented === true && st.flags.owHollows.length === 0);
+st.flags.owHollows = [{ owner: 'x', cardId: 'a', name: '空洞A' }];
+rep = S.hooks.enemyWouldDamage(st, { enemy: nem, amount: 2 });
+ok('Nemesis insufficient hollows takes damage', !rep && st.flags.owHollows.length === 1);
+st.flags.owHollows = [{ owner: 'x', cardId: '09692', name: '红手套男人' }];
+rep = S.hooks.enemyWouldDamage(st, { enemy: nem, amount: 1 });
+ok('Red-Gloved Man cannot be discarded', !rep && st.flags.owHollows.length === 1);
+st.flags.owHollows = [];
+st.inv.hand = [];
+st.inv.location = st.start;
+st.inv.damage = 0; st.inv.horror = 0;
+S.hooks.roundEnd(st);
+ok('Nemesis round end attacks without hollowable card', st.inv.damage > 0);
+st = mk();
+st.flags.owHollows = [];
+st.inv.hand = [];
+const cardId = st.inv.deck[0];
+st.inv.location = st.start;
+st.enemies = [{ key: '09691', name: '原生质重组者', health: 6, ready: true, location: st.start, fight: 2, evade: 2, damage: 1, horror: 2 }];
+S.hooks.enemyPhaseEnd(st);
+const golem = (st.enemies || []).filter(e => e.name === ((E.CARDS || {})[cardId] || {}).name || e.cardId === cardId)[0];
+ok('Reassembler spawns golem from deck top', !!golem && golem.hunter === true, golem && golem.name);
 
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

@@ -381,10 +381,12 @@ window.ArkhamEngine = (function () {
     const sc = SCENARIOS[state.scenario];
     if (!sc) return;
     const fn = (sc.hooks && sc.hooks[name]) || (typeof sc[name] === 'function' ? sc[name] : null);
+    let result;
     if (fn) {
-      try { fn(state, payload); } catch (err) { log(state, '剧本钩子 ' + name + ' 失败：' + err.message); }
+      try { result = fn(state, payload); } catch (err) { log(state, '剧本钩子 ' + name + ' 失败：' + err.message); }
     }
     runHooks('scenario:' + name, state, payload);
+    return result;
   }
 
   function replaceArray(target, source) {
@@ -6052,6 +6054,10 @@ window.ArkhamEngine = (function () {
           if (e.swarmCards === 0 && e.swarmCannotDefeat) e.cannotDefeat = false;
           log(state, e.name + ' 的 ' + takeSwarm + ' 张蜂拥卡牌被击败（剩余 ' + e.swarmCards + '）。');
         }
+        if (dmg > 0) {
+          const repl = runScenarioHook(state, 'enemyWouldDamage', { enemy: e, inv: inv, amount: dmg, source: 'attack' });
+          if (repl && repl.prevented) { dmg = 0; }
+        }
         e.health -= dmg;
         e.damageTaken = (Number(e.damageTaken) || 0) + dmg;
         log(state, '战斗命中：' + e.name + ' 受到 ' + dmg + ' 点伤害');
@@ -6366,7 +6372,7 @@ window.ArkhamEngine = (function () {
     searchEncounterEnemy: searchEncounterEnemy,
     registerEncounterEffect: registerEncounterEffect, registerAssetEffect: registerAssetEffect,
     attachmentsFor: attachmentsFor, discardAttachment: discardAttachment, detachEnemyAttachments: detachEnemyAttachments, runHooks: runHooks,
-    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; e.health -= n; e.damageTaken = (Number(e.damageTaken) || 0) + n; log(state, e.name + ' 受到 ' + n + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: n, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return n; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
+    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; let applied = n; if (applied > 0) { const repl = runScenarioHook(state, 'enemyWouldDamage', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (repl && repl.prevented) applied = 0; } e.health -= applied; e.damageTaken = (Number(e.damageTaken) || 0) + applied; log(state, e.name + ' 受到 ' + applied + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return applied; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,

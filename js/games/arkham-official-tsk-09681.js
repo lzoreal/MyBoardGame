@@ -1,4 +1,4 @@
-/* 猩红钥匙《不留痕迹 / Without a Trace》09681 手工实现。
+﻿/* 猩红钥匙《不留痕迹 / Without a Trace》09681 手工实现。
    依据：Campaign Guide 第 316–335 页、ArkhamDB 09681–09693 卡面。
    核心：域外宫廷、异界牌库与三张阴影地点、L/M/R 城墟迷你卡、
    红手套男人、拟态克星、逃出异界。 */
@@ -174,8 +174,8 @@
     sc.how = '手工化：异界牌库、三张阴影地点、L/M/R 城墟迷你卡、红手套男人与拟态克星。';
     sc.locations = BASE;
     sc.act = [
-        { stage: 1, cardId: '09685', name: '穿越域外之地', label: '第1幕 · 穿越域外之地', clues: 0, autoAdvance: false, text: '揭示域外来客之巢时推进。' },
-        { stage: 2, cardId: '09686', name: '红色废墟', label: '第2幕 · 红色废墟', clues: 0, autoAdvance: false, text: '红手套男人进入游戏时推进。' },
+        { stage: 1, cardId: '09685', name: '穿越域外之地', label: '第1幕 · 穿越域外之地', clues: 0, autoAdvance: false, action: '揭示域外来客之巢', text: '揭示域外来客之巢时推进。' },
+        { stage: 2, cardId: '09686', name: '红色废墟', label: '第2幕 · 红色废墟', clues: 0, autoAdvance: false, action: '若拟态克星在你所在地点，花费 1 个线索对其造成 2 点伤害；戴红手套的男子入场时推进', text: '戴红手套的男子不能被弃掉或抽取。' },
         { stage: 3, cardId: '09687', name: '逃出异界', label: '第3幕 · 逃出异界', clues: 0, autoAdvance: false, text: '每位调查员撤退后推进。' }
     ];
     sc.agenda = [
@@ -194,9 +194,13 @@
     sc.loseText = '你们的名字在异界被抹去，再无人记得。';
 
     E.ENEMIES = E.ENEMIES || {};
-    E.ENEMIES[NEMESIS] = Object.assign(E.ENEMIES[NEMESIS] || {}, { name: '拟态克星', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, alert: true, hunter: true, massive: true, retaliate: true, traits: '怪物. 域外. 精英' });
-    E.ENEMIES[REASSEMBLER] = Object.assign(E.ENEMIES[REASSEMBLER] || {}, { name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, traits: '怪物. 域外' });
-    E.ENEMIES['09731'] = Object.assign(E.ENEMIES['09731'] || {}, { name: '因果实体', fight: 4, evade: 3, health: 3, damage: 1, horror: 1, hunter: true, traits: '怪物. 域外' });
+    E.ENEMIES['09690'] = Object.assign(E.ENEMIES['09690'] || {}, { name: '拟态克星', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, alert: true, hunter: true, massive: true, retaliate: true, customAction: 'damageToHollow', traits: '怪物. 域外. 精英' });
+    E.ENEMIES['09691'] = Object.assign(E.ENEMIES['09691'] || {}, { name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' });
+    sc.enemies = {
+      '09690': { key: '09690', cardId: '09690', name: '拟态克星', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, alert: true, hunter: true, massive: true, retaliate: true, customAction: 'damageToHollow', traits: '怪物. 域外. 精英' },
+      '09691': { key: '09691', cardId: '09691', name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' }
+    };
+    E.ENEMIES['golem'] = Object.assign(E.ENEMIES['golem'] || {}, { name: '魔像', fight: 1, evade: 1, health: 1, damage: 1, horror: 0, hunter: true, traits: '怪物. 域外' });
     E.ENEMIES['09732'] = Object.assign(E.ENEMIES['09732'] || {}, { name: '天启预兆', fight: 3, evade: 4, health: 4, damage: 1, horror: 1, traits: '怪物. 域外' });
 
     function buildEncounter(st) {
@@ -310,8 +314,23 @@
                 }
             });
         }
+        if (String(id) === '09688') {
+            out.push({
+                label: '行动：撤退（意志或敏捷 4）', cost: 1,
+                use: function(state, who) {
+                    var stat = (H.totalStat && H.totalStat(state, who, 'agi') > H.totalStat(state, who, 'will')) ? 'agi' : 'will';
+                    if (!H.runTestThen) return { ok: true, text: '你尝试撤退。' };
+                    H.runTestThen(state, stat, who.owRetreatPenalty ? 3 : 4, state.rng || Math.random, { inv: who }, function(ok) {
+                        if (ok) { who.resigned = true; log(state, who.name + '从域外来客之廷撤退。'); }
+                        else { who.owRetreatPenalty = true; log(state, who.name + '撤退失败，本回合后续撤退检定 -1 难度。'); }
+                    });
+                    return { ok: true, text: '尝试从域外来客之廷撤退。' };
+                }
+            });
+        }
         return out;
     };
+    sc.locationAbilityFor = sc.locationAbilitiesFor;
     sc.hooks.enterLocation = function(st, ctx) {
         var l = loc(st, ctx && ctx.to); if (l && !l.revealed) l.revealed = true;
         if (l && String(l.id) === LAIR && !st.flags.owLairRevealed) { st.flags.owLairRevealed = true; if (st.act.stage === 1 && H.advanceAct) H.advanceAct(st); }
@@ -332,16 +351,50 @@
         if (p && p.stage === 2) { addRed(st); st.flags.owRedGloved = true; log(st, '红手套男人进入游戏。'); }
         if (p && p.stage === 3) { living(st).forEach(function(inv) { inv.clues = (Number(inv.clues) || 0) + 1; }); }
     };
+    sc.hooks.enemyWouldDamage = function(st, ctx) {
+        var e = ctx && ctx.enemy, amount = Number(ctx && ctx.amount) || 0;
+        if (!e || String(e.key) !== NEMESIS || amount <= 0) return null;
+        var hs = (st.flags.owHollows || []).filter(function(h) { return String(h.cardId) !== RED; });
+        if (hs.length < amount) return null;
+        hs.slice(0, amount).forEach(function(h) {
+            st.flags.owHollows = (st.flags.owHollows || []).filter(function(x) { return x !== h; });
+            log(st, '弃掉空洞「' + (h.name || h.cardId) + '」以替代拟态克星受到的伤害。');
+        });
+        return { prevented: true };
+    };
     sc.hooks.roundEnd = function(st) {
+        var be = (st.enemies || []).filter(function(e) { return String(e.key) === NEMESIS && e.inPlay !== false; })[0];
+        if (be) {
+            living(st).filter(function(p) { return String(p.location) === String(be.location); }).forEach(function(p) {
+                var idx = (p.hand || []).findIndex(function(cid) { var c = (E.CARDS || {})[cid] || {}; return !isWeak(c); });
+                if (idx >= 0) {
+                    var cid = p.hand.splice(idx, 1)[0];
+                    addHollow(st, p, (E.CARDS || {})[cid] || { cardId: cid, name: cid });
+                } else if (H.enemyAttackNow && !p.defeated) {
+                    H.enemyAttackNow(st, be, p, be.damage, be.horror);
+                }
+            });
+        }
         if (st.act.stage === 3 && living(st).every(function(p) { return p.resigned; })) { if (H.endGame) H.endGame(st, 'R1'); }
     };
     sc.hooks.enemyDefeated = function(st, ctx) {
         var e = ctx && ctx.enemy; if (!e) return;
         if (String(e.key) === RED) { st.flags.owRedGloved = false; log(st, '红手套男人被击败并从游戏中移除。'); }
+        if (e.hollowOnDefeat) { addHollow(st, st.inv || living(st)[0] || {}, { cardId: e.cardId, name: e.name }); log(st, '魔像被击败，其卡牌放在一边成为空洞。'); }
     };
     sc.hooks.enemyPhaseEnd = function(st) {
         var re = (st.enemies || []).filter(function(e) { return String(e.key) === REASSEMBLER && e.ready !== false; })[0];
-        if (re) { var p = living(st)[0]; if (p && H.spawnEnemy) { var g = H.spawnEnemy(st, 'golem', re.location); if (g) { g.name = '魔像'; g.fight = 1; g.evade = 1; g.health = 1; g.damage = 1; g.horror = 0; } } }
+        if (!re || !H.spawnEnemy) return;
+        var p = living(st)[0]; if (!p) return;
+        var top = p.deck && p.deck.length ? p.deck.shift() : null;
+        var c = top ? ((E.CARDS || {})[top] || {}) : {};
+        var g = H.spawnEnemy(st, 'golem', re.location);
+        if (g) {
+            g.name = c.name || '魔像'; g.cardId = top || 'golem'; g.story = true;
+            g.fight = 1; g.evade = 1; g.health = 1; g.damage = 1; g.horror = 0;
+            g.hunter = true; g.traits = '怪物. 域外'; g.hollowOnDefeat = true;
+            log(st, '牌库顶「' + (g.name || '卡牌') + '」正面朝下生成在原生质重组者所在地点，成为魔像。');
+        }
     };
     sc.hooks.choiceResolved = function(st, p) {
         var c = st.pendingChoice;
@@ -455,4 +508,8 @@
         st.agenda.stage = 1; st.agenda.doom = 0; st.agenda.max = 5; st.agenda.cardId = '09682'; st.agenda.label = '议程1 · 异界恐惧'; st.agenda.stages = JSON.parse(JSON.stringify(sc.agenda));
         log(st, '不留痕迹：域外来客之廷，三张阴影地点已布置。');
     };
+    sc.setup = [
+        { op: 'log', text: '每位调查员从域外来客之廷开始；将域外来客之巢与疯狂悬崖置于异界牌库底部，三张城墟洗混后作为 L/M/R 阴影地点。' },
+        { op: 'log', text: '宫廷周围放置 1 张诱饵与 L/M/R 三张城墟迷你卡；拟态克星放在域外来客之巢，正面朝下。' }
+    ];
 })();
