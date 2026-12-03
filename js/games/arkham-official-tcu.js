@@ -4086,12 +4086,12 @@
     ],
     encounters: [
       { id: '05341', key: 'e05341', type: 'enemy', quantity: 3 },
-      { id: '05342', effect: 'bbtUltimate', quantity: 3 },
-      { id: '05343', effect: 'bbtBargain', quantity: 2 },
+      { id: '05342', effect: 'bbtUltimate', surgeIf: 'failBy3', quantity: 3 },
+      { id: '05343', effect: 'bbtBargain', peril: true, quantity: 2 },
       { id: '05344', effect: 'bbtEndNigh', quantity: 2 },
-      { id: '05345', effect: 'bbtDarkness', quantity: 2 },
+      { id: '05345', effect: 'bbtDarkness', surgeIf: 'noDoomOnAzathoth', quantity: 2 },
       { id: '05088', key: 'e05088', type: 'enemy', quantity: 1 },
-      { id: '05089', effect: 'tcuDaemonicPiping', quantity: 3 },
+      { id: '05089', effect: 'tcuDaemonicPiping', surge: true, quantity: 3 },
       { id: '05107', effect: 'tcuTerrorNight', surgeIf: 'failBy3', quantity: 3 },
       { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 3 },
       { id: '01166', doom: 1, quantity: 3 },
@@ -4108,7 +4108,10 @@
     },
     winText: '黑色王座的音乐仍在继续，但宇宙没有在今晚终结。',
     loseText: '阿撒托斯醒了，宇宙只剩空白。',
-    how: 'Cosmos 是独立的双面地点牌库。每一幕都可以花费线索抽 Cosmos 并按照卡面方向连接新地点。每轮结束时，宇宙入口与当前目标地点会补充线索（入口 3、隐藏宫殿 4、古神宫廷 6）。抵达隐藏宫殿、古神宫廷、黑色王座后推进下一幕，未抵达的调查员会被留在崩塌的宇宙中。阿撒托斯的毁灭标记达到 10 时进入 R1；第三幕在黑王座且无线索时结束，并按纪念品进入 R2/R3/R4。'
+    how: 'Cosmos 是独立的双面地点牌库。每一幕都可以花费线索抽 Cosmos 并按照卡面方向连接新地点。每轮结束时，宇宙入口与当前目标地点会补充线索（入口 3、隐藏宫殿 4、古神宫廷 6）。抵达隐藏宫殿、古神宫廷、黑色王座后推进下一幕，未抵达的调查员会被留在崩塌的宇宙中。阿撒托斯的毁灭标记达到 10 时进入 R1；第三幕在黑王座且无线索时结束，并按纪念品进入 R2/R3/R4。',
+    setup: [
+      { op: 'log', text: '开局：从宇宙入口进入虚空；Cosmos 牌库洗混，按幕抽牌连接新地点；阿撒托斯毁灭从 0 开始。' }
+    ]
   });
 
   bbt.hooks.setup = (state, payload) => {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:28:02.138Z",
+  "generatedAt": "2026-12-03T10:29:52.670Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 68,
+    "A-已深审(待实测确认)": 69,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 19
+    "C-中风险": 18
   },
   "totals": {
-    "flags": 1492,
-    "ruleGaps": 1126,
+    "flags": 1485,
+    "ruleGaps": 1119,
     "mismatch": 35,
     "keyword": 331,
-    "process": 73,
+    "process": 72,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -94,7 +94,8 @@
     "08596",
     "10605",
     "51032",
-    "90041"
+    "90041",
+    "05325"
   ],
   "rows": [
     {
@@ -7214,48 +7215,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "05342",
-            "name": "究极混沌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05343",
-            "name": "耳语契约",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05345",
-            "name": "黑暗世界",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05342",
-            "name": "究极混沌",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05343",
-            "name": "耳语契约",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "05345",
-            "name": "黑暗世界",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "05089",
-            "name": "魔鬼的笛声",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7274,9 +7235,10 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方 TCU 卡面收口：05342 补失败低3时涌动；05343 补险境；05345 补无毁灭时涌动；05089 补涌动；setup 显式化；TCU 全九章 321/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "05197",
