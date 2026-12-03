@@ -1,5 +1,7 @@
-/* 09635《战争疮痍 / Dogs of War》专项测试：三版本结构、官方数值、钥匙节点、
-   法罗斯之光双面、幕/议程推进、混沌袋与遭遇。 */
+/* 09635《战争疮痍 / Dogs of War》专项测试。
+   依据官方设置核对表：时间/接受拒绝→三版本；每版 7 地点（5 固定 + 该版证券交易所 + 地下陵墓）；
+   4 个钥匙节点落在 4 个 Locus Site；版本一每个节点 1 毁灭；版本一骑士为被守护对象（09654b）。
+   另测法罗斯之光双面、幕/议程目标、混沌袋、地点能力与遭遇。 */
 const path = require('path');
 let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
@@ -11,9 +13,14 @@ const P = x => 'oa_09635_' + x;
 const B1 = P('09642'), B2 = P('09643'), B3 = P('09644');
 const WIN = P('09645'), VIC = P('09646'), QAI = P('09647'), COR = P('09648'), ZAN = P('09649');
 const C1 = P('09650'), C2 = P('09651'), C3 = P('09652');
-const mk = (version, difficulty) => E.createInitial([], () => 0.2, { scenario: 'oa_09635', investigators: ['detective'], difficulty: difficulty || 'standard', flags: { dwVersion: version || 'I' } });
+const SITES = [WIN, VIC, COR, ZAN];
+const mk = (version, difficulty, flags) => E.createInitial([], () => 0.2, {
+  scenario: 'oa_09635', investigators: ['detective'], difficulty: difficulty || 'standard',
+  flags: Object.assign({ dwVersion: version || 'I' }, flags || {})
+});
+const lociOf = st => st.enemies.filter(e => e.isLocus && e.health > 0);
 
-console.log('\n== Setup I ==');
+console.log('\n== Setup I（时间<20，接受）==');
 let st = mk('I');
 eq('manual', S.fidelity, 'manual');
 ok('how 1:1', /1:1/.test(S.how));
@@ -23,20 +30,34 @@ eq('start', st.start, QAI);
 eq('act card', st.act.cardId, '09639');
 eq('agenda card', st.agenda.cardId, '09636');
 eq('agenda max 12', st.agenda.max, 12);
-eq('version I locations', Object.keys(st.locations).filter(k => st.locations[k].inPlay !== false).length, 7);
-ok('Bourse revealed', st.locations[B1].revealed === true);
+eq('7 locations in play', Object.keys(st.locations).filter(k => st.locations[k].inPlay !== false).length, 7);
 eq('Bourse shroud/clues 2/2', [st.locations[B1].shroud, st.locations[B1].clues], [2, 2]);
 eq('Catacombs 5/2', [st.locations[C1].shroud, st.locations[C1].clues], [5, 2]);
 eq('Qaitbay 3/1', [st.locations[QAI].shroud, st.locations[QAI].clues], [3, 1]);
 ok('all in-play sites wired to Bourse', [WIN, VIC, QAI, COR, ZAN, C1].every(id => st.locations[id].links.includes(B1)));
-ok('Knight in play', st.enemies.some(e => e.key === '09654a'));
-ok('Knight at Bourse', st.enemies.find(e => e.key === '09654a').location === B1);
-ok('two loci', st.enemies.filter(e => e.isLocus).length === 2);
-eq('locus hp 3 (09653a)', st.enemies.filter(e => e.isLocus)[0].health, 3);
+eq('4 key loci', lociOf(st).length, 4);
+ok('loci on 4 Locus Sites', SITES.every(id => lociOf(st).some(e => e.location === id)));
+ok('locus card 09653a 3hp', lociOf(st).every(e => e.locusCard === '09653a' && e.health === 3));
+eq('v.I doom on each locus', lociOf(st).map(e => e.doom), [1, 1, 1, 1]);
+ok('no Knight enemy in v.I', !st.enemies.some(e => e.key === '09654a'));
+const guard = S.knightGuard(st);
+ok('Knight as guarded asset', !!guard && guard.location === B1);
+eq('guard hp 4 per investigator', guard.maxHealth, 4);
 ok('Beast A at Catacombs', st.enemies.find(e => e.key === '09655a').location === C1);
-ok('light key exists stable', st.keys.some(k => k.key === '09659a' && k.side === 'stable'));
-eq('light attached to Knight', st.keys.find(k => k.key === '09659a').enemyId, st.enemies.find(e => e.key === '09654a').id);
+ok('light key stable at Bourse', st.keys.some(k => k.key === '09659a' && k.side === 'stable' && k.location === B1));
 eq('light story asset', st.storyAssets.filter(a => a.key === 'dwLight').length, 1);
+ok('v.I Catacombs blocked while loci live', st.locations[C1].noEnter === true);
+ok('v.I Bourse not blocked for investigators', st.locations[B1].noEnter === false);
+eq('v.I deck = 6 Dogs of War cards', st.encounter.deck.length, 6);
+eq('official v.I total 30', S.encounterSpec.I.total, 30);
+
+console.log('\n== 版本判定（时间 + 接受/拒绝）==');
+st = mk(null, 'standard', { dwVersion: undefined, dwTime: 12, dwChoice: 'accept' });
+eq('time 12 accept -> v.I', st.flags.dwVersion, 'I');
+st = mk(null, 'standard', { dwVersion: undefined, dwTime: 12, dwChoice: 'refuse' });
+eq('time 12 refuse -> v.II', st.flags.dwVersion, 'II');
+st = mk(null, 'standard', { dwVersion: undefined, dwTime: 21, dwChoice: 'accept' });
+eq('time 21 -> v.III', st.flags.dwVersion, 'III');
 
 console.log('\n== Setup II ==');
 st = mk('II');
@@ -44,11 +65,15 @@ eq('act II', st.act.cardId, '09640');
 eq('agenda II 14', st.agenda.max, 14);
 eq('agenda card II', st.agenda.cardId, '09637');
 ok('Bourse II locked', st.locations[B2].revealed === false && st.locations[B2].noEnter === true);
-eq('Bourse II clues 0 while locked', st.locations[B2].clues, 0);
-ok('Catacombs II = 09652', st.locations[C3].inPlay !== false && st.locations[C1].inPlay === false);
-ok('locus 09653b 6hp', st.enemies.filter(e => e.isLocus).every(e => e.health === 6));
-ok('light at locked Bourse', st.keys.find(k => k.key === '09659a').location === B2);
+eq('Bourse II keeps 3 clues while locked', st.locations[B2].clues, 3);
+ok('Catacombs II = 09652 playable', st.locations[C3].inPlay !== false && st.locations[C1].inPlay === false);
+eq('4 loci 09653b 6hp', lociOf(st).length, 4);
+ok('loci v.II 6hp / no doom', lociOf(st).every(e => e.locusCard === '09653b' && e.health === 6 && !e.doom));
+ok('Knight enemy at locked Bourse', st.enemies.find(e => e.key === '09654a').location === B2);
+eq('light attached to Knight', st.keys.find(k => k.key === '09659a').enemyId, st.enemies.find(e => e.key === '09654a').id);
 ok('no Beast in v.II', !st.enemies.some(e => e.key === '09655a' || e.key === '09655b'));
+eq('v.II deck = 6 DoW + 2 Swift Retreat', st.encounter.deck.length, 8);
+eq('official v.II total 29', S.encounterSpec.II.total, 29);
 
 console.log('\n== Setup III ==');
 st = mk('III');
@@ -61,72 +86,89 @@ ok('Beast B only', !!st.enemies.find(e => e.key === '09655b') && !st.enemies.som
 ok('no Knight in v.III', !st.enemies.some(e => e.key === '09654a'));
 eq('Beast B hp 5', st.enemies.find(e => e.key === '09655b').health, 5);
 eq('Beast B fight/evade 3/4', [st.enemies.find(e => e.key === '09655b').fight, st.enemies.find(e => e.key === '09655b').evade], [3, 4]);
+eq('4 loci v.III 6hp', lociOf(st).length, 4);
+eq('official v.III total 36', S.encounterSpec.III.total, 36);
 
-console.log('\n== Official stats / keywords ==');
+console.log('\n== 官方数值 ==');
 eq('Knight 4/3 1/2 victory1', [E.ENEMIES['09654a'].fight, E.ENEMIES['09654a'].evade, E.ENEMIES['09654a'].damage, E.ENEMIES['09654a'].horror, E.ENEMIES['09654a'].victory], [4, 3, 1, 2, 1]);
 ok('Knight 4 hp per investigator', E.ENEMIES['09654a'].healthPerInvestigator === true && E.ENEMIES['09654a'].health === 4);
-ok('Beast A patrol+retaliate+heals fully', E.ENEMIES['09655a'].patrolTarget !== undefined || E.ENEMIES['09655a'].retaliate === true);
 eq('Beast A 3/4 2/2 hp3', [E.ENEMIES['09655a'].fight, E.ENEMIES['09655a'].evade, E.ENEMIES['09655a'].damage, E.ENEMIES['09655a'].horror, E.ENEMIES['09655a'].health], [3, 4, 2, 2, 3]);
-eq('Beast 09656 2/4 hp4 1/1', [E.ENEMIES['09656'].fight, E.ENEMIES['09656'].evade, E.ENEMIES['09656'].health, E.ENEMIES['09656'].damage, E.ENEMIES['09656'].horror], [2, 4, 4, 1, 1]);
-ok('Beast alert/hunter/retaliate', E.ENEMIES['09656'].alert && E.ENEMIES['09656'].hunter && E.ENEMIES['09656'].retaliate);
-ok('Agitator aloof+patrol', E.ENEMIES['09657'].aloof && E.ENEMIES['09657'].patrol);
-eq('Agitator 4/3 hp2 0/1', [E.ENEMIES['09657'].fight, E.ENEMIES['09657'].evade, E.ENEMIES['09657'].health, E.ENEMIES['09657'].damage, E.ENEMIES['09657'].horror], [4, 3, 2, 0, 1]);
+eq('Beast B 3/4 2/2 hp5', [E.ENEMIES['09655b'].fight, E.ENEMIES['09655b'].evade, E.ENEMIES['09655b'].damage, E.ENEMIES['09655b'].horror, E.ENEMIES['09655b'].health], [3, 4, 2, 2, 5]);
+eq('Scarlet Beast 2/4 hp4 1/1', [E.ENEMIES['09656'].fight, E.ENEMIES['09656'].evade, E.ENEMIES['09656'].health, E.ENEMIES['09656'].damage, E.ENEMIES['09656'].horror], [2, 4, 4, 1, 1]);
+ok('Scarlet Beast alert/hunter/retaliate', E.ENEMIES['09656'].alert && E.ENEMIES['09656'].hunter && E.ENEMIES['09656'].retaliate);
+ok('Provocateur aloof+patrol', E.ENEMIES['09657'].aloof && E.ENEMIES['09657'].patrol);
+eq('Provocateur 4/3 hp2 0/1', [E.ENEMIES['09657'].fight, E.ENEMIES['09657'].evade, E.ENEMIES['09657'].health, E.ENEMIES['09657'].damage, E.ENEMIES['09657'].horror], [4, 3, 2, 0, 1]);
 ok('Coterie agents concealed 2', E.ENEMIES['dwAgentA'].concealed === 2);
-eq('locations official shrouds', [st.locations[WIN].shroud, st.locations[VIC].shroud, st.locations[COR].shroud, st.locations[ZAN].shroud], [2, 4, 2, 3]);
+eq('Locus Site shrouds', SITES.map(id => st.locations[id].shroud), [2, 4, 2, 3]);
 
-console.log('\n== Act advance / endings ==');
+console.log('\n== 幕目标与结局 ==');
 st = mk('I');
-st.inv.location = B1; st.inv.clues = 4;
-eq('can advance with 4 clues', S.canAdvanceAct(st), null);
-let r = H.advanceAct(st);
-ok('act advance ok', r.ok);
-eq('R1 after act', st.resolution && st.resolution.result, 'R1');
+ok('v.I act not player-advanced', typeof S.canAdvanceAct(st) === 'string');
+st.agenda.doom = 16;
+S.hooks.agendaDoomGuard(st);
+eq('v.I effective 12 -> act back -> R1', st.resolution && st.resolution.result, 'R1');
 
 st = mk('I');
-const knight = st.enemies.find(e => e.key === '09654a');
-H.defeatEnemy(st, knight);
-eq('Knight defeat -> R3', st.resolution && st.resolution.result, 'R3');
+st.locations[WIN].doom = 2; st.agenda.doom = 16;
+S.hooks.agendaDoomGuard(st);
+ok('other-card doom suppresses agenda', st.phase !== 'ended');
+
+st = mk('I');
+guard.health = 2;
+S.knightGuard(st).health = 2;
+// 场上无钥匙节点 + 敌人在证券交易所攻击 → 骑士视为钥匙节点被击败 → R3
+st.enemies.filter(e => e.isLocus).forEach(e => { e.health = 0; });
+const beast1 = st.enemies.find(e => e.key === '09655a');
+beast1.location = B1;
+S.hooks.enemyPhaseStart(st);
+S.hooks.enemyPhaseEnd(st);
+eq('guard defeated -> R3', st.resolution && st.resolution.result, 'R3');
 
 st = mk('II');
-const k2 = st.enemies.find(e => e.key === '09654a');
-H.defeatEnemy(st, k2);
+H.defeatEnemy(st, st.enemies.find(e => e.key === '09654a'));
 eq('Knight defeat v.II -> R2', st.resolution && st.resolution.result, 'R2');
 ok('light transferred away from Knight', st.keys.find(k => k.key === '09659a').enemyId === null);
 
-console.log('\n== Agenda guard / back sides ==');
-st = mk('I');
-st.agenda.doom = 12;
-st.locations[WIN].doom = 2;
-S.hooks.agendaDoomGuard(st);
-ok('other-card doom suppresses agenda', st.phase !== 'ended');
-st.locations[WIN].doom = 0;
-S.hooks.agendaDoomGuard(st);
-eq('effective 12 advances -> R3', st.resolution && st.resolution.result, 'R3');
+st = mk('III');
+H.defeatEnemy(st, st.enemies.find(e => e.key === '09655b'));
+eq('Beast B defeat v.III -> R5 (deal)', st.resolution && st.resolution.result, 'R5');
+st = mk('III', 'standard', { dwSide: 'sirry' });
+H.defeatEnemy(st, st.enemies.find(e => e.key === '09655b'));
+eq('Beast B defeat v.III -> R6 (sirry)', st.resolution && st.resolution.result, 'R6');
 
+st = mk('II');
+ok('v.II objective unmet blocks advance', typeof S.canAdvanceAct(st) === 'string');
+st.inv.clues = 0;
+let k2 = st.keys.find(k => k.key === '09659a');
+k2.holder = st.inv.id; k2.enemyId = null;
+eq('v.II objective met by light control', S.canAdvanceAct(st), null);
+
+console.log('\n== 议程背面 ==');
 st = mk('II');
 st.agenda.doom = 14; H.advanceAgenda(st);
 ok('agenda back choice offered', !!(st.pendingChoice && st.pendingChoice.id === 'dwAgendaBack'));
-r = E.act(st, { type: 'choose', choice: 'endure' });
+let r = E.act(st, { type: 'choose', choice: 'endure' });
 ok('endure ok', r.ok);
 eq('doom reset to 10', st.agenda.doom, 10);
 eq('physical trauma applied', st.inv.physicalTrauma, 1);
-ok('damage 1 from direct', st.inv.damage === 1);
+eq('1 direct damage', st.inv.damage, 1);
 
 st = mk('III');
 st.agenda.doom = 14; H.advanceAgenda(st);
-ok('III agenda back choice', !!(st.pendingChoice && st.pendingChoice.id === 'dwAgendaBack'));
 r = E.act(st, { type: 'choose', choice: 'resign' });
-ok('resign ok', r.ok);
 eq('resigned result', st.resolution && st.resolution.result, 'resign');
 
-console.log('\n== Key loci / objectives ==');
+console.log('\n== 钥匙节点与封锁 ==');
 st = mk('II');
-ok('Bourse locked before loci die', st.locations[B2].revealed === false);
-const loc2 = st.enemies.filter(e => e.isLocus);
-H.defeatEnemy(st, loc2[0]);
-H.defeatEnemy(st, loc2[1]);
-ok('Bourse revealed after all loci destroyed', st.locations[B2].revealed === true && st.locations[B2].noEnter === false);
-eq('Bourse clues restored', st.locations[B2].clues, 3);
+ok('Bourse locked before loci die', st.locations[B2].revealed === false && st.locations[B2].noEnter === true);
+lociOf(st).forEach(e => H.defeatEnemy(st, e));
+ok('Bourse revealed after all 4 loci destroyed', st.locations[B2].revealed === true && st.locations[B2].noEnter === false);
+eq('Bourse clues 3 after reveal', st.locations[B2].clues, 3);
+
+st = mk('I');
+ok('Catacombs locked at start', st.locations[C1].noEnter === true);
+lociOf(st).forEach(e => H.defeatEnemy(st, e));
+ok('Catacombs open after all loci destroyed', st.locations[C1].noEnter === false);
 
 st = mk('III');
 st.agenda.doom = 6;
@@ -138,7 +180,7 @@ const beastA = st.enemies.find(e => e.key === '09655a');
 H.defeatEnemy(st, beastA);
 ok('Beast A not defeated', st.enemies.some(e => e.key === '09655a' && e.health > 0));
 eq('Beast A healed fully', beastA.health, beastA.maxHealth);
-ok('Beast A exhausted and at Catacombs', beastA.exhausted === true && beastA.location === C1);
+ok('Beast A exhausted at Catacombs', beastA.exhausted === true && beastA.location === C1);
 
 st = mk('III');
 const beastB = st.enemies.find(e => e.key === '09655b');
@@ -146,14 +188,27 @@ const mv = { enemy: beastB, from: C2, to: QAI, blocked: false };
 S.hooks.enemyWouldMove(st, mv);
 ok('Beast B cannot leave Catacombs', mv.blocked === true);
 
-console.log('\n== Light key / shift / discount ==');
+console.log('\n== 09639 敌人攻击钥匙节点 ==');
+st = mk('I');
+const b2 = st.enemies.find(e => e.key === '09655a');
+b2.location = WIN; b2.exhausted = false;
+S.hooks.enemyPhaseStart(st);
+S.hooks.enemyPhaseEnd(st);
+const winLocus = lociOf(st).filter(e => e.location === WIN)[0];
+ok('locus at Windsor takes damage+horror as damage', !winLocus || winLocus.health < 3);
+ok('3hp locus destroyed by 2+2', locusDead(st, WIN));
+
+function locusDead(s, lid) {
+  return !s.enemies.some(e => e.isLocus && e.location === lid && e.health > 0);
+}
+
+console.log('\n== 法罗斯之光 ==');
 st = mk('I');
 const light = st.keys.find(k => k.key === '09659a');
 light.holder = st.inv.id; light.enemyId = null; light.location = null;
 let keyAbs = S.keyAbilitiesFor(st, light, st.inv);
 ok('holding light shows stable ability', keyAbs.some(a => /稳定面/.test(a.label)));
-const stableAb = keyAbs.find(a => /稳定面/.test(a.label));
-stableAb.use(st);
+keyAbs.find(a => /稳定面/.test(a.label)).use(st);
 eq('light flipped unstable', light.side, 'unstable');
 eq('discount armed', st.flags.dwLightDiscount, st.round);
 eq('card cost -3 consumed', S.cardCostModifier(st, st.inv, { id: '01020' }, QAI), -3);
@@ -169,24 +224,44 @@ unAb.use(st);
 eq('unstable discards two cards', st.inv.hand.length, 1);
 eq('light stable again', light.side, 'stable');
 
-console.log('\n== Locations abilities ==');
+console.log('\n== 地点能力 ==');
 st = mk('I');
 st.inv.location = B1; st.inv.clues = 1;
-const bAb = S.locationAbilitiesFor(st, st.locations[B1], st.inv);
-const groupAb = bAb.find(a => /移除 1 个毁灭标记/.test(a.label));
-ok('Bourse group clue ability', !!groupAb);
+const groupAb = S.locationAbilitiesFor(st, st.locations[B1], st.inv).find(a => /移除 1 个毁灭标记/.test(a.label));
+ok('09642 group 1 clue ability', !!groupAb);
 st.locations[WIN].doom = 1;
 groupAb.use(st, st.inv);
-eq('spent group clues', st.inv.clues, 0);
+eq('spent 1 clue (not per investigator)', st.inv.clues, 0);
 eq('doom removed', st.locations[WIN].doom, 0);
 
 st = mk('I');
-st.inv.location = QAI;
-S.hooks.investigate(st, { location: st.locations[QAI], inv: st.inv, success: false });
-ok('Qaitbay blocks clues after failed investigate', st.locations[QAI].investigateNoClues === true);
-S.hooks.roundEnd(st);
-ok('Qaitbay reset next round', st.locations[QAI].investigateNoClues === false);
+st.inv.location = B1; st.inv.hand = []; st.inv.resources = 0;
+const lAb = S.locationAbilitiesFor(st, st.locations[WIN], st.inv);
+ok('09653a clue->2 damage listed', lAb.some(a => /造成 2 点伤害/.test(a.label)));
 
+st = mk('II');
+st.inv.location = B2;
+ok('09643 will/agi ability listed', S.locationAbilitiesFor(st, st.locations[B2], st.inv).some(a => /意志\/敏捷\(4\)/.test(a.label)));
+st = mk('III');
+st.inv.location = B3;
+ok('09644 investigate->resources listed', S.locationAbilitiesFor(st, st.locations[B3], st.inv).some(a => /获得 4 资源/.test(a.label)));
+st = mk('II');
+st.inv.location = C3;
+ok('09652 investigate->draw 3 listed', S.locationAbilitiesFor(st, st.locations[C3], st.inv).some(a => /抽 3 张/.test(a.label)));
+
+st = mk('III');
+st.locations[C2].revealed = true; st.locations[C2].noEnter = false;
+st.inv.location = C2;
+ok('09651 will(6) auto-evade listed', S.locationAbilitiesFor(st, st.locations[C2], st.inv).some(a => /自动闪避/.test(a.label)));
+
+st = mk('I');
+st.inv.location = QAI;
+S.hooks.investigate(st, { location: st.locations[QAI], inv: st.inv, success: true });
+eq('Qaitbay success raises local difficulty', S.testDifficultyModifier(st, st.inv, 'will', {}), 2);
+st.round += 1;
+eq('Qaitbay expires next round', S.testDifficultyModifier(st, st.inv, 'will', {}), 0);
+
+st = mk('I');
 st.inv.location = COR;
 S.hooks.investigate(st, { location: st.locations[COR], inv: st.inv, success: true });
 eq('Corniche raises local difficulty', S.testDifficultyModifier(st, st.inv, 'will', {}), 2);
@@ -199,16 +274,15 @@ const vAb = S.locationAbilitiesFor(st, st.locations[VIC], st.inv).find(a => /查
 ok('Victoria ability', !!vAb);
 vAb.use(st, st.inv);
 eq('Victoria draws 1', st.inv.hand.length, 1);
-eq('Victoria keeps deck size after shuffle', st.inv.deck.length, 2);
+eq('Victoria keeps deck size', st.inv.deck.length, 2);
 
-st = mk('III');
-st.inv.location = B3; st.inv.clues = 1;
-const cAb = S.locationAbilitiesFor(st, st.locations[B3], st.inv).find(a => /商贸中心/.test(a.label));
-ok('Commercial Center ability', !!cAb);
-cAb.use(st, st.inv);
-eq('Commercial Center +2 resources', st.inv.resources, 7);
+st = mk('I');
+st.inv.location = WIN;
+eq('Windsor cost +1 with locus', S.cardCostModifier(st, st.inv, { id: '01020', traits: '道具' }, WIN), 1);
+st.enemies.filter(e => e.isLocus && e.location === WIN).forEach(e => { e.health = 0; });
+eq('Windsor cost -1 without locus', S.cardCostModifier(st, st.inv, { id: '01020', traits: '道具' }, WIN), -1);
 
-console.log('\n== Chaos bag ==');
+console.log('\n== 混沌袋 ==');
 st = mk('I');
 st.inv.location = B1;
 eq('skull at locus -3', st.tokenRules.skull(st, st.inv), -3);
@@ -239,61 +313,53 @@ r = E.act(st, { type: 'choose', choice: 'doom' });
 ok('cultist doom choice ok', r.ok);
 ok('doom placed on nearest locus location', Object.keys(st.locations).some(id => st.locations[id].doom > 0));
 
-console.log('\n== Encounters ==');
+console.log('\n== 遭遇 ==');
 st = mk('I');
 const agit = H.spawnEnemy(st, '09657', WIN);
-ok('agitator spawns at nearest key locus', agit && [B1, C1].includes(agit.location));
+ok('provocateur spawns at a key locus site', agit && SITES.includes(agit.location));
 
 st = mk('I');
 const agent = H.spawnEnemy(st, 'dwAgentA', QAI);
 ok('agent concealed and removed from play', !!agent && !st.enemies.some(e => e.key === '09716a'));
 eq('two concealed minis', st.flags.dwMinis.length, 2);
 eq('shadow doom 1', st.flags.dwShadows.length, 1 && st.flags.dwShadows[0].doom);
-ok('minis share shadow', st.flags.dwMinis.every(m => m.shadowKey === st.flags.dwShadows[0].key));
 const opts = S.concealedMiniOptionsAt(st, QAI);
 ok('concealed options listed', opts.length === 2);
 S.exposeConcealedMini(st, st.inv, QAI, opts[0].uid);
 eq('exposed agent discarded (minis gone)', st.flags.dwMinis.length, 0);
-eq('shadow cleared', st.flags.dwShadows.length, 0);
 
 st = mk('I');
-st.inv.location = B1;
-const pulse = { cardId: '09658' };
-H.runEncounterEffect('dwPulse', st, pulse, () => 0.2, st.inv);
+st.inv.location = WIN;
+H.runEncounterEffect('dwPulse', st, { cardId: '09658' }, () => 0.2, st.inv);
 ok('pulse attached to location', (st.attachments || []).some(a => a.targetType === 'location'));
 eq('pulse 1 damage 1 horror', [st.inv.damage, st.inv.horror], [1, 1]);
 
 st = mk('I');
 H.runEncounterEffect('dwSwiftRetreat', st, { cardId: '09728' }, () => 0.2, st.inv);
-ok('swift retreat surges with no agitator', st.logs.some(l => /涌动/.test(l)));
+ok('swift retreat surges with no Coterie enemy', st.logs.some(l => /涌动/.test(l)));
 
-console.log('\n== Linked locations / enemy movement rules ==');
+console.log('\n== 封锁与攻击限制 ==');
 st = mk('I');
-const mvB = { enemy: { key: '09656', name: 'x' }, from: WIN, to: B1, blocked: false };
+const mvB = { enemy: { key: '09656', name: 'x', location: WIN }, from: WIN, to: B1, blocked: false };
 S.hooks.enemyWouldMove(st, mvB);
 ok('enemies blocked from Bourse while loci remain', mvB.blocked === true);
-st.locations[B1].linkedByLocus = false;
-const mvB2 = { enemy: { key: '09656', name: 'x' }, from: WIN, to: B1, blocked: false };
-// 摧毁全部节点后允许进入
-H.defeatEnemy(st, st.enemies.filter(e => e.isLocus)[0]);
+lociOf(st).forEach(e => H.defeatEnemy(st, e));
+const mvB2 = { enemy: { key: '09656', name: 'x', location: WIN }, from: WIN, to: B1, blocked: false };
 S.hooks.enemyWouldMove(st, mvB2);
-ok('Bourse open after one locus dies only when none remain', mvB2.blocked === true);
+ok('Bourse open to enemies when none remain', mvB2.blocked === false);
 
-st = mk('I');
-st.inv.location = QAI;
-const fightBonus = S.fightBonus(st, st.inv, { isLocus: true });
-eq('Bourse locus fight +1 passive', fightBonus, 0);
-st.inv.location = B1;
-eq('Bourse first attack locus +1', S.fightBonus(st, st.inv, { isLocus: true }), 1);
+st = mk('II');
+const mvInv = { enemy: { key: '09656', name: 'x', location: WIN }, from: WIN, to: B2, blocked: false };
+S.hooks.enemyWouldMove(st, mvInv);
+ok('v.II Bourse does not block enemies (blocks investigators)', mvInv.blocked === false);
 
-console.log('\n== Opponent restrictions ==');
 st = mk('I');
 const ag = H.spawnEnemy(st, '09657', WIN); ag.location = QAI; ag.exhausted = false;
 st.inv.location = QAI;
-ok('agitator blocks other targets', !!S.damageBlocked(st, st.inv, { id: 'other' }));
-ok('agitator may be attacked', S.damageBlocked(st, st.inv, { id: ag.id }) === null);
+ok('provocateur blocks other targets', !!S.damageBlocked(st, st.inv, { id: 'other' }));
+ok('provocateur may be attacked', S.damageBlocked(st, st.inv, { id: ag.id }) === null);
 ag.exhausted = true;
-ok('no block when agitator exhausted', S.damageBlocked(st, st.inv, { id: 'other' }) === null);
+ok('no block when provocateur exhausted', S.damageBlocked(st, st.inv, { id: 'other' }) === null);
 
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

@@ -19,10 +19,27 @@
     var RING = [C1, C2, C3, B2, B3, WIN, VIC, QAI, COR, ZAN];
     var KNIGHT = '09654a', BEAST_A = '09655a', BEAST_B = '09655b', BEAST = '09656', AGITATOR = '09657';
     var LOCUS_A = '09653a', LOCUS_B = '09653b', LIGHT = '09659a';
+    // 官方设置（Ancient Evils 核对表 + 各卡卡文）：
+    //   时间 < 20 且“接受” → v.I；时间 < 20 且“拒绝” → v.II；时间 ≥ 20 → v.III。
+    //   每版在场 7 个地点 = 5 固定 + 该版证券交易所 + 该版地下陵墓；其余 4 张地点移出游戏。
+    //   每版 4 个钥匙节点，落在 4 个 Locus Site（温莎宫、维多利亚学院、考尼什滨路、扎内特广场）。
+    var SITES = [WIN, VIC, COR, ZAN];
     var VERSIONS = {
-        I: { bourse: B1, cat: C1, act: '09639', agenda: '09636', doom: 12, locus: LOCUS_A, hp: 3, knight: true, beast: BEAST_A },
-        II: { bourse: B2, cat: C3, act: '09640', agenda: '09637', doom: 14, locus: LOCUS_B, hp: 6, knight: true, beast: null },
-        III: { bourse: B3, cat: C2, act: '09641', agenda: '09638', doom: 14, locus: LOCUS_B, hp: 6, knight: false, beast: BEAST_B }
+        I: {
+            bourse: B1, cat: C1, act: '09639', agenda: '09636', doom: 12, locus: LOCUS_A, hp: 3,
+            locusDoom: 1, guardKnight: true, beastEnemy: BEAST_A,
+            encounter: { dow: 6, scarlet: 4, spatial: 8, corruption: 6, cult: 6 }
+        },
+        II: {
+            bourse: B2, cat: C3, act: '09640', agenda: '09637', doom: 14, locus: LOCUS_B, hp: 6,
+            locusDoom: 0, guardKnight: false, beastEnemy: null,
+            encounter: { dow: 6, enforcer: 2, assassin: 1, swift: 2, scarlet: 4, spatial: 8, corruption: 6 }
+        },
+        III: {
+            bourse: B3, cat: C2, act: '09641', agenda: '09638', doom: 14, locus: LOCUS_B, hp: 6,
+            locusDoom: 0, guardKnight: false, beastEnemy: BEAST_B,
+            encounter: { dow: 6, cleanup: 6, scarlet: 4, spatial: 8, corruption: 6, cult: 6 }
+        }
     };
 
     function log(st, s) { if (H.log) H.log(st, s); }
@@ -34,6 +51,13 @@
     function cardOf(id) { return (E.CARDS || {})[id] || {}; }
     function cardName(id) { var c = cardOf(id); return c.name || String(id); }
     function ver(st) { return VERSIONS[flags(st).dwVersion] || VERSIONS.I; }
+    // 官方版本判定：时间 ≥ 20 → v.III；否则“接受”→ v.I、“拒绝”→ v.II。
+    function determineVersion(st) {
+        var t = Number(flags(st).dwTime);
+        if (isFinite(t) && t >= 20) return 'III';
+        return flags(st).dwChoice === 'refuse' ? 'II' : 'I';
+    }
+    function knightGuard(st) { return flags(st).dwKnightGuard || null; }
     function hard(st) { return st.difficulty === 'hard' || st.difficulty === 'expert'; }
     function keyLight(st) {
         st.keys = st.keys || [];
@@ -127,17 +151,17 @@
         if (!l) return;
         Object.assign(l, { name: name, clues: clues, shroud: shroud, traits: traits, text: text, inPlay: true, revealed: true }, extra || {});
     }
-    polishLoc(B1, '证券交易所（节点护卫）', 2, 2, '亚历山大. 地标', '调查员在此地每回合第一次攻击钥匙节点时，战斗 +1。敌人不能进入本地，除非暗红骑士是唯一在场的钥匙节点。', {});
-    polishLoc(B2, '证券交易所（同志会据点）', 3, 3, '亚历山大. 地标. 同志会', '本地未揭示前不能进入。摧毁其它所有地点的钥匙节点后揭示本地。', {});
-    polishLoc(B3, '证券交易所（商贸中心）', 1, 4, '亚历山大. 地标', '行动：团队花费 1 条线索/人：本回合调查员获得 +2 资源（已获得线索的检定难度改为 -2，改为获得 +1 资源）；每轮一次。', {});
-    polishLoc(WIN, '温莎宫酒店', 1, 2, '亚历山大. 地标', '你在此地打出道具或盟友卡时，费用 -1；打出事件卡时费用 +1。', {});
-    polishLoc(VIC, '维多利亚学院', 1, 4, '亚历山大. 地标', '反应：你在此地抽 1 张牌后，查看牌库顶 2 张，抽取其中 1 张并将另 1 张洗回；每轮一次。', {});
-    polishLoc(QAI, '奎贝堡', 1, 3, '亚历山大. 地标', '强制：你在此地调查失败后，本回合不能在本地发现线索。', {});
-    polishLoc(COR, '考尼什滨路', 1, 2, '亚历山大. 地标', '强制：你在此地成功调查后，本回合在本地进行的其它检定难度 +2。', {});
-    polishLoc(ZAN, '扎内特广场', 1, 3, '亚历山大. 地标', '本地敌人攻击你时战斗 +2。行动：支付 1 行动点，本回合本地敌人攻击时不再获得该加值。', {});
-    polishLoc(C1, '地下陵墓（恶兽之巢）', 2, 5, '亚历山大. 地下. 地标', '行动：意志(4)检定；成功则团队花费 1 条线索/人，给法罗斯之光放置 1 个资源（上限 3），然后本地调查员可控制它。', {});
-    polishLoc(C2, '地下陵墓（血腥联结）', 2, 5, '亚历山大. 地下. 地标', '本地未揭示前不能进入。议程上有 6 个或更多毁灭标记时揭示本地。行动：意志(4)检定；成功则团队花费 1 条线索/人，给法罗斯之光放置 1 个资源（上限 3），然后本地调查员可控制它。深红斗篷的恶兽不能离开本地。', {});
-    polishLoc(C3, '地下陵墓（古代坟墓）', 1, 5, '亚历山大. 地下. 地标', '行动：调查（难度 5）；成功则抽 3 张牌（若改为难度 3，则抽 2 张）。', {});
+    polishLoc(B1, '证券交易所（节点护卫）', 2, 2, '亚历山大. 地标', '除非暗红骑士是唯一在场的钥匙节点，敌人不能进入本地（若敌人会在此生成，改为在相邻地点生成）。行动：本地调查员团队花费 1 条线索：移除任意地点或你控制的资产上的 1 个毁灭标记。任意玩家可触发。', {});
+    polishLoc(B2, '证券交易所（同志会据点）', 3, 3, '亚历山大. 地标', '除非它是唯一在场的钥匙节点，调查员不能进入本地。行动：意志或敏捷(4)检定；成功则本地调查员可团队花费 1 条线索/人，给法罗斯之光放置 1 个资源。然后若法罗斯之光上有 3 个资源，选择本地一名调查员控制它。', {});
+    polishLoc(B3, '证券交易所（商贸中心）', 1, 4, '亚历山大. 地标', '行动：调查。若成功，改为获得 4 资源。你可以把本次检定难度降低 2；若如此做，成功时少获得 2 资源。（团队每轮一次）', {});
+    polishLoc(WIN, '温莎宫酒店', 1, 2, '亚历山大. 地标. 节点所在地', '当你在温莎宫酒店时：若有钥匙节点在此，你打出的每张道具或盟友资产费用 +1；若无钥匙节点在此，费用 -1。', {});
+    polishLoc(VIC, '维多利亚学院', 1, 4, '亚历山大. 地标. 节点所在地', '反应：当你在维多利亚学院并从牌库抽取正好 1 张牌时，改为查看牌库顶 2 张，选择 1 张抽取，另 1 张洗回牌库。（每轮一次）', {});
+    polishLoc(QAI, '奎贝堡', 1, 3, '亚历山大. 地标', '强制：你在奎贝堡成功调查后，本回合在奎贝堡进行的其它检定难度 +2。', {});
+    polishLoc(COR, '考尼什滨路', 1, 2, '亚历山大. 地标. 节点所在地', '强制：考尼什滨路被成功调查后，本回合在考尼什滨路进行的其它检定难度 +2。', {});
+    polishLoc(ZAN, '扎内特广场', 1, 3, '亚历山大. 地标. 节点所在地', '强制：当你在扎内特广场与敌人战斗时，你必须要么花费 1 个行动，要么该敌人本次战斗值 +2。', {});
+    polishLoc(C1, '地下陵墓（恶兽之巢）', 2, 5, '亚历山大. 地下', '除非它是唯一在场的钥匙节点，调查员不能进入本地。行动：意志或敏捷(4)检定；成功则本地调查员可团队花费 1 条线索/人，给法罗斯之光放置 1 个资源。然后若法罗斯之光上有 3 个资源，选择本地一名调查员控制它。', {});
+    polishLoc(C2, '地下陵墓（血腥联结）', 2, 5, '亚历山大. 地下', '本地未揭示前不能进入；深红斗篷的恶兽不能离开本地。强制：当前议程上有 6 个或更多毁灭标记时，揭示本地。行动：意志(6)检定；成功则自动闪避深红斗篷的恶兽（无论它在何处）。（团队每局一次）', {});
+    polishLoc(C3, '地下陵墓（古代坟墓）', 1, 5, '亚历山大. 地下', '行动：调查。若成功，改为抽 3 张牌。你可以把本次检定难度降低 2；若如此做，成功时少抽 1 张牌。（团队每轮一次）', {});
 
     // 连接：环位相邻互连，证券交易所连接全部在场环位。
     var LINKS = {};
@@ -218,22 +242,29 @@
     // ---------- 幕与议程 ----------
     function buildActs(atVersion) {
         var v = VERSIONS[atVersion] || VERSIONS.I;
-        var name = atVersion === 'I' ? '守住钥匙节点' : ('惊弓之鸟（版本' + (atVersion === 'II' ? '二' : '三') + '）');
-        return [{
-            stage: 1, cardId: v.act, name: name, label: '第1幕 · ' + name,
-            clues: 4, autoAdvance: false,
-            text: '目标：团队花费 4 条线索推进（只有一个地点有钥匙节点时，在该地点放置 1 条线索可视为 2 条）。',
-            action: { label: '团队花费线索推进第1幕', use: function(st) { return H.advanceAct(st); } }
-        }];
+        var name = '兔奔（版本' + (atVersion === 'I' ? '一' : atVersion === 'II' ? '二' : '三') + '）';
+        var text = atVersion === 'I'
+            ? '敌方阶段“敌人攻击”步骤中，除标准攻击外，每个已重整的敌人还要攻击其所在地点的每个钥匙节点（如同与该节点交战）；这些攻击造成的恐惧改为伤害。目标：守住钥匙，撑到议程走完（议程会指示推进时机）。'
+            : atVersion === 'II'
+                ? '目标：若暗红骑士被击败，或有调查员控制法罗斯之光，推进。'
+                : '目标：若深红斗篷的恶兽被击败，或有调查员控制法罗斯之光，推进。';
+        var act = { stage: 1, cardId: v.act, name: name, label: '第1幕 · ' + name, clues: 0, autoAdvance: false, text: text };
+        if (atVersion !== 'I') act.action = { label: '推进第1幕（目标达成时）', use: function(st) { return H.advanceAct(st); } };
+        return [act];
     }
     function buildAgenda(atVersion) {
         var v = VERSIONS[atVersion] || VERSIONS.I;
+        var name = '酝酿灾祸（版本' + (atVersion === 'I' ? '一' : atVersion === 'II' ? '二' : '三') + '）';
+        if (atVersion === 'I') {
+            return [{
+                stage: 1, doom: v.doom, cardId: v.agenda, terminal: true, name: name, label: '议程1 · ' + name,
+                text: '每个敌人失去猎手并获得巡逻（最近的带钥匙节点地点）；场上没有其它钥匙节点时，暗红骑士视为钥匙节点。检查毁灭阈值时，其它卡上的毁灭标记从总毁灭中扣除而不是增加。目标：守住骑士！若暗红骑士被击败，推进本议程。'
+            }];
+        }
+        var site = atVersion === 'II' ? '证券交易所' : '地下陵墓';
         return [{
-            stage: 1, doom: v.doom, cardId: v.agenda, terminal: true,
-            label: '议程1 · ' + (atVersion === 'I' ? '守夜' : atVersion === 'II' ? '同志会的报复' : '黑暗的献祭'),
-            text: atVersion === 'I'
-                ? '议程上每有 1 个毁灭标记，其它卡上的毁灭标记视为减少 1 个（两者相减）。到达 12 时推进：骑士带着法罗斯之光离开，进入 R3。'
-                : '到达 14 时推进：每位调查员选择承受 1 点直接伤害与 1 点肉体创伤并把议程翻回、放置 10 个毁灭标记，或全体撤退。'
+            stage: 1, doom: v.doom, cardId: v.agenda, terminal: true, name: name, label: '议程1 · ' + name,
+            text: '场上没有其它钥匙节点时，' + site + '视为钥匙节点。达到 ' + v.doom + ' 毁灭推进：每位调查员选择承受 1 点直接伤害与 1 点肉体创伤并把议程翻回、放置 10 个毁灭标记，或全体撤退。'
         }];
     }
     sc.act = buildActs('I');
@@ -347,16 +378,15 @@
 
     // ---------- 版本初始化 ----------
     sc.setup = [
-        { op: 'log', text: '09635：按 09635 卡面选择版本 I/II/III；仅启用该版本证券交易所与地下陵墓，其余卡放一边。' },
-        { op: 'log', text: '法罗斯之光起始：版本 I 附属暗红骑士；版本 II 在证券交易所（同志会据点）；版本 III 在地下陵墓（血腥联结）。' },
-        { op: 'log', text: '钥匙节点：版本 I/II 使用 09653a（3 血，进胜利区），版本 III 使用 09653b（6 血，移出游戏）。' }
+        { op: 'log', text: '09635：时间 ≥ 20 进入版本三；时间 < 20 时按战役日志“接受/拒绝”分别进入版本一/版本二。' },
+        { op: 'log', text: '在场 7 个地点：5 个固定地点 + 该版本证券交易所与地下陵墓；其余 4 张地点移出游戏。' },
+        { op: 'log', text: '钥匙节点 4 个，放在 4 个节点所在地（温莎宫酒店、维多利亚学院、考尼什滨路、扎内特广场）；版本一每个节点各 1 个毁灭。' }
     ];
     sc.hooks = sc.hooks || {};
     sc.hooks.setup = function(st) {
+        if (!flags(st).dwVersion) flags(st).dwVersion = determineVersion(st);
         var v = ver(st);
-        flags(st).dwVersion = flags(st).dwVersion || 'I';
-        v = ver(st);
-        flags(st).dwLocusLocations = [];
+        flags(st).dwLocusLocations = SITES.slice();
         sc.act = buildActs(flags(st).dwVersion);
         sc.agenda = buildAgenda(flags(st).dwVersion);
         st.act = { stage: 1, clues: 0, cardId: sc.act[0].cardId, name: sc.act[0].name, label: sc.act[0].label, text: sc.act[0].text };
@@ -375,16 +405,9 @@
             l.clues0 = l.clues;
         });
         wireLinks(st);
-        st.locations[v.bourse].revealed = true;
-        if (flags(st).dwVersion === 'II') {
-            st.locations[v.bourse].revealed = false;
-            st.locations[v.bourse].noEnter = true;
-            st.locations[v.bourse].clues = 0;
-        }
+        // 版本 III：地下陵墓起始未揭示（09651 背面：6+ 毁灭才揭示）。
         if (flags(st).dwVersion === 'III') {
             st.locations[v.cat].revealed = false;
-            st.locations[v.cat].noEnter = true;
-            st.locations[v.cat].clues = 0;
         }
         living(st).forEach(function(p) { p.location = QAI; });
         st.start = QAI;
@@ -394,21 +417,32 @@
         st.keys = st.keys || [];
         st.keys = st.keys.filter(function(k) { return k.key !== LIGHT; });
         st.keys.push({ key: LIGHT, cardId: LIGHT, name: '法罗斯之光', side: 'stable', holder: null, location: null, enemyId: null });
-        if (flags(st).dwVersion === 'I' || flags(st).dwVersion === 'II') {
+
+        // 版本 I：暗红骑士作为“被守护对象”在场（不是敌人），法罗斯之光在他的证券交易所。
+        if (flags(st).dwVersion === 'I') {
+            var hp = 4 * countP(st);
+            flags(st).dwKnightGuard = { cardId: '09654b', name: '暗红骑士（守护对象）', location: v.bourse, health: hp, maxHealth: hp, doom: 0 };
+            placeLight(st, v.bourse);
+        }
+        // 版本 II：暗红骑士作为敌人，法罗斯之光附属他。
+        if (flags(st).dwVersion === 'II') {
             var kn = H.spawnEnemy(st, KNIGHT, v.bourse);
             if (kn) { kn.location = v.bourse; attachLight(st, kn); }
         }
-        if (flags(st).dwVersion === 'II') {
-            placeLight(st, v.bourse);
-        } else if (flags(st).dwVersion === 'III') {
-            placeLight(st, v.cat);
-        }
-        // 钥匙节点：两个地点各 1 个（版本 I：证券交易所 + 地下陵墓）
-        spawnLocus(st, v.bourse);
-        spawnLocus(st, v.cat);
+        // 版本 III：法罗斯之光在地下陵墓。
+        if (flags(st).dwVersion === 'III') placeLight(st, v.cat);
+
+        // 钥匙节点：4 个，落在 4 个节点所在地；版本一每个节点 1 个毁灭。
+        SITES.forEach(function(sid) {
+            var lc = spawnLocus(st, sid);
+            if (lc && v.locusDoom) lc.doom = v.locusDoom;
+        });
+        applyLocusBlocks(st);
+
         if (flags(st).dwVersion === 'I') {
             var beastA = H.spawnEnemy(st, BEAST_A, v.cat);
             if (beastA) { beastA.patrolTarget = function(s, e) { return locusLocations(s); }; }
+            applyAgendaOne(st);
         }
         if (flags(st).dwVersion === 'III') {
             var beastB = H.spawnEnemy(st, BEAST_B, v.cat);
@@ -418,12 +452,38 @@
                 attachLight(st, beastB);
             }
         }
-        // 议程 I：所有敌人改为巡逻最近钥匙节点。
-        if (flags(st).dwVersion === 'I') applyAgendaOne(st);
         st.agenda.doom = 0;
+        // 遭遇牌库按版本重建（引擎在建库之后才调用 setup）。
+        var pool = sc.encounters.filter(function(c) { return !c.versions || c.versions.indexOf(flags(st).dwVersion) >= 0; });
+        var deck = [];
+        pool.forEach(function(c) { for (var i = 0; i < (Number(c.quantity) || 1); i++) deck.push(c); });
+        st.encounter = { deck: shuffle(deck), discard: [] };
+        var spec = sc.encounterSpec[flags(st).dwVersion];
+        log(st, '遭遇牌库：官方 ' + spec.total + ' 张；本剧本已接入 ' + spec.mine + ' 张，' + spec.pending.join('、') + ' 待共享组模块。');
         flags(st).dwSetupDone = true;
-        log(st, '09635 版本 ' + flags(st).dwVersion + '：' + loc(st, v.bourse).name + ' + ' + loc(st, v.cat).name + '，起点奎贝堡。');
+        log(st, '09635 版本 ' + flags(st).dwVersion + '：' + loc(st, v.bourse).name + ' + ' + loc(st, v.cat).name + '，4 个钥匙节点，起点奎贝堡。');
     };
+
+    // 官方封锁：v.I 地下陵墓、v.II 证券交易所在“不是唯一钥匙节点”时禁止调查员进入；
+    // v.III 地下陵墓始终禁止进入；v.I 证券交易所只禁止敌人进入（不设 noEnter）。
+    function applyLocusBlocks(st) {
+        var v = ver(st);
+        var n = loci(st).length;
+        var b = loc(st, v.bourse), c = loc(st, v.cat);
+        if (!b || !c) return;
+        if (flags(st).dwVersion === 'II') {
+            b.noEnter = n > 0;
+            b.revealed = n === 0;
+        }
+        if (flags(st).dwVersion === 'I') {
+            c.noEnter = n > 0;
+            c.revealed = true;
+        }
+        if (flags(st).dwVersion === 'III') {
+            c.noEnter = !c.revealed;
+        }
+        if (flags(st).dwVersion === 'II' && n === 0 && !b.revealed) revealBourse(st);
+    }
 
     function applyAgendaOne(st) {
         (st.enemies || []).forEach(function(e) {
@@ -438,14 +498,16 @@
     sc.hooks.actAdvanced = function(st, p) {
         // 单幕结构：推进即结束。用 override 让引擎停在结局而不是报“已推进过”。
         st.actAdvanceOverride = { ok: true, state: st };
-        spendGroupClues(st, 4);
         if (flags(st).dwVersion === 'II') { H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text); return; }
         if (flags(st).dwVersion === 'III') {
-            var k = keyLight(st);
-            var withKnight = !!(k && k.holder) || !!flags(st).dwKnightDefeated;
-            H.endGame(st, withKnight ? 'R5' : 'R6', ((withKnight ? sc.resolutions.R5 : sc.resolutions.R6) || {}).text);
+            var sirry = flags(st).dwSide === 'sirry';
+            H.endGame(st, sirry ? 'R6' : 'R5', ((sirry ? sc.resolutions.R6 : sc.resolutions.R5) || {}).text);
             return;
         }
+        // 版本一 09639 背面：恶兽与在场钥匙节点进胜利区 → R1。
+        (st.enemies || []).forEach(function(e) {
+            if (e && (e.key === BEAST_A || e.isLocus)) { e.victoryDisplay = true; }
+        });
         H.endGame(st, 'R1', (sc.resolutions.R1 || {}).text);
     };
     sc.hooks.agendaDoomGuard = function(st) {
@@ -454,7 +516,7 @@
             var eff = (Number(st.agenda.doom) || 0) - allDoomOnCards(st);
             if (eff >= Number(st.agenda.max)) {
                 log(st, '议程有效毁灭 ' + eff + '（议程 ' + st.agenda.doom + ' − 其它卡 ' + allDoomOnCards(st) + '）达到 ' + st.agenda.max + '，推进议程。');
-                H.advanceAgenda(st);
+                advanceAgendaOne(st);
             } else {
                 log(st, '其它卡上的毁灭标记压制了议程：有效毁灭 ' + eff + '/' + st.agenda.max + '。');
             }
@@ -462,12 +524,28 @@
         }
         if ((Number(st.agenda.doom) || 0) >= Number(st.agenda.max)) H.advanceAgenda(st);
     };
-    sc.hooks.agendaAdvanced = function(st, p) {
-        if (!p || !p.terminal) return;
-        if (flags(st).dwVersion === 'I') {
+    // 版本一议程只有一阶段：骑士被击败 → R3；否则按背面推进幕 → R1。
+    function advanceAgendaOne(st) {
+        if (flags(st).dwKnightDefeated) {
+            log(st, '暗红骑士被击败：议程推进，直接进入 R3。');
             H.endGame(st, 'R3', (sc.resolutions.R3 || {}).text);
             return;
         }
+        log(st, '议程走到尽头：按 09636 背面推进幕，幕背面把恶兽与在场钥匙节点加入胜利区，结算 R1。');
+        (st.enemies || []).forEach(function(e) {
+            if (e && (e.key === BEAST_A || e.isLocus)) { e.victoryDisplay = true; }
+        });
+        H.endGame(st, 'R1', (sc.resolutions.R1 || {}).text);
+    }
+    sc.advanceAgendaOne = function(st) { return advanceAgendaOne(st); };
+    sc.hooks.agendaAdvanced = function(st, p) {
+        if (!p) return;
+        if (flags(st).dwVersion === 'I') {
+            if (!p.terminal && !p.loop) return;   // 单阶段议程的推进由 advanceAgendaOne 处理
+            advanceAgendaOne(st);
+            return;
+        }
+        if (!p.terminal) return;
         // 版本 II/III 背面：承受 1 直接伤害 + 1 肉体创伤并翻回放 10 毁灭，或全体撤退。
         H.queueChoice(st, {
             id: 'dwAgendaBack', kind: 'custom', inv: (living(st)[0] || {}).id || null,
@@ -496,28 +574,20 @@
             var k = keyLight(st);
             var holder = living(st)[0];
             if (holder && k && !k.holder) giveLightTo(st, holder.id);
-            if (flags(st).dwVersion === 'I') {
-                log(st, '暗红骑士被击败：推进议程（R3）。');
-                H.advanceAgenda(st);
-            } else {
-                log(st, '暗红骑士被击败：推进幕（R2）。');
-                H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text);
-            }
+            log(st, '暗红骑士被击败：幕目标达成，进入 R2。');
+            H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text);
             return;
         }
         if (e.key === BEAST_B) {
+            flags(st).dwBeastDefeated = true;
             var light = keyLight(st);
             if (light && light.enemyId === e.id) {
                 var any = living(st)[0];
                 if (any) giveLightTo(st, any.id);
             }
-            log(st, '深红斗篷的恶兽被击败：进入结局。');
-            if (flags(st).dwVersion === 'III') {
-                var held = keyLight(st) && keyLight(st).holder;
-                H.endGame(st, held ? 'R5' : 'R6', ((held ? sc.resolutions.R5 : sc.resolutions.R6) || {}).text);
-            } else {
-                H.advanceAct(st);
-            }
+            log(st, '深红斗篷的恶兽被击败：幕目标达成。');
+            var sirry = flags(st).dwSide === 'sirry';
+            H.endGame(st, sirry ? 'R6' : 'R5', ((sirry ? sc.resolutions.R6 : sc.resolutions.R5) || {}).text);
             return;
         }
         if (e.key === AGITATOR) {
@@ -552,8 +622,8 @@
             e.hunter = false; e.patrol = true;
             if (!e.patrolTarget) e.patrolTarget = function(s, en) { return locusLocations(s); };
         }
-        // 敌人不能进入证券交易所（版本 I/II）
-        if ((flags(st).dwVersion === 'I' || flags(st).dwVersion === 'II') && e.location === v.bourse) {
+        // 敌人不能进入证券交易所（版本 I；若会在此生成，改为在相邻地点生成）
+        if (flags(st).dwVersion === 'I' && e.location === v.bourse && loci(st).length) {
             var exit = (loc(st, v.bourse).links || [])[0];
             if (exit) e.location = exit;
         }
@@ -572,10 +642,9 @@
             return;
         }
         if (e.isLocus) { req.blocked = true; return; }
-        if ((flags(st).dwVersion === 'I' || flags(st).dwVersion === 'II') && req.to === v.bourse) {
-            var allowed = false;
-            if (flags(st).dwVersion === 'I') allowed = !loci(st).length && alive(st, KNIGHT).length > 0;
-            else allowed = !loci(st).length;
+        // 版本 I：敌人不能进入证券交易所（除非暗红骑士是唯一钥匙节点；此版本骑士是守护对象，以其在场计）。
+        if (flags(st).dwVersion === 'I' && req.to === v.bourse) {
+            var allowed = !loci(st).length && !!knightGuard(st);
             if (!allowed) {
                 req.blocked = true;
                 log(st, e.name + ' 不能进入' + loc(st, v.bourse).name + '（钥匙节点仍在别处）。');
@@ -594,10 +663,9 @@
     sc.hooks.investigate = function(st, p) {
         var l = p && p.location, inv = p && p.inv;
         if (!l || !inv) return;
-        if (l.id === QAI && !p.success) {
-            l.investigateNoClues = true;
-            flags(st).dwQaiFail = true;
-            log(st, '奎贝堡：调查失败，本回合不能在本地发现线索。');
+        if (l.id === QAI && p.success) {
+            flags(st).dwQaiRound = st.round;
+            log(st, '奎贝堡：本回合在奎贝堡的其它检定难度 +2。');
         }
         if (l.id === COR && p.success) {
             flags(st).dwCornicheRound = st.round;
@@ -611,13 +679,10 @@
         });
         flags(st).dwCornicheRound = 0;
         flags(st).dwQaiFail = false;
-        // 版本 II：其它地点的钥匙节点全部被摧毁后揭示证券交易所。
-        var v = ver(st);
-        if (flags(st).dwVersion === 'II' && !loc(st, v.bourse).revealed) {
-            if (!loci(st).length) revealBourse(st);
-        }
+        // 版本 II 证券交易所 / 版本 I 地下陵墓：钥匙节点全毁后才可进入。
+        applyLocusBlocks(st);
         // 版本 III：议程 6+ 毁灭揭示地下陵墓。
-        if (flags(st).dwVersion === 'III' && !loc(st, v.cat).revealed) {
+        if (flags(st).dwVersion === 'III' && !loc(st, ver(st).cat).revealed) {
             if ((Number(st.agenda.doom) || 0) >= 6) revealCatacombs(st);
         }
     };
@@ -772,6 +837,7 @@
         var out = [];
         if (!l || l.inPlay === false) return out;
         var v = ver(st);
+        var ver3 = flags(st).dwVersion;
         var locus = locusAt(st, l.id);
         if (locus) {
             out.push({
@@ -790,51 +856,70 @@
                     return { text: '你攻击钥匙节点。' };
                 }
             });
-            if (l.id === v.bourse && flags(st).dwVersion === 'I') {
+            // 09653a：花费 1 条线索，对钥匙节点造成 2 点伤害。
+            if (locus.locusCard === LOCUS_A) {
                 out.push({
-                    label: '本地每回合第一次攻击节点：战斗 +1（被动）', cost: 0,
-                    can: function() { return '自动生效：请直接攻击。'; },
-                    use: function() { return { text: '被动能力，无需手动触发。' }; }
+                    label: '花费 1 条线索：对钥匙节点造成 2 点伤害', cost: 1,
+                    can: function(s, i) { return ((i && i.clues) || 0) >= 1 ? null : '需要 1 条线索。'; },
+                    use: function(s, i) {
+                        var e = locusAt(s, l.id);
+                        if (!e) return { ok: false, msg: '这里没有钥匙节点。' };
+                        i.clues = Math.max(0, (Number(i.clues) || 0) - 1);
+                        e.health = Math.max(0, Number(e.health) - 2);
+                        log(s, i.name + ' 花费 1 条线索，对钥匙节点造成 2 点伤害（剩余 ' + e.health + '）。');
+                        if (e.health <= 0) H.defeatEnemy(s, e);
+                        return { text: '钥匙节点受到 2 点伤害。' };
+                    }
+                });
+            }
+            // 09653b：花费 1 条线索，意志(2) 治疗 1 点，每超 1 点多治 1 点。
+            if (locus.locusCard === LOCUS_B) {
+                out.push({
+                    label: '花费 1 条线索：意志(2) 治疗钥匙节点', cost: 1,
+                    can: function(s, i) { return ((i && i.clues) || 0) >= 1 ? null : '需要 1 条线索。'; },
+                    use: function(s, i) {
+                        i.clues = Math.max(0, (Number(i.clues) || 0) - 1);
+                        H.runTestThen(s, 'will', 2, Math.random, { inv: i }, function(ok, margin) {
+                            var e = locusAt(s, l.id);
+                            if (!e) return;
+                            var n = ok ? (1 + Math.max(0, Number(margin) || 0)) : 0;
+                            if (!n) { log(s, '意志(2)失败：没有治疗。'); return; }
+                            e.health = Math.min(Number(e.maxHealth) || 6, Number(e.health) + n);
+                            log(s, i.name + ' 治疗钥匙节点 ' + n + ' 点（' + e.health + '/' + (e.maxHealth || 6) + '）。');
+                        });
+                        return { text: '你进行意志(2)检定。' };
+                    }
                 });
             }
         }
-        if (l.id === v.bourse) {
+        // 09642（版本一）：团队花费 1 条线索，移除任意地点或你控制的资产上的 1 个毁灭标记。
+        if (ver3 === 'I' && l.id === v.bourse) {
             out.push({
-                label: '团队花费线索：移除 1 个毁灭标记', cost: 1,
-                can: function(s) { return groupClues(s) >= countP(s) ? null : '线索不足（需要 ' + countP(s) + ' 条）。'; },
+                label: '团队花费 1 条线索：移除 1 个毁灭标记', cost: 0,
+                can: function(s) { return groupClues(s) >= 1 ? null : '线索不足（需要 1 条）。'; },
                 use: function(s, i) {
-                    spendGroupClues(s, countP(s));
+                    spendGroupClues(s, 1);
+                    var g = knightGuard(s);
+                    if (g && Number(g.doom) > 0) { g.doom -= 1; log(s, '移除暗红骑士上的 1 个毁灭标记。'); return { text: '移除 1 个毁灭标记。' }; }
                     var target = null;
                     Object.keys(s.locations || {}).forEach(function(id) {
                         var x = s.locations[id];
                         if (!target && x && x.inPlay !== false && Number(x.doom) > 0) target = x;
                     });
                     if (target) { target.doom -= 1; log(s, '移除' + target.name + '上的 1 个毁灭标记。'); }
-                    else { flags(s).dwDoomRemovedElse = true; log(s, '没有可移除的毁灭标记。'); }
-                    return { text: '团队花费 ' + countP(s) + ' 条线索。' };
+                    else log(s, '没有可移除的毁灭标记。');
+                    return { text: '团队花费 1 条线索。' };
                 }
             });
         }
-        if (l.id === v.bourse && flags(st).dwVersion === 'III') {
+        // 09643（版本二）/09650（版本一）：意志或敏捷(4)，成功则团队花费 1 条线索/人，给法罗斯之光放 1 资源。
+        if ((ver3 === 'II' && l.id === v.bourse) || (ver3 === 'I' && l.id === v.cat)) {
             out.push({
-                label: '商贸中心：团队花费线索换资源', cost: 1,
-                can: function(s) { return flags(s).dwCommerceRound === s.round ? '本回合已经使用过。' : (groupClues(s) >= countP(s) ? null : '线索不足。'); },
-                use: function(s, i) {
-                    flags(s).dwCommerceRound = s.round;
-                    spendGroupClues(s, countP(s));
-                    living(s).forEach(function(p) { p.resources = (Number(p.resources) || 0) + 2; });
-                    log(s, '商贸中心：全体调查员各获得 2 资源。');
-                    return { text: '团队花费 ' + countP(s) + ' 条线索，全体 +2 资源。' };
-                }
-            });
-        }
-        if (l.id === v.cat) {
-            out.push({
-                label: '地下陵墓：给法罗斯之光放 1 资源', cost: 1,
-                can: function(s) { return groupClues(s) >= countP(s) ? null : '线索不足。'; },
+                label: '意志/敏捷(4)：团队花费 1 条线索/人，给法罗斯之光放 1 资源', cost: 1,
+                can: function(s) { return groupClues(s) >= countP(s) ? null : '线索不足（需要 ' + countP(s) + ' 条）。'; },
                 use: function(s, i) {
                     H.runTestThen(s, 'will', 4, Math.random, { inv: i }, function(ok) {
-                        if (!ok) { log(s, '意志检定失败，无法给法罗斯之光放资源。'); return; }
+                        if (!ok) { log(s, '检定失败：无法给法罗斯之光放资源。'); return; }
                         spendGroupClues(s, countP(s));
                         var sa = ensureLight(s);
                         sa.resources = Math.min(3, (Number(sa.resources) || 0) + 1);
@@ -844,26 +929,68 @@
                             if (p) takeControl(s, p);
                         }
                     });
-                    return { text: '你进行意志(4)检定。' };
+                    return { text: '你进行意志或敏捷(4)检定。' };
                 }
             });
-            if (l.id === C3) {
-                out.push({
-                    label: '古代坟墓：调查并抽牌', cost: 1,
-                    use: function(s, i) {
-                        H.runTestThen(s, 'int', 5, Math.random, { inv: i }, function(ok) {
-                            if (!ok) { log(s, '调查失败，古代坟墓没有给出答案。'); return; }
-                            H.drawCards(s, i, 3);
-                            log(s, i.name + ' 从古代坟墓抽 3 张牌。');
-                        });
-                        return { text: '你调查古代坟墓。' };
-                    }
-                });
-            }
+        }
+        // 09644（版本三）：调查，成功改为获得 4 资源；可降 2 难度，则改得 2 资源。
+        if (ver3 === 'III' && l.id === v.bourse) {
+            out.push({
+                label: '调查：成功改为获得 4 资源（可降 2 难度改得 2）', cost: 1,
+                can: function(s) { return flags(s).dwBourseRound === s.round ? '本回合已经使用过。' : null; },
+                use: function(s, i) {
+                    flags(s).dwBourseRound = s.round;
+                    var easy = !!flags(s).dwEasyTest;
+                    var diff = easy ? Math.max(0, (Number(l.shroud) || 4) - 2) : (Number(l.shroud) || 4);
+                    var gain = easy ? 2 : 4;
+                    H.runTestThen(s, 'int', diff, Math.random, { inv: i }, function(ok) {
+                        if (!ok) { log(s, '调查失败：没有获得资源。'); return; }
+                        i.resources = (Number(i.resources) || 0) + gain;
+                        log(s, i.name + ' 在商贸中心获得 ' + gain + ' 资源（替代发现线索）。');
+                    });
+                    return { text: '你调查商贸中心。' };
+                }
+            });
+        }
+        // 09652（版本二）：调查，成功改为抽 3 张；可降 2 难度改抽 2 张。
+        if (ver3 === 'II' && l.id === v.cat) {
+            out.push({
+                label: '调查：成功改为抽 3 张（可降 2 难度改抽 2）', cost: 1,
+                can: function(s) { return flags(s).dwCatRound === s.round ? '本回合已经使用过。' : null; },
+                use: function(s, i) {
+                    flags(s).dwCatRound = s.round;
+                    var easy = !!flags(s).dwEasyTest;
+                    var diff = easy ? Math.max(0, (Number(l.shroud) || 5) - 2) : (Number(l.shroud) || 5);
+                    var n = easy ? 2 : 3;
+                    H.runTestThen(s, 'int', diff, Math.random, { inv: i }, function(ok) {
+                        if (!ok) { log(s, '调查失败：没有抽牌。'); return; }
+                        H.drawCards(s, i, n);
+                        log(s, i.name + ' 从古代坟墓抽 ' + n + ' 张牌（替代发现线索）。');
+                    });
+                    return { text: '你调查古代坟墓。' };
+                }
+            });
+        }
+        // 09651（版本三）：意志(6)，成功自动闪避恶兽（无论位置）。团队每局一次。
+        if (ver3 === 'III' && l.id === v.cat && l.revealed) {
+            out.push({
+                label: '意志(6)：自动闪避深红斗篷的恶兽（每局一次）', cost: 1,
+                can: function(s) { return flags(s).dwCatEvadeUsed ? '本局已经使用过。' : null; },
+                use: function(s, i) {
+                    H.runTestThen(s, 'will', 6, Math.random, { inv: i }, function(ok) {
+                        if (!ok) { log(s, '意志(6)失败：恶兽没有被闪避。'); return; }
+                        flags(s).dwCatEvadeUsed = true;
+                        var b = alive(s, BEAST_B)[0];
+                        if (b) { b.exhausted = true; log(s, '恶兽被自动闪避并横置（无论它在何处）。'); }
+                        else log(s, '场上没有恶兽可闪避。');
+                    });
+                    return { text: '你进行意志(6)检定。' };
+                }
+            });
         }
         if (l.id === VIC) {
             out.push({
-                label: '维多利亚学院：查看牌库顶 2 张抽 1', cost: 0,
+                label: '维多利亚学院：查看牌库顶 2 张抽 1（每轮一次）', cost: 0,
                 can: function(s) { return flags(s).dwVicRound === s.round ? '本回合已经使用过。' : null; },
                 use: function(s, i) {
                     flags(s).dwVicRound = s.round;
@@ -878,19 +1005,12 @@
         }
         if (l.id === ZAN) {
             out.push({
-                label: '扎内特广场：本回合敌人攻击不再 +2', cost: 1,
-                can: function(s) { return flags(s).dwZanRound === s.round ? '本回合已经使用过。' : null; },
+                label: '扎内特广场：本次战斗花费 1 行动，敌人不再 +2 战斗', cost: 1,
                 use: function(s) {
                     flags(s).dwZanRound = s.round;
-                    log(s, '扎内特广场：本回合本地敌人攻击不再获得 +2 战斗。');
-                    return { text: '本回合本地敌人攻击不再 +2。' };
+                    log(s, '扎内特广场：本轮战斗已支付 1 行动，敌人不再 +2 战斗。');
+                    return { text: '本回合在扎内特广场战斗不再 +2。' };
                 }
-            });
-        }
-        if (l.id === COR) {
-            out.push({
-                label: '考尼什滨路：调查（成功后在本地其它检定 +2 难度）', cost: 1,
-                use: function(s, i) { return null; }
             });
         }
         // 法罗斯之光相关：所在地点可取回
@@ -916,32 +1036,38 @@
         });
     }
     function checkLocusObjectives(st) {
-        var v = ver(st);
-        if (flags(st).dwVersion === 'II' && !loc(st, v.bourse).revealed && !loci(st).length) revealBourse(st);
+        applyLocusBlocks(st);
     }
     function checkLightObjective(st) {
         var k = keyLight(st);
         if (!k || !k.holder) return;
         if (flags(st).dwVersion === 'II') {
-            log(st, '控制法罗斯之光：推进幕（R2）。');
+            log(st, '控制法罗斯之光：幕目标达成（R2）。');
             H.endGame(st, 'R2', (sc.resolutions.R2 || {}).text);
         }
         if (flags(st).dwVersion === 'III') {
-            log(st, '控制法罗斯之光：按战役日志进入 R5。');
-            H.endGame(st, 'R5', (sc.resolutions.R5 || {}).text);
+            var sirry = flags(st).dwSide === 'sirry';
+            log(st, '控制法罗斯之光：按战役日志进入 ' + (sirry ? 'R6' : 'R5') + '。');
+            H.endGame(st, sirry ? 'R6' : 'R5', ((sirry ? sc.resolutions.R6 : sc.resolutions.R5) || {}).text);
         }
     }
 
     // ---------- 遭遇 ----------
+    // 《Dogs of War》本组共 6 张（节点脉冲 ×2、猩红野兽 ×2、同志会煽动者 ×2），三版都在池中。
+    // 《Swift Retreat》只在版本二出现（官方 2 张）。
+    // 其余官方组（Scarlet Sorcery 4 / Spatial Anomaly 8 / Spreading Corruption 6 / Dark Cult 6 /
+    // Cleanup Crew 6 / Coterie Enforcer 2 / Coterie Assassin 1）属 TSK 共享组，尚未移植，见 audit 保真边界。
     sc.encounters = [
         { key: '09658', cardId: '09658', name: '节点脉冲', traits: '诡计. 巫术', custom: 'dwPulse', quantity: 2 },
         { key: '09656', cardId: '09656', name: '猩红野兽', traits: '怪物. 生物', enemy: BEAST, quantity: 2 },
-        { key: '09657', cardId: '09657', name: '同志会煽动者', traits: '人形. 同志会', enemy: AGITATOR, quantity: 1 },
-        { key: '09716a', cardId: '09716a', name: '同志会特工', traits: '人形. 同志会. 隐匿', enemy: 'dwAgentA', quantity: 1 },
-        { key: '09716b', cardId: '09716b', name: '同志会特工', traits: '人形. 同志会. 隐匿', enemy: 'dwAgentB', quantity: 1 },
-        { key: '09716c', cardId: '09716c', name: '同志会特工', traits: '人形. 同志会. 隐匿', enemy: 'dwAgentC', quantity: 1 },
-        { key: '09728', cardId: '09728', name: '溜之大吉', traits: '诡计. 阴谋', custom: 'dwSwiftRetreat', surgeIfNoClues: true, concealed: 2, peril: false, quantity: 2 }
+        { key: '09657', cardId: '09657', name: '同志会煽动者', traits: '人形. 同志会', enemy: AGITATOR, quantity: 2 },
+        { key: '09728', cardId: '09728', name: '溜之大吉', traits: '诡计. 阴谋', custom: 'dwSwiftRetreat', versions: ['II'], quantity: 2 }
     ];
+    sc.encounterSpec = {
+        I: { total: 30, mine: 6, pending: ['Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6', 'Dark Cult 6'] },
+        II: { total: 29, mine: 8, pending: ['Coterie Enforcer 2', 'Coterie Assassin 1', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6'] },
+        III: { total: 36, mine: 6, pending: ['Cleanup Crew 6', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6', 'Dark Cult 6'] }
+    };
     E.registerEncounterEffect('dwPulse', function(st, card, rng, inv) {
         if (!inv) return { ok: true };
         var target = nearestLocus(st, inv.location);
@@ -1009,10 +1135,11 @@
     // ---------- 难度/费用/敌人修正 ----------
     sc.cardCostModifier = function(st, inv, card, at) {
         var extra = 0;
+        // 09645 温莎宫酒店：本地有钥匙节点 → 道具/盟友 +1；无钥匙节点 → -1。
         if (at === WIN || (inv && inv.location === WIN)) {
-            var traits = String(cardOf(card && (card.id || card.cardId)) || (card || {}).traits || '');
-            if (/道具|Item|盟友|Ally/i.test(traits)) extra -= 1;
-            if (/事件|Event/i.test(String((card || {}).type || ''))) extra += 1;
+            var db = cardOf(card && (card.id || card.cardId)) || {};
+            var traits = String((card && card.traits) || db.traits || '');
+            if (/道具|Item|盟友|Ally/i.test(traits)) extra += locusHereAt(st, WIN) ? 1 : -1;
         }
         if (flags(st).dwLightDiscount === st.round && inv) {
             var k = keyLight(st);
@@ -1028,6 +1155,7 @@
     sc.testDifficultyModifier = function(st, inv, statKey, info) {
         var d = 0;
         if (flags(st).dwCornicheRound === st.round && inv && inv.location === COR) d += 2;
+        if (flags(st).dwQaiRound === st.round && inv && inv.location === QAI) d += 2;
         return d;
     };
     sc.enemyBonus = function(st, e, key) {
@@ -1054,11 +1182,47 @@
         if (ag && e.id !== ag.id) return '同志会煽动者重整中：本地调查员不能攻击其它名称的敌人。';
         return null;
     };
-    // 版本 I 证券交易所：每回合第一次攻击钥匙节点战斗 +1
-    sc.fightBonus = function(st, inv, e) {
-        var v = ver(st);
-        if (e && e.isLocus && inv && inv.location === v.bourse && flags(st).dwVersion === 'I') return 1;
-        return 0;
+    // 版本一：暗红骑士＝被守护对象（09654b），不是可攻击的敌人。
+    // 场上没有其它钥匙节点时，按 09636 视为钥匙节点，会被敌人攻击。
+    function damageKnightGuard(st, n, why) {
+        var g = knightGuard(st);
+        if (!g || g.health <= 0) return;
+        var d = Math.max(0, Number(n) || 0);
+        g.health = Math.max(0, Number(g.health) - d);
+        log(st, '暗红骑士（守护对象）受到 ' + d + ' 点伤害（' + why + '），剩余 ' + g.health + '/' + g.maxHealth + '。');
+        if (g.health <= 0) {
+            flags(st).dwKnightDefeated = true;
+            log(st, '暗红骑士被击败：推进议程（R3）。');
+            H.advanceAgenda(st);
+        }
+    }
+    sc.knightGuard = function(st) { return knightGuard(st); };
+    sc.hooks.enemyPhaseStart = function(st) {
+        flags(st).dwReadySnapshot = (st.enemies || []).filter(function(e) {
+            return e && e.health > 0 && !e.isLocus && !e.exhausted && !e.bystander;
+        }).map(function(e) { return e.id; });
+    };
+    // 09639：敌方阶段“敌人攻击”步骤，已重整的敌人额外攻击其所在地点的每个钥匙节点，恐惧改为伤害。
+    sc.hooks.enemyPhaseEnd = function(st) {
+        if (flags(st).dwVersion !== 'I') return;
+        var ids = flags(st).dwReadySnapshot || [];
+        flags(st).dwReadySnapshot = [];
+        ids.forEach(function(id) {
+            if (st.phase === 'ended') return;
+            var e = (st.enemies || []).filter(function(x) { return x.id === id; })[0];
+            if (!e || e.health <= 0) return;
+            var dmg = (Number(e.damage) || 0) + (Number(e.horror) || 0);
+            if (dmg <= 0) return;
+            loci(st).filter(function(l) { return l.location === e.location; }).forEach(function(l) {
+                l.health = Math.max(0, Number(l.health) - dmg);
+                log(st, e.name + ' 攻击' + loc(st, l.location).name + '的钥匙节点（恐惧转为伤害），节点剩余 ' + l.health + '。');
+                if (l.health <= 0) H.defeatEnemy(st, l);
+            });
+            if (!loci(st).length) {
+                var g = knightGuard(st);
+                if (g && g.location === e.location && g.health > 0) damageKnightGuard(st, dmg, '被' + e.name + '攻击');
+            }
+        });
     };
 
     // ---------- 结局 ----------
@@ -1075,15 +1239,19 @@
 
     // ---------- 状态 ----------
     sc.canAdvanceAct = function(st) {
-        var v = ver(st);
-        if (Number(st.act && st.act.stage) === 1) {
-            if (groupClues(st) < 4) return '团队需要至少 4 条线索才能推进第1幕。';
-            if (flags(st).dwVersion === 'II' && loc(st, v.bourse) && !loc(st, v.bourse).revealed) {
-                // 版本 II 允许在其它地点凑线索推进，但证券交易所未揭示时仍可推进。
-            }
-            return null;
+        if (Number(st.act && st.act.stage) !== 1) return null;
+        var ver = flags(st).dwVersion;
+        if (ver === 'I') return '版本一的幕不在玩家主动推进：议程走完时按其背面推进。';
+        if (ver === 'II') {
+            if (flags(st).dwKnightDefeated) return null;
+            var k = keyLight(st);
+            if (k && k.holder) return null;
+            return '目标未达成：需击败暗红骑士，或由调查员控制法罗斯之光。';
         }
-        return null;
+        if (flags(st).dwBeastDefeated) return null;
+        var k3 = keyLight(st);
+        if (k3 && k3.holder) return null;
+        return '目标未达成：需击败深红斗篷的恶兽，或由调查员控制法罗斯之光。';
     };
     sc.statusFor = function(st) {
         var lines = [];
