@@ -104,6 +104,28 @@ p.location = P('08686');
 S.hooks.roundEnd(st);
 ok('有计划且高塔尽毁进入结局1', st.phase === 'ended' && st.resolution.result === 'win' && /结局1/.test(st.resolution.text || scText(st)));
 
+console.log('\n== 最终幻景：坡道离开费用 ==');
+st = mk(); p = st.players[0];
+p.stats.agi = 99; p.actions = 20; p.clues = 1;
+S.beginPartTwo(st);
+Object.keys(st.locations).filter((k) => st.locations[k].tower).forEach((k) => { st.locations[k].towerHealth = 0; st.locations[k].destroyed = true; });
+S.beginFinale(st);
+p.clues = 1;
+eq('调查员在最左坡道', p.location, P('08685a'));
+const moveToRamp = E.act(st, { type: 'move', to: P('08685b') }, p.id, () => 0.2);
+ok('离开坡道先询问额外费用', moveToRamp.ok === true && !!st.pendingChoice);
+ok('费用选择含检定与花线索两项', st.pendingChoice.options.length >= 2 && /敏捷/.test(st.pendingChoice.options[0].label));
+st.pendingChoice.choice = 'test|' + P('08685b');
+S.hooks.choiceResolved(st);
+eq('敏捷成功通过坡道', p.location, P('08685b'));
+eq('坡道移动消耗 1 行动点', p.actions, 19);
+p.location = P('08685a'); p.actions = 20; p.clues = 1;
+E.act(st, { type: 'move', to: P('08685b') }, p.id, () => 0.2);
+st.pendingChoice.choice = 'auto|' + P('08685b');
+S.hooks.choiceResolved(st);
+eq('花 1 线索自动通过坡道', p.location, P('08685b'));
+eq('线索已支付', p.clues, 0);
+
 console.log('\n== Part I 同地点双激活封印爆炸 ==');
 st = mk(); p = st.players[0];
 st.flags.heartSeals.a = 'active'; st.flags.heartSeals.b = 'active';

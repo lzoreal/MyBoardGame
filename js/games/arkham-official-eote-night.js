@@ -131,7 +131,7 @@
       label: '行动：谈判伊札法拉（意志或智力，难度=深渊之力）',
       custom: function (state, who, e, action, rng) {
         var diff = Math.max(1, force(state));
-        return H.runTestThen(state, 'will', diff, rng || state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+        return H.runTestThen(state, 'will', diff, rng || state.rng || Math.random, { inv: who }, function (ok) {
           if (!ok) {
             log(state, '谈判失败：伊札法拉拒绝了你，深渊之力增强 1。');
             boost(state, 1);
@@ -306,7 +306,7 @@
               var pay = Math.min(5, Number(who.resources) || 0);
               who.resources -= pay; diff -= pay;
             }
-            return H.runTestThen(state, stat, Math.max(1, diff), state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+            return H.runTestThen(state, stat, Math.max(1, diff), state.rng || Math.random, { inv: who }, function (ok) {
               if (!ok) { if (e && H.enemyAttackNow) H.enemyAttackNow(state, e, who, e.damage, e.horror); return { ok: true, text: '谈判失败，敌人攻击你。' }; }
               return succeed();
             });
@@ -344,7 +344,7 @@
       out.push({
         label: '行动：谈判营地研究者（智力 2，查看牌堆顶）', cost: 1,
         use: function (state, who) {
-          return H.runTestThen(state, 'int', 2, state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+          return H.runTestThen(state, 'int', 2, state.rng || Math.random, { inv: who }, function (ok) {
             if (!ok) return { ok: true, text: '研究者没有理你。' };
             var deck = state.flags.nightExplore || [];
             log(state, '查看探索牌堆顶：' + deck.slice(0, 2).map(function (x) { return (loc(state, x) || {}).name; }).join('、'));
@@ -431,7 +431,7 @@
       out.push({
         label: story.label, cost: 1,
         use: function (state, who) {
-          return H.runTestThen(state, story.stat, story.diff, state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+          return H.runTestThen(state, story.stat, story.diff, state.rng || Math.random, { inv: who }, function (ok) {
             if (!ok) { if (H.takeHorror) H.takeHorror(state, who, 1); return { ok: true, text: '检定失败。' }; }
             state.flags[story.flag] = true;
             log(state, l.name + ' 故事面翻开。');

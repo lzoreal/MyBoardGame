@@ -265,7 +265,7 @@
             return { ok: true, text: '你控制了 seal_' + s };
           }
           if (!iceSpec.stat) return finish();
-          return H.runTestThen(state, iceSpec.stat, iceSpec.diff, state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+          return H.runTestThen(state, iceSpec.stat, iceSpec.diff, state.rng || Math.random, { inv: who }, function (ok) {
             if (!ok) { if (H.takeDamage) H.takeDamage(state, who, 1); return { ok: true, text: '检定失败，受到 1 点伤害。' }; }
             return finish();
           });
@@ -303,7 +303,7 @@
             return { ok: true, text: 'seal_' + s + ' 已激活' };
           }
           if (!actSpec.stat) return finish();
-          return H.runTestThen(state, actSpec.stat, actSpec.diff, state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+          return H.runTestThen(state, actSpec.stat, actSpec.diff, state.rng || Math.random, { inv: who }, function (ok) {
             if (!ok) { if (H.takeHorror) H.takeHorror(state, who, 1); return { ok: true, text: '检定失败，受到 1 点恐惧。' }; }
             return finish();
           });
@@ -316,7 +316,7 @@
       out.push({
         label: '行动：攻击迷雾高塔（战力 ' + l.shroud + '）', cost: 1,
         use: function (state, who) {
-          return H.runTestThen(state, 'combat', Number(l.shroud) || 1, state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+          return H.runTestThen(state, 'combat', Number(l.shroud) || 1, state.rng || Math.random, { inv: who }, function (ok) {
             if (!ok) { if (H.takeDamage) H.takeDamage(state, who, 1); return { ok: true, text: '攻击失败' }; }
             var dmg = 1 + (state.flags.heartTowerBonus || 0);
             l.towerHealth = Math.max(0, (Number(l.towerHealth) || 0) - dmg);
@@ -367,6 +367,7 @@
         }
       });
     }
+
     return out;
   };
   sc.locationAbilityFor = sc.locationAbilitiesFor;
@@ -390,6 +391,29 @@
     log(st, '迷雾高塔上的 seal_' + s + ' 释放了持续效果。');
   }
 
+
+  function rampPayer(st, inv) {
+    var here = living(st).filter(function (p) {
+      if (p.id === inv.id) return true;
+      if (p.location === inv.location) return true;
+      var pl = loc(st, p.location);
+      return pl && (pl.links || []).indexOf(inv.location) >= 0;
+    });
+    return here.filter(function (p) { return (Number(p.clues) || 0) >= 1; })[0] || null;
+  }
+
+  sc.hooks.preMove = function (st, inv, from, to) {
+    if (!(st.flags && st.flags.heartFinale && from && from.cardId === '08685')) return null;
+    if ((Number(inv.actions) || 0) < 1) return null;
+    if (!to || !to.id) return null;
+    var payer = rampPayer(st, inv);
+    var options = [{ key: 'test|' + to.id, label: '检定敏捷(1) 前往 ' + to.name }];
+    if (payer) options.push({ key: 'auto|' + to.id, label: '花 1 线索自动成功前往 ' + to.name + '（' + payer.name + '）' });
+    var choice = { id: 'heartRampMove', inv: inv.id, invName: inv.name, title: '离开巨大坡道', text: '作为离开巨大坡道的额外费用，检定敏捷(1)。失败则取消本次移动；所在地点或相邻地点的调查员可花费 1 个线索使其自动成功。', data: {}, options: options };
+    if (H.queueChoice) H.queueChoice(st, choice); else st.pendingChoice = choice;
+    return { block: true, handled: true };
+  };
+
   sc.tokenModifier = function (st, token) {
     if (token === 'frost') {
       if (st.flags.heartUnderwaterFrost && !st.flags.heartUnderwaterUsed) return -3;
@@ -410,12 +434,37 @@
       placeOnGate(st, s);
       return true;
     }
+    if (c.id === 'heartRampMove') {
+      var parts = String(c.choice || '').split('|');
+      var mode = parts[0], to = parts[1], who = investigatorById(st, c.inv);
+      st.pendingChoice = null;
+      if (!who || !loc(st, to)) return true;
+      // preMove 在行动点结算前拦截，这里补扣本次移动的 1 个行动点。
+      if ((Number(who.actions) || 0) < 1) { E.helpers.log(st, '行动点不够，无法离开坡道。'); return true; }
+      who.actions -= 1;
+      who.actionsUsedTurn = (Number(who.actionsUsedTurn) || 0) + 1;
+      if (mode === 'auto') {
+        var payer = rampPayer(st, who);
+        if (!payer) { E.helpers.log(st, '没有调查员能支付 1 个线索，无法自动通过坡道。'); return true; }
+        payer.clues = Math.max(0, (Number(payer.clues) || 0) - 1);
+        E.helpers.log(st, payer.name + ' 花费 1 个线索，本次离开坡道的敏捷检定自动成功。');
+        if (H.moveInvestigator) H.moveInvestigator(st, who, to);
+        return true;
+      }
+      if (H.runTestThen) {
+        H.runTestThen(st, 'agi', 1, st.rng || Math.random, { inv: who }, function (ok) {
+          if (ok && H.moveInvestigator) H.moveInvestigator(st, who, to);
+          else E.helpers.log(st, '敏捷检定失败，本次离开坡道的移动被取消。');
+        });
+      }
+      return true;
+    }
     if (c.id === 'heartArchMove') {
       var to = String(c.choice), who = investigatorById(st, c.inv);
       st.pendingChoice = null;
       if (who && H.runTestThen) {
         var dist = 1;
-        H.runTestThen(st, 'agi', dist, state.rng || state.rng || Math.random, { inv: who }, function (ok) {
+        H.runTestThen(st, 'agi', dist, st.rng || Math.random, { inv: who }, function (ok) {
           if (ok && H.moveInvestigator) H.moveInvestigator(st, who, to);
         });
       }
