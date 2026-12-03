@@ -5091,9 +5091,30 @@ if (!ok) {
     p4PeakSc.canResign = false;
     p4PeakSc.winText = '你们把最后一段绳索钉进山顶的黑色岩石，风暴在脚下裂开。';
     p4PeakSc.loseText = '雪崩把队伍从山腰抹掉，山峰重新归于寂静。';
+    p4PeakSc.enemies = Object.assign(p4PeakSc.enemies || {}, {
+      'oa_e_08596_08609': {
+        key: 'oa_e_08596_08609', cardId: '08608', card: '08608', name: '星之恐怖',
+        fight: 4, evade: 4, health: 3, healthPerInvestigator: true, damage: 2, horror: 2,
+        hunter: true, massive: true, traits: '怪物. 古老者',
+        text: '猎手。庞大。生命 +3/人。X 等于所在地点高度（至少 1）。强制—每轮结束时：把本地点所有调查员移到下方紧挨着的地点。'
+      }
+    });
+    p4PeakSc.setup = [
+      { op: 'log', text: '开局：全员在深厚积雪，按链条向上共 8 个高度地点；第一幕搜寻探险支援，第二幕星之恐怖在岩架生成。' }
+    ];
     p4PeakSc.act[0] = Object.assign(p4PeakSc.act[0], {
       clues: 0, autoAdvance: false,
-      text: '目标：取得探险支援，沿山脉向上移动，抵达山顶并完成登顶。'
+      text: '目标：取得探险支援，沿山脉向上移动，抵达山顶并完成登顶。',
+      action: {
+        label: '行动：控制本地点的探险支援', cost: 1,
+        can: function (state, inv) { return inv && inv.p4PeakExpedition ? '你已经控制探险支援' : null; },
+        use: function (state, inv) {
+          inv.p4PeakExpedition = true;
+          state.flags.p4PeakSupply = (Number(state.flags.p4PeakSupply) || 0) + 1;
+          E.helpers.log(state, inv.name + ' 控制了本地点的探险支援。');
+          return { text: '取得探险支援' };
+        }
+      }
     });
     p4PeakSc.act[1] = Object.assign(p4PeakSc.act[1], {
       clues: 0, autoAdvance: false,
@@ -5187,6 +5208,49 @@ if (!ok) {
       }
       return list;
     };
+    p4PeakSc.locationAbilities = p4PeakSc.locationAbilities || {};
+    p4PeakSc.locationAbilities[P4_PEAK.chain[7]] = {
+      label: '行动：撤退，把探险支援加入胜利区并清空线索', cost: 1,
+      use: function (state, inv) {
+        if (!inv) return;
+        if (inv.p4PeakExpedition) {
+          state.victory = state.victory || [];
+          state.victory.push({ cardId: 'expedition', name: '探险支援', count: 1 });
+        }
+        inv.clues = 0;
+        inv.resigned = true;
+        E.helpers.log(state, inv.name + ' 从山顶撤退，带着探险支援离开。');
+        var alive = (state.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+        if (!alive.length) E.helpers.endGame(state, 'win', p4PeakSc.winText);
+        return { text: '从山顶撤退' };
+      }
+    };
+    p4PeakSc.hooks.agendaAdvanced = function (state, payload) {
+      if (!payload || state.phase === 'ended') return;
+      E.helpers.log(state, '恐怖降临：山脉上方更加寒冷，向上移动时受到 1 点恐惧。');
+    };
+    (p4PeakSc.encounters || []).forEach(function (e) {
+      var cid = String((e && (e.cardId || e.id || e.key)) || '');
+      if (cid.indexOf('08611') < 0) return;
+      e.cardId = '08611';
+      e.effect = 'p4PeakAvalanche';
+      e.surgeIf = 'noMove';
+    });
+    E.registerEncounterEffect('p4PeakAvalanche', function (state, card, rng, inv) {
+      if (!inv) return;
+      var idx = P4_PEAK.chain.indexOf(inv.location);
+      var height = idx + 1;
+      if (height < 1 || height > 4) {
+        E.helpers.log(state, '雪崩没有推动你，获得涌动。');
+        if (E.helpers.drawEncounter) E.helpers.drawEncounter(state, inv);
+        return;
+      }
+      var down = P4_PEAK.chain[idx - 1];
+      E.helpers.moveInvestigator(state, inv, down);
+      E.helpers.runTestThen(state, 'will', Math.max(1, p4PeakHeight(down)), rng, { inv: inv }, function (ok) {
+        if (!ok) E.helpers.takeDamage(state, inv, 1, { direct: true });
+      });
+    });
   }
 
   /* ------------------------------------------------------------------ */

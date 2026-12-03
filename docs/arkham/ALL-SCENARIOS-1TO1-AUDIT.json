@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:10:08.719Z",
+  "generatedAt": "2026-12-03T10:12:03.943Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 64,
+    "A-已深审(待实测确认)": 65,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 23
+    "C-中风险": 22
   },
   "totals": {
-    "flags": 1520,
-    "ruleGaps": 1143,
+    "flags": 1513,
+    "ruleGaps": 1137,
     "mismatch": 35,
-    "keyword": 342,
-    "process": 75,
+    "keyword": 341,
+    "process": 74,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -90,7 +90,8 @@
     "51047",
     "12105",
     "12168",
-    "51053"
+    "51053",
+    "08596"
   ],
   "rows": [
     {
@@ -983,50 +984,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "08608",
-            "name": "星之恐怖",
-            "keyword": "庞大"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "08607",
-            "name": "山顶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08599",
-            "name": "登上高峰",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "08597",
-            "name": "失落山峰",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "08598",
-            "name": "恐怖降临",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "08611",
-            "name": "雪崩",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "08611",
-            "name": "雪崩",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1045,9 +1005,10 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方 EotE 卡面收口：08608 星之恐怖补猎手/庞大/生命 3/人；08599 补控制探险支援行动；08607 山顶补撤退地点能力；08597/08598 补议程钩子；08611 雪崩补涌动与向下移动+意志(X)；专项 9/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "08621",
