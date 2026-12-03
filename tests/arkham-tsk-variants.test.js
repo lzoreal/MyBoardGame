@@ -4,7 +4,7 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
 function eq(n, a, b) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + ' got=' + x + ' want=' + y); } }
 global.window = {};
-['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-card-effects.js', 'arkham-official-variants.js', 'arkham-official-tsk-09591.js', 'arkham-official-tsk-09635.js', 'arkham-official-tsk-variants.js'].forEach(f => require(path.join(__dirname, '..', 'js', 'games', f)));
+['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-card-effects.js', 'arkham-official-variants.js', 'arkham-official-tsk-09591.js', 'arkham-tsk-encounter-sets.js', 'arkham-official-tsk-09635.js', 'arkham-official-tsk-variants.js'].forEach(f => require(path.join(__dirname, '..', 'js', 'games', f)));
 const E = global.window.ArkhamEngine, S = E.SCENARIOS;
 const mk = id => E.createInitial([], () => 0.2, { scenario: id, investigators: ['detective'] });
 const inPlay = st => Object.keys(st.locations).filter(k => st.locations[k].inPlay !== false);

@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 function ok(n, c, x) { if (c) { pass++; console.log('  ok   ' + n + (x === undefined ? '' : ' = ' + x)); } else { fail++; console.log('  FAIL ' + n + (x === undefined ? '' : ' = ' + x)); } }
 function eq(n, a, b) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + ' got=' + x + ' want=' + y); } }
 global.window = {};
-['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-card-effects.js', 'arkham-official-tsk-09635.js'].forEach(f => require(path.join(__dirname, '..', 'js', 'games', f)));
+['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js', 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-card-effects.js', 'arkham-tsk-encounter-sets.js', 'arkham-official-tsk-09635.js'].forEach(f => require(path.join(__dirname, '..', 'js', 'games', f)));
 const E = global.window.ArkhamEngine, S = E.SCENARIOS.oa_09635, H = E.helpers;
 const P = x => 'oa_09635_' + x;
 const B1 = P('09642'), B2 = P('09643'), B3 = P('09644');
@@ -48,7 +48,7 @@ ok('light key stable at Bourse', st.keys.some(k => k.key === '09659a' && k.side 
 eq('light story asset', st.storyAssets.filter(a => a.key === 'dwLight').length, 1);
 ok('v.I Catacombs blocked while loci live', st.locations[C1].noEnter === true);
 ok('v.I Bourse not blocked for investigators', st.locations[B1].noEnter === false);
-eq('v.I deck = 6 Dogs of War cards', st.encounter.deck.length, 6);
+eq('v.I deck = official 30 (DoW 6 + shared 24)', st.encounter.deck.length, 30);
 eq('official v.I total 30', S.encounterSpec.I.total, 30);
 
 console.log('\n== 版本判定（时间 + 接受/拒绝）==');
@@ -72,7 +72,7 @@ ok('loci v.II 6hp / no doom', lociOf(st).every(e => e.locusCard === '09653b' && 
 ok('Knight enemy at locked Bourse', st.enemies.find(e => e.key === '09654a').location === B2);
 eq('light attached to Knight', st.keys.find(k => k.key === '09659a').enemyId, st.enemies.find(e => e.key === '09654a').id);
 ok('no Beast in v.II', !st.enemies.some(e => e.key === '09655a' || e.key === '09655b'));
-eq('v.II deck = 6 DoW + 2 Swift Retreat', st.encounter.deck.length, 8);
+eq('v.II deck = official 29 (DoW 6 + Cleanup Crew 5 + shared 18)', st.encounter.deck.length, 29);
 eq('official v.II total 29', S.encounterSpec.II.total, 29);
 
 console.log('\n== Setup III ==');
@@ -335,8 +335,67 @@ ok('pulse attached to location', (st.attachments || []).some(a => a.targetType =
 eq('pulse 1 damage 1 horror', [st.inv.damage, st.inv.horror], [1, 1]);
 
 st = mk('I');
-H.runEncounterEffect('dwSwiftRetreat', st, { cardId: '09728' }, () => 0.2, st.inv);
+H.runEncounterEffect('tskSwiftRetreat', st, { cardId: '09728' }, () => 0.2, st.inv);
 ok('swift retreat surges with no Coterie enemy', st.logs.some(l => /涌动/.test(l)));
+
+console.log('\n== 共享遭遇组（TSK）==');
+const TS = window.ArkhamTSKSets;
+st = mk('I');
+const deckI = st.encounter.deck.map(c => String(c.cardId || c.key));
+eq('v.I Scarlet Sorcery 2 entries', deckI.filter(x => x === '09729').length, 2);
+eq('v.I Spatial Anomaly 8 cards', deckI.filter(x => /^0974[12]$/.test(x)).length, 6);
+eq('v.I Spreading Corruption 6', deckI.filter(x => /^0974[456]$/.test(x)).length, 6);
+eq('v.I Dark Cult Acolyte x3', deckI.filter(x => x === '01169').length, 3);
+eq('v.I Dark Cult Wizard x1', deckI.filter(x => x === '01170').length, 1);
+
+st = mk('II');
+const deckII = st.encounter.deck.map(c => String(c.cardId || c.key));
+eq('v.II two Enforcers', deckII.filter(x => /^09726/.test(x)).length, 2);
+eq('v.II one Assassin', deckII.filter(x => /^09727/.test(x)).length, 1);
+eq('v.II Swift Retreat x2', deckII.filter(x => x === '09728').length, 2);
+eq('v.II no Dark Cult', deckII.filter(x => /^01169|^01170|^01171/.test(x)).length, 0);
+
+st = mk('III');
+const deckIII = st.encounter.deck.map(c => String(c.cardId || c.key));
+eq('v.III Cleanup Crew full 6', deckIII.filter(x => /^0972[678]/.test(x)).length, 6);
+eq('v.III Dark Cult 6', deckIII.filter(x => /^01169|^01170|^01171/.test(x)).length, 6);
+eq('v.III deck official 36', st.encounter.deck.length, 36);
+
+st = mk('II');
+const enf = H.spawnEnemy(st, 'dwEnforcerA', st.locations[B2].revealed ? B2 : WIN);
+ok('Enforcer concealed 1', enf.concealed === 1);
+st = mk('I');
+H.runEncounterEffect('tskBoundInRed', st, { cardId: '09729' }, () => 0.2, st.inv);
+ok('Bound in Red surges without Coterie', !(st.attachments || []).some(a => a.cardId === '09729'));
+st = mk('II');
+H.spawnEnemy(st, 'dwEnforcerB', WIN);
+H.runEncounterEffect('tskBoundInRed', st, { cardId: '09729' }, () => 0.2, st.inv);
+ok('Bound in Red attached', (st.attachments || []).some(a => a.cardId === '09729'));
+const boundTgt = st.enemies.filter(e => e.boundInRed)[0];
+ok('Bound in Red marks a Coterie enemy', !!boundTgt);
+eq('Bound in Red gives +1 fight', S.enemyBonus(st, boundTgt, 'enemyFightBonus'), 1);
+eq('Bound in Red gives +1 damage', S.enemyBonus(st, boundTgt, 'enemyDamageBonus'), 1);
+
+st = mk('III');
+const k0 = st.keys.filter(k => k.side === 'stable')[0];
+if (k0) k0.enemyId = st.enemies[0].id;
+const kcCard = { cardId: '09730' };
+H.runEncounterEffect('tskKeyCharge', st, kcCard, () => 0.2, st.inv);
+ok('Key Charge surges', kcCard.surge === true);
+
+st = mk('I');
+st.inv.location = COR;
+H.runEncounterEffect('tskSplinteredSpace', st, { cardId: '09741' }, () => 0.2, st.inv);
+ok('Splintered Space attached as Hex', (st.attachments || []).some(a => a.cardId === '09741' && a.hex));
+
+st = mk('I');
+st.inv.hand = ['01020', '01021'];
+H.runEncounterEffect('tskWarpedReality', st, { cardId: '09743' }, () => 0.2, st.inv);
+ok('Warped Reality attached', (st.attachments || []).some(a => a.cardId === '09743'));
+ok('Warped Reality hollow on turn end', (function () {
+  S.hooks.playerTurnEnd(st, st.inv);
+  return (st.hollows || []).length === 1;
+})());
 
 console.log('\n== 封锁与攻击限制 ==');
 st = mk('I');

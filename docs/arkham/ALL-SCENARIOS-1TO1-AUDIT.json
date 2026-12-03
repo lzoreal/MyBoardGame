@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T16:05:51.247Z",
-  "scripts": 70,
+  "generatedAt": "2026-12-03T16:58:11.252Z",
+  "scripts": 71,
   "failedScripts": [],
   "official": 153,
   "registered": 153,
@@ -12100,7 +12100,7 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "manualClear": "已按官方设置核对表重写：版本按时间/接受拒绝判定、每版 7 地点、4 个钥匙节点（版本一各 1 毁灭）、版本一骑士为被守护对象、09642/09643/09650/09651 封锁与官方地点能力、09639 敌人攻击节点、09653a/b 线索能力、09635 混沌袋与 DoW 遭遇 6 张 + 版本二 Swift Retreat；专项 144/0，全量 254/0",
+      "manualClear": "已按官方设置核对表重写：版本按时间/接受拒绝判定、每版 7 地点、4 个钥匙节点（版本一各 1 毁灭）、版本一骑士为被守护对象、09642/09643/09650/09651 封锁与官方地点能力、09639 敌人攻击节点、09653a/b 线索能力、09635 混沌袋；遭遇池按版本完整接入官方 30/29/36（DoW 6 + Scarlet Sorcery/Spatial Anomaly/Spreading Corruption/Dark Cult/Cleanup Crew）；专项 166/0，全量 254/0",
       "tier": "A-已深审(待实测确认)"
     },
     {
@@ -13498,7 +13498,7 @@
           "agendas": 1,
           "locations": 11,
           "enemies": 0,
-          "encounters": 4
+          "encounters": 3
         },
         "official": {
           "acts": 0,
@@ -13535,7 +13535,7 @@
           "agendas": 1,
           "locations": 11,
           "enemies": 0,
-          "encounters": 4
+          "encounters": 3
         },
         "official": {
           "acts": 0,

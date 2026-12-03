@@ -454,12 +454,12 @@
         }
         st.agenda.doom = 0;
         // 遭遇牌库按版本重建（引擎在建库之后才调用 setup）。
-        var pool = sc.encounters.filter(function(c) { return !c.versions || c.versions.indexOf(flags(st).dwVersion) >= 0; });
+        var pool = sc.encounterPoolFor(st);
         var deck = [];
         pool.forEach(function(c) { for (var i = 0; i < (Number(c.quantity) || 1); i++) deck.push(c); });
         st.encounter = { deck: shuffle(deck), discard: [] };
         var spec = sc.encounterSpec[flags(st).dwVersion];
-        log(st, '遭遇牌库：官方 ' + spec.total + ' 张；本剧本已接入 ' + spec.mine + ' 张，' + spec.pending.join('、') + ' 待共享组模块。');
+        log(st, '遭遇牌库：官方 ' + spec.total + ' 张（' + spec.sets.join(' + ') + '），已完整接入 ' + deck.length + ' 张。');
         flags(st).dwSetupDone = true;
         log(st, '09635 版本 ' + flags(st).dwVersion + '：' + loc(st, v.bourse).name + ' + ' + loc(st, v.cat).name + '，4 个钥匙节点，起点奎贝堡。');
     };
@@ -631,6 +631,58 @@
         if (['dwAgentA', 'dwAgentB', 'dwAgentC'].indexOf(e.key) >= 0) {
             concealAgent(st, e, 2);
         }
+        // 共享组：祭司/密会巫师进入 play 后的强制效果。
+        var TS = window.ArkhamTSKSets;
+        if (TS) {
+            var def = (TS.enemyDefs || {})[e.key] || {};
+            if (def.tskDoomOnEnter) {
+                e.doom = (Number(e.doom) || 0) + Number(def.tskDoomOnEnter);
+                log(st, e.name + ' 进入 play：放置 ' + def.tskDoomOnEnter + ' 个毁灭标记。');
+            }
+            // 隐匿敌人（同志会打手/刺客）：进入阴影，按隐匿值放迷你卡。
+            if (def.concealed && !e.concealed) {
+                e.concealed = Number(def.concealed) || 1;
+                concealAgent(st, e, e.concealed);
+            }
+        }
+    };
+    sc.hooks.mythosPhaseEnd = function(st) {
+        var TS = window.ArkhamTSKSets;
+        if (!TS) return;
+        (st.enemies || []).forEach(function(e) {
+            var def = (TS.enemyDefs || {})[e.key] || {};
+            if (e.health > 0 && def.tskDoomOnMythosEnd) {
+                e.doom = (Number(e.doom) || 0) + Number(def.tskDoomOnMythosEnd);
+                log(st, '神话阶段结束：' + e.name + ' 放置 ' + def.tskDoomOnMythosEnd + ' 个毁灭标记。');
+            }
+        });
+    };
+    sc.hooks.turnStart = function(st, p) {
+        var inv = p || st.inv;
+        if (!inv) return;
+        var comp = (inv.threats || []).filter(function(t) { return t && t.cardId === '09745'; })[0];
+        if (!comp) return;
+        var tok = null;
+        if (H.revealChaosTokens) { var arr = H.revealChaosTokens(st, 1, Math.random) || []; tok = arr[0]; }
+        var sym = String(tok && (tok.symbol || tok.icon || tok.key) || tok || '');
+        if (/skull|cultist|tablet|elder|骷髅|教徒|石板|旧日/i.test(sym)) {
+            comp.tskForced = true;
+            log(st, '强迫：揭示 ' + (sym || '符号标记') + '，本回合第一个行动必须是弃掉强迫（2 行动）。');
+        } else if (tok) {
+            log(st, '强迫：揭示 ' + sym + '，本回合不受限制。');
+        }
+    };
+    sc.hooks.playerTurnEnd = function(st, p) {
+        var inv = p || st.inv;
+        if (!inv) return;
+        var TS = window.ArkhamTSKSets;
+        if (TS && TS.resolveWarpedReality) TS.resolveWarpedReality(st, inv);
+        var dis = (inv.threats || []).filter(function(t) { return t && t.cardId === '09746'; })[0];
+        if (dis) H.runTestThen(st, 'will', 3, Math.random, { inv: inv }, function(ok) {
+            if (!ok) { log(st, '扭曲的推理：意志(3)失败，本卡留在威胁区。'); return; }
+            inv.threats = (inv.threats || []).filter(function(t) { return t !== dis; });
+            log(st, '扭曲的推理：意志(3)成功，弃掉本卡。');
+        });
     };
     sc.hooks.enemyWouldMove = function(st, req) {
         if (!req || !req.enemy) return;
@@ -838,6 +890,29 @@
         if (!l || l.inPlay === false) return out;
         var v = ver(st);
         var ver3 = flags(st).dwVersion;
+        // 09729 赤色束缚：任意地点的调查员都可触发——翻面一把自己控制的稳定钥匙，然后弃掉本卡。
+        var bound = (st.attachments || []).filter(function(a) { return a && a.cardId === '09729'; });
+        if (bound.length && inv) {
+            out.push({
+                label: '赤色束缚：翻面一把你控制的稳定钥匙，弃掉本卡', cost: 1,
+                can: function(s, i) {
+                    var k = (s.keys || []).filter(function(x) { return x && String(x.holder) === String(i.id) && x.side === 'stable'; })[0];
+                    if (!k) return '你没有稳定面的钥匙。';
+                    return null;
+                },
+                use: function(s, i) {
+                    var k = (s.keys || []).filter(function(x) { return x && String(x.holder) === String(i.id) && x.side === 'stable'; })[0];
+                    if (!k) return { ok: false, msg: '你没有稳定面的钥匙。' };
+                    k.side = 'unstable';
+                    var tgt = bound[0];
+                    s.attachments = (s.attachments || []).filter(function(a) { return a !== tgt; });
+                    var e = (s.enemies || []).filter(function(x) { return String(x.id) === String(tgt.targetId); })[0];
+                    if (e && e.boundInRed) e.boundInRed = Math.max(0, Number(e.boundInRed) - 1);
+                    log(s, i.name + ' 触发赤色束缚：钥匙翻到动荡面，弃掉赤色束缚。');
+                    return { text: '钥匙翻面，赤色束缚被弃掉。' };
+                }
+            });
+        }
         var locus = locusAt(st, l.id);
         if (locus) {
             out.push({
@@ -1053,20 +1128,49 @@
     }
 
     // ---------- 遭遇 ----------
-    // 《Dogs of War》本组共 6 张（节点脉冲 ×2、猩红野兽 ×2、同志会煽动者 ×2），三版都在池中。
-    // 《Swift Retreat》只在版本二出现（官方 2 张）。
-    // 其余官方组（Scarlet Sorcery 4 / Spatial Anomaly 8 / Spreading Corruption 6 / Dark Cult 6 /
-    // Cleanup Crew 6 / Coterie Enforcer 2 / Coterie Assassin 1）属 TSK 共享组，尚未移植，见 audit 保真边界。
-    sc.encounters = [
-        { key: '09658', cardId: '09658', name: '节点脉冲', traits: '诡计. 巫术', custom: 'dwPulse', quantity: 2 },
+    // 《Dogs of War》本组 6 张（节点脉冲 ×2、猩红野兽 ×2、同志会煽动者 ×2），三版都在池中。
+    // 其余为 TSK 共享组，统一由 js/games/arkham-tsk-encounter-sets.js 提供：
+    //   Scarlet Sorcery 4 / Spatial Anomaly 8 / Spreading Corruption 6 / Dark Cult 6 / Cleanup Crew 6。
+    var DOW = [
+        { key: '09658', cardId: '09658', name: '节点脉冲', traits: '诡计. 巫术', effect: 'dwPulse', quantity: 2 },
         { key: '09656', cardId: '09656', name: '猩红野兽', traits: '怪物. 生物', enemy: BEAST, quantity: 2 },
-        { key: '09657', cardId: '09657', name: '同志会煽动者', traits: '人形. 同志会', enemy: AGITATOR, quantity: 2 },
-        { key: '09728', cardId: '09728', name: '溜之大吉', traits: '诡计. 阴谋', custom: 'dwSwiftRetreat', versions: ['II'], quantity: 2 }
+        { key: '09657', cardId: '09657', name: '同志会煽动者', traits: '人形. 同志会', enemy: AGITATOR, quantity: 2 }
     ];
+    function shared(name) {
+        var TS = window.ArkhamTSKSets;
+        return TS ? TS.pool([name]) : [];
+    }
+    function cleanupFor(version) {
+        var TS = window.ArkhamTSKSets;
+        if (!TS) return [];
+        if (version === 'III') return TS.pool(['cleanup_crew']);
+        // 版本二：2 打手 + 1 刺客 + 2 迅速撤退，共 5 张。
+        var all = TS.pool(['cleanup_crew']);
+        var out = [];
+        var assassinTaken = false;
+        all.forEach(function (c) {
+            if (String(c.key).indexOf('09728') === 0) { out.push(c); return; }
+            if (String(c.key).indexOf('09727') === 0) {
+                if (!assassinTaken) { out.push(c); assassinTaken = true; }
+                return;
+            }
+            out.push(c);
+        });
+        return out;
+    }
+    sc.encounterPoolFor = function(st) {
+        var v = flags(st).dwVersion;
+        var pool = DOW.concat(shared('scarlet_sorcery'), shared('spatial_anomaly'), shared('spreading_corruption'));
+        if (v === 'I') pool = pool.concat(shared('dark_cult'));
+        if (v === 'II') pool = pool.concat(cleanupFor('II'));
+        if (v === 'III') pool = pool.concat(cleanupFor('III'), shared('dark_cult'));
+        return pool;
+    };
+    sc.encounters = DOW;
     sc.encounterSpec = {
-        I: { total: 30, mine: 6, pending: ['Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6', 'Dark Cult 6'] },
-        II: { total: 29, mine: 8, pending: ['Coterie Enforcer 2', 'Coterie Assassin 1', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6'] },
-        III: { total: 36, mine: 6, pending: ['Cleanup Crew 6', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6', 'Dark Cult 6'] }
+        I: { total: 30, mine: 30, sets: ['Dogs of War 6', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6', 'Dark Cult 6'] },
+        II: { total: 29, mine: 29, sets: ['Dogs of War 6', 'Cleanup Crew 5', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6'] },
+        III: { total: 36, mine: 36, sets: ['Dogs of War 6', 'Cleanup Crew 6', 'Scarlet Sorcery 4', 'Spatial Anomaly 8', 'Spreading Corruption 6', 'Dark Cult 6'] }
     };
     E.registerEncounterEffect('dwPulse', function(st, card, rng, inv) {
         if (!inv) return { ok: true };
@@ -1087,22 +1191,8 @@
         }
         return { ok: true };
     });
-    E.registerEncounterEffect('dwSwiftRetreat', function(st, card, rng, inv) {
-        var agitators = (st.enemies || []).filter(function(e) { return e && e.key === AGITATOR && e.health > 0; });
-        if (!agitators.length) { log(st, '溜之大吉：场上没有同志会敌人，涌动。'); H.runEncounterEffect && H.runEncounterEffect('surge', st, card, rng, inv); return { ok: true, surge: true }; }
-        var near = agitators[0];
-        if (inv) near = agitators.sort(function(a, b) { return routeDist(st, inv.location, a.location) - routeDist(st, inv.location, b.location); })[0];
-        if (inv) {
-            H.runTestThen(st, 'agi', 3, Math.random, { inv: inv, enemyId: near.id }, function(ok) {
-                if (ok) return;
-                H.enemyAttackNow(st, inv, near);
-                if (near.concealed) {
-                    concealAgent(st, near, Number(near.concealed) || 2);
-                }
-            });
-        }
-        return { ok: true };
-    });
+    // 09728 迅速撤退改由共享组模块统一实现（arkham-tsk-encounter-sets.js 的 tskSwiftRetreat）。
+
 
     // ---------- 隐匿特工 ----------
     function shadows(st) { return flags(st).dwShadows || (flags(st).dwShadows = []); }
@@ -1122,9 +1212,30 @@
         var list = sc.minisAt(st, lid);
         var m = list.filter(function(x) { return String(x.uid || x.cardId + '@' + x.loc) === String(uid); })[0] || list.filter(function(x) { return !x.revealed; })[0];
         if (!m || !inv || inv.location !== lid) return false;
+        var sh = shadows(st).filter(function(s) { return s.key === m.shadowKey; })[0] || {};
         shadows(st).forEach(function(s) { s.doom = 0; });
         flags(st).dwMinis = minis(st).filter(function(x) { return x.shadowKey !== m.shadowKey; });
         flags(st).dwShadows = shadows(st).filter(function(s) { return s.key !== m.shadowKey; });
+        var TS = window.ArkhamTSKSets;
+        var def = TS ? ((TS.enemyDefs || {})[sh.enemyKey] || {}) : {};
+        if (def.concealed) {
+            // 同志会打手/刺客：揭露后回到场上并与你交战。
+            var e = H.spawnEnemy ? H.spawnEnemy(st, sh.enemyKey, lid) : null;
+            if (e) {
+                e.engaged = true; e.engagedWith = inv.id;
+                log(st, '揭露' + e.name + '：它回到' + (loc(st, lid) ? loc(st, lid).name : lid) + '并与' + inv.name + '交战。');
+            }
+            // 09726a/b 强制：揭露的不是"同志会打手"时，仍在阴影中的打手攻击你。
+            (shadows(st) || []).forEach(function(x) {
+                var d2 = (TS.enemyDefs || {})[x.enemyKey] || {};
+                if (d2.card && String(d2.card).indexOf('09726') === 0) {
+                    log(st, '同志会打手在阴影中：对' + inv.name + '发动攻击。');
+                    if (H.takeDamage) H.takeDamage(st, inv, Number(d2.damage) || 0);
+                    if (H.takeHorror) H.takeHorror(st, inv, Number(d2.horror) || 0);
+                }
+            });
+            return true;
+        }
         log(st, '揭露同志会特工：按卡面弃掉它。');
         return true;
     };
@@ -1170,6 +1281,8 @@
             var p = (st.players || []).filter(function(x) { return x.location === ZAN; })[0];
             if (flags(st).dwZanRound !== st.round) return 2;
         }
+        var TS = window.ArkhamTSKSets;
+        if (TS && TS.enemyBonus) return TS.enemyBonus(st, e, key);
         return 0;
     };
     sc.enemyFightBonus = function(st, e) { return sc.enemyBonus(st, e, 'enemyFightBonus'); };
@@ -1234,8 +1347,35 @@
         R6: { title: 'R6', text: '你们协助西里，击退深红斗篷的恶兽；法罗斯之光留在了你们手中。' }
     };
     sc.fidelity = 'manual';
-    sc.how = '手工化 1:1：三版本 1 幕 + 1 议程，09653a/09653b 双钥匙节点，09654a/09655a/09655b/09656/09657 全数值，法罗斯之光双面与稳定面 -3 费用，版本 II 证券交易所封锁、版本 III 议程 6+ 揭示地下陵墓，09635 混沌袋、09658 与 09716a-c、09728。';
+    sc.how = '手工化 1:1：版本按时间/接受拒绝判定、每版 7 地点与 4 个钥匙节点、版本一骑士为被守护对象、09639 敌人攻击节点、官方地点能力、遭遇池按版本 30/29/36（DoW 6 + TSK 五个共享组）；法罗斯之光双面与稳定面 -3 费用。';
     sc.start = QAI;
+
+    // 共享遭遇组适配：钥匙翻面、最近目标、隐匿结算交给本剧本实现。
+    if (window.ArkhamTSKSets) {
+        window.ArkhamTSKSets.adapter = {
+            shiftKey: function(st, key) {
+                if (!key) return false;
+                if (key.key === LIGHT) {
+                    setLightSide(st, key.side === 'unstable' ? 'stable' : 'unstable');
+                    return true;
+                }
+                key.side = key.side === 'unstable' ? 'stable' : 'unstable';
+                log(st, '钥匙翻面到' + (key.side === 'unstable' ? '动荡' : '稳定') + '面。');
+                return true;
+            },
+            nearest: function(st, from, list) {
+                if (!from || !list || !list.length) return null;
+                return list.slice().sort(function(a, b) {
+                    return routeDist(st, from, a.location) - routeDist(st, from, b.location);
+                })[0];
+            },
+            resolveConcealed: function(st, e, inv) {
+                if (!e || !e.concealed) return false;
+                concealAgent(st, e, Number(e.concealed) || 1);
+                return true;
+            }
+        };
+    }
 
     // ---------- 状态 ----------
     sc.canAdvanceAct = function(st) {
