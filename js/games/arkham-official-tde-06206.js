@@ -243,6 +243,16 @@
     winText: '白船驶入虚空，月球在你们身后缩小。'
   });
 
+  sc.encounters = (sc.encounters || []).concat([
+    { key: 'closeWatch', id: '06230', cardId: '06230', name: '严密监视', type: 'treachery', effect: 'tde06206Encounter', attach: 'investigator' },
+    { key: 'forcedHiding', id: '06231', cardId: '06231', name: '被迫藏身', type: 'treachery', effect: 'tde06206Encounter' },
+    { key: 'lunarPatrol', id: '06232', cardId: '06232', name: '月球巡逻', type: 'treachery', effect: 'tde06206Encounter', attach: 'location' },
+    { key: 'falseAwakening', id: '06233', cardId: '06233', name: '梦中苏醒', type: 'treachery', effect: 'tdeFalseAwakening', doom: 1 }
+  ]);
+  sc.setup = (sc.setup || []).concat([
+    { op: 'log', text: '开局：梦中苏醒放在密谋旁并放 1 毁灭；全员警报等级 1，从月之森林开始；月兽帆船按被俘情况决定是否入场。' }
+  ]);
+
   function wrapHook(name, fn) {
     const base = sc.hooks[name];
     sc.hooks[name] = function (state, payload, a, b) {

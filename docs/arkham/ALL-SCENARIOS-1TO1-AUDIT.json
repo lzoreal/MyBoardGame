@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:46:16.582Z",
+  "generatedAt": "2026-12-03T10:48:22.832Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 71,
+    "A-已深审(待实测确认)": 72,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 16
+    "C-中风险": 15
   },
   "totals": {
-    "flags": 1471,
-    "ruleGaps": 1112,
+    "flags": 1464,
+    "ruleGaps": 1105,
     "mismatch": 28,
     "keyword": 331,
-    "process": 70,
+    "process": 69,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -97,7 +97,8 @@
     "90041",
     "05325",
     "05065",
-    "06063"
+    "06063",
+    "06206"
   ],
   "rows": [
     {
@@ -9303,48 +9304,8 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "06230",
-            "name": "严密监视",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "06231",
-            "name": "被迫藏身",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "06232",
-            "name": "月球巡逻",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "06233",
-            "name": "梦中苏醒",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "06232",
-            "name": "月球巡逻",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "06232",
-            "name": "月球巡逻",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "06233",
-            "name": "梦中苏醒",
-            "kind": "遭遇卡未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9360,12 +9321,13 @@
           "agendas": 3,
           "locations": 10,
           "enemies": 4,
-          "treacheries": 0
+          "treacheries": 4
         }
       },
-      "flagsCount": 7,
-      "hard": 6,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方卡面收口：06230–06233 四张按卡号登记进遭遇表，06232 补地点附属，06233 恢复密谋旁 1 毁灭与任意技能 2+每调查员移除；补开局 setup；专项 120/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "06247",
