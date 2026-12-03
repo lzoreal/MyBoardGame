@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T12:45:28.618Z",
-  "scripts": 68,
+  "generatedAt": "2026-12-03T13:04:20.277Z",
+  "scripts": 70,
   "failedScripts": [],
   "official": 153,
   "registered": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 81,
+    "A-已深审(待实测确认)": 83,
     "A-自动无红旗": 4,
-    "D-高风险": 61,
+    "D-高风险": 59,
     "C-中风险": 7
   },
   "totals": {
-    "flags": 1392,
-    "ruleGaps": 1038,
-    "mismatch": 35,
-    "keyword": 319,
-    "process": 61,
+    "flags": 1324,
+    "ruleGaps": 992,
+    "mismatch": 27,
+    "keyword": 305,
+    "process": 59,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -107,7 +107,9 @@
     "09681",
     "83016",
     "08648",
-    "08501"
+    "08501",
+    "08549",
+    "08621"
   ],
   "rows": [
     {
@@ -672,279 +674,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "08575",
-            "name": "狩猎失败之记忆",
-            "field": "fight",
-            "official": 5,
-            "engine": 3
-          },
-          {
-            "id": "08575",
-            "name": "狩猎失败之记忆",
-            "field": "evade",
-            "official": 2,
-            "engine": 3
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "field": "fight",
-            "official": 4,
-            "engine": 3
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "field": "evade",
-            "official": 4,
-            "engine": 3
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "field": "horror",
-            "official": 2,
-            "engine": 1
-          },
-          {
-            "id": "08581",
-            "name": "可怕发现之记忆",
-            "field": "health",
-            "official": 4,
-            "engine": 3
-          },
-          {
-            "id": "08582",
-            "name": "翻译异星文字之记忆",
-            "field": "evade",
-            "official": 5,
-            "engine": 3
-          },
-          {
-            "id": "08582",
-            "name": "翻译异星文字之记忆",
-            "field": "health",
-            "official": 4,
-            "engine": 3
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "08575",
-            "name": "狩猎失败之记忆",
-            "keyword": "反击"
-          },
-          {
-            "id": "08575",
-            "name": "狩猎失败之记忆",
-            "keyword": "警戒"
-          },
-          {
-            "id": "08575",
-            "name": "狩猎失败之记忆",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "keyword": "反击"
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "keyword": "警戒"
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "08581",
-            "name": "可怕发现之记忆",
-            "keyword": "警戒"
-          },
-          {
-            "id": "08581",
-            "name": "可怕发现之记忆",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "08582",
-            "name": "翻译异星文字之记忆",
-            "keyword": "警戒"
-          },
-          {
-            "id": "08582",
-            "name": "翻译异星文字之记忆",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "08583",
-            "name": "单恋之记忆",
-            "keyword": "警戒"
-          },
-          {
-            "id": "08583",
-            "name": "单恋之记忆",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "08584",
-            "name": "恐怖阴影",
-            "keyword": "冷漠"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "08557",
-            "name": "大本营",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08558",
-            "name": "菲奥多西亚号甲板",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08559",
-            "name": "大学礼堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08560",
-            "name": "树篱迷宫",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08561",
-            "name": "荒废车站",
-            "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "08562",
-            "name": "沿海水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08563",
-            "name": "古老者厅室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08564",
-            "name": "河景剧院",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08565",
-            "name": "耸立岩石",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08568",
-            "name": "凌乱宿舍",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08569",
-            "name": "戴尔的教室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08570",
-            "name": "医务室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08571",
-            "name": "肯斯勒博士的办公室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08572",
-            "name": "摩艾石像",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08572",
-            "name": "摩艾石像",
-            "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "08574",
-            "name": "黑色岩石",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08553",
-            "name": "旧事阴影(版本一)",
-            "kind": "幕规则文本无自定义入口"
-          },
-          {
-            "id": "08554",
-            "name": "旧事阴影(版本二)",
-            "kind": "幕规则文本无自定义入口"
-          },
-          {
-            "id": "08555",
-            "name": "旧事阴影(版本三)",
-            "kind": "幕规则文本无自定义入口"
-          },
-          {
-            "id": "08575",
-            "name": "狩猎失败之记忆",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "08580",
-            "name": "无法述说的恶魔之记忆",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "08581",
-            "name": "可怕发现之记忆",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "08582",
-            "name": "翻译异星文字之记忆",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "08583",
-            "name": "单恋之记忆",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "08585",
-            "name": "易散之雾",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "08586",
-            "name": "回首往事",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "08585",
-            "name": "易散之雾",
-            "kind": "地点/敌人附属未实现"
-          },
-          {
-            "id": "08586",
-            "name": "回首往事",
-            "kind": "Peril未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -963,9 +697,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 49,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "D-高风险"
+      "manualClear": "已按官方《致命幻景》卡面重写：19 个幻景地点、逐层翻面与线索削减、九张记忆精英/Resolute、三幕三议程、混沌袋与 08585/08586 遭遇；专项 60/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "08596",
@@ -1015,110 +750,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "08641",
-            "name": "星之恐怖",
-            "keyword": "庞大"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "08630",
-            "name": "隐秘隧道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08631",
-            "name": "古代天文馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08632",
-            "name": "石桥",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08633",
-            "name": "圆柱塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08635",
-            "name": "地图资料室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08636",
-            "name": "无顶堡垒",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08637",
-            "name": "破败街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08637",
-            "name": "破败街道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08638",
-            "name": "巨大尖顶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08639",
-            "name": "埋没通路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08640",
-            "name": "古老者之庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "08640",
-            "name": "古老者之庙",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "08624",
-            "name": "错综复杂之城(版本一)",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "08625",
-            "name": "错综复杂之城(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "08626",
-            "name": "错综复杂之城(版本三)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "08627",
-            "name": "追寻未知(版本一)",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "08628",
-            "name": "追寻未知(版本二)",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "08629",
-            "name": "追寻未知(版本三)",
-            "kind": "幕未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1137,9 +771,10 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 19,
-      "hard": 4,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方《古老者之城》卡面重写：16 张城市景观 4×4、16 把钥匙、三套幕/议程、隐秘隧道与星之恐怖、三敌人四诡计；专项 59/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "08648",
@@ -13405,22 +13040,18 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
       "extra": true,
       "detail": {
         "present": {
-          "acts": 2,
+          "acts": 6,
           "agendas": 2,
-          "locations": 11,
-          "enemies": 0,
-          "encounters": 6
+          "locations": 17,
+          "enemies": 3,
+          "encounters": 7
         },
         "official": {
           "acts": 0,
@@ -13442,22 +13073,18 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
       "extra": true,
       "detail": {
         "present": {
-          "acts": 2,
+          "acts": 6,
           "agendas": 2,
-          "locations": 11,
-          "enemies": 0,
-          "encounters": 6
+          "locations": 17,
+          "enemies": 3,
+          "encounters": 7
         },
         "official": {
           "acts": 0,
@@ -13479,22 +13106,18 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
       "extra": true,
       "detail": {
         "present": {
-          "acts": 2,
+          "acts": 6,
           "agendas": 2,
-          "locations": 11,
-          "enemies": 0,
-          "encounters": 6
+          "locations": 17,
+          "enemies": 3,
+          "encounters": 7
         },
         "official": {
           "acts": 0,
@@ -13516,22 +13139,18 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
       "extra": true,
       "detail": {
         "present": {
-          "acts": 2,
+          "acts": 6,
           "agendas": 2,
-          "locations": 11,
-          "enemies": 0,
-          "encounters": 6
+          "locations": 17,
+          "enemies": 3,
+          "encounters": 7
         },
         "official": {
           "acts": 0,
