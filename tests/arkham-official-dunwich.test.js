@@ -375,8 +375,8 @@ eq('呆若木鸡每轮第一次移动多花 1 行动', c62.actionCost(frozen, fr
 c62.actionCostPaid(frozen, frozen.inv, 'move');
 eq('同轮攻击不再额外花行动', c62.actionCost(frozen, frozen.inv, 'fight'), 0);
 eq('呆若木鸡不再限制回合结束外的轮末', !!c62.hooks.playerTurnEnd, true);
-eq('月下美人无地点行动（通用撤退覆盖）', !!c62.locationAbilities['02070'], false);
-eq('后巷无地点行动（通用撤退覆盖）', !!c62.locationAbilities['02077'], false);
+eq('月下美人有显式撤退行动', typeof (c62.locationAbilities['02070'] || {}).use, 'function');
+eq('后巷有显式撤退行动', typeof (c62.locationAbilities['02077'] || {}).use, 'function');
 
 /* 02075 调查失败失去 2 资源；02076 补给阶段不能抽牌/获得资源 */
 const gallery = newGame('oa_02062');
@@ -1875,3 +1875,4 @@ eq('犹格每调查员 +6 生命', lts.enemies.yog.healthBonusPerInvestigator, 6
 
 console.log('\n通过 ' + pass + '，失败 ' + fail);
 if (fail) process.exitCode = 1;
+

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T08:55:50.657Z",
+  "generatedAt": "2026-12-03T09:06:49.206Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,16 +12,16 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 41,
+    "A-已深审(待实测确认)": 43,
     "C-中风险": 26,
-    "B-轻风险": 14,
+    "B-轻风险": 12,
     "A-自动无红旗": 4,
     "D-高风险": 65,
     "B-单红旗": 3
   },
   "totals": {
-    "flags": 1679,
-    "ruleGaps": 1277,
+    "flags": 1675,
+    "ruleGaps": 1273,
     "mismatch": 35,
     "keyword": 367,
     "process": 85,
@@ -40,6 +40,8 @@
     "03316",
     "01120",
     "01142",
+    "02041",
+    "02062",
     "02195",
     "02236",
     "02274",
@@ -429,18 +431,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02048",
-            "name": "大学广场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02057",
-            "name": "炼金实验室",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -460,9 +451,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方卡面收口：02048 大学广场 [action] 撤退接入 1 行动点并走 resign；02057 炼金实验室 [action] 调查改为智力 5 检定，成功时取走底下的炼金试剂；专项 11/0，全量 245/0，页面 8/8、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "02062",
@@ -476,18 +468,7 @@
         "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "02070",
-            "name": "月下美人",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "02077",
-            "name": "后巷",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -507,9 +488,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 2,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "B-轻风险"
+      "manualClear": "已按官方卡面收口：02070 月下美人、02077 后巷的 [action] 撤退接入 1 行动点并走 resign（保留 resignMark 逐人撤退）；专项 11/0，全量 245/0，页面 8/8、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "02311",

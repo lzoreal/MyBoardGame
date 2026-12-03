@@ -37,6 +37,17 @@
     how: '官方流程：大学广场出发，学生会/管理大楼/科学大楼会带出上锁的宿舍、教师办公室、炼金实验室；第一幕凑线索后把“爵士”洗进遭遇牌库，第二幕靠他打开上锁地点，实验体出笼后由第三幕收束。',
     map: '02048>02049,02050,02051,02053,02056;02049>02050;02051>02052;02053>02054;02056>02057',
     locations: {
+      '02048': {
+        ability: {
+          label: '行动：撤退（大学广场）',
+          cost: 1,
+          use(state, inv) {
+            const r = E.act(state, { type: 'resign' }, inv.id);
+            if (!r || r.ok === false) return { ok: false, msg: (r && r.msg) || '现在不能撤退' };
+            return { text: '你们在校园里一无所获，只能先撤出去。' };
+          }
+        }
+      },
       '02050': { investigateCost: 2, victory: 1 },
       '02051': {
         onReveal: [{ place: '02052' }, { log: '学生会揭示：宿舍进场。' }],
@@ -65,7 +76,27 @@
         }
       },
       '02056': { onReveal: [{ place: '02057' }, { log: '科学大楼揭示：炼金实验室进场。' }] },
-      '02057': { inPlay: false, lockedBy: 'jazz', investigateNoClues: true }
+      '02057': {
+        inPlay: false, lockedBy: 'jazz', investigateNoClues: true,
+        ability: {
+          label: '行动：调查并取走炼金试剂（智力 5）',
+          cost: 1,
+          use(state, inv) {
+            return E.helpers.runTestThen(state, 'int', 5, state.rng || Math.random, { inv }, (ok) => {
+              if (!ok) return;
+              const concoction = (state.storyAssets || []).find((a) => a && a.key === '02059' && a.location === '02057');
+              if (!concoction) {
+                state.logs.push('炼金实验室：检定成功，但这里没有需要取走的东西。');
+                return;
+              }
+              concoction.controller = inv.id;
+              concoction.location = null;
+              concoction.under = false;
+              state.logs.push(inv.name + ' 从炼金实验室底下取走了炼金试剂。');
+            });
+          }
+        }
+      }
     },
     on: {
       roundEnd: [
@@ -449,9 +480,31 @@
           ]
         }]
       },
+      '02070': {
+        ability: {
+          label: '行动：撤退（月下美人）',
+          cost: 1,
+          use(state, inv) {
+            const r = E.act(state, { type: 'resign' }, inv.id);
+            if (!r || r.ok === false) return { ok: false, msg: (r && r.msg) || '现在不能撤退' };
+            return { text: '这次算是白来了。' };
+          }
+        }
+      },
       '02075': { inPlay: false, victory: 1, onInvestigateFail: [{ resource: -2 }, { log: '画廊：调查失败，失去 2 资源。' }] },
       '02076': { inPlay: false, victory: 1, noDrawOnUpkeep: true, noResourceOnUpkeep: true },
-      '02077': { inPlay: false, victory: 1 }
+      '02077': {
+        inPlay: false, victory: 1,
+        ability: {
+          label: '行动：撤退（后巷）',
+          cost: 1,
+          use(state, inv) {
+            const r = E.act(state, { type: 'resign' }, inv.id);
+            if (!r || r.ok === false) return { ok: false, msg: (r && r.msg) || '现在不能撤退' };
+            return { text: '我们从后巷出去。' };
+          }
+        }
+      }
     },
     setup: [
       { op: 'inPlay', cards: ['02074', '02075', '02076', '02077'], value: false },
