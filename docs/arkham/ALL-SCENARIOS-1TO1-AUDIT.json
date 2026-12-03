@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:55:11.677Z",
+  "generatedAt": "2026-12-03T10:58:27.240Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 74,
+    "A-已深审(待实测确认)": 75,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 13
+    "C-中风险": 12
   },
   "totals": {
-    "flags": 1449,
-    "ruleGaps": 1090,
-    "mismatch": 28,
-    "keyword": 331,
-    "process": 67,
+    "flags": 1441,
+    "ruleGaps": 1085,
+    "mismatch": 27,
+    "keyword": 329,
+    "process": 66,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -100,7 +100,8 @@
     "06063",
     "06206",
     "07041",
-    "10704"
+    "10704",
+    "90020"
   ],
   "rows": [
     {
@@ -2379,60 +2380,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "field": "health",
-            "official": 2,
-            "engine": 3
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "01169",
-            "name": "祭司",
-            "keyword": "生成"
-          },
-          {
-            "id": "01170",
-            "name": "密会巫师",
-            "keyword": "生成"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "04144",
-            "name": "密不可泄",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "04145",
-            "name": "屋中无人",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "04096",
-            "name": "阴影笼罩",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "01135",
-            "name": "追猎鬼影",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "01136",
-            "name": "错误指示",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -2451,9 +2403,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 8,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方卡面收口：01170 生命改 2、01169/01170 补生成、04144/01135 补险境、04145/01136/04096 补涌动条件；补开局 setup；专项 67/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "90032",

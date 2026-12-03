@@ -289,8 +289,8 @@
     },
     enemies: {
       tfCultist: { card: '04095', name: '兄弟会异教徒', fight: 2, evade: 2, health: 3, damage: 1, horror: 1, hunter: true, cultist: true, doomStatBonus: true, doomOnAttack: true, traits: '人形. 邪教徒' },
-      tfAcolyte: { card: '01169', name: '祭司', fight: 3, evade: 2, health: 1, damage: 1, horror: 0, cultist: true, doom: 1, traits: '人形. 邪教徒' },
-      tfWizard: { card: '01170', name: '密会巫师', fight: 4, evade: 2, health: 3, damage: 1, horror: 0, cultist: true, retaliate: true, doomOnSelfAtMythosEnd: true, traits: '人形. 邪教徒' },
+      tfAcolyte: { card: '01169', name: '祭司', fight: 3, evade: 2, health: 1, damage: 1, horror: 0, cultist: true, doom: 1, spawn: '任意无人地点', traits: '人形. 邪教徒' },
+      tfWizard: { card: '01170', name: '密会巫师', fight: 4, evade: 2, health: 2, damage: 1, horror: 0, cultist: true, retaliate: true, spawn: '任意无人地点', doomOnSelfAtMythosEnd: true, traits: '人形. 邪教徒' },
       tfNightgaunt: { card: '01172', name: '狩猎中的夜魇', fight: 3, evade: 1, health: 4, damage: 1, horror: 1, hunter: true, monster: true, doubleEvadePenalty: true, traits: '怪物. 夜魇' },
       bbElspeth: {
         card: '90023', name: ELSPETH, fight: 8, evade: 8, health: 4, damage: 2, horror: 2,
@@ -300,14 +300,14 @@
       }
     },
     encounters: [
-      { id: '04144', effect: 'tfSecretKept', quantity: 3 },
-      { id: '04145', effect: 'tfNobodysHome', quantity: 2 },
+      { id: '04144', effect: 'tfSecretKept', quantity: 3, peril: true },
+      { id: '04145', effect: 'tfNobodysHome', quantity: 2, surgeIfNoClues: true },
       { id: '04146', effect: 'tfConspiracy', quantity: 2 },
       { key: 'tfCultist', id: '04095', quantity: 2 },
-      { id: '04096', effect: 'tfShadowed', quantity: 2 },
+      { id: '04096', effect: 'tfShadowed', quantity: 2, surgeIf: 'noCultistInPlay' },
       { id: '04097', effect: 'tfWordsOfPower', quantity: 2 },
-      { id: '01135', effect: 'tfHuntingShadow', quantity: 3 },
-      { id: '01136', effect: 'tfFalseLead', quantity: 2 },
+      { id: '01135', effect: 'tfHuntingShadow', quantity: 3, peril: true },
+      { id: '01136', effect: 'tfFalseLead', quantity: 2, surgeIfNoClues: true },
       { key: 'tfAcolyte', id: '01169', quantity: 3 },
       { key: 'tfWizard', id: '01170', quantity: 1 },
       { id: '01171', effect: 'tfMysteriousChanting', quantity: 2 },
@@ -341,6 +341,9 @@
     agnesMemories: 0,
     elspethMemories: 0
   };
+  s.setup = (s.setup || []).concat([
+    { op: 'log', text: '开局：8 个固定地点入场，并从 TFA 计划背面随机加入第 9 个记忆地点；艾格尼丝·贝克必须参战且不能撤退。' }
+  ]);
 
   s.enemyFightBonus = function (state, e) {
     var f = elspethFrontStats(state, e);
