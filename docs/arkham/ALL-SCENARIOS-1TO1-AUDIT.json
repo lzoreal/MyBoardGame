@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T13:28:38.541Z",
+  "generatedAt": "2026-12-03T13:56:19.438Z",
   "scripts": 70,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 84,
+    "A-已深审(待实测确认)": 85,
     "A-自动无红旗": 4,
-    "D-高风险": 58,
+    "D-高风险": 57,
     "C-中风险": 7
   },
   "totals": {
-    "flags": 1303,
-    "ruleGaps": 977,
+    "flags": 1285,
+    "ruleGaps": 970,
     "mismatch": 27,
-    "keyword": 299,
-    "process": 58,
+    "keyword": 288,
+    "process": 57,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -110,7 +110,8 @@
     "08501",
     "08549",
     "08621",
-    "09591"
+    "09591",
+    "09609"
   ],
   "rows": [
     {
@@ -2345,7 +2346,7 @@
       },
       "flagsCount": 0,
       "hard": 0,
-      "manualClear": "已按 ArkhamDB 卡面纠正四张错位卡：01170 密会巫师（敌）、01175 尖叫的拜亚基（敌×2）、01174 上锁的门、01168 朦胧之雾；补破门行动与调查后弃雾钩子；遭遇库 23 张；专项 82/0，页面 3/3、0 JS 异常",
+      "manualClear": "已按 ArkhamDB 卡面纠正四张错位卡：01170 密会巫师（敌）、01175 尖叫的拜亚基（敌×2）、01174 上锁的门、01168 朦胧之雾；补破门行动与调查后弃雾钩子；遭遇库 23 张；专项 84/0，页面 3/3、0 JS 异常",
       "tier": "A-已深审(待实测确认)"
     },
     {
@@ -12038,105 +12039,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "09625a",
-            "name": "索恩",
-            "keyword": "反击"
-          },
-          {
-            "id": "09626",
-            "name": "虚空奇美拉",
-            "keyword": "生成"
-          },
-          {
-            "id": "09626",
-            "name": "虚空奇美拉",
-            "keyword": "庞大"
-          },
-          {
-            "id": "09626",
-            "name": "虚空奇美拉",
-            "keyword": "藏匿|隐匿"
-          },
-          {
-            "id": "09627",
-            "name": "虚空奇美拉",
-            "keyword": "反击"
-          },
-          {
-            "id": "09627",
-            "name": "虚空奇美拉",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "09628",
-            "name": "虚空奇美拉",
-            "keyword": "警戒"
-          },
-          {
-            "id": "09630",
-            "name": "虚空奇美拉",
-            "keyword": "反击"
-          },
-          {
-            "id": "09630",
-            "name": "虚空奇美拉",
-            "keyword": "警戒"
-          },
-          {
-            "id": "09631",
-            "name": "饥饿的灰熊",
-            "keyword": "生成"
-          },
-          {
-            "id": "09631",
-            "name": "饥饿的灰熊",
-            "keyword": "反击"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "09617",
-            "name": "安克雷奇",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09618",
-            "name": "费尔班克斯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09622",
-            "name": "被遗忘的哨站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09624",
-            "name": "废弃金矿",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09614",
-            "name": "如果它会流血……",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "09625a",
-            "name": "索恩",
-            "kind": "enemy复杂文本未发现显式字段"
-          },
-          {
-            "id": "09632",
-            "name": "冰层破裂",
-            "kind": "遭遇卡未注册"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -12155,9 +12060,10 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 18,
-      "hard": 1,
-      "tier": "D-高风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方《如履薄冰》卡面重写：安克雷奇/费尔班克斯与三荒野随机连接、三议程背面空洞、四幕、真实形态第二幕背面隐匿与四形态、索恩双面、玄丧之镜稳定/不稳定 Shift、九地点能力、09632/09633 与 09609 混沌袋；专项 84/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "09635",

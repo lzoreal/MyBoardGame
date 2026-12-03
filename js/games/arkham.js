@@ -619,6 +619,7 @@ window.ArkhamEngine = (function () {
     const from = enemy.location;
     const moveReq = { enemy: enemy, from: from, to: locId, blocked: false };
     runHooks('enemyWouldMove', state, moveReq);
+    runScenarioHook(state, 'enemyWouldMove', moveReq);
     if (moveReq.blocked) {
       runScenarioHook(state, 'enemyMoving', { enemy: enemy, from: from, to: locId, phase: 'cancel' });
       log(state, enemy.name + ' 不能移动。');
@@ -2302,11 +2303,14 @@ window.ArkhamEngine = (function () {
 
   function openEncounterWindow(state, inv, kind) {
     const list = encounterReactionCards(state, inv, kind);
-    if (!list.length) return false;
+    const sc = SCENARIOS[state.scenario] || {};
+    const extra = typeof sc.encounterReactionOptions === 'function'
+      ? (sc.encounterReactionOptions(state, inv, kind) || []) : [];
+    if (!list.length && !extra.length) return false;
     const options = list.map((x) => ({
       key: x.asset ? 'enc:guest:' + x.key : (x.own ? 'enc:play:' + x.ix : 'enc:play:' + x.ownerId + ':' + x.ix),
       label: (x.asset ? '使用 ' : '打出 ') + (x.def.name || x.id) + (x.own ? '' : '（' + x.ownerName + '）') + (Number(x.def.cost) ? '（' + Number(x.def.cost) + ' 资源）' : '')
-    }));
+    })).concat(extra.map((x) => ({ key: x.key, label: x.label })));
     options.push({ key: 'enc:skip', label: '不打出，继续' });
     state.pendingChoice = {
       id: 'encounter-' + kind,
@@ -2398,6 +2402,16 @@ window.ArkhamEngine = (function () {
         if (state.pendingChoice) return;
       }
       finishEncounterWindow(state);
+      return;
+    }
+    if (/^enc:scenario:/.test(String(choice))) {
+      const sc = SCENARIOS[state.scenario] || {};
+      const handled = typeof sc.resolveEncounterReaction === 'function'
+        ? sc.resolveEncounterReaction(state, drawer, String(choice), pend) : false;
+      if (handled) {
+        state.pendingEncounter = null;
+        finishEncounterWindow(state);
+      }
       return;
     }
     const m = /^enc:play:(?:(.+):)?(\d+)$/.exec(String(choice));
@@ -4758,6 +4772,7 @@ window.ArkhamEngine = (function () {
       key.location = null;
       key.holder = inv.id;
       log(state, inv.name + '取走了' + key.label);
+      runScenarioHook(state, 'keyTaken', { key: key, inv: inv });
       return { ok: true, state: state };
     }
     if (action.type === 'giveKey') {
@@ -4766,6 +4781,7 @@ window.ArkhamEngine = (function () {
       if (!key || !to || to.id === inv.id || to.location !== inv.location) return { ok: false, msg: '只能把钥匙交给同地点的另一名调查员' };
       key.holder = to.id;
       log(state, inv.name + '把' + key.label + '交给了' + to.name);
+      runScenarioHook(state, 'keyGiven', { key: key, inv: to });
       return { ok: true, state: state };
     }
     if (action.type === 'mulligan') {
