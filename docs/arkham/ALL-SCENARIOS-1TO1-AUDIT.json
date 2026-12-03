@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:04:05.695Z",
+  "generatedAt": "2026-12-03T10:05:31.159Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 62,
-    "C-中风险": 25,
+    "A-已深审(待实测确认)": 63,
     "A-自动无红旗": 4,
-    "D-高风险": 62
+    "D-高风险": 62,
+    "C-中风险": 24
   },
   "totals": {
-    "flags": 1533,
-    "ruleGaps": 1150,
+    "flags": 1526,
+    "ruleGaps": 1148,
     "mismatch": 35,
-    "keyword": 348,
-    "process": 76,
+    "keyword": 343,
+    "process": 75,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -88,7 +88,8 @@
     "05120",
     "04205",
     "51047",
-    "12105"
+    "12105",
+    "12168"
   ],
   "rows": [
     {
@@ -287,48 +288,9 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "12179",
-            "name": "*俄洛寇斯",
-            "keyword": "反击"
-          },
-          {
-            "id": "12179",
-            "name": "*俄洛寇斯",
-            "keyword": "庞大"
-          },
-          {
-            "id": "12179",
-            "name": "*俄洛寇斯",
-            "keyword": "不能进行趁乱攻击|不能趁乱攻击"
-          },
-          {
-            "id": "12179b",
-            "name": "*俄洛寇斯",
-            "keyword": "反击"
-          },
-          {
-            "id": "12179b",
-            "name": "*俄洛寇斯",
-            "keyword": "庞大"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "12175",
-            "name": "水闸控制台",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "keywordGaps": [],
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -347,9 +309,10 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 7,
-      "hard": 1,
-      "tier": "C-中风险"
+      "flagsCount": 0,
+      "hard": 0,
+      "manualClear": "已按官方平行调查员卡面收口：12179/12179b 双面俄洛寇斯挂入 sa.enemies（猎手/庞大/反击/+5 生命/人）；12175 水闸控制台补敏捷或战力(5)击败全部敌人并全灭的结局3地点能力；how 重写并补 setup；专项 22/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "02195",

@@ -893,7 +893,10 @@ if (ok) {
   }
 
   sa.fidelity = 'manual';
-  sa.how = '官方卡面手工化：地下水库开局，第一幕放出水闸控制台；俄洛寇斯按幕生成，5 条下水道地点与进入/结束回合强制、火焰、水闸结局3、线索封神结局2均已接入。议程二的翻面与特殊密谋按简化处理。';
+  sa.how = '官方流程：从地下水库开局，第一幕用 1 行动搜查水库进入仪式现场；俄洛寇斯在第二幕于地下水库生成，5/5、+5 生命/人、庞大、反击、不能移动；'
+    + '水闸控制台在第一幕开放，可用 1 行动检定敏捷或战力(5)，成功击败所有敌人但每位未撤退调查员阵亡（结局3）；'
+    + '下水道涵洞可撤退；三条下水道隧道各有进入/结束回合强制；「着火了！」烧伤地点上的调查员与非精英敌人；'
+    + '在俄洛寇斯上累计 5 个线索进入结局2，击败他进入结局1。';
   sa.start = AL.res;
   sa.startLabel = '搜索地下水库';
   sa.boss = { key: 'ashOrne', loc: AL.res, spawnStage: 2, spawnText: '俄洛寇斯在地下水库现身' };
@@ -905,6 +908,56 @@ if (ok) {
   sa.winText = '俄洛寇斯倒下，灰烬同袍会的仪式被彻底打断。';
   sa.win2Text = '五个线索封住了俄洛寇斯，灰烬女王重新沉入水底。';
   sa.loseText = '下水道的火焰吞没了你们，仪式完成了。';
+
+  sa.enemies = Object.assign(sa.enemies || {}, {
+    ashOrne: ASH_ENEMIES.ashOrne,
+    ashOrneB: {
+      card: '12179b', name: '俄洛寇斯', fight: 5, evade: 5, health: 5, healthBonusPerInvestigator: 5,
+      damage: 3, horror: 3, massive: true, retaliate: true, hunter: true, elite: true, boss: true,
+      traits: '古神. 植物. 精英',
+      text: '猎手。庞大。反击。生命 +5/人。强制—你躲避她后：重整她，她本轮剩余时间不能攻击你。'
+    }
+  });
+
+  sa.setup = [
+    { op: 'log', text: '开局：全员在地下水库；水闸控制台放在一边，第一幕推进后入场；下水道涵洞与三条隧道入场；俄洛寇斯放在一边，第二幕生成。' }
+  ];
+
+  sa.locationAbilities = sa.locationAbilities || {};
+  sa.locationAbilities[AL.control] = {
+    label: '行动：敏捷或战力(5)，成功击败所有敌人但全员阵亡（结局3）', cost: 1,
+    use: function (state, inv) {
+      state.pendingChoice = {
+        id: 'ash-control-stat', inv: inv.id, invName: inv.name,
+        title: '水闸控制台：选择检定', text: '选择敏捷或战力进行难度 5 的检定。',
+        options: [{ key: 'agi', label: '敏捷(5)' }, { key: 'combat', label: '战力(5)' }]
+      };
+      return { text: '选择敏捷或战力' };
+    }
+  };
+  sa.hooks = sa.hooks || {};
+  sa.hooks.choiceResolved = function (state, p) {
+    if (!p || p.id !== 'ash-control-stat') return;
+    var inv = (state.players || []).filter(function (x) { return x.id === p.inv; })[0] || state.inv;
+    if (!inv) return;
+    var stat = p.choice === 'combat' ? 'combat' : 'agi';
+    E.helpers.runTestThen(state, stat, 5, Math.random, { inv: inv }, function (ok) {
+      if (!ok) {
+        E.helpers.log(state, '水闸控制台检定失败。');
+        return;
+      }
+      (state.enemies || []).forEach(function (e) {
+        if (e.health > 0) E.helpers.defeatEnemy(state, e);
+      });
+      (state.players || []).forEach(function (x) {
+        if (!x.resigned) x.defeated = true;
+      });
+      state.pendingResolution = {
+        id: 'ash-end3', title: '结局 3 · 水闸关闭', text: '水闸合拢，你们与俄洛寇斯一起被埋进黑暗。'
+      };
+      E.helpers.log(state, '水闸控制台：所有敌人被击败，未撤退的调查员阵亡（结局3）。');
+    });
+  };
 
   sa.locations = {};
   sa.locations[AL.res] = ashLoc(AL.res, '12174', '地下水库', 2, 4,
