@@ -125,7 +125,11 @@ eq('大剧院每回合标记', st.flags.dmGranRound, st.round);
 
 st = mk(); p = st.players[0]; p.location = P('09604'); p.stats.int = 50;
 st.flags.dmMinis = [{ uid: 'c', kind: 'enemy', loc: P('09604'), enemyKey: 'x' }];
-p.clues = 0; r = use(st, p, '海景游艇俱乐部');
+p.clues = 0;
+/* 该能力内部用 Math.random 抽混沌标记，固定随机源避免自动失败标记造成的随机抖动。 */
+const __rand = Math.random; Math.random = () => 0.42;
+r = use(st, p, '海景游艇俱乐部');
+Math.random = __rand;
 ok('游艇俱乐部能力可用', r.ok);
 eq('游艇俱乐部不发现线索', p.clues, 0);
 ok('游艇俱乐部查看迷你卡', st.flags.dmMinis.some(m => m.peeked));
@@ -153,7 +157,7 @@ eq('域外敌人隐藏 -1', S.shroudModifier(st, p, st.locations[CAFE_B], 5), 4)
 
 console.log('\n== 遭遇与空洞 ==');
 st = mk(); p = st.players[0];
-eq('09608 注册', S.encounters.find(c => c.cardId === '09608').custom, 'dmBodySnatched');
+eq('09608 注册', S.encounters.find(c => c.cardId === '09608').effect, 'dmBodySnatched');
 p.discard = ['01006', '01007']; p.hand = [];
 S.hooks.testFlowFinished(st, { success: false, token: 'tablet', invId: p.id, committedEntries: [{ id: '01006' }, { id: '01007' }] });
 eq('石板失败投入卡全部空洞', st.flags.dmHollows.length, 2);

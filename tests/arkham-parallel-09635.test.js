@@ -420,5 +420,40 @@ ok('provocateur may be attacked', S.damageBlocked(st, st.inv, { id: ag.id }) ===
 ag.exhausted = true;
 ok('no block when provocateur exhausted', S.damageBlocked(st, st.inv, { id: 'other' }) === null);
 
+console.log('\n== 行动门控（09745 强迫 / 09746 扭曲的推理）==');
+st = mk('I');
+H.runEncounterEffect('tskCompulsion', st, { cardId: '09745' }, () => 0.2, st.inv);
+eq('强迫进入威胁区', (st.inv.threats || []).filter(t => t.cardId === '09745').length, 1);
+const compThreat = st.inv.threats.find(t => t.cardId === '09745');
+compThreat.tskForced = true;
+st.inv.actions = 3; st.inv.actionsTakenThisTurn = 0;
+let gr = E.act(st, { type: 'resource' }, st.inv.id, () => 0.2);
+ok('强迫：首个行动被真实拦下', gr.ok === false && /强迫/.test(gr.msg));
+eq('强迫：拦下时不扣行动点', st.inv.actions, 3);
+gr = E.act(st, { type: 'resolveThreat', index: compThreat.id }, st.inv.id, () => 0.2);
+ok('强迫：首个行动可以是用 2 行动弃掉本卡', gr.ok === true);
+eq('强迫：弃掉后移出威胁区', (st.inv.threats || []).filter(t => t.cardId === '09745').length, 0);
+eq('强迫：花掉 2 个行动', st.inv.actions, 1);
+st.inv.actions = 3;
+gr = E.act(st, { type: 'resource' }, st.inv.id, () => 0.2);
+ok('强迫：弃掉后其他行动恢复', gr.ok === true);
+
+st = mk('I');
+H.runEncounterEffect('tskDistorted', st, { cardId: '09746' }, () => 0.2, st.inv);
+st.inv.actions = 3; st.inv.actionsTakenThisTurn = 0; st.inv.lastActionType = null;
+gr = E.act(st, { type: 'resource' }, st.inv.id, () => 0.2);
+ok('扭曲的推理：第一个行动放行', gr.ok === true);
+eq('扭曲的推理：记录上一行动类型', st.inv.lastActionType, 'resource');
+gr = E.act(st, { type: 'resource' }, st.inv.id, () => 0.2);
+ok('扭曲的推理：连续同类行动被拦下', gr.ok === false && /扭曲的推理/.test(gr.msg));
+gr = E.act(st, { type: 'draw' }, st.inv.id, () => 0.2);
+ok('扭曲的推理：换类型行动放行', gr.ok === true);
+eq('扭曲的推理：类型随之更新', st.inv.lastActionType, 'draw');
+st.inv.threats = [];
+gr = E.act(st, { type: 'endTurn' }, st.inv.id, () => 0.2);
+ok('回合结束正常', gr.ok === true);
+eq('新回合清空上一行动类型', st.inv.lastActionType, null);
+eq('新回合清空本回合行动计数', st.inv.actionsTakenThisTurn, 0);
+
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

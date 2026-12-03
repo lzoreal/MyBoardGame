@@ -249,6 +249,8 @@
                 resolve: function (s, who, t) {
                     if ((Number(who.actions) || 0) < 2) return { ok: false, msg: '行动点不够（需要 2 点）' };
                     who.actions -= 2;
+                    who.actionsUsedTurn = (Number(who.actionsUsedTurn) || 0) + 2;
+                    t.tskForced = false;
                     who.threats = (who.threats || []).filter(function (x) { return x !== t; });
                     log(s, who.name + ' 用 2 个行动弃掉强迫。');
                     return { ok: true, state: s };
@@ -331,11 +333,53 @@
         return { ok: true };
     });
 
+    // 09745 强迫 / 09746 扭曲的推理：引擎行动门控（sc.actionGate 转发到这里）。
+    // 只有真正挡住行动才算 1:1；提示文案不能代替限制。
+    var ACTION_LABELS = {
+        move: '移动', investigate: '调查', fight: '攻击', evade: '躲避', explore: '探索',
+        parley: '谈判', resource: '获取资源', draw: '抽牌', play: '打出卡牌', playDiscard: '打出卡牌',
+        useAsset: '使用资产', actAbility: '前进密谋', locationAbility: '地点能力',
+        investigatorAbility: '调查员能力', storyAbility: '剧情能力', resolveThreat: '结算威胁',
+        hiddenAction: '隐匿行动', fightConcealed: '攻击隐匿敌人', evadeConcealed: '躲避隐匿敌人',
+        interrogate: '审问', breakDoor: '破门', breakSigil: '破坏印记', drawCultist: '抽取教徒'
+    };
+    function actionLabel(type) {
+        return ACTION_LABELS[type] || type;
+    }
+    function threatIndex(inv, cardId) {
+        return (inv && inv.threats ? inv.threats : []).findIndex(function (t) {
+            return t && t.cardId === cardId;
+        });
+    }
+    function actionGate(st, inv, action) {
+        if (!inv || !action || !action.type) return null;
+        // 09745：本回合第一个行动必须是用 2 个行动弃掉强迫。
+        var ci = threatIndex(inv, '09745');
+        if (ci >= 0) {
+            var comp = inv.threats[ci];
+            if (comp.tskForced && !(Number(inv.actionsTakenThisTurn) || 0)) {
+                var isResolving = action.type === 'resolveThreat'
+                    && String(action.index) === String(comp.id);
+                if (!isResolving) {
+                    return '强迫：本回合第一个行动必须是用 2 个行动弃掉强迫。';
+                }
+            }
+        }
+        // 09746：不能连续两次做同一类型的行动。
+        if (threatIndex(inv, '09746') >= 0 && inv.lastActionType
+            && action.type === inv.lastActionType) {
+            return '扭曲的推理：不能连续两次进行同一类型的行动（上一行动：' + actionLabel(inv.lastActionType) + '）。';
+        }
+        return null;
+    }
+
     global.ArkhamTSKSets = {
-        version: '20261204a',
+        version: '20261204b',
         sets: SETS,
         enemyDefs: ENEMY_DEFS,
         adapter: null,
+        actionGate: actionGate,
+        actionLabel: actionLabel,
         pool: function (names) {
             var out = [];
             (names || []).forEach(function (n) {

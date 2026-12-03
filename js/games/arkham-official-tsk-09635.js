@@ -672,6 +672,12 @@
             log(st, '强迫：揭示 ' + sym + '，本回合不受限制。');
         }
     };
+    // 09745 强迫 / 09746 扭曲的推理：把限制交给引擎门控，真正阻止不合法的行动。
+    sc.actionGate = function(st, inv, action) {
+        var TS = window.ArkhamTSKSets;
+        if (!TS || typeof TS.actionGate !== 'function') return null;
+        return TS.actionGate(st, inv, action);
+    };
     sc.hooks.playerTurnEnd = function(st, p) {
         var inv = p || st.inv;
         if (!inv) return;

@@ -227,6 +227,14 @@ window.ArkhamEngine = (function () {
   const HOOKS = {};
   const REPLACEMENTS = {};
   let HOOK_ORDER = 0;
+  /* 当前正在结算的行动（供 spendAction / 行动类型门控使用）。 */
+  let ACTING_ACTION = null;
+  /* 不是“行动”的操作类型：不参与“每回合第一个行动”“不能连续同类行动”之类限制。 */
+  const NON_ACTION_TYPES = {
+    choose: 1, resolve: 1, endTurn: 1, restart: 1, mulligan: 1, resign: 1,
+    advanceAct: 1, agendaFast: 1, agendaRemoveDoom: 1, selectActDeck: 1,
+    drawCultist: 1, pass: 1, takeKey: 1, giveKey: 1
+  };
 
   function registerCardEffect(name, fn) {
     if (typeof name === 'string' && typeof fn === 'function') CARD_EFFECTS[name] = fn;
@@ -4510,6 +4518,9 @@ window.ArkhamEngine = (function () {
       consumeNextTurnActions(state, next);
       next.actionsUsedTurn = 0;
       next.movedThisTurn = false;
+      next.lastActionType = null;
+      next.actionTypesThisTurn = [];
+      next.actionsTakenThisTurn = 0;
       state.phase = 'investigation';
       log(state, '轮到 ' + next.name + ' 行动');
       runScenarioHook(state, 'turnStart', { inv: next });
@@ -4537,6 +4548,9 @@ window.ArkhamEngine = (function () {
     const choiceBefore = state.pendingChoice;
     inv.turnDone = true;
     inv.actions = 0;
+    inv.lastActionType = null;
+    inv.actionTypesThisTurn = [];
+    inv.actionsTakenThisTurn = 0;
     runHooks('turnEnd', state, { inv: inv });
     runScenarioHook(state, 'playerTurnEnd', { inv: inv });
     runHooks('playerTurnEnd', state, { inv: inv });
@@ -4724,7 +4738,47 @@ window.ArkhamEngine = (function () {
     runScenarioHook(state, 'afterInvestigate', { location: loc, success: true, inv: inv, exposed: exposed });
   }
 
+  /* 行动类型门控：剧本可通过 sc.actionGate(state, inv, action) 返回字符串拒绝本次行动。
+     与 moveGate 同样在真正扣行动点之前判定，保证限制真实生效而不只是提示。 */
+  function actionGateMessage(state, inv, action) {
+    if (!state || !inv || !action) return null;
+    if (NON_ACTION_TYPES[action.type]) return null;
+    const sc = SCENARIOS[state.scenario] || {};
+    if (typeof sc.actionGate !== 'function') return null;
+    const gate = sc.actionGate(state, inv, action);
+    if (gate === false) return '当前效果限制了这个行动';
+    if (typeof gate === 'string' && gate) return gate;
+    return null;
+  }
+
+  /* 记录行动类型：供剧本读取“上一类型行动”，实现“不能连续同类行动”。 */
+  function noteActionType(state, actor, action) {
+    if (!actor || !action || NON_ACTION_TYPES[action.type]) return;
+    actor.lastActionType = action.type;
+    actor.actionTypesThisTurn = (actor.actionTypesThisTurn || []).concat([action.type]).slice(-12);
+    if (!actor.actionsTakenThisTurn) actor.actionsTakenThisTurn = 0;
+    actor.actionsTakenThisTurn += 1;
+    if (state && state.flags) state.flags.lastActionType = action.type;
+  }
+
   function act(state, action, pid, rng) {
+    const prevActing = ACTING_ACTION;
+    ACTING_ACTION = state && action ? { type: action.type, invId: pid || null } : null;
+    let res;
+    try {
+      res = actCore(state, action, pid, rng);
+    } finally {
+      ACTING_ACTION = prevActing;
+    }
+    if (res && res.ok && action && !NON_ACTION_TYPES[action.type]) {
+      const st = res.state || state;
+      const who = st ? ((pid && playerById(st, pid)) || st.inv) : null;
+      noteActionType(st, who, action);
+    }
+    return res;
+  }
+
+  function actCore(state, action, pid, rng) {
     if (!state) return { ok: false, msg: '对局数据异常' };
     if (action.type === 'restart') {
       const roster = (action.investigators && action.investigators.length)
@@ -4760,6 +4814,8 @@ window.ArkhamEngine = (function () {
     if (inv.forcedInvestigate && action.type !== 'investigate' && forcedFreeTypes.indexOf(action.type) < 0) {
       return { ok: false, msg: '闹鬼：你本轮的下一个行动必须是调查' };
     }
+    const gateMsg = actionGateMessage(state, inv, action);
+    if (gateMsg) return { ok: false, msg: gateMsg };
     if (action.type === 'takeKey') {
       const key = (state.keys || []).find((k) => k.key === action.key);
       if (!key) return { ok: false, msg: '没有这把钥匙' };
@@ -5175,7 +5231,7 @@ window.ArkhamEngine = (function () {
     if (action.type === 'resolveThreat') {
       const inv = state.inv;
       if (!inv || inv.defeated) return { ok: false, msg: '没有可行动的调查员' };
-      const idx = (inv.threats || []).findIndex((t) => Number(t.id) === Number(action.index));
+      const idx = (inv.threats || []).findIndex((t) => String(t.id) === String(action.index));
       if (idx < 0) return { ok: false, msg: '没有这个威胁' };
       const threat = inv.threats[idx];
       const scThreat = SCENARIOS[state.scenario] || {};

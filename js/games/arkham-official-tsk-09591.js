@@ -14,7 +14,8 @@
     var LOCS = ['09601', '09602', '09603', '09604', '09605'].map(P);
     var ALL_LOCS = [CAFE_A, CAFE_B].concat(LOCS);
     var DESI_ENEMY = '09606a', DESI_ENEMY2 = '09607a', DESI_ALLY = '09607b';
-    var COTERIE = ['09716a', '09716b', '09716c', '09726a', '09726b', '09727a', '09727b'];
+    // 同志会打手/刺客改用共享组模块（arkham-tsk-encounter-sets.js）的 dw* 注册键。
+    var COTERIE = ['09716a', '09716b', '09716c', 'dwEnforcerA', 'dwEnforcerB', 'dwAssassinA', 'dwAssassinB'];
 
     function log(st, s) { if (H.log) H.log(st, s); }
     function living(st) { return (st.players || []).filter(function(p) { return !p.defeated && !p.resigned; }); }
@@ -197,14 +198,11 @@
     });
 
     sc.encounters = [
-        { key: '09608', cardId: '09608', name: '惨遭夺舍', custom: 'dmBodySnatched', text: '显现：意志(4)失败，放逐一张你控制的盟友/道具为空洞；不能则受2恐惧。' },
+        { key: '09608', cardId: '09608', name: '惨遭夺舍', effect: 'dmBodySnatched', text: '显现：意志(4)失败，放逐一张你控制的盟友/道具为空洞；不能则受2恐惧。' },
         { key: '09737', name: '范式抹除者', enemy: '09737', quantity: 2 },
         { key: '09738', name: '物质倒置', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } }, quantity: 2 },
-        { key: '09726a', name: '同志会打手 A', enemy: '09726a' },
-        { key: '09726b', name: '同志会打手 B', enemy: '09726b' },
-        { key: '09727a', name: '同志会刺客 A', enemy: '09727a' },
-        { key: '09727b', name: '同志会刺客 B', enemy: '09727b' },
-        { key: '09728', name: '迅速撤退', test: { stat: 'agi', difficulty: 3, fail: { horror: 1 } }, quantity: 2 },
+        // 同志会打手/刺客/迅速撤退统一取共享组模块（arkham-tsk-encounter-sets.js）。
+    ].concat(window.ArkhamTSKSets ? window.ArkhamTSKSets.pool(['cleanup_crew']) : []).concat([
         { key: '09716a', name: '同志会特务 A', enemy: '09716a' },
         { key: '09716b', name: '同志会特务 B', enemy: '09716b' },
         { key: '09716c', name: '同志会特务 C', enemy: '09716c' },
@@ -214,7 +212,7 @@
         { key: '09736', name: '失落的秘密', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } }, quantity: 3 },
         { key: '09722', name: '暗夜刀锋', test: { stat: 'agi', difficulty: 3, fail: { damage: 1 } }, quantity: 2 },
         { key: '09723', name: '卧底', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } }, quantity: 2 }
-    ];
+    ]);
     sc.boss = null;
     sc.resolutions = { R1: { text: '你们识破了两张德西中的赝品，德西欠你们一个人情。' }, R2: { text: '哈瓦那的记忆被抹去，你们逃上离开古巴的船。' } };
     sc.winText = '你们在月下餐厅的镜面与枪火之间找出了真正的德西。';
@@ -228,7 +226,7 @@
         oa_e_09591_09606a: Object.assign({ cardId: '09606a', key: '09606a' }, E.ENEMIES['09606a']),
         oa_e_09591_09607a: Object.assign({ cardId: '09607a', key: '09607a' }, E.ENEMIES['09607a'])
     };
-    [['09716a', '同志会特务 A', 1, 1, 1, 1, 0, 2], ['09716b', '同志会特务 B', 1, 1, 1, 1, 0, 2], ['09716c', '同志会特务 C', 1, 1, 1, 1, 0, 2], ['09726a', '同志会打手 A', 4, 1, 3, 0, 1, 1], ['09726b', '同志会打手 B', 4, 1, 3, 0, 2, 1], ['09727a', '同志会刺客 A', 2, 4, 2, 1, 0, 1], ['09727b', '同志会刺客 B', 2, 4, 2, 1, 0, 1], ['09734', '域外拟态', 3, 4, 2, 0, 2, 0], ['09737', '范式抹除者', 3, 3, 3, 1, 1, 0]].forEach(function(d) {
+    [['09716a', '同志会特务 A', 1, 1, 1, 1, 0, 2], ['09716b', '同志会特务 B', 1, 1, 1, 1, 0, 2], ['09716c', '同志会特务 C', 1, 1, 1, 1, 0, 2], ['09734', '域外拟态', 3, 4, 2, 0, 2, 0], ['09737', '范式抹除者', 3, 3, 3, 1, 1, 0]].forEach(function(d) {
         E.ENEMIES[d[0]] = Object.assign(E.ENEMIES[d[0]] || {}, { name: d[1], fight: d[2], evade: d[3], health: d[4], damage: d[5], horror: d[6], concealed: d[7], hunter: true, traits: '人形. 同志会' });
     });
 
@@ -528,10 +526,16 @@
             var here = living(st).filter(function(p) { return String(p.location) === String(CAFE_B); });
             if (x > 0 && here.length) { var dmg = Math.floor(x / here.length), rem = x % here.length; here.forEach(function(p, i) { if (H.takeDamage) H.takeDamage(st, p, dmg + (i < rem ? 1 : 0)); }); log(st, '第1幕：月下餐厅受到 ' + x + ' 点伤害。'); }
         }
-        (st.flags.dmShadows || []).filter(function(sh) { return String(sh.key).indexOf('09727') === 0; }).forEach(function(sh) { living(st).filter(function(p) { return miniAt(st, p.location).length > 0; }).forEach(function(p) { if (H.takeDamage) H.takeDamage(st, p, 1); }); });
+        (st.flags.dmShadows || []).filter(function(sh) { return /09727|dwAssassin/i.test(String(sh.key)); }).forEach(function(sh) { living(st).filter(function(p) { return miniAt(st, p.location).length > 0; }).forEach(function(p) { if (H.takeDamage) H.takeDamage(st, p, 1); }); });
     };
     sc.hooks.roundEnd = function(st) { checkAgendaHollows(st); checkAct(st); };
     sc.hooks.investigatorDefeated = function(st) { if (!living(st).length && H.endGame) H.endGame(st, 'none'); };
+    // 若版本池带入 TSK 共享组的 09745 / 09746，同样交给引擎门控真实生效。
+    sc.actionGate = function(st, inv, action) {
+        var TS = window.ArkhamTSKSets;
+        if (!TS || typeof TS.actionGate !== 'function') return null;
+        return TS.actionGate(st, inv, action);
+    };
 
     /* ---------- Setup ---------- */
     sc.hooks.setup = function(st) {
