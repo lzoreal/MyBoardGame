@@ -733,6 +733,24 @@
         return { text: spawned ? '生成 ' + spawned.name + '，获得 2 线索' : '获得 2 线索' };
       }
     },
+    '05071': {
+      label: '行动：撤退（“我觉得在这儿查不到失踪事件的线索。”）', cost: 1,
+      use(state, inv) {
+        inv.resigned = true;
+        log(state, inv.name + ' 从入口大厅撤退。');
+        if (E.helpers.checkAct) E.helpers.checkAct(state);
+        return { text: '你从宅邸前门离开' };
+      }
+    },
+    '05078': {
+      label: '行动：撤退（从庄园前门破门而出）', cost: 1,
+      use(state, inv) {
+        inv.resigned = true;
+        log(state, inv.name + ' 破门逃出幽灵国度。');
+        if (E.helpers.checkAct) E.helpers.checkAct(state);
+        return { text: '你逃出了幽灵国度' };
+      }
+    },
     '05073': {
       label: '闲聊：获得 2 资源，或花 2 资源换 1 线索（每轮一次）',
       cost: 1,
@@ -800,8 +818,8 @@
     locations: {
       '05071': { clues: 0, x: 50, y: 52 }, '05072': { clues: 0, x: 50, y: 25 },
       '05073': { clues: 0, x: 78, y: 30 }, '05074': { clues: 0, x: 74, y: 78 },
-      '05075': { clues: 0, x: 50, y: 85 }, '05076': { clues: 0, x: 24, y: 78 },
-      '05077': { clues: 0, x: 20, y: 30 },
+      '05075': { clues: 1, x: 50, y: 85 }, '05076': { clues: 0, x: 24, y: 78 },
+      '05077': { clues: 1, x: 20, y: 30 },
       '05078': { clues: 0, inPlay: false, x: 50, y: 52 }, '05079': { inPlay: false, x: 50, y: 25 },
       '05080': { inPlay: false, x: 78, y: 30 }, '05081': { inPlay: false, x: 74, y: 78 },
       '05082': { inPlay: false, x: 50, y: 85 }, '05083': { inPlay: false, x: 24, y: 78 },
@@ -831,7 +849,7 @@
       { id: '05108', effect: 'tcuFateFools', peril: true, quantity: 3 },
       { id: '05095', key: 'e05095', type: 'enemy', quantity: 2 },
       { id: '05096', key: 'e05096', type: 'enemy', quantity: 2 },
-      { id: '05097', effect: 'tcuMysteriesLodge', quantity: 2 }
+      { id: '05097', effect: 'tcuMysteriesLodge', surgeIf: 'noDoomPlaced', quantity: 2 }
     ],
     resolutions: {
       R1: { label: 'R1 · 逃出幽灵国度', result: 'win', text: '你从露台冲出庄园，银暮秘社的人围了上来。卡尔·桑福德阻止了他们，并记住了你的脸。', xp: 3, flags: { tcuEscapedSpectral: true } },
@@ -840,13 +858,35 @@
     },
     winText: '你带着线索离开了暮色庄园。',
     loseText: '幽灵国度留下了你。',
-    how: '7 个凡人房间开局，每名调查员从入口大厅开始。失踪者最后所在的地点各放 6 线索，再按“证据数”移除线索。第一议程到 8 毁灭时庄园坠入幽灵国度：整座宅邸翻成 Spectral 面，所有人被冲到维多利亚大厅，怪物与看守人入场。之后进入第二幕，逃到入口大厅撤退，或在第三幕全员撤退。'
+    how: '7 个凡人房间开局，每名调查员从入口大厅开始。失踪者最后所在的地点各放 6 线索，再按“证据数”移除线索。第一议程到 8 毁灭时庄园坠入幽灵国度：整座宅邸翻成 Spectral 面，所有人被冲到维多利亚大厅，怪物与看守人入场。之后进入第二幕，逃到入口大厅撤退，或在第三幕全员撤退。',
+    setup: [
+      { op: 'log', text: '开局：7 个凡人房间；全员在入口大厅；失踪者最后所在地点各放 6 线索后按证据数移除。' }
+    ]
   });
   sc = door;
   sc.locationAbilities = sc.locationAbilities || {};
   Object.keys(ROOM_ABILITIES).forEach((id) => { sc.locationAbilities[id] = [ROOM_ABILITIES[id]]; });
   sc.locationAbilitiesFor = function (state, loc) {
     return (door.locationAbilities && door.locationAbilities[loc.id]) || [];
+  };
+  sc.hooks.enterLocation = function (state, payload) {
+    var inv = payload && payload.inv;
+    var to = payload && payload.to;
+    if (!inv || to !== '05077') return;
+    (state.enemies || []).forEach(function (e) {
+      if (e && e.location === '05077' && /银暮秘社|Silver Twilight/.test(String(e.traits || ''))) e.aloof = false;
+    });
+  };
+  sc.hooks.roundEnd = function (state) {
+    var inBed = (state.players || []).filter(function (p) { return !p.defeated && !p.resigned && p.location === '05075'; });
+    if (!inBed.length) return;
+    var cultists = (state.enemies || []).filter(function (e) {
+      return e && e.health > 0 && /银暮秘社|Silver Twilight/.test(String(e.traits || ''));
+    });
+    if (!cultists.length) return;
+    cultists.sort(function (a, b) { return (Number(b.doom) || 0) - (Number(a.doom) || 0); });
+    cultists[0].doom = (Number(cultists[0].doom) || 0) + 1;
+    log(state, '主卧的寒意让' + cultists[0].name + '得到 1 个毁灭标记。');
   };
   sc.hooks.choiceResolved = function (state, payload) {
     if (!payload || payload.id !== 'tcu65073') return;

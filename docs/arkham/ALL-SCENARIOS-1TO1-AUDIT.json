@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:29:52.670Z",
+  "generatedAt": "2026-12-03T10:30:58.528Z",
   "scripts": 65,
   "failedScripts": [],
   "official": 153,
@@ -12,17 +12,17 @@
   },
   "officialManual": 153,
   "tiers": {
-    "A-已深审(待实测确认)": 69,
+    "A-已深审(待实测确认)": 70,
     "A-自动无红旗": 4,
     "D-高风险": 62,
-    "C-中风险": 18
+    "C-中风险": 17
   },
   "totals": {
-    "flags": 1485,
-    "ruleGaps": 1119,
-    "mismatch": 35,
+    "flags": 1478,
+    "ruleGaps": 1114,
+    "mismatch": 33,
     "keyword": 331,
-    "process": 72,
+    "process": 71,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -95,7 +95,8 @@
     "10605",
     "51032",
     "90041",
-    "05325"
+    "05325",
+    "05065"
   ],
   "rows": [
     {
@@ -7533,56 +7534,11 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "05075",
-            "name": "主卧",
-            "field": "clues",
-            "official": 1,
-            "engine": 0
-          },
-          {
-            "id": "05077",
-            "name": "办公室",
-            "field": "clues",
-            "official": 1,
-            "engine": 0
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [],
-        "ruleGaps": [
-          {
-            "id": "05071",
-            "name": "入口大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05075",
-            "name": "主卧",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "05077",
-            "name": "办公室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "05078",
-            "name": "入口大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "05097",
-            "name": "秘社玄仪",
-            "kind": "Surge未接线"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7601,9 +7557,10 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 7,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "C-中风险"
+      "manualClear": "已按官方 TCU 卡面收口：05075/05077 线索修为 1；05071/05078 补撤退能力；主卧补轮末毁灭、办公室补冷漠解除进入钩子；05097 补未放毁灭时涌动；setup 显式化；TCU 全九章 321/0，页面 3/3、0 JS 异常",
+      "tier": "A-已深审(待实测确认)"
     },
     {
       "id": "05120",
