@@ -387,5 +387,144 @@ eq('骗子降低警戒 1', st.players[0].alarmLevel, 1);
 eq('骗子已横置', gritInst.exhausted, true);
 ok('结果照原图标结算', st.players[0].resources >= resBefore, resBefore + ' -> ' + st.players[0].resources);
 
+/* 88043 可能性牌堆：永久卡、9 张、每局一次、逐张效果。 */
+st = game();
+st.inv = st.players[0];
+const possSa = (st.storyAssets || []).filter((a) => a.key === 'p6Possibilities')[0];
+ok('开局放入可能性牌堆', !!possSa, possSa && possSa.cardId);
+eq('牌堆 9 张', (st.flags.p6PossDeck || []).length, 9);
+eq('88043 为永久卡', E.CARDS['88043'].permanent, true);
+const possInv = st.players[0];
+possInv.resources = 0;
+st.flags.p6PossDeck = [{ key: 'Jd', name: '宝箱' }, { key: 'Kh', name: '生命之血' }];
+const possAb = SC().storyAbilityFor(st, possSa, possInv);
+ok('可能性牌堆能力可用', !!possAb && possAb.cost === 1, possAb && possAb.label);
+possAb.use(st, possInv);
+eq('宝箱 +10 资源', possInv.resources, 10);
+eq('用过后本局锁定', !!possAb.can(st), true);
+eq('翻过的牌移出牌堆', (st.flags.p6PossDeck || []).length, 1);
+possInv.damage = 2;
+possInv.horror = 3;
+st.flags.p6PossUsed = false;
+possSa.key === 'p6Possibilities' && SC().storyAbilityFor(st, possSa, possInv).use(st, possInv);
+eq('生命之血治愈全部伤害恐惧', possInv.damage + '/' + possInv.horror, '0/0');
+/* 书卷：两项技能本局 +1。 */
+st = game();
+st.inv = st.players[0];
+st.flags.p6PossDeck = [{ key: 'Jc', name: '书卷' }];
+SC().storyAbilityFor(st, (st.storyAssets || []).filter((a) => a.key === 'p6Possibilities')[0], st.players[0]).use(st, st.players[0]);
+ok('书卷弹出双技能选择', !!(st.pendingChoice && st.pendingChoice.data.kind === 'p6Possibility'));
+eq('书卷 6 种组合', st.pendingChoice.options.length, 6);
+const willB = Number(st.players[0].stats.will) || 0;
+const intB = Number(st.players[0].stats.int) || 0;
+SC().hooks.choiceResolved(st, { choice: 'p6poss:skill:will:int', data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('书卷意志 +1', (Number(st.players[0].stats.will) || 0) - willB, 1);
+eq('书卷智力 +1', (Number(st.players[0].stats.int) || 0) - intB, 1);
+/* 灯：移出非精英敌人。 */
+st = game();
+st.inv = st.players[0];
+st.flags.p6PossDeck = [{ key: 'Kc', name: '灯' }];
+const lampFoe = H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
+SC().storyAbilityFor(st, (st.storyAssets || []).filter((a) => a.key === 'p6Possibilities')[0], st.players[0]).use(st, st.players[0]);
+ok('灯弹出移出目标', !!(st.pendingChoice && /消灭/.test(st.pendingChoice.options[0].label)));
+SC().hooks.choiceResolved(st, { choice: 'p6poss:kill:' + lampFoe.id, data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('灯把敌人移出游戏', (st.enemies || []).some((e) => e.id === lampFoe.id), false);
+/* 恶魔之眼：本局古神标记视为自动失败。 */
+st = game();
+st.inv = st.players[0];
+st.flags.p6PossDeck = [{ key: 'As', name: '恶魔之眼' }];
+SC().storyAbilityFor(st, (st.storyAssets || []).filter((a) => a.key === 'p6Possibilities')[0], st.players[0]).use(st, st.players[0]);
+eq('恶魔之眼标记生效', st.players[0].p6EvilEye, true);
+eq('古神标记强制失败', SC().forceFailToken(st, 'elder', st.players[0]), true);
+eq('普通标记不受影响', SC().forceFailToken(st, '+1', st.players[0]), false);
+
+/* 88040 贪得无厌：二选一真实结算。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].horror = 0;
+st.pendingChoice = null;
+H.runEncounterEffect('p6fAvarice', st, { id: '88040a', effect: 'p6fAvarice' }, rng, st.players[0]);
+ok('贪得无厌弹出二选一', !!(st.pendingChoice && st.pendingChoice.data.kind === 'p6fAvarice'));
+eq('贪得无厌两个选项', st.pendingChoice.options.length, 2);
+st.pendingChoice = null;
+st.players[0].horror = 0;
+const alarmB = Number(st.players[0].alarmLevel) || 0;
+SC().hooks.choiceResolved(st, { choice: 'fear', data: { kind: 'p6fAvarice', invId: st.players[0].id } });
+eq('贪得无厌选择恐惧 → 2 点恐惧', st.players[0].horror, 2);
+st.players[0].horror = 0;
+st.players[0].alarmLevel = alarmB;
+const resB = st.players[0].resources;
+SC().hooks.choiceResolved(st, { choice: 'test', data: { kind: 'p6fAvarice', invId: st.players[0].id } });
+const avarFlow = st.testFlow || null;
+if (avarFlow) {
+  ok('贪得无厌检定进入意志检定', avarFlow.statKey === 'will', avarFlow.statKey);
+  eq('检定目标 = 半警戒（进位）', avarFlow.difficulty, Math.ceil(alarmB / 2));
+} else {
+  const avarDone = (st.players[0].resources === resB + 2) ||
+    (st.players[0].horror === 2 && st.players[0].alarmLevel === alarmB + 1);
+  ok('贪得无厌检定分支即时结算', avarDone, st.players[0].resources + '/' + st.players[0].horror + '/' + st.players[0].alarmLevel);
+}
+
+/* 88041 怀疑的目光：半警戒伤害 / 警戒 +1。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].alarmLevel = 3;
+st.players[0].damage = 0;
+SC().hooks.choiceResolved(st, { choice: 'damage', data: { kind: 'p6fSuspicious', invId: st.players[0].id } });
+eq('怀疑的目光伤害 = 半警戒（进位）', st.players[0].damage, 2);
+st.players[0].damage = 0;
+st.players[0].alarmLevel = 3;
+SC().hooks.choiceResolved(st, { choice: 'alarm', data: { kind: 'p6fSuspicious', invId: st.players[0].id } });
+eq('怀疑的目光改判警戒 +1', st.players[0].alarmLevel, 4);
+
+/* 88026 不幸受伤：行动门控 + 快速豁免。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].p6fInjury = 'h';
+st.players[0].actionTypesThisTurn = [];
+eq('伤势未用时移动放行', SC().actionGate(st, st.players[0], { type: 'move' }), null);
+st.players[0].actionTypesThisTurn = ['move'];
+ok('本回合第二次移动被拒', /只能进行 1 次/.test(String(SC().actionGate(st, st.players[0], { type: 'move' }))));
+eq('其他行动不受限', SC().actionGate(st, st.players[0], { type: 'investigate' }), null);
+st.players[0].p6fInjuryIgnoredRound = Number(st.round);
+eq('豁免后本回合放行', SC().actionGate(st, st.players[0], { type: 'move' }), null);
+st.players[0].p6fInjuryIgnoredRound = null;
+st.storyAssets.push({ key: 'p6UnlikelyInjuries', cardId: '88026', name: '不幸受伤', global: true, story: true });
+const injSa = (st.storyAssets || []).filter((a) => a.key === 'p6UnlikelyInjuries')[0];
+const injAb = SC().storyAbilityFor(st, injSa, st.players[0]);
+ok('不幸受伤有快速豁免能力', !!injAb && injAb.cost === 0, injAb && injAb.label);
+st.players[0].damage = 0;
+injAb.use(st, st.players[0]);
+ok('豁免要求选伤害或恐惧', !!(st.pendingChoice && st.pendingChoice.data.kind === 'p6InjuryIgnore'));
+SC().hooks.choiceResolved(st, { choice: 'p6inj:damage', data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('豁免代价 1 点伤害', st.players[0].damage, 1);
+eq('豁免记录本回合', st.players[0].p6fInjuryIgnoredRound, Number(st.round));
+
+/* 88016 员工通道：进入前必须共同支付 4/人线索。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].clues = 0;
+ok('线索不足不能进员工通道', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88016']));
+st.players[0].clues = 4;
+eq('线索足够放行', SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88016']), null);
+eq('进通道扣 4 线索', st.players[0].clues, 0);
+eq('非员工通道不收费', SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88010']), null);
+
+/* 88025 恢复供电：移除对应区域每个地点 1 个伤害标记。 */
+st = game();
+st.inv = st.players[0];
+st.flags.p6LightsOut = true;
+st.locations['oa_88001_88010'].lightsOut = true;
+st.locations['oa_88001_88011'].lightsOut = true;
+st.locations['oa_88001_88010'].damage = 2;
+st.locations['oa_88001_88016'].damage = 1;
+SC().hooks.choiceResolved(st, { choice: 'public', data: { kind: 'p6fPower' } });
+eq('主厅恢复后不再停电', !!st.locations['oa_88001_88010'].lightsOut, false);
+eq('公共地点伤害标记各减 1', st.locations['oa_88001_88010'].damage, 1);
+eq('管制区不受影响', st.locations['oa_88001_88016'].damage, 1);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

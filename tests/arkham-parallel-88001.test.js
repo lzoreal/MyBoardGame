@@ -81,6 +81,12 @@ st.locations['oa_88001_88021'].inPlay = true;
 eq('任务不足时金库门不可用', use('金库门').ok, false);
 st.flags.p6Tasks = { medallion: true, observed: true, sigil: true, schematic: true };
 use('金库门');
+/* 有图纸时先弹重抽选择，保持图标后再移动。 */
+if (st.pendingChoice && st.pendingChoice.data && st.pendingChoice.data.kind === 'p6Vault') {
+  ok('图纸提供金库门重抽', st.pendingChoice.options.length, 2);
+  S.hooks.choiceResolved(st, { choice: 'p6vault:keep', data: st.pendingChoice.data });
+  st.pendingChoice = null;
+}
 ok('完成 4 项任务后金库门翻牌移动', p.location !== 'oa_88001_88021', p.location);
 
 /* 遗物室：取泉源 → 控制泉源推进第二幕。 */

@@ -7322,6 +7322,11 @@ if (!ok) {
         '88045': {
           id: '88045', name: '命运的泉源 The Wellspring of Fortune', type: 'asset', cost: 0, slot: '',
           traits: '稳定', text: 'Shift——本回合下一次技能检定中，进行检定的调查员额外揭示一枚混沌标记，择一结算并忽略另一枚。然后将这把钥匙翻到不稳定面。'
+        },
+        '88043': {
+          id: '88043', name: '可能性牌堆 Deck of Possibilities', type: 'asset', cost: 0, slot: '',
+          permanent: true, unique: true, traits: '道具. 遗物',
+          text: '永久。每局一次，快速：翻开可能性牌堆顶的一张牌并结算其效果，然后把那张牌移出游戏。'
         }
       }
     });
@@ -7457,6 +7462,27 @@ if (!ok) {
     };
     P6F.storyAbilityFor = function (st, sa, inv) {
       if (!sa || !inv) return null;
+      if (sa.key === 'p6UnlikelyInjuries') {
+        return {
+          label: '快速：受到 1 伤或 1 恐，本回合忽略伤势（每回合一次）', cost: 0,
+          can: function (s) {
+            var hurt = p6fLiving(s).some(function (p) { return p.p6fInjury; });
+            if (!hurt) return '当前没有不幸伤势';
+            if (Number(s.flags.p6InjuryIgnoreRound) === Number(s.round)) return '本回合已用过';
+            return null;
+          },
+          use: function (s, iv) {
+            s.flags.p6InjuryIgnoreRound = Number(s.round);
+            s.pendingChoice = {
+              id: 'p6inj-ignore', kind: 'custom', inv: iv.id, invName: iv.name,
+              title: '忽略伤势', text: '选择承受 1 点伤害或 1 点恐惧。',
+              options: [{ key: 'p6inj:damage', label: '受到 1 点伤害' }, { key: 'p6inj:horror', label: '受到 1 点恐惧' }],
+              data: { kind: 'p6InjuryIgnore', invId: iv.id }
+            };
+            return { text: '选择代价' };
+          }
+        };
+      }
       if (sa.key === 'p6CashCart') {
         if (String(sa.location) !== String(inv.location)) return null;
         return {
@@ -7472,6 +7498,21 @@ if (!ok) {
               data: { kind: 'p6CartMove', key: 'p6CashCart' }
             });
             return { text: '现金车准备移动' };
+          }
+        };
+      }
+      if (sa.key === 'p6Possibilities') {
+        return {
+          label: '行动：翻开可能性牌堆顶（每局一次）', cost: 1,
+          can: function (s) { return s.flags.p6PossUsed ? '本局已经用过' : null; },
+          use: function (s, iv) {
+            s.flags.p6PossUsed = true;
+            var deck = s.flags.p6PossDeck || [];
+            var top = deck.shift();
+            s.flags.p6PossDeck = deck;
+            if (!top) return { text: '可能性牌堆已空' };
+            p6fResolvePossibility(s, iv, top);
+            return { text: '翻开可能性：' + top.name };
           }
         };
       }
@@ -7584,6 +7625,109 @@ if (!ok) {
         });
       }
       E.helpers.log(st, inv.name + ' 控制了时运泉源，并取得钥匙「命运的泉源」。');
+    }
+    /* ---------- 88021 金库门：翻牌决定去向，有图纸可重抽至多两次 ---------- */
+    function p6fVaultDest(suit) {
+      return (suit === 'c' || suit === 's') ? P6FL.guard : (suit === 'h' ? P6FL.lounge : P6FL.baccarat);
+    }
+    function p6fVaultResolve(st, inv, suit, rerolls) {
+      if (rerolls > 0) {
+        st.pendingChoice = {
+          id: 'p6vault', kind: 'custom', inv: inv.id, invName: inv.name,
+          title: '金库门（图纸：可重抽 ' + rerolls + ' 次）', text: '当前图标：' + p6fIconText({ suit: suit, rank: 0 }) + '，去向 ' + ((st.locations[p6fVaultDest(suit)] || {}).name || ''),
+          options: [{ key: 'p6vault:keep', label: '保持这个图标' }, { key: 'p6vault:again', label: '重抽一次' }],
+          data: { kind: 'p6Vault', invId: inv.id, suit: suit, rerolls: rerolls }
+        };
+        return;
+      }
+      var dest = p6fVaultDest(suit);
+      inv.location = dest;
+      E.helpers.log(st, inv.name + ' 穿过金库门，来到 ' + ((st.locations[dest] || {}).name || dest) + '。');
+    }
+    /* ---------- 88043 可能性牌堆：9 张图标，翻开后按背面列表结算 ---------- */
+    var P6F_POSS = [
+      { key: 'Js', suit: 's', rank: 11, name: '祈愿 The Prayer' },
+      { key: 'Jh', suit: 'h', rank: 11, name: '风 The Wind' },
+      { key: 'Jd', suit: 'd', rank: 11, name: '宝箱 The Chest' },
+      { key: 'Jc', suit: 'c', rank: 11, name: '书卷 The Tome' },
+      { key: 'Qd', suit: 'd', rank: 12, name: '斗士 The Champion' },
+      { key: 'Qs', suit: 's', rank: 12, name: '利剑 The Sword' },
+      { key: 'Kh', suit: 'h', rank: 13, name: '生命之血 The Lifeblood' },
+      { key: 'Kc', suit: 'c', rank: 13, name: '灯 The Lamp' },
+      { key: 'As', suit: 's', rank: 14, name: '恶魔之眼 The Evil Eye' }
+    ];
+    function p6fResolvePossibility(st, inv, card) {
+      E.helpers.log(st, '可能性牌堆翻开：' + card.name + '。');
+      if (card.key === 'Jh') {
+        inv.actions = (Number(inv.actions) || 0) + 3;
+        E.helpers.log(st, '本轮额外获得 3 个行动。');
+        return;
+      }
+      if (card.key === 'Jd') {
+        inv.resources = (Number(inv.resources) || 0) + 10;
+        E.helpers.log(st, '获得 10 资源。');
+        return;
+      }
+      if (card.key === 'Jc') {
+        var pairs = [['will', 'int'], ['will', 'combat'], ['will', 'agi'], ['int', 'combat'], ['int', 'agi'], ['combat', 'agi']];
+        var names = { will: '意志', int: '智力', combat: '战斗', agi: '敏捷' };
+        E.helpers.queueChoice(st, {
+          id: 'p6poss-tome', kind: 'custom', inv: inv.id, invName: inv.name,
+          title: '书卷', text: '选择 2 项不同的技能，本局各 +1。',
+          options: pairs.map(function (p) { return { key: 'p6poss:skill:' + p[0] + ':' + p[1], label: names[p[0]] + ' + ' + names[p[1]] }; }),
+          data: { kind: 'p6Possibility', invId: inv.id }
+        });
+        return;
+      }
+      if (card.key === 'Qd' || card.key === 'Qs') {
+        var want = card.key === 'Qd' ? /盟友/ : /道具/;
+        var pool = (inv.hand || []).filter(function (id) {
+          var c = E.CARDS[id];
+          return c && c.type === 'asset' && want.test(String(c.traits || ''));
+        });
+        if (!pool.length) {
+          E.helpers.log(st, '手牌里没有符合条件的支援，本效果无牌可选。');
+          return;
+        }
+        E.helpers.queueChoice(st, {
+          id: 'p6poss-pick', kind: 'custom', inv: inv.id, invName: inv.name,
+          title: card.name, text: '选择一张手牌支援，本局放入场。',
+          options: pool.map(function (id) { return { key: 'p6poss:play:' + id, label: (E.CARDS[id] || {}).name || id }; }),
+          data: { kind: 'p6Possibility', invId: inv.id }
+        });
+        return;
+      }
+      if (card.key === 'Kh') {
+        inv.damage = 0;
+        inv.horror = 0;
+        E.helpers.log(st, '治愈你身上所有伤害与恐惧。');
+        return;
+      }
+      if (card.key === 'Kc') {
+        var targets = [];
+        (st.enemies || []).forEach(function (e) {
+          if (e && !e.elite && (Number(e.health) || 0) > 0) targets.push({ key: 'p6poss:kill:' + e.id, label: '消灭 ' + e.name });
+        });
+        (inv.threats || []).forEach(function (t) {
+          if (t && t.id) targets.push({ key: 'p6poss:threat:' + t.id, label: '移出威胁 ' + (t.name || t.id) });
+        });
+        if (!targets.length) {
+          E.helpers.log(st, '场上没有非精英敌人或诡计可移出游戏。');
+          return;
+        }
+        E.helpers.queueChoice(st, {
+          id: 'p6poss-lamp', kind: 'custom', inv: inv.id, invName: inv.name,
+          title: '灯', text: '选择一张非精英敌人或诡计，移出游戏。',
+          options: targets, data: { kind: 'p6Possibility', invId: inv.id }
+        });
+        return;
+      }
+      if (card.key === 'As') {
+        inv.p6EvilEye = true;
+        E.helpers.log(st, '恶魔之眼：本局中你揭示的 [古神] 标记视为自动失败。');
+        return;
+      }
+      E.helpers.log(st, '什么都没有发生。');
     }
 
     /* ---------- 敌人：数值、关键词与巡逻方向（顺时针 +1 / 逆时针 -1） ---------- */
@@ -7774,7 +7918,8 @@ if (!ok) {
         options: [
           { key: 'fear', label: '受到 2 点恐惧' },
           { key: 'test', label: '意志检定（X=半个警戒等级）' }
-        ]
+        ],
+        data: { kind: 'p6fAvarice', invId: inv.id }
       };
     });
     E.registerEncounterEffect('p6fSuspicious', function (st, card, rng, inv) {
@@ -7787,7 +7932,8 @@ if (!ok) {
           options: [
             { key: 'damage', label: '受到 ' + Math.ceil((Number(inv.alarmLevel) || 0) / 2) + ' 点伤害' },
             { key: 'alarm', label: '警戒等级 +1' }
-          ]
+          ],
+          data: { kind: 'p6fSuspicious', invId: inv.id }
         };
       });
     });
@@ -7891,6 +8037,46 @@ if (!ok) {
         key: 'p6CashCart', cardId: '88033', name: '现金车', location: startLoc,
         health: 3, maxHealth: 3, traits: '赌场', story: true
       });
+      /* 88043 可能性牌堆：永久卡，牌堆 9 张洗混后置于本局。 */
+      st.flags.p6PossUsed = false;
+      st.flags.p6PossDeck = P6F_POSS.slice().sort(function () { return (st.rng || Math.random)() - 0.5; });
+      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6Possibilities'; });
+      st.storyAssets.push({
+        key: 'p6Possibilities', cardId: '88043', name: '可能性牌堆', global: true, story: true,
+        remaining: st.flags.p6PossDeck.length
+      });
+    };
+    /* 恶魔之眼 A♠：本局中该调查员揭示的古神标记视为自动失败。 */
+    P6F.forceFailToken = function (st, token, inv) {
+      return !!(inv && inv.p6EvilEye && (token === 'elder' || token === 'elder_sign'));
+    };
+    /* 88026 不幸受伤：本局每人限一次对应急行动（♥移动/♦调查/♣战斗/♠激活）。 */
+    var P6F_INJURY_ACTION = { h: 'move', d: 'investigate', c: 'fight', s: 'useAsset' };
+    P6F.actionGate = function (st, inv, action) {
+      if (!inv || !inv.p6fInjury || !action) return null;
+      if (Number(inv.p6fInjuryIgnoredRound) === Number(st.round)) return null;
+      var limitType = P6F_INJURY_ACTION[inv.p6fInjury];
+      if (!limitType || action.type !== limitType) return null;
+      var used = (inv.actionTypesThisTurn || []).filter(function (t) { return t === limitType; }).length;
+      if (used < 1) return null;
+      return ({ move: '移动', investigate: '调查', fight: '战斗', useAsset: '激活' })[limitType]
+        + '：本回合只能进行 1 次（不幸受伤）';
+    };
+    /* 员工通道 88016 背面：进入时相邻地点的调查员须一次性共同花费 4/人线索。 */
+    P6F.moveGate = function (st, inv, from, to) {
+      if (!to || String(to.id) !== P6FL.staff) return null;
+      var need = 4 * Math.max(1, p6fLiving(st).length);
+      if (p6fClues(st) < need) return '进入员工通道需要共同 ' + need + ' 线索（当前 ' + p6fClues(st) + '）';
+      var left = need;
+      p6fLiving(st).forEach(function (p) {
+        if (left <= 0) return;
+        if (String(p.location) !== String(from && from.id)) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take; left -= take;
+      });
+      if (left > 0) p6fPayClues(st, left);
+      E.helpers.log(st, '进入员工通道：共同花费 ' + need + ' 线索。');
+      return null;
     };
     /* 进入地点：员工通道额外成本提示；遗物室背面进入代价。 */
     P6F.hooks.enterLocation = function (st, payload) {
@@ -7898,10 +8084,6 @@ if (!ok) {
       var to = payload && payload.to;
       if (!inv || !to) return;
       inv.p6fMoveCount = (Number(inv.p6fMoveCount) || 0) + 1;
-      if (to === P6FL.staff && !st.flags.p6StaffEntered) {
-        st.flags.p6StaffEntered = true;
-        E.helpers.log(st, '进入员工通道：相邻地点的调查员须共同花费 4/人线索。');
-      }
       if (to !== P6FL.relic || st.flags.p6RelicEntered) return;
       st.flags.p6RelicEntered = true;
       if (!st.flags.p6Sigil) {
@@ -7980,7 +8162,12 @@ if (!ok) {
             var d = st.encounter.deck.pop();
             var suit = d && d.icon && d.icon.suit ? d.icon.suit : 'h';
             p.p6fInjury = suit;
+            p.p6fInjuryIgnoredRound = null;
             E.helpers.log(st, p.name + ' 的不幸伤势：每回合只能进行 1 次' + suits[suit] + '行动。');
+          });
+          st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6UnlikelyInjuries'; });
+          st.storyAssets.push({
+            key: 'p6UnlikelyInjuries', cardId: '88026', name: '不幸受伤 · 命运的恶意', global: true, story: true
           });
         } else {
           st.flags.p6LightsOut = false;
@@ -8140,15 +8327,18 @@ if (!ok) {
       var pick = Array.isArray(payload.choice) ? payload.choice[0] : payload.choice;
       if (data.kind === 'p6fPower') {
         var pub = pick === 'public';
-        Object.keys(st.locations || {}).forEach(function (id) {
-          var loc = st.locations[id];
-          if (!loc || !loc.lightsOut) return;
-          if (pub === /公共场所/.test(String(loc.traits || ''))) loc.lightsOut = false;
+        var cleared = 0;
+        var group = pub ? P6F_PUBLIC : P6F_RESTRICTED;
+        group.forEach(function (lid) {
+          var gl = st.locations[lid];
+          if (!gl) return;
+          if (gl.lightsOut) gl.lightsOut = false;
+          if (Number(gl.damage) > 0) { gl.damage = Math.max(0, Number(gl.damage) - 1); cleared++; }
         });
         if (!Object.keys(st.locations || {}).some(function (id) { return st.locations[id] && st.locations[id].lightsOut; })) {
           st.flags.p6LightsOut = false;
         }
-        E.helpers.log(st, pub ? '主厅恢复供电。' : '员工区恢复供电。');
+        E.helpers.log(st, (pub ? '主厅' : '员工区') + '恢复供电，移除 ' + cleared + ' 个地点伤害标记。');
       } else if (data.kind === 'p6fHunger') {
         var inv = (st.players || []).filter(function (p) { return p.id === payload.invId || p.id === payload.inv; })[0];
         if (!inv) return;
@@ -8163,6 +8353,33 @@ if (!ok) {
             E.helpers.takeDamage(st, inv, 1, { direct: true });
             E.helpers.takeHorror(st, inv, 1, { direct: true });
           });
+        }
+      } else if (data.kind === 'p6fAvarice') {
+        var av = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!av) return;
+        if (pick === 'fear') {
+          E.helpers.takeHorror(st, av, 2, { direct: true });
+          return;
+        }
+        var diff = Math.ceil((Number(av.alarmLevel) || 0) / 2);
+        E.helpers.runTestThen(st, 'will', diff, st.rng || Math.random, { inv: av }, function (ok) {
+          if (ok) {
+            av.resources = (Number(av.resources) || 0) + 2;
+            E.helpers.log(st, '你顶住了诱惑：获得 2 资源。');
+            return;
+          }
+          E.helpers.takeHorror(st, av, 2, { direct: true });
+          E.helpers.raiseAlarm(st, av, 1);
+        });
+      } else if (data.kind === 'p6fSuspicious') {
+        var sg = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!sg) return;
+        if (pick === 'damage') {
+          var dmg = Math.ceil((Number(sg.alarmLevel) || 0) / 2);
+          E.helpers.log(st, '怀疑的目光：受到 ' + dmg + ' 点伤害。');
+          E.helpers.takeDamage(st, sg, dmg, { direct: true });
+        } else {
+          E.helpers.raiseAlarm(st, sg, 1);
         }
       } else if (data.kind === 'p6CartWard') {
         var cw = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
@@ -8207,6 +8424,56 @@ if (!ok) {
         var chIcon = { suit: data.suit, rank: Number(data.rank) || 0 };
         E.helpers.log(st, '“骗子”：把一张已弃置图标改为 ' + p6fIconText(chIcon) + '。');
         p6fGameSettle(st, gi, data.bestGain);
+      } else if (data.kind === 'p6Possibility') {
+        var pi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!pi) return;
+        var sk = /^p6poss:skill:(will|int|combat|agi):(will|int|combat|agi)$/.exec(String(pick || ''));
+        if (sk) {
+          pi.stats = pi.stats || {};
+          [sk[1], sk[2]].forEach(function (k) { pi.stats[k] = (Number(pi.stats[k]) || 0) + 1; });
+          E.helpers.log(st, '书卷：本局技能 +1（' + sk[1] + ' / ' + sk[2] + '）。');
+          return;
+        }
+        var pl = /^p6poss:play:(.+)$/.exec(String(pick || ''));
+        if (pl) {
+          var playId = pl[1];
+          var hand = pi.hand || [];
+          var hidx = hand.indexOf(playId);
+          if (hidx >= 0) hand.splice(hidx, 1);
+          E.helpers.enterAssetInPlay(st, pi, playId, { free: true });
+          E.helpers.log(st, '可能性：' + ((E.CARDS[playId] || {}).name || playId) + ' 直接入场。');
+          return;
+        }
+        var kl = /^p6poss:kill:(.+)$/.exec(String(pick || ''));
+        if (kl) {
+          var kf = (st.enemies || []).filter(function (e) { return e.id === kl[1]; })[0];
+          if (!kf) return;
+          st.enemies = (st.enemies || []).filter(function (e) { return e !== kf; });
+          E.helpers.log(st, '灯：' + kf.name + ' 被移出游戏。');
+          return;
+        }
+        var th = /^p6poss:threat:(.+)$/.exec(String(pick || ''));
+        if (th) {
+          pi.threats = (pi.threats || []).filter(function (t) { return !t || t.id !== th[1]; });
+          E.helpers.log(st, '灯：一张诡计被移出游戏。');
+        }
+      } else if (data.kind === 'p6Vault') {
+        var vi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!vi) return;
+        if (pick === 'p6vault:keep') {
+          p6fVaultResolve(st, vi, data.suit, 0);
+          return;
+        }
+        var one2 = p6fDrawIcons(st, 1)[0];
+        var suit2 = one2 && one2.icon ? one2.icon.suit : 's';
+        p6fVaultResolve(st, vi, suit2, Math.max(0, Number(data.rerolls) - 1));
+      } else if (data.kind === 'p6InjuryIgnore') {
+        var ii = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!ii || !ii.p6fInjury) return;
+        if (pick === 'p6inj:damage') E.helpers.takeDamage(st, ii, 1, { direct: true });
+        else E.helpers.takeHorror(st, ii, 1, { direct: true });
+        ii.p6fInjuryIgnoredRound = Number(st.round);
+        E.helpers.log(st, ii.name + ' 本回合忽略不幸伤势。');
       }
     };
     /* 私人纠葛 88027：敌人阶段结束时累积，满 6 点爆发。 */
@@ -8593,10 +8860,8 @@ if (!ok) {
             if (p6fTaskCount(s, P6F_TASK2) < 4) return { text: '任务不足 4 项，金库门打不开' };
             var one = p6fDrawIcons(s, 1)[0];
             var suit = one && one.icon ? one.icon.suit : 's';
-            var dest = (suit === 'c' || suit === 's') ? P6FL.guard : (suit === 'h' ? P6FL.lounge : P6FL.baccarat);
-            iv.location = dest;
-            E.helpers.log(s, iv.name + ' 穿过金库门，来到 ' + ((s.locations[dest] || {}).name || dest) + '。');
-            return { text: '穿过金库门' };
+            p6fVaultResolve(s, iv, suit, s.flags.p6Schematic ? 2 : 0);
+            return { text: '翻牌决定去向' };
           }
         });
         list.push({
