@@ -7221,6 +7221,123 @@ if (!ok) {
     function p6fNonUniqueCasino(st) {
       return (st.enemies || []).filter(function (e) { return p6fCasino(e) && !e.unique && (Number(e.health) || 0) > 0; });
     }
+    /* ---------- 队伍角色卡：88028 面孔 / 88029 肌肉 / 88030 盗贼 / 88031 骗子 / 88032b 伊莎玛拉 ---------- */
+    var P6F_ROLE_CARDS = {
+      '88028': {
+        name: '“面孔” The Face', traits: '角色. 未习练', faction: '神话', level: 0,
+        text: '不可弃置。行动 谈判：选择你所在地点的一名赌场敌人，检定意志或智力（3）。若成功，横置本卡，使任一调查员的警戒降低 1。',
+        actionEffect: 'p6fRoleFace', actionCost: 1, exhaust: false
+      },
+      '88029': {
+        name: '“肌肉” The Muscle', traits: '角色. 未习练', faction: '神话', level: 0,
+        text: '不可弃置。反应：在你击败一名赌场敌人后，横置本卡，使你的警戒降低 1（若你所在地点及相邻地点没有其他赌场敌人，则降低 2）。'
+      },
+      '88030': {
+        name: '“盗贼” The Thief', traits: '角色. 未习练', faction: '神话', level: 0,
+        text: '不可弃置。反应：当一个 2 个地点以内的赌场敌人结算巡逻时，横置本卡，把该敌人本次巡逻的方向由顺时针改为逆时针（或反之）。'
+      },
+      '88031': {
+        name: '“骗子” The Grifter', traits: '角色. 未习练', faction: '神话', level: 0,
+        text: '不可弃置。反应：当你在游戏地点能力中检查游戏图标时，横置本卡，选择一项：你的警戒 +1，改变一张已弃置图标的点数、花色或颜色；或你的警戒 -1。'
+      },
+      '88032': {
+        name: '伊莎玛拉·奥多涅斯 Isamara Ordoñez', traits: '盟友. 歌手', faction: '中立', level: 0,
+        text: '行动 谈判：取得伊莎玛拉·奥多涅斯的控制权。'
+      },
+      '88032b': {
+        name: '伊莎玛拉·奥多涅斯 Isamara Ordoñez', traits: '盟友. 歌手', faction: '中立', level: 0,
+        text: '行动：若你控制伊莎玛拉·奥多涅斯，谈判：自动逃逸你所在地点的所有赌场敌人，然后检定意志（3）。若失败，失去 2 个行动。若此效果逃逸了至少 1 名位于管制区地点的敌人，记住「伊莎玛拉用歌声迷住了守卫」（组限每局一次）。',
+        actionEffect: 'p6fIsamaraSong', actionCost: 1, exhaust: true
+      }
+    };
+    (function () {
+      var cards = {};
+      Object.keys(P6F_ROLE_CARDS).forEach(function (id) {
+        cards[id] = Object.assign({ id: id, type: 'asset', cost: 0, slot: '', cannotDiscard: true }, P6F_ROLE_CARDS[id]);
+      });
+      E.registerContent({ cards: cards });
+    })();
+    var P6F_ROLE_IDS = ['88028', '88029', '88030', '88031'];
+    function p6fRoleInst(inv, id) {
+      return ((inv && inv.assetInstances) || []).filter(function (a) { return a.id === id; })[0] || null;
+    }
+    function p6fRoleOf(st, inv) {
+      var key = String((inv && inv.p6fRole) || '');
+      return key ? p6fRoleInst(inv, key) : null;
+    }
+    E.registerAssetEffect('p6fRoleFace', function (st, inv, card, inst, rng) {
+      var pool = (st.enemies || []).filter(function (e) {
+        return e && e.location === inv.location && p6fCasino(e) && (Number(e.health) || 0) > 0;
+      });
+      if (!pool.length) { E.helpers.log(st, '“面孔”：此处没有赌场敌人，无法谈判。'); return; }
+      var stat = (E.helpers.totalStat(st, inv, 'int') > E.helpers.totalStat(st, inv, 'will')) ? 'int' : 'will';
+      E.helpers.runTestThen(st, stat, 3, rng || Math.random, { inv: inv }, function (ok) {
+        if (!ok) { E.helpers.log(st, '“面孔”的谈判失败。'); return; }
+        inst.exhausted = true;
+        var best = null;
+        (st.players || []).forEach(function (p) {
+          if (!p || p.defeated || p.resigned) return;
+          if (!best || (Number(p.alarmLevel) || 0) > (Number(best.alarmLevel) || 0)) best = p;
+        });
+        if (best) E.helpers.reduceAlarm(st, best, 1);
+      });
+    });
+    E.registerAssetEffect('p6fIsamaraSong', function (st, inv, card, inst, rng) {
+      var evaded = 0, restricted = 0;
+      (st.enemies || []).forEach(function (e) {
+        if (!e || e.location !== inv.location || !p6fCasino(e) || (Number(e.health) || 0) <= 0) return;
+        e.exhausted = true;
+        e.engaged = false;
+        if (e.engagedWith) e.engagedWith = [];
+        evaded += 1;
+        if (P6F_RESTRICTED.indexOf(e.location) >= 0) restricted += 1;
+        E.helpers.runScenarioHook(st, 'enemyEvaded', { enemy: e, inv: inv });
+      });
+      E.helpers.log(st, '伊莎玛拉的歌声让 ' + evaded + ' 名赌场敌人自动逃逸。');
+      E.helpers.runTestThen(st, 'will', 3, rng || Math.random, { inv: inv }, function (ok) {
+        if (!ok) {
+          inv.actions = Math.max(0, (Number(inv.actions) || 0) - 2);
+          E.helpers.log(st, '伊莎玛拉的歌没能镇住场面：失去 2 个行动。');
+          return;
+        }
+        if (restricted > 0 && !st.flags.p6IsamaraMesmerized) {
+          st.flags.p6IsamaraMesmerized = true;
+          E.helpers.log(st, '记住：「伊莎玛拉用歌声迷住了守卫」。');
+        }
+      });
+    });
+    function p6fMuscleReaction(st, inv, dead) {
+      var inst = p6fRoleInst(inv, '88029');
+      if (!inst || inst.exhausted) return;
+      var others = (st.enemies || []).some(function (x) {
+        if (!x || x === dead || (Number(x.health) || 0) <= 0 || !p6fCasino(x)) return false;
+        return x.location === inv.location || p6fDist(st, inv.location, x.location) === 1;
+      });
+      inst.exhausted = true;
+      var cut = others ? 1 : 2;
+      E.helpers.reduceAlarm(st, inv, cut);
+      E.helpers.log(st, '“肌肉”：击败赌场敌人，' + (inv.name || '调查员') + ' 的警戒降低 ' + cut + '。');
+    }
+    function p6fThiefPatrol(st) {
+      var thief = null, inst = null;
+      p6fLiving(st).forEach(function (p) {
+        var i = p6fRoleInst(p, '88030');
+        if (!thief && i && !i.exhausted) { thief = p; inst = i; }
+      });
+      if (!thief) return;
+      var target = null;
+      (st.enemies || []).forEach(function (e) {
+        if (target || !e || !p6fCasino(e) || e.exhausted || (Number(e.health) || 0) <= 0) return;
+        if (!e || typeof e.patrolTarget !== 'function') return;
+        if (p6fDist(st, thief.location, e.location) > 2) return;
+        target = e;
+      });
+      if (!target) return;
+      inst.exhausted = true;
+      target.p6fPatrolBack = Number(target.patrolDir) || 1;
+      target.patrolDir = -(Number(target.patrolDir) || 1);
+      E.helpers.log(st, '“盗贼”：' + target.name + ' 本次巡逻改为相反方向。');
+    }
     function p6fDist(st, a, b) {
       if (!a || !b) return 99;
       if (a === b) return 0;
@@ -7560,6 +7677,15 @@ if (!ok) {
         E.helpers.spawnEnemy(st, 'oa_e_88001_88035a', P6FL.guard);
         st.flags.p6FortuneGuardSpawned = true;
       }
+      /* 队伍角色卡：按座位轮转发放面孔/肌肉/盗贼/骗子（不可弃置、不计手牌）。 */
+      p6fLiving(st).forEach(function (p, i) {
+        var id = P6F_ROLE_IDS[i % P6F_ROLE_IDS.length];
+        p.p6fRole = id;
+        if (E.enterAssetInPlay) E.enterAssetInPlay(st, p, id, { free: true, source: 'role' });
+        E.helpers.log(st, (p.name || '调查员') + ' 的角色：' + P6F_ROLE_CARDS[id].name);
+      });
+      st.flags.p6IsamaraTaken = false;
+      st.flags.p6IsamaraMesmerized = false;
     };
     /* 进入地点：员工通道额外成本提示；遗物室背面进入代价。 */
     P6F.hooks.enterLocation = function (st, payload) {
@@ -7594,12 +7720,14 @@ if (!ok) {
         if (!p6fCasino(e) || e.exhausted) return;
         p6fAt(st, e.location).forEach(function (p) { p6fAlarm(st, p, 1); });
       });
+      p6fThiefPatrol(st);
     };
     P6F.hooks.enemyDefeated = function (st, payload) {
       var e = payload && payload.enemy;
       if (!e || st.phase === 'ended') return;
+      var who = (st.players || []).filter(function (p) { return p.id === (payload && payload.inv); })[0];
+      if (who && p6fCasino(e)) p6fMuscleReaction(st, who, e);
       if (p6fCasino(e) && !e.unique) {
-        var who = (st.players || []).filter(function (p) { return p.id === (payload && payload.inv); })[0];
         if (who) p6fAlarm(st, who, 1);
       }
       if (/88034a/.test(String(e.key || '')) && !st.flags.p6BossUnleashed) {
@@ -7835,6 +7963,9 @@ if (!ok) {
     };
     /* 私人纠葛 88027：敌人阶段结束时累积，满 6 点爆发。 */
     P6F.hooks.enemyPhaseEnd = function (st) {
+      (st.enemies || []).forEach(function (e) {
+        if (e && e.p6fPatrolBack != null) { e.patrolDir = e.p6fPatrolBack; delete e.p6fPatrolBack; }
+      });
       var ent = st.flags.p6Entangled;
       if (!ent || !ent.on || st.phase === 'ended') return;
       var here = (st.enemies || []).filter(function (e) { return e.location === P6FL.owner && (Number(e.health) || 0) > 0; }).length;
@@ -8018,6 +8149,18 @@ if (!ok) {
             return { text: '寻找通风口' };
           }
         });
+        if (!st.flags.p6IsamaraTaken) {
+          list.push({
+            label: '行动 谈判：取得伊莎玛拉·奥多涅斯的控制权', cost: 1,
+            can: function () { return null; },
+            use: function (s, iv) {
+              s.flags.p6IsamaraTaken = true;
+              if (E.enterAssetInPlay) E.enterAssetInPlay(s, iv, '88032b', { free: true, source: 'parley' });
+              E.helpers.log(s, (iv.name || '调查员') + ' 以谈判取得了伊莎玛拉·奥多涅斯的控制权。');
+              return { text: '取得伊莎玛拉' };
+            }
+          });
+        }
         if (st.flags.p6VentFound) {
           list.push({
             label: '行动：通风口潜入守卫室（共同 2/人线索，每局一次）', cost: 1,

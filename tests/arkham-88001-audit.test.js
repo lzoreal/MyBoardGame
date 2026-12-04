@@ -232,5 +232,66 @@ st.encounter.deck = [{ id: 'c3', icon: { suit: 'c' } }, { id: 'c4', icon: { suit
 const r = SC().hooks.enemyWouldDamage(st, { enemy: dagger, amount: 1, source: 'attack' });
 eq('幸运匕首两张草花 +2 伤', r && r.bonus, 2);
 
+/* 队伍角色卡 88028–88031：注册、发卡与能力。 */
+st = game();
+eq('角色卡已注册', ['88028', '88029', '88030', '88031'].map((id) => !!(E.CARDS[id] && /角色/.test(E.CARDS[id].traits))).join(','), 'true,true,true,true');
+eq('伊莎玛拉双面已注册', !!(E.CARDS['88032'] && E.CARDS['88032b']), true);
+const roleIds = (st.players[0].assetInstances || []).map((a) => a.id);
+eq('开局发出角色卡', roleIds.indexOf('88028') >= 0, true);
+eq('角色卡带 cannotDiscard', E.CARDS['88028'].cannotDiscard, true);
+
+/* 面孔：谈判成功降低最高警戒 1。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].stats.will = 10;
+st.players[0].stats.int = 10;
+st.players[0].alarmLevel = 2;
+H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
+const face = (st.players[0].assetInstances || []).filter((a) => a.id === '88028')[0];
+let useRes = H.resolveAssetUse(st, st.players[0], face, rng);
+eq('面孔行动可用', !!(useRes && useRes.ok), true);
+eq('面孔成功降低警戒', st.players[0].alarmLevel, 1);
+eq('面孔成功后横置', face.exhausted, true);
+
+/* 肌肉：击败赌场敌人后降低警戒，附近无其他赌场敌人降 2。 */
+st = game();
+st.inv = st.players[0];
+E.enterAssetInPlay(st, st.players[0], '88029', { free: true, source: 'role' });
+st.players[0].alarmLevel = 3;
+const muscleFoe = H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
+SC().hooks.enemyDefeated(st, { enemy: muscleFoe, inv: st.players[0].id });
+eq('肌肉击败后降 2 警戒（议程再 +1）', st.players[0].alarmLevel, 2);
+const muscleInst = (st.players[0].assetInstances || []).filter((a) => a.id === '88029')[0];
+eq('肌肉已横置', muscleInst.exhausted, true);
+
+/* 盗贼：敌人阶段翻转巡逻方向，阶段结束恢复。 */
+st = game();
+st.inv = st.players[0];
+E.enterAssetInPlay(st, st.players[0], '88030', { free: true, source: 'role' });
+const thiefFoe = H.spawnEnemy(st, 'oa_e_88001_88046a', st.players[0].location);
+eq('巡逻初始逆时针', thiefFoe.patrolDir, -1);
+SC().hooks.enemyPhaseStart(st);
+eq('盗贼改为顺时针', thiefFoe.patrolDir, 1);
+const thiefInst = (st.players[0].assetInstances || []).filter((a) => a.id === '88030')[0];
+eq('盗贼已横置', thiefInst.exhausted, true);
+SC().hooks.enemyPhaseEnd(st);
+eq('阶段结束恢复逆时针', thiefFoe.patrolDir, -1);
+
+/* 伊莎玛拉：在交谊厅谈判取得控制，再用歌声逃逸赌场敌人。 */
+st = game();
+st.inv = st.players[0];
+const lounge = Object.keys(st.locations).map((id) => st.locations[id]).filter((l) => /交谊厅/.test(String(l.name || '')))[0];
+const loungeAb = SC().locationAbilitiesFor(st, lounge, st.players[0]).filter((a) => /伊莎玛拉/.test(a.label))[0];
+ok('交谊厅有伊莎玛拉谈判项', !!loungeAb);
+loungeAb.use(st, st.players[0]);
+eq('取得控制标记', st.flags.p6IsamaraTaken, true);
+const isaInst = (st.players[0].assetInstances || []).filter((a) => a.id === '88032b')[0];
+ok('伊莎玛拉进入玩家资产', !!isaInst);
+const isaFoe = H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
+st.players[0].actions = 3;
+H.resolveAssetUse(st, st.players[0], isaInst, rng);
+eq('歌声让敌人横置', isaFoe.exhausted, true);
+eq('歌声解除交战', isaFoe.engaged, false);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -956,6 +956,7 @@ window.ArkhamEngine = (function () {
       noAoO: !!base.noAoO, holdMove: !!base.holdMove, cannotMove: !!base.cannotMove,
       noAttackAfterHunterMove: !!base.noAttackAfterHunterMove,
       patrolTarget: base.patrolTarget || null, patrolChoice: !!base.patrolChoice,
+      patrolDir: Number(base.patrolDir) || 1,
       cannotDefeat: !!base.cannotDefeat, attackAllAnywhere: !!base.attackAllAnywhere,
       immuneDamage: !!base.immuneDamage,
       immuneDamageUnlessFlag: base.immuneDamageUnlessFlag || null,
