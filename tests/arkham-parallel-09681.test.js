@@ -30,7 +30,8 @@ ok('expose L', S.exposeConcealedMini(st, st.inv, st.start, m.uid));
 eq('Lair revealed', st.flags.owLairRevealed, true);
 eq('act 2', st.act.stage, 2);
 eq('act card', st.act.cardId, '09686');
-ok('Red-Gloved Man enters', st.flags.owRedGloved);
+ok('Red-Gloved Man set aside as hollow', (st.flags.owHollows || []).some(h => String(h.cardId) === '09692'));
+ok('Nemesis spawns exhausted at Lair', (st.enemies || []).some(e => String(e.key) === '09690' && e.exhausted === true && e.location === P('09689')));
 ok('Lair in play', st.locations['oa_09681_09689'].inPlay !== false);
 eq('Lair name', st.locations['oa_09681_09689'].name, '域外来客之巢');
 
@@ -240,6 +241,25 @@ S.hooks.choiceResolved(st, st.inv);
 eq('reaction moved to revealed location', st.inv.location, P('09747a'));
 var fresh = (st.flags.owMinis || []).filter(function(m) { return m.pos === 'M'; })[0];
 ok('new shadow gets its own concealed mini', !!fresh && fresh.kind === 'city' && fresh.loc === P('09748a'));
+
+st = mk();
+st.act.stage = 2; st.act.cardId = '09686';
+st.flags.owHollows = [{ owner: 'all', cardId: '09692', name: '红手套男人' }];
+var lair = st.locations[P('09689')];
+lair.inPlay = true; lair.revealed = true;
+st.inv.location = P('09689');
+var lairAbs = (S.locationAbilitiesFor(st, lair, st.inv) || []).filter(function(a) { return /红手套/.test(a.label); });
+ok('Lair offers Red-Gloved Man entry', lairAbs.length === 1, lairAbs.map(function(a) { return a.label; }).join('|'));
+lairAbs[0].use(st, st.inv);
+ok('Red-Gloved Man enters play', (st.storyAssets || []).some(function(a) { return String(a.cardId) === '09692'; }) && st.flags.owRedGloved);
+eq('Red entering play advances act 2', st.act.stage, 3);
+eq('act3 resolution R4 without conspirators', S.act3Resolution(st), 'R4');
+st.flags.owVictory = ['09692'];
+eq('act3 resolution R2 with Red only', S.act3Resolution(st), 'R2');
+st.flags.owVictory = ['09693'];
+eq('act3 resolution R3 with Aliki only', S.act3Resolution(st), 'R3');
+st.flags.owVictory = ['09692', '09693'];
+eq('act3 resolution R1 with both', S.act3Resolution(st), 'R1');
 
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

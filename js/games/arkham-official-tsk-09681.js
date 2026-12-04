@@ -358,6 +358,7 @@
                     state.flags.owHollows = [];
                     addRed(state); state.flags.owRedGloved = true;
                     log(state, '红手套男人从空洞进入游戏。');
+                    if (Number(state.act.stage) === 2 && H.advanceAct) H.advanceAct(state);
                     return { ok: true, text: '红手套男人进入游戏。' };
                 }
             });
@@ -383,7 +384,17 @@
                     var stat = (H.totalStat && H.totalStat(state, who, 'agi') > H.totalStat(state, who, 'will')) ? 'agi' : 'will';
                     if (!H.runTestThen) return { ok: true, text: '你尝试撤退。' };
                     H.runTestThen(state, stat, who.owRetreatPenalty ? 3 : 4, state.rng || Math.random, { inv: who }, function(ok) {
-                        if (ok) { who.resigned = true; log(state, who.name + '从域外来客之廷撤退。'); }
+                        if (ok) {
+                            who.resigned = true;
+                            st.flags.owVictory = st.flags.owVictory || [];
+                            (st.storyAssets || []).slice().forEach(function(a) {
+                                if (String(a.cardId) !== RED && String(a.cardId) !== ALIKI) return;
+                                if (st.flags.owVictory.indexOf(String(a.cardId)) < 0) st.flags.owVictory.push(String(a.cardId));
+                                st.storyAssets = st.storyAssets.filter(function(x) { return x !== a; });
+                                log(state, (a.name || a.cardId) + ' 被加入胜利展示区。');
+                            });
+                            log(state, who.name + '从域外来客之廷撤退。');
+                        }
                         else { who.owRetreatPenalty = true; log(state, who.name + '撤退失败，本回合后续撤退检定 -1 难度。'); }
                     });
                     return { ok: true, text: '尝试从域外来客之廷撤退。' };
@@ -438,8 +449,26 @@
         });
     };
     sc.hooks.actAdvanced = function(st, p) {
-        if (p && p.stage === 2) { addRed(st); st.flags.owRedGloved = true; log(st, '红手套男人进入游戏。'); }
-        if (p && p.stage === 3) { living(st).forEach(function(inv) { inv.clues = (Number(inv.clues) || 0) + 1; }); }
+        if (p && p.stage === 2 && !st.flags.owAct1BackDone) {
+            /* 幕1背面：在域外来客之巢生成横置的拟态克星；每名调查员从弃牌堆选 2 张非弱点牌作为空洞；红手套男人成为空洞。 */
+            st.flags.owAct1BackDone = true;
+            var nem = (st.enemies || []).filter(function(e) { return String(e.key) === NEMESIS; })[0];
+            if (!nem && H.spawnEnemy) nem = H.spawnEnemy(st, NEMESIS, LAIR);
+            if (nem) { nem.exhausted = true; nem.ready = false; nem.inPlay = true; log(st, '拟态克星在域外来客之巢横置生成。'); }
+            st.flags.owHollows = st.flags.owHollows || [];
+            if (!st.flags.owHollows.some(function(h) { return String(h.cardId) === RED; })) {
+                st.flags.owHollows.push({ owner: 'all', cardId: RED, name: '红手套男人' });
+                log(st, '红手套男人被置于一边，成为空洞。');
+            }
+            st.flags.owActDiscardQueue = living(st).map(function(inv) { return { id: inv.id, left: 2 }; });
+            stepActDiscard(st);
+        }
+        if (p && p.stage === 3) {
+            st.flags.owAct3 = true;
+            living(st).forEach(function(inv) { inv.clues = (Number(inv.clues) || 0) + 1; });
+            (st.enemies || []).forEach(function(e) { if (/域外/.test(String(e.traits || ''))) e.aloof = false; });
+            log(st, '幕3：所有域外敌人失去冷漠。');
+        }
     };
     sc.hooks.enemyWouldDamage = function(st, ctx) {
         var e = ctx && ctx.enemy, amount = Number(ctx && ctx.amount) || 0;
@@ -465,8 +494,38 @@
                 }
             });
         }
-        if (st.act.stage === 3 && living(st).every(function(p) { return p.resigned; })) { if (H.endGame) H.endGame(st, 'R1'); }
+        if (st.act.stage === 3 && living(st).every(function(p) { return p.resigned; })) { if (H.endGame) H.endGame(st, act3Resolution(st)); }
     };
+    /* 幕3背面：按胜利展示区里的同志会资产决定 R1–R4。 */
+    function act3Resolution(st) {
+        var v = st.flags.owVictory || [];
+        var hasRed = v.indexOf(RED) >= 0;
+        var hasAliki = v.indexOf(ALIKI) >= 0;
+        if (hasRed && hasAliki) return 'R1';
+        if (hasRed) return 'R2';
+        if (hasAliki) return 'R3';
+        return 'R4';
+    }
+    sc.act3Resolution = act3Resolution;
+    function stepActDiscard(st) {
+        var q = st.flags.owActDiscardQueue || [];
+        while (q.length && Number(q[0].left) <= 0) q.shift();
+        st.flags.owActDiscardQueue = q;
+        if (!q.length) return;
+        var p = pget(st, q[0].id);
+        if (!p) { q.shift(); stepActDiscard(st); return; }
+        var opts = [];
+        (p.discard || []).forEach(function(cid, i) {
+            var c = (E.CARDS || {})[cid] || {};
+            if (!isWeak(c)) opts.push({ key: 'd:' + i, label: c.name || cid });
+        });
+        if (!opts.length) { q[0].left = 0; stepActDiscard(st); return; }
+        st.pendingChoice = {
+            id: 'owActDiscard', inv: p.id, invName: p.name,
+            title: '选择弃牌堆中的一张牌作为空洞（还需 ' + q[0].left + ' 张）',
+            text: '幕1背面：每名调查员从弃牌堆选择 2 张非弱点牌置于一边，成为空洞。', data: {}, options: opts
+        };
+    }
     sc.hooks.enemyDefeated = function(st, ctx) {
         var e = ctx && ctx.enemy; if (!e) return;
         if (String(e.key) === RED) { st.flags.owRedGloved = false; log(st, '红手套男人被击败并从游戏中移除。'); }
@@ -551,6 +610,21 @@
                 log(st, '阴影地点是：' + (sl ? sl.name : '无'));
             }
             st.pendingChoice = null;
+            return true;
+        }
+        if (c.id === 'owActDiscard') {
+            var dp = pget(st, c.inv);
+            var dsel = String(c.choice || '');
+            var dix = Number(dsel.slice(2));
+            if (dp && dsel.indexOf('d:') === 0 && dp.discard && dix >= 0 && dix < dp.discard.length) {
+                var dcid = dp.discard.splice(dix, 1)[0];
+                addHollow(st, dp, (E.CARDS || {})[dcid] || { cardId: dcid, name: dcid });
+            }
+            var dq = st.flags.owActDiscardQueue || [];
+            if (dq.length) dq[0].left = Math.max(0, Number(dq[0].left) - 1);
+            st.flags.owActDiscardQueue = dq;
+            st.pendingChoice = null;
+            stepActDiscard(st);
             return true;
         }
         if (c.id === 'owAgendaBack') {
