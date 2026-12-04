@@ -730,6 +730,22 @@ console.log('\n== 遭遇检索与空洞选择 ==');
   eq('可选择资产成为空洞', [st.flags.rdHollows.length, st.inv.assets.length], [1, 0]);
 }
 
+console.log('\n== 卡面数值对表（ArkhamDB 原文 2026-12-04） ==');
+{
+  eq('幕卡号链 09506-09509', S.act.map((a) => a.cardId), ['09506', '09507', '09508', '09509']);
+  eq('幕线索 2/0/3/0', S.act.map((a) => a.clues), [2, 0, 3, 0]);
+  eq('每名调查员线索标记', S.act.map((a) => !!a.cluesPerInvestigator), [true, false, true, false]);
+  eq('密谋卡号链 09502-09505', S.agenda.map((a) => a.cardId), ['09502', '09503', '09504', '09505']);
+  eq('密谋毁灭 2/4/9/7', S.agenda.map((a) => a.doom), [2, 4, 9, 7]);
+  eq('只有第四密谋是 terminal', S.agenda.map((a) => !!a.terminal), [false, false, false, true]);
+  eq('第二幕目标＝交战红手套', [S.act[1].autoAdvance.custom(mk(1)), (() => { const s = mk(1); s.flags.rdEngagedRG = true; return S.act[1].autoAdvance.custom(s); })()], [false, true]);
+  eq('第三幕只在伦敦塔共同花费', [S.act[2].groupClues, S.act[2].groupAt], [true, TOWER]);
+  eq('第四幕结算映射', S.act[3].resolutionByFlag, { rdR1: 'R1', rdR2: 'R2' });
+  eq('第四幕无线索目标', S.act[3].clues, 0);
+  eq('第四密谋终局按幕选 R3/R4', /场景4/.test(S.agenda[3].backText) && /R3/.test(S.agenda[3].backText) && /R4/.test(S.agenda[3].backText), true);
+  eq('第三密谋背面＝查找特工或1伤1恐', /同志会特工/.test(S.agenda[2].backText) && /1点伤害/.test(S.agenda[2].backText), true);
+}
+
 console.log('\n== 页面接入 ==');
 ok('09501 已标记 manual', S.fidelity === 'manual');
 ok('09501 四幕齐全', S.act.length === 4 && S.act[3].cardId === '09509');
