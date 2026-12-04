@@ -109,19 +109,33 @@
         log(st, (e.name || '敌人') + '从阴影中在' + (loc(st, lid) ? loc(st, lid).name : lid) + '现身。');
         return e;
     }
+    // 官方规则：敌人暴露后，若阴影中已没有其他敌人，把场上其余隐匿迷你卡全部移出游戏。
+    function clearMinisIfNoShadow(st) {
+        if (shadows(st).length) return false;
+        var left = minis(st).length;
+        st.flags.dmMinis = [];
+        if (left) log(st, '阴影中已无敌人，其余 ' + left + ' 张隐匿迷你卡移出游戏。');
+        return true;
+    }
     function removeMiniWithDecoy(st, inv, m) {
         removeMini(st, m);
         if (m.kind === 'decoy') {
             log(st, '揭露的是诱饵。');
-            if (String(m.loc) === P('09601')) {
+            // 09601 马赛奥大道：[reaction] 在本地点揭露诱饵后，再揭露一张本地点迷你卡（每轮一次）。
+            if (String(m.loc) === P('09601') && st.flags.dmMaleconRound !== st.round) {
                 var extra = miniAt(st, m.loc)[0];
-                if (extra) removeMiniWithDecoy(st, inv, extra);
+                if (extra) {
+                    st.flags.dmMaleconRound = st.round;
+                    log(st, '马赛奥大道：反应，再揭露一张隐匿迷你卡。');
+                    removeMiniWithDecoy(st, inv, extra);
+                }
             }
             return true;
         }
         var sh = shadowByKey(st, m.enemyKey);
         if (!sh) return true;
         revealShadow(st, sh, m.loc, inv);
+        clearMinisIfNoShadow(st);
         return true;
     }
     sc.minisAt = function(st, lid) { return miniAt(st, lid); };
@@ -291,19 +305,7 @@
     sc.locationAbilitiesFor = function(st, l, inv) {
         var out = [];
         if (!l || !inv) return out;
-        if (l.cardId === '09601') {
-            out.push({
-                label: '马赛奥大道：反应：揭露诱饵后再揭露一张（每轮一次）', cost: 0,
-                can: function() { return st.flags.dmMaleconRound === st.round ? '本轮已经使用' : (miniAt(st, l.id).length ? null : '本地没有隐匿迷你卡'); },
-                use: function(state, who) {
-                    var m = miniAt(state, l.id)[0];
-                    if (!m) return { ok: false, text: '没有迷你卡' };
-                    state.flags.dmMaleconRound = state.round;
-                    removeMiniWithDecoy(state, who, m);
-                    return { ok: true, text: '再揭露一张' };
-                }
-            });
-        }
+        // 09601 马赛奥大道的规则是「揭露诱饵后」的被动反应，已内置于 removeMiniWithDecoy，不提供可点行动。
         if (l.cardId === '09602') {
             out.push({
                 label: '热带花园：反应：成功调查超过3点后，取回一个空洞', cost: 0,

@@ -1249,6 +1249,14 @@
         log(st, e.name + ' 进入阴影（隐匿 ' + n + '），在' + (loc(st, lid) ? loc(st, lid).name : lid) + '放置 ' + n + ' 张迷你卡并放 1 个毁灭标记。');
     }
     sc.minisAt = function(st, lid) { return minis(st).filter(function(m) { return String(m.loc) === String(lid); }); };
+    // 官方规则：敌人暴露后若阴影中已没有其他敌人，其余隐匿迷你卡全部移出游戏。
+    function clearMinisIfNoShadow(st) {
+        if (shadows(st).length) return false;
+        var left = minis(st).length;
+        flags(st).dwMinis = [];
+        if (left) log(st, '阴影中已无敌人，其余 ' + left + ' 张隐匿迷你卡移出游戏。');
+        return true;
+    }
     sc.exposeConcealedMini = function(st, inv, lid, uid) {
         var list = sc.minisAt(st, lid).filter(function(x) { return !x.revealed; });
         var m = uid ? list.filter(function(x) { return String(x.uid) === String(uid); })[0] : null;
@@ -1257,6 +1265,7 @@
         if (m.decoy || !m.shadowKey) {
             flags(st).dwMinis = minis(st).filter(function(x) { return x !== m; });
             log(st, '揭露的只是一张诱饵迷你卡，弃掉它；真正的敌人仍在别处。');
+            clearMinisIfNoShadow(st);
             return true;
         }
         var sh = shadows(st).filter(function(s) { return s.key === m.shadowKey; })[0] || {};
@@ -1282,9 +1291,11 @@
                     if (H.takeHorror) H.takeHorror(st, inv, Number(d2.horror) || 0);
                 }
             });
+            clearMinisIfNoShadow(st);
             return true;
         }
         log(st, '揭露同志会特工：按卡面弃掉它。');
+        clearMinisIfNoShadow(st);
         return true;
     };
     sc.concealedMiniOptionsAt = function(st, lid) {

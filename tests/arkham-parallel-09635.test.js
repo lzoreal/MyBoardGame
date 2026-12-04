@@ -339,6 +339,21 @@ eq('exposing the real mini clears all minis', st.flags.dwMinis.length, 0);
 eq('shadow gone after real reveal', st.flags.dwShadows.length, 0);
 ok('real reveal spawns agent engaged', st.enemies.some(e => e.key === 'dwAgentA' && e.engaged && e.engagedWith === st.inv.id));
 
+// 官方：敌人暴露后若阴影中已没有其他敌人，其余隐匿迷你卡全部移出游戏。
+st = mk('I');
+const ag1 = H.spawnEnemy(st, 'dwAgentA', QAI);
+const ag2 = H.spawnEnemy(st, 'dwAgentB', WIN);
+eq('two shadows in play', st.flags.dwShadows.length, 2);
+eq('minis for both shadows', st.flags.dwMinis.length, 4);
+const real1 = st.flags.dwMinis.filter(m => !m.decoy && String(m.loc) === String(QAI))[0];
+S.exposeConcealedMini(st, st.inv, QAI, real1.uid);
+eq('one shadow left keeps other minis', st.flags.dwMinis.length, 2);
+st.inv.location = WIN;
+const real2 = st.flags.dwMinis.filter(m => !m.decoy && String(m.loc) === String(WIN))[0];
+S.exposeConcealedMini(st, st.inv, WIN, real2.uid);
+eq('last shadow revealed clears every mini', st.flags.dwMinis.length, 0);
+ok('cleanup logged', st.logs.some(l => /移出游戏/.test(l)));
+
 st = mk('I');
 st.inv.location = WIN;
 H.runEncounterEffect('dwPulse', st, { cardId: '09658' }, () => 0.2, st.inv);
