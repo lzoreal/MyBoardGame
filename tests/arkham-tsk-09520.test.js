@@ -387,6 +387,30 @@ console.log('\n== 无结局余波 ==');
   eq('无结局→R2', st.flags.dhResolution, 'R2');
   eq('场上平民被清零', st.locations[SQUARE].civilians, 0);
 }
+console.log('\n== 苏生/食尸鬼随机生成与猎手（09521/09522） ==');
+{
+  const st = mk(2);
+  const inPlay = Object.values(st.locations).filter((l) => l.inPlay).map((l) => l.id);
+  eq('非遭遇抽出的生成不套用随机地点', S.enemySpawnLocation(st, { name: '奴仆', traits: '人形. 苏生' }, SQUARE), null);
+  st.flags._dhEncSpawn = '奴仆';
+  ok('遭遇抽出的苏生敌人改为随机生成地点', inPlay.includes(S.enemySpawnLocation(st, { name: '奴仆', traits: '人形. 苏生' }, SQUARE)), true);
+  eq('名字不匹配则不随机', S.enemySpawnLocation(st, { name: '别的敌人', traits: '人形. 苏生' }, SQUARE), null);
+  eq('其他特性不受影响', S.enemySpawnLocation(st, { name: '奴仆', traits: '人形. 同志会' }, SQUARE), null);
+  const e1 = H.spawnEnemy(st, THRALL, SQUARE);
+  ok('遭遇生成的奴仆实际落在场上地点', inPlay.includes(e1.location), e1.location);
+  eq('生成后清除遭遇标记', st.flags._dhEncSpawn, null);
+  eq('议程1阶段不给猎手', !!e1.hunter, false);
+  H.advanceAgenda(st);
+  const khalid = H.spawnEnemy(st, KHALID, SQUARE);
+  eq('哈立德卡面自带猎手', khalid.hunter, true);
+  eq('议程2：场上苏生敌人获得猎手', e1.hunter, true);
+  const e2 = H.spawnEnemy(st, THRALL, SQUARE);
+  eq('议程2：新生成的苏生敌人天生带猎手', e2.hunter, true);
+  const raider = H.spawnEnemy(st, RAIDER, SQUARE);
+  eq('古代劫掠者（苏生）同样获得猎手', raider.hunter, true);
+  eq('哈立德不受议程2额外改动', khalid.hunter, true);
+}
+
 console.log('\n== 页面接入 ==');
 {
   const html = fs.readFileSync(path.join(root, 'design', 'arkham.html'), 'utf8');

@@ -149,6 +149,48 @@
         return pool[Math.floor(Math.random() * pool.length)] || GARDEN;
     }
 
+    function randomLocInPlay(st) {
+        var pool = activeLocs(st);
+        return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    }
+
+    /* 09521 / 09522：每个[[苏生]]与[[食尸鬼]]敌人获得「生成 - 随机地点」。 */
+    function isRisenOrGhoul(base) {
+        var traits = String((base && base.traits) || '');
+        return /苏生|食尸鬼/.test(traits) || /Risen|Ghoul/i.test(traits);
+    }
+
+    sc.enemySpawnLocation = function(st, base, locId) {
+        if (!isRisenOrGhoul(base)) return null;
+        /* 只有从遭遇牌库抽出的敌人才套用「生成 - 随机地点」；
+           剧本明确指定地点的生成（王陵、鞣革厂等）保留原地点。 */
+        var pending = st.flags && st.flags._dhEncSpawn;
+        if (!pending) return null;
+        if (base && base.name && String(base.name) !== String(pending)) return null;
+        var dest = randomLocInPlay(st);
+        if (!dest) return null;
+        if (dest !== locId) {
+            var l = loc(st, dest);
+            log(st, (base && base.name ? base.name : '敌人') + '以「生成 - 随机地点」进入' + (l ? l.name : dest) + '。');
+        }
+        return dest;
+    };
+
+    sc.hooks.encounterDrawn = function(st, ctx) {
+        var card = ctx && ctx.card;
+        st.flags = st.flags || {};
+        st.flags._dhEncSpawn = (card && (card.name || card.key)) || null;
+    };
+
+    /* 09522：苏生与食尸鬼敌人额外获得猎手。 */
+    function grantHunterToRisen(st, enemy) {
+        if (!enemy || !isRisenOrGhoul(enemy)) return;
+        if (Number(st.agenda && st.agenda.stage) < 2) return;
+        if (enemy.hunter) return;
+        enemy.hunter = true;
+        log(st, enemy.name + '获得猎手（空荡荡的街道）。');
+    }
+
     /* ====================== 地点图与内容 ====================== */
     function fixLinks(st) {
         if (loc(st, STATION)) loc(st, STATION).links = [SQUARE];
@@ -717,6 +759,8 @@
     sc.hooks.enemySpawned = function(st, ctx) {
         var e = ctx && ctx.enemy;
         if (!e) return;
+        if (st.flags) st.flags._dhEncSpawn = null;
+        grantHunterToRisen(st, e);
         var l = loc(st, e.location);
         if (!l || !inPlay(st, e.location)) return;
         if (e.location === TOMBS && !e.elite) {
@@ -914,6 +958,9 @@
 
     sc.hooks.agendaAdvanced = function(st, ctx) {
         if (!ctx) return;
+        if (ctx.stage === 2) {
+            (st.enemies || []).forEach(function(e) { grantHunterToRisen(st, e); });
+        }
         if (ctx.stage === 2 && ctx.from === 1) {
             // 议程1背面：按被杀平民数生成苏生/食尸鬼；每名调查员分别选择。
             var groups = Math.floor(slain(st) / countP(st));
