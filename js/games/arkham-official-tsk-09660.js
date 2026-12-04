@@ -44,11 +44,30 @@
         st.flags.shMinis.push(m); return m;
     }
     function removeMini(st, m) { st.flags.shMinis = minis(st).filter(function(x) { return x !== m; }); }
+    // 官方 Concealed X：在同一地点放 X 张迷你卡，1 张是真敌人、X-1 张是诱饵，顺序洗乱。
+    function placeMinis(st, lid, sh, x) {
+        var n = Math.max(1, Number(x) || 1);
+        var cards = [];
+        for (var i = 0; i < n; i++) cards.push({ kind: i === 0 ? 'enemy' : 'decoy', enemyKey: i === 0 ? sh.shadowKey : null });
+        for (var j = cards.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var t = cards[j]; cards[j] = cards[k]; cards[k] = t;
+        }
+        cards.forEach(function(c) { addMini(st, c.kind, lid, c.enemyKey); });
+        return cards.length;
+    }
+    // 官方：敌人暴露后若阴影中已没有其他敌人，其余隐匿迷你卡全部移出游戏。
+    function clearMinisIfNoShadow(st) {
+        if (shadows(st).length) return false;
+        var left = minis(st).length;
+        st.flags.shMinis = [];
+        if (left) log(st, '阴影中已无敌人，其余 ' + left + ' 张隐匿迷你卡移出游戏。');
+        return true;
+    }
     function concealTzu(st, start) {
         var sh = { shadowKey: 'shs' + (st.flags.shShadowSeq = (Number(st.flags.shShadowSeq) || 0) + 1), key: TZU, cardId: TZU, name: '子三娘', fight: 2, evade: 2, health: 2, maxHealth: 2, damage: 0, horror: 0, traits: '人形. 同志会. 精英', concealed: 2 };
         st.flags.shShadows.push(sh); addShadowAsset(st, sh);
-        addMini(st, 'enemy', ALL[0], sh.shadowKey);
-        ALL.filter(function(id) { return String(id) !== String(start); }).forEach(function(id) { addMini(st, 'decoy', id, null); });
+        placeMinis(st, start, sh, 2);
         st.keys = st.keys || [];
         st.keys.push({ key: REAPER, cardId: REAPER, label: '收割之影', name: '收割之影', attachedTo: 'shadow:' + sh.shadowKey, shadowKey: sh.shadowKey, side: '不稳定面', charges: 0 });
         return sh;
@@ -68,16 +87,18 @@
     }
     function removeMiniWithDecoy(st, inv, m) {
         removeMini(st, m);
-        if (m.kind === 'decoy') { log(st, '揭露的是红伞下的诱饵。'); return true; }
+        if (m.kind === 'decoy') { log(st, '揭露的是红伞下的诱饵，移出游戏。'); clearMinisIfNoShadow(st); return true; }
         var sh = shadowByKey(st, m.enemyKey); if (!sh) return true;
         if (String(sh.key) === TZU) revealTzu(st, m.loc, inv);
+        clearMinisIfNoShadow(st);
         return true;
     }
     sc.minisAt = function(st, lid) { return miniAt(st, lid); };
     sc.hasConcealedMiniAt = function(st, lid) { return miniAt(st, lid).length > 0; };
-    sc.concealedMiniOptions = function(st, lid) { return miniAt(st, lid).map(function(m, i) { return { uid: m.uid, label: m.kind === 'decoy' ? '红伞诱饵 ' + (i + 1) : '子三娘 ' + (i + 1) }; }); };
+    sc.concealedMiniOptions = function(st, lid) { return miniAt(st, lid).map(function(m, i) { return { uid: m.uid, label: '揭露第 ' + (i + 1) + ' 张隐匿迷你卡' }; }); };
     sc.exposeConcealedMini = function(st, inv, lid, uid) {
-        var m = uid ? miniAt(st, lid).filter(function(x) { return x.uid === uid; })[0] : miniAt(st, lid)[0];
+        var list = miniAt(st, lid);
+        var m = uid ? list.filter(function(x) { return String(x.uid) === String(uid); })[0] : (list[Math.floor(Math.random() * list.length)] || list[0]);
         if (!m) return false; removeMiniWithDecoy(st, inv || st.inv, m); return true;
     };
 
@@ -101,6 +122,156 @@
     sc.start = WEST; sc.fidelity = 'manual';
     sc.how = '手工化：吉隆坡四地点、三张魂灵、子三娘 Concealed 2、收割之影充能、三幕三议程。';
     sc.locations = BASE;
+    // 09669 雪兰莪俱乐部：在此的调查员维持阶段不获得资源。
+    BASE[CLUB].noResourceOnUpkeep = true;
+
+    /* ---------- 地点能力（按卡面 09667/09668/09669/09670） ---------- */
+    function cards() { return E.CARDS || {}; }
+    function atLoc(st, lid) { return living(st).filter(function(p) { return String(p.location) === String(lid); }); }
+    function payGroupClues(st, group, need) {
+        var left = Math.max(0, Number(need) || 0);
+        group.forEach(function(p) {
+            if (left <= 0) return;
+            var take = Math.min(left, Number(p.clues) || 0);
+            p.clues -= take; left -= take;
+        });
+        return left <= 0;
+    }
+    function allySoaks(inv) {
+        return (inv.soakAssets || []).map(function(s, i) { return { idx: i, s: s }; }).filter(function(o) {
+            var c = cards()[o.s.id] || {};
+            return /Ally|盟友/.test(String(c.traits || '') + ' ' + String(c.type_name || ''));
+        });
+    }
+    function controlAssets(inv) {
+        return (inv.assetInstances || []).map(function(a) {
+            var c = cards()[a.id] || {};
+            return { id: a.id, inst: a, name: c.name || a.id, cost: Number(c.cost) || 0 };
+        });
+    }
+    sc.locationAbilitiesFor = function(st, l, inv) {
+        var out = [];
+        if (!l || !inv) return out;
+        if (l.cardId === '09667') {
+            out.push({
+                label: '东翼：快速：支付 2 资源移动（每回合一次）', cost: 0, oncePerRound: true,
+                can: function(state, p) { return (Number(p.resources) || 0) >= 2 ? null : '资源不足 2'; },
+                use: function(state, p) {
+                    var links = (l.links || []).filter(function(id) { return loc(state, id) && loc(state, id).inPlay !== false; });
+                    if (!links.length) return { ok: false, text: '没有可去的地点' };
+                    p.resources -= 2;
+                    state.pendingChoice = {
+                        id: 'shEastMove', inv: p.id, invName: p.name,
+                        title: '吉隆坡火车站（东翼）', text: '选择要移动到的连接地点。',
+                        data: { kind: 'shEastMove', links: links.slice() },
+                        options: links.map(function(id, i) { return { key: String(i), label: loc(state, id).name }; })
+                    };
+                    return { ok: true, text: '支付 2 资源，准备移动。' };
+                }
+            });
+            out.push({
+                label: '东翼：弃掉一张自己控制的支援，获得其印刷费用一半的资源（每局集团一次）', cost: 1,
+                can: function(state) { return state.flags.shKitten ? '本局已经换过小猫' : (controlAssets(inv).length ? null : '没有可弃掉的支援'); },
+                use: function(state, p) {
+                    var list = controlAssets(p);
+                    if (!list.length) return { ok: false, text: '没有可弃掉的支援' };
+                    if (list.length === 1) { tradeAsset(state, p, list[0].id); return { ok: true, text: '用' + list[0].name + '换了一只小猫。' }; }
+                    state.pendingChoice = {
+                        id: 'shTradeKitten', inv: p.id, invName: p.name,
+                        title: '东翼：换一只小猫', text: '选择要弃掉的支援（获得印刷费用一半的资源）。',
+                        data: { kind: 'shTradeKitten' },
+                        options: list.map(function(a) { return { key: a.id, label: a.name + '（费用 ' + a.cost + '）' }; })
+                    };
+                    return { ok: true, text: '选择要弃掉的支援。' };
+                }
+            });
+        }
+        if (l.cardId === '09668') {
+            out.push({
+                label: '西翼：撤退', cost: 1, provokesAoO: true,
+                can: function() { return null; },
+                use: function(state, p) {
+                    p.resigned = true;
+                    log(state, p.name + ' 从吉隆坡火车站（西翼）撤退。');
+                    if (H.checkAct) H.checkAct(state);
+                    return { ok: true, text: '撤退' };
+                }
+            });
+            out.push({
+                label: '西翼：同地点调查员共同花费 1[每人] 线索，回复 2 点恐惧（记住「找到一件廉价纪念品」）', cost: 1, provokesAoO: true,
+                can: function(state) {
+                    var g = atLoc(state, l.id);
+                    var need = g.length;
+                    var total = g.reduce(function(n, p) { return n + (Number(p.clues) || 0); }, 0);
+                    return total >= need && need > 0 ? null : '线索不足';
+                },
+                use: function(state) {
+                    var g = atLoc(state, l.id);
+                    if (!payGroupClues(state, g, g.length)) return { ok: false, text: '线索不足' };
+                    var left = 2;
+                    g.forEach(function(p) { if (left > 0 && (Number(p.horror) || 0) > 0) { var h = Math.min(left, Number(p.horror)); p.horror -= h; left -= h; } });
+                    state.flags.shMemento = true;
+                    return { ok: true, text: '共同花费线索，回复 2 点恐惧，记住「找到一件廉价纪念品」。' };
+                }
+            });
+        }
+        if (l.cardId === '09669') {
+            out.push({
+                label: '俱乐部：支付 2 资源，交涉：回复 1 伤害与 1 恐惧（每回合一次）', cost: 1, oncePerRound: true, provokesAoO: false,
+                can: function(state, p) { return (Number(p.resources) || 0) >= 2 ? null : '资源不足 2'; },
+                use: function(state, p) {
+                    p.resources -= 2;
+                    openClubHeal(state, p);
+                    return { ok: true, text: '支付 2 资源，选择治疗目标。' };
+                }
+            });
+        }
+        if (l.cardId === '09670') {
+            out.push({
+                label: '草坪：交涉：战斗(4)，成功获得 3 资源（每轮最多成功一次）', cost: 1, provokesAoO: false,
+                can: function(state) { return state.flags.shPadangRound === state.round ? '本轮已经成功过' : null; },
+                use: function(state, p, ll, rng) {
+                    return H.runTestThen(state, 'combat', 4, rng, {}, function(ok) {
+                        if (ok) {
+                            p.resources = (Number(p.resources) || 0) + 3;
+                            state.flags.shPadangRound = state.round;
+                            log(state, '你在草坪的比赛中获胜，获得 3 资源。');
+                        } else {
+                            state.flags.shConsulate = true;
+                            log(state, '你输了比赛，记住「让领事馆难堪」。');
+                        }
+                        return { ok: true };
+                    }) || { ok: true };
+                }
+            });
+        }
+        return out;
+    };
+    function tradeAsset(st, p, assetId) {
+        var a = controlAssets(p).filter(function(x) { return String(x.id) === String(assetId); })[0];
+        if (!a) return false;
+        p.assets = (p.assets || []).filter(function(id) { return String(id) !== String(assetId); });
+        p.assetInstances = (p.assetInstances || []).filter(function(x) { return String(x.id) !== String(assetId); });
+        p.soakAssets = (p.soakAssets || []).filter(function(x) { return String(x.id) !== String(assetId); });
+        var gain = Math.floor((Number(a.cost) || 0) / 2);
+        p.resources = (Number(p.resources) || 0) + gain;
+        st.flags.shKitten = true;
+        log(st, p.name + ' 弃掉' + a.name + '，获得 ' + gain + ' 资源，记住「换了一只小猫」。');
+        return true;
+    }
+    function openClubHeal(st, p) {
+        var opts = [{ key: 'inv', label: p.name + '（本人）' }];
+        allySoaks(p).forEach(function(o, i) {
+            opts.push({ key: 'ally' + i, label: (o.s.name || o.s.id) + '（盟友）' });
+        });
+        st.pendingChoice = {
+            id: 'shClubHeal', inv: p.id, invName: p.name,
+            title: '雪兰莪俱乐部', text: '选择要回复 1 伤害与 1 恐惧的目标。',
+            data: { kind: 'shClubHeal', allies: allySoaks(p).map(function(o) { return o.s.id; }) },
+            options: opts
+        };
+    }
+
     sc.act = [
         { stage: 1, cardId: '09664', name: '红伞夫人', label: '第1幕 · 红伞夫人', clues: 1, autoAdvance: false, text: '找到并交战子三娘；共同花费 1[per_investigator] 线索推进。' },
         { stage: 2, cardId: '09665', name: '鬼灵之光', label: '第2幕 · 鬼灵之光', clues: 0, autoAdvance: false, text: '在轮结束时若场上没有非弱点魂灵敌人，推进。' },
@@ -185,7 +356,7 @@
             st.flags.shShadows.push(sh); addShadowAsset(st, sh);
             st.enemies = st.enemies.filter(function(q) { return q !== e; });
             st.agenda.doom = 0;
-            ALL.forEach(function(id) { addMini(st, 'decoy', id, null); }); addMini(st, 'enemy', e.location || WEST, sh.shadowKey);
+            placeMinis(st, e.location || WEST, sh, 2);
             log(st, '子三娘第一次被击败：治愈、清除毁灭并回到阴影。'); return;
         }
         if (String(e.key) === TZU && st.act.stage >= 3) { log(st, '子三娘被击败：R3。'); if (H.endGame) H.endGame(st, 'R3'); }
@@ -207,6 +378,36 @@
     };
     sc.hooks.enemySpawned = function(st, e) {
         if (e && GEIST_KEYS.indexOf(String(e.key)) >= 0) e.shGeist = true;
+    };
+    sc.hooks.choiceResolved = function(st, p) {
+        if (!p || !p.id) return;
+        var inv = pget(st, p.invId || (p.inv && (p.inv.id || p.inv)));
+        if (!inv) return;
+        if (p.id === 'shEastMove') {
+            var links = (p.data && p.data.links) || [];
+            var lid = links[Number(p.choice)] || links[0];
+            if (!lid) return;
+            if (H.moveInvestigator && !H.moveInvestigator(st, inv, lid)) return;
+            log(st, inv.name + ' 移动到' + (loc(st, lid) ? loc(st, lid).name : lid) + '。');
+            return;
+        }
+        if (p.id === 'shTradeKitten') { tradeAsset(st, inv, p.choice); return; }
+        if (p.id === 'shClubHeal') {
+            if (String(p.choice) === 'inv') {
+                inv.damage = Math.max(0, (Number(inv.damage) || 0) - 1);
+                inv.horror = Math.max(0, (Number(inv.horror) || 0) - 1);
+                log(st, inv.name + ' 回复 1 伤害与 1 恐惧。');
+                return;
+            }
+            var ids = (p.data && p.data.allies) || [];
+            var idx = Number(String(p.choice).replace(/^ally/, ''));
+            var soakId = ids[idx];
+            var soak = (inv.soakAssets || []).filter(function(x) { return String(x.id) === String(soakId); })[0];
+            if (!soak) return;
+            soak.health = Math.min(Number(soak.healthMax) || 0, (Number(soak.health) || 0) + 1);
+            soak.sanity = Math.min(Number(soak.sanityMax) || 0, (Number(soak.sanity) || 0) + 1);
+            log(st, soak.name + ' 回复 1 伤害与 1 恐惧。');
+        }
     };
 
     sc.hooks.setup = function(st) {
