@@ -7710,6 +7710,32 @@ if (!ok) {
         st.flags.p6WellspringClues = Math.max(0, p6fWellspringClues(st) - 2);
       }
     };
+    /* 幸运之盾取消 1 伤；幸运匕首按 ♣ 加伤。 */
+    P6F.hooks.enemyWouldDamage = function (st, payload) {
+      var e = payload && payload.enemy;
+      var amount = Number(payload && payload.amount) || 0;
+      if (!e || amount <= 0) return;
+      if (/88046/.test(String(e.key || ''))) {
+        var top = (st.encounter.deck || []).pop();
+        var suit = top && top.icon && top.icon.suit;
+        if (suit === 'h') {
+          E.helpers.log(st, '幸运之盾借红桃护身，取消 1 点伤害。');
+          return { cancel: 1 };
+        }
+        return;
+      }
+      if (/88047/.test(String(e.key || '')) && payload.source === 'attack') {
+        var bonus = 0;
+        for (var i = 0; i < 2; i++) {
+          var c = (st.encounter.deck || []).pop();
+          if (c && c.icon && c.icon.suit === 'c') bonus += 1;
+        }
+        if (bonus > 0) {
+          E.helpers.log(st, '幸运匕首的诅咒：本次攻击 +' + bonus + ' 伤害。');
+          return { bonus: bonus };
+        }
+      }
+    };
     P6F.hooks.alarmRaised = function (st, payload) {
       var inv = payload && payload.inv;
       if (!inv) return;

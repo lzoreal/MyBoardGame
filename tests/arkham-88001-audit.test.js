@@ -213,5 +213,24 @@ eq('私人纠葛满 6 点爆发', st.flags.p6Entangled.on, false);
 eq('主调查员获得 1 点精神创伤', st.players[0].trauma.mental, 1);
 eq('最大理智同步 -1', st.players[0].maxSanity, 4);
 
+/* 伤害结算前窗口：幸运之盾取消 1 伤。 */
+st = game();
+st.inv = st.players[0];
+const shield = H.spawnEnemy(st, 'oa_e_88001_88046a', st.players[0].location);
+st.encounter.deck = [{ id: 'c1', icon: { suit: 'h' } }];
+H.damageEnemy(st, shield, 2);
+eq('幸运之盾红桃取消 1 伤', shield.health, 3);
+st.encounter.deck = [{ id: 'c2', icon: { suit: 's' } }];
+H.damageEnemy(st, shield, 1);
+eq('非红桃不取消', shield.health, 2);
+
+/* 幸运匕首：攻击时每张 ♣ +1 伤。 */
+st = game();
+st.inv = st.players[0];
+const dagger = H.spawnEnemy(st, 'oa_e_88001_88047a', st.players[0].location);
+st.encounter.deck = [{ id: 'c3', icon: { suit: 'c' } }, { id: 'c4', icon: { suit: 'c' } }];
+const r = SC().hooks.enemyWouldDamage(st, { enemy: dagger, amount: 1, source: 'attack' });
+eq('幸运匕首两张草花 +2 伤', r && r.bonus, 2);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
