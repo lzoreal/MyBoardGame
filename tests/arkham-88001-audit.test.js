@@ -187,5 +187,31 @@ SC().hooks.enemySpawned(st, { enemy: disp });
 ok('置换者移到赌场敌人位置', disp.location === 'oa_88001_88017' || disp.location === 'oa_88001_88018', disp.location);
 ok('被顶替的敌人离场', !st.enemies.includes(casino));
 
+/* 故事卡：命运的恶意三选一。 */
+st = game();
+SC().hooks.agendaAdvanced(st, { stage: 3 });
+eq('议程 3 背面抽到灯火熄灭', st.flags.p6FortuneCard, 'p6fLightsOut');
+eq('赌场地点已停电', st.locations['oa_88001_88009'].lightsOut, true);
+SC().hooks.choiceResolved(st, { choice: 'public', data: { kind: 'p6fPower' } });
+eq('恢复主厅供电清公共场所标记', st.locations['oa_88001_88009'].lightsOut, false);
+eq('管制区仍停电', st.locations['oa_88001_88016'].lightsOut, true);
+
+st = game();
+st.rng = () => 0.5;
+SC().hooks.agendaAdvanced(st, { stage: 3 });
+eq('议程 3 背面抽到不幸受伤', st.flags.p6FortuneCard, 'p6fInjuries');
+ok('每名调查员记下伤势花色', /^[hdsc]$/.test(String(st.players[0].p6fInjury || '')), st.players[0].p6fInjury);
+
+st = game();
+st.rng = () => 0.9;
+SC().hooks.agendaAdvanced(st, { stage: 3 });
+eq('议程 3 背面抽到私人纠葛', st.flags.p6FortuneCard, 'p6fEntanglement');
+st.flags.p6Entangled = { on: true, marks: 5 };
+st.enemies = [];
+SC().hooks.enemyPhaseEnd(st);
+eq('私人纠葛满 6 点爆发', st.flags.p6Entangled.on, false);
+eq('主调查员获得 1 点精神创伤', st.players[0].trauma.mental, 1);
+eq('最大理智同步 -1', st.players[0].maxSanity, 4);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

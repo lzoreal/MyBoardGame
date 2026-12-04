@@ -7520,6 +7520,7 @@ if (!ok) {
         id: 'p6f-hunger', kind: 'p6fHunger', inv: inv.id, invName: inv.name,
         title: '猎手之饥',
         text: '二选一：弃掉你控制的一个盟友（其他调查员各受 1 点恐惧），或敏捷 3，失败受 1 直接伤与 1 直接恐。',
+        data: { kind: 'p6fHunger' },
         options: [{ key: 'ally', label: '弃掉盟友（其他人各 1 恐）' }, { key: 'test', label: '敏捷 3（失败 1 伤 1 恐）' }]
       };
     });
@@ -7638,6 +7639,20 @@ if (!ok) {
           P6F_PUBLIC.concat(P6F_RESTRICTED).forEach(function (id) {
             if (st.locations[id] && st.locations[id].inPlay !== false) st.locations[id].lightsOut = true;
           });
+        } else if (pick === 'p6fInjuries') {
+          st.flags.p6LightsOut = false;
+          var suits = { h: '移动', d: '调查', c: '战斗', s: '激活' };
+          (st.players || []).forEach(function (p) {
+            if (p.defeated) return;
+            var d = st.encounter.deck.pop();
+            var suit = d && d.icon && d.icon.suit ? d.icon.suit : 'h';
+            p.p6fInjury = suit;
+            E.helpers.log(st, p.name + ' 的不幸伤势：每回合只能进行 1 次' + suits[suit] + '行动。');
+          });
+        } else {
+          st.flags.p6LightsOut = false;
+          st.flags.p6Entangled = { on: true, marks: 0 };
+          E.helpers.log(st, '私人纠葛附在老板办公室：敌人阶段结束时累积恐惧，满 6 点爆发。');
         }
         (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
       } else if (stage === 4) {
@@ -7758,6 +7773,57 @@ if (!ok) {
       e.location = target.location;
       st.enemies = (st.enemies || []).filter(function (x) { return x !== target; });
       E.helpers.log(st, '次元置换者顶替了' + (target.name || '赌场敌人') + '。');
+    };
+    /* 选择结算：恢复供电 / 猎手之饥。 */
+    P6F.hooks.choiceResolved = function (st, payload) {
+      var data = payload && payload.data;
+      if (!data || !data.kind) return;
+      var pick = Array.isArray(payload.choice) ? payload.choice[0] : payload.choice;
+      if (data.kind === 'p6fPower') {
+        var pub = pick === 'public';
+        Object.keys(st.locations || {}).forEach(function (id) {
+          var loc = st.locations[id];
+          if (!loc || !loc.lightsOut) return;
+          if (pub === /公共场所/.test(String(loc.traits || ''))) loc.lightsOut = false;
+        });
+        if (!Object.keys(st.locations || {}).some(function (id) { return st.locations[id] && st.locations[id].lightsOut; })) {
+          st.flags.p6LightsOut = false;
+        }
+        E.helpers.log(st, pub ? '主厅恢复供电。' : '员工区恢复供电。');
+      } else if (data.kind === 'p6fHunger') {
+        var inv = (st.players || []).filter(function (p) { return p.id === payload.invId || p.id === payload.inv; })[0];
+        if (!inv) return;
+        if (pick === 'ally') {
+          var ally = (inv.assets || []).filter(function (a) { return /盟友/.test(String(a.type || a.traits || '')); })[0];
+          if (ally) inv.assets = inv.assets.filter(function (a) { return a !== ally; });
+          (st.players || []).forEach(function (p) { if (p !== inv && !p.defeated) E.helpers.takeHorror(st, p, 1); });
+          E.helpers.log(st, '弃掉盟友，其他人各自承受 1 点恐惧。');
+        } else {
+          E.helpers.runTestThen(st, 'agi', 3, st.rng || Math.random, { inv: inv }, function (ok) {
+            if (ok) return;
+            E.helpers.takeDamage(st, inv, 1, { direct: true });
+            E.helpers.takeHorror(st, inv, 1, { direct: true });
+          });
+        }
+      }
+    };
+    /* 私人纠葛 88027：敌人阶段结束时累积，满 6 点爆发。 */
+    P6F.hooks.enemyPhaseEnd = function (st) {
+      var ent = st.flags.p6Entangled;
+      if (!ent || !ent.on || st.phase === 'ended') return;
+      var here = (st.enemies || []).filter(function (e) { return e.location === P6FL.owner && (Number(e.health) || 0) > 0; }).length;
+      ent.marks = (Number(ent.marks) || 0) + (here ? 2 : 1);
+      E.helpers.log(st, '私人纠葛累积到 ' + ent.marks + ' 点。');
+      if (ent.marks < 6) return;
+      ent.on = false;
+      var lead = p6fLiving(st)[0];
+      if (lead) {
+        lead.trauma = lead.trauma || { physical: 0, mental: 0 };
+        lead.trauma.mental = (Number(lead.trauma.mental) || 0) + 1;
+        lead.maxSanity = Math.max(1, (Number(lead.maxSanity) || 1) - 1);
+      }
+      p6fLiving(st).forEach(function (p) { E.helpers.takeHorror(st, p, 2, { direct: true }); });
+      E.helpers.log(st, '私人纠葛爆发：主调查员受到 1 点精神创伤，所有人受到 2 点直接恐惧。');
     };
     P6F.hooks.roundEnd = function (st) {
       if (st.phase === 'ended') return;
@@ -7983,9 +8049,10 @@ if (!ok) {
           use: function (s) {
             var need = Math.max(1, p6fLiving(s).length);
             if (!p6fPayClues(s, need)) return { text: '线索不足' };
-            st.pendingChoice = {
+            s.pendingChoice = {
               id: 'p6f-power', kind: 'p6fPower', inv: inv.id, invName: inv.name,
               title: '恢复供电', text: '选择恢复主厅或员工区。',
+              data: { kind: 'p6fPower' },
               options: [{ key: 'public', label: '主厅（公共场所）' }, { key: 'restricted', label: '员工区（管制区）' }]
             };
             return { text: '选择恢复区域' };
