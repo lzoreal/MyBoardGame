@@ -77,6 +77,62 @@
         else if (kind === 'hand') offerHollowFromHand(st, actor);
         else if (kind === 'asset') offerHollowAsset(st, actor);
     }
+    /* 议程背面（Alien Sky / Alien Earth）三选二：伤害与恐惧 / 各自造一张空洞 / 洗回隐匿迷你卡。 */
+    function agendaBackChoice(st, picked) {
+        var names = {
+            dmg: '每名调查员受到 1 伤害和 1 恐惧',
+            hollow: '每名调查员将一张非弱点卡置于一边成为空洞',
+            shuffle: '将所有隐匿迷你卡洗混后随机放回原位'
+        };
+        var opts = [];
+        ['dmg', 'hollow', 'shuffle'].forEach(function(k) {
+            if (picked.indexOf(k) < 0) opts.push({ key: k, label: names[k] });
+        });
+        return {
+            id: 'owAgendaBack', inv: (st.inv && st.inv.id) || null, invName: (st.inv && st.inv.name) || '',
+            title: '选择第 ' + (picked.length + 1) + ' 项（共 2 项）',
+            text: '议程背面：调查员们作为团队选择两项。', data: { picked: picked.slice() }, options: opts
+        };
+    }
+    function stepAgendaHollow(st) {
+        var q = st.flags.owAgendaHollowQueue || [];
+        if (!q.length) return;
+        var p = pget(st, q[0]);
+        if (!p) { st.flags.owAgendaHollowQueue = q.slice(1); stepAgendaHollow(st); return; }
+        var opts = [];
+        (p.hand || []).forEach(function(cid, i) {
+            var c = (E.CARDS || {})[cid] || {};
+            if (!isWeak(c)) opts.push({ key: 'h:' + i, label: '手牌：' + (c.name || cid) });
+        });
+        (p.assets || []).forEach(function(a, i) {
+            opts.push({ key: 'a:' + i, label: '资产：' + (a.name || a.cardId || a.key) });
+        });
+        if (!opts.length) { st.flags.owAgendaHollowQueue = q.slice(1); stepAgendaHollow(st); return; }
+        st.pendingChoice = {
+            id: 'owAgendaHollow', inv: p.id, invName: p.name, title: '选择一张卡作为空洞',
+            text: '选择一张非弱点的牌或资产，放在一边成为空洞。', data: {}, options: opts
+        };
+    }
+    function applyAgendaBackOptions(st, picked) {
+        picked.forEach(function(k) {
+            if (k === 'dmg') {
+                living(st).forEach(function(p) {
+                    if (H.takeDamage) H.takeDamage(st, p, 1, { direct: true });
+                    if (H.takeHorror) H.takeHorror(st, p, 1, { direct: true });
+                });
+                log(st, '异界天空：每名调查员受到 1 伤害和 1 恐惧。');
+            } else if (k === 'hollow') {
+                st.flags.owAgendaHollowQueue = living(st).map(function(p) { return p.id; });
+                stepAgendaHollow(st);
+            } else if (k === 'shuffle') {
+                var arr = st.flags.owMinis || [];
+                var positions = arr.map(function(m) { return m.pos; });
+                shuffle(positions);
+                arr.forEach(function(m, i) { m.pos = positions[i]; });
+                log(st, '异界天空：隐匿迷你卡被洗混后随机放回原位。');
+            }
+        });
+    }
     function applyLocationBack(st, pos, l, inv) {
         var actor = inv || living(st)[0];
         if (!actor) return;
@@ -114,10 +170,19 @@
         if (String(l.cardId) === '09689' || String(l.id) === LAIR || String(l.cardId) === '09689') { st.flags.owLairRevealed = true; log(st, '域外来客之巢被揭示。'); if (st.act.stage === 1 && H.advanceAct) H.advanceAct(st); }
         applyLocationBack(st, pos, l, inv);
         if (/09749/.test(String(l.cardId))) { var actor = inv || living(st)[0]; if (actor) addHollowFromDeck(st, actor); }
-        putShadow(st, pos);
-        // 新地点从 Otherworld 牌库顶补入阴影时，按卡面 Concealed 1 放置 1 张迷你卡。
-        addMini(st, 'decoy', pos, null, l.id);
+        var ns = putShadow(st, pos);
+        // 新地点从 Otherworld 牌库顶补入阴影时，按卡面 Concealed 1 放置 1 张对应此阴影地点的迷你卡。
+        addMini(st, 'city', pos, null, (ns && ns.locId) || l.id);
         if (String(l.cardId) === '09750') rearrangeFromCliffs(st, pos);
+        /* 议程正面：你揭露一个地点后，可从相邻地点移动到该地点。 */
+        var mover = inv || st.inv;
+        if (mover && !st.pendingChoice && String(mover.location) === String(COURT)) {
+            st.pendingChoice = {
+                id: 'owExposeMove', inv: mover.id, invName: mover.name,
+                title: '反应：移动到刚揭露的地点？', text: '议程正面：你揭露地点后，可以从相邻地点移动到该地点。',
+                data: { locId: l.id }, options: [{ key: 'yes', label: '移动到 ' + l.name }, { key: 'no', label: '留在原地' }]
+            };
+        }
         return l;
     }
     function addCityLoc(st, cardId, id) {
@@ -332,6 +397,34 @@
         var l = loc(st, ctx && ctx.to); if (l && !l.revealed) l.revealed = true;
         if (l && String(l.id) === LAIR && !st.flags.owLairRevealed) { st.flags.owLairRevealed = true; if (st.act.stage === 1 && H.advanceAct) H.advanceAct(st); }
     };
+    /* 议程 1/2 背面：团队选择两项。 */
+    sc.hooks.agendaAdvanced = function(st, ctx) {
+        var from = Number(ctx && ctx.from) || 0;
+        if (from === 1 || from === 2) { st.pendingChoice = agendaBackChoice(st, []); return; }
+        if (ctx && ctx.terminal && from === 3) {
+            /* 议程3背面：未撤退的调查员被彻底遗忘；已撤退者可立即推进到第3幕背面。 */
+            living(st).forEach(function(p) {
+                if (!p.resigned) {
+                    p.insane = true; p.defeated = true;
+                    log(st, p.name + ' 的存在被从现实中抹去。');
+                }
+            });
+            if (living(st).some(function(p) { return p.resigned; }) && st.act.stage < 3 && H.advanceAct) H.advanceAct(st);
+        }
+    };
+    /* 议程3正面：快速——受到 1 直接伤害或恐惧，查看一张隐匿迷你卡（团队每轮一次）。 */
+    sc.agendaFast = function(st, inv) {
+        if (Number(st.agenda.stage) !== 3) return { ok: false, msg: '只有议程3才有这个能力' };
+        st.flags = st.flags || {};
+        if (Number(st.flags.owAgendaFastRound) === Number(st.round)) return { ok: false, msg: '本轮团队已经使用过这个能力' };
+        var who = inv || st.inv;
+        st.pendingChoice = {
+            id: 'owAgendaFastHit', inv: who && who.id, invName: who && who.name,
+            title: '选择代价', text: '受到 1 点直接伤害或 1 点直接恐惧，然后查看一张隐匿迷你卡的已揭露面。',
+            data: {}, options: [{ key: 'dmg', label: '受到 1 点直接伤害' }, { key: 'horror', label: '受到 1 点直接恐惧' }]
+        };
+        return { ok: true, state: st };
+    };
     sc.hooks.leaveLocation = function(st, ctx) {
         var from = ctx && ctx.location, inv = ctx && ctx.inv;
         if (!from || !inv || !H.runTestThen) return;
@@ -457,6 +550,79 @@
                 var sl = sh && loc(st, sh.locId);
                 log(st, '阴影地点是：' + (sl ? sl.name : '无'));
             }
+            st.pendingChoice = null;
+            return true;
+        }
+        if (c.id === 'owAgendaBack') {
+            var picked = (c.data && c.data.picked ? c.data.picked.slice() : []);
+            var bk = String(c.choice || '');
+            if (picked.indexOf(bk) < 0) picked.push(bk);
+            if (picked.length < 2) { st.pendingChoice = agendaBackChoice(st, picked); return true; }
+            st.pendingChoice = null;
+            applyAgendaBackOptions(st, picked);
+            return true;
+        }
+        if (c.id === 'owAgendaHollow') {
+            var who = pget(st, c.inv);
+            var sel = String(c.choice || '');
+            var ix2 = Number(sel.slice(2));
+            if (who && sel.indexOf('h:') === 0 && who.hand && ix2 >= 0 && ix2 < who.hand.length) {
+                var cid2 = who.hand.splice(ix2, 1)[0];
+                addHollow(st, who, (E.CARDS || {})[cid2] || { cardId: cid2, name: cid2 });
+            } else if (who && sel.indexOf('a:') === 0 && who.assets && ix2 >= 0 && ix2 < who.assets.length) {
+                var aa = who.assets.splice(ix2, 1)[0];
+                addHollow(st, who, { cardId: aa.cardId || aa.key, name: aa.name || aa.cardId });
+            }
+            st.flags.owAgendaHollowQueue = (st.flags.owAgendaHollowQueue || []).slice(1);
+            st.pendingChoice = null;
+            stepAgendaHollow(st);
+            return true;
+        }
+        if (c.id === 'owExposeMove') {
+            var mover = pget(st, c.inv) || st.inv;
+            var dst = loc(st, c.data && c.data.locId);
+            if (String(c.choice) === 'yes' && mover && dst) {
+                mover.location = dst.id;
+                log(st, mover.name + ' 反应移动到 ' + dst.name + '。');
+                if (H.runScenarioHook) H.runScenarioHook(st, 'moved', { inv: mover, to: dst.id });
+            }
+            st.pendingChoice = null;
+            return true;
+        }
+        if (c.id === 'owAgendaFastHit') {
+            var fastInv = pget(st, c.inv) || st.inv;
+            st.flags.owAgendaFastRound = st.round;
+            if (fastInv) {
+                if (String(c.choice) === 'horror') {
+                    if (H.takeHorror) H.takeHorror(st, fastInv, 1, { direct: true });
+                    log(st, '议程3：' + fastInv.name + ' 受到 1 点直接恐惧。');
+                } else {
+                    if (H.takeDamage) H.takeDamage(st, fastInv, 1, { direct: true });
+                    log(st, '议程3：' + fastInv.name + ' 受到 1 点直接伤害。');
+                }
+            }
+            var fopts = [];
+            (st.flags.owMinis || []).forEach(function(m) { fopts.push({ key: m.uid, label: '隐藏卡 ' + (m.pos || '?') }); });
+            if (!fopts.length) { st.pendingChoice = null; log(st, '没有可查看的隐匿迷你卡。'); return true; }
+            st.pendingChoice = {
+                id: 'owAgendaFastLook', inv: c.inv, invName: c.invName, title: '查看一张隐匿迷你卡',
+                text: '查看其已揭露面（不揭露）。', data: {}, options: fopts
+            };
+            return true;
+        }
+        if (c.id === 'owAgendaFastLook') {
+            var fm = (st.flags.owMinis || []).filter(function(m) { return String(m.uid) === String(c.choice); })[0];
+            var looker = pget(st, c.inv) || st.inv;
+            var msg = '茶色玻璃：没有可查看的迷你卡。';
+            if (fm) {
+                if (fm.kind === 'decoy') msg = '查看迷你卡：诱饵。';
+                else {
+                    var fsh = (st.flags.owShadows || []).filter(function(x) { return x.pos === fm.pos; })[0];
+                    var fl = fsh && loc(st, fsh.locId);
+                    msg = '查看迷你卡：' + (fl ? fl.name : '未知城墟');
+                }
+            }
+            if (H.logPrivate) H.logPrivate(st, looker, msg); else log(st, msg);
             st.pendingChoice = null;
             return true;
         }

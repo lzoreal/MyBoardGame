@@ -475,7 +475,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/config.js"></script>
 <script src="../js/net.js"></script>
 <script src="../js/arkham-net.js?v=20261128a"></script>
-<script src="../js/games/arkham.js?v=20261204g"></script>
+<script src="../js/games/arkham.js?v=20261205a"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-card-effects.js?v=20261126p14"></script>
@@ -537,7 +537,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-tsk-09609.js?v=20261203b"></script>
 <script src="../js/games/arkham-official-tsk-09635.js?v=20261204d"></script>
 <script src="../js/games/arkham-official-tsk-09660.js?v=20261204g"></script>
-<script src="../js/games/arkham-official-tsk-09681.js?v=20261204f"></script>
+<script src="../js/games/arkham-official-tsk-09681.js?v=20261205a"></script>
 <script src="../js/games/arkham-official-tsk-variants.js?v=20261127a"></script>
 <script src="../js/games/arkham-official-tsk-09700.js?v=20261204g"></script>
 <script src="../js/games/arkham-official-73001.js?v=20261127c"></script>
@@ -1742,6 +1742,15 @@ button:disabled{cursor:not-allowed;opacity:.42}
               bRemove.onclick = (ev) => { ev.stopPropagation(); doAct({ type: 'agendaRemoveDoom', side: side }); };
               row.appendChild(bRemove);
             }
+          }
+          if (state.scenario === 'oa_09681' && Number(t.stage) === 3) {
+            const bFast81 = document.createElement('button');
+            bFast81.type = 'button';
+            bFast81.textContent = '快速：查看一张隐匿迷你卡';
+            bFast81.disabled = Number(state.flags.owAgendaFastRound) === Number(state.round);
+            bFast81.style.cssText = 'margin-left:6px;font-size:10px;padding:1px 5px';
+            bFast81.onclick = (ev) => { ev.stopPropagation(); doAct({ type: 'agendaFast', side: side }); };
+            row.appendChild(bFast81);
           }
           agendaTracksEl.appendChild(row);
         });
