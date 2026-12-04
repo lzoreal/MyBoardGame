@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T21:42:25.338Z",
+  "generatedAt": "2026-12-04T22:21:24.952Z",
   "scripts": 71,
   "failedScripts": [],
   "official": 153,
@@ -14,16 +14,17 @@
   "tiers": {
     "A-已深审(待实测确认)": 86,
     "A-自动无红旗": 4,
-    "D-高风险": 55,
-    "C-中风险": 7,
-    "B-轻风险": 1
+    "C-中风险": 21,
+    "B-轻风险": 13,
+    "D-高风险": 27,
+    "B-单红旗": 2
   },
   "totals": {
-    "flags": 1245,
-    "ruleGaps": 947,
+    "flags": 713,
+    "ruleGaps": 432,
     "mismatch": 21,
-    "keyword": 277,
-    "process": 55,
+    "keyword": 260,
+    "process": 0,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -837,36 +838,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "10508",
-            "name": "控制站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10510a",
-            "name": "左转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10510b",
-            "name": "左转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10511a",
-            "name": "右转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10511b",
-            "name": "右转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10516",
-            "name": "轨道桥梁",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "10506",
             "name": "地下迷宫",
             "kind": "幕行动入口缺失"
@@ -897,11 +868,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -920,9 +887,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 7,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "10502",
@@ -944,36 +911,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "10508",
-            "name": "控制站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10510a",
-            "name": "左转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10510b",
-            "name": "左转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10511a",
-            "name": "右转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10511b",
-            "name": "右转弯",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10516",
-            "name": "轨道桥梁",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "10506",
             "name": "地下迷宫",
             "kind": "幕行动入口缺失"
@@ -1004,11 +941,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1027,9 +960,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 7,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "10523",
@@ -1051,66 +984,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "10532",
-            "name": "卧室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10533",
-            "name": "卧室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10534",
-            "name": "卧室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10535",
-            "name": "卧室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10536",
-            "name": "盥洗室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10537",
-            "name": "盥洗室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10538",
-            "name": "盥洗室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10539",
-            "name": "藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10540",
-            "name": "藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10541",
-            "name": "客厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10542",
-            "name": "餐厅",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10543",
-            "name": "门厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "10529",
             "name": "诡异住户",
             "kind": "幕行动入口缺失"
@@ -1131,11 +1004,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1154,9 +1023,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 17,
+      "flagsCount": 5,
       "hard": 1,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "10549",
@@ -1193,31 +1062,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "10555",
-            "name": "水晶果园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10556",
-            "name": "珀尔庄园废墟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10558",
-            "name": "盐厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10559",
-            "name": "幼虫隧道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10560",
-            "name": "水晶温床",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "10554",
             "name": "搜寻荒野",
             "kind": "幕行动入口缺失"
@@ -1228,11 +1072,7 @@
             "kind": "议程未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1251,7 +1091,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 11,
+      "flagsCount": 6,
       "hard": 1,
       "tier": "C-中风险"
     },
@@ -1280,36 +1120,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "10575",
-            "name": "阿克望",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10576",
-            "name": "悬墓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10577",
-            "name": "隐蔽海湾",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10580",
-            "name": "地下水池",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10581",
-            "name": "露天洞穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10582",
-            "name": "真菌洞穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "10573",
             "name": "追踪",
             "kind": "幕行动入口缺失"
@@ -1330,11 +1140,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1353,9 +1159,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 12,
+      "flagsCount": 6,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "10588",
@@ -1387,71 +1193,12 @@
         ],
         "ruleGaps": [
           {
-            "id": "10593b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10594b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10595b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10596a",
-            "name": "泛滥道路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10596b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10597a",
-            "name": "废弃棚屋",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10597b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10598a",
-            "name": "腐烂码头",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10598b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10599a",
-            "name": "廊桥",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "10599b",
-            "name": "开阔水域",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "10589",
             "name": "地表下沉",
             "kind": "议程行动入口缺失"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -1470,9 +1217,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 15,
+      "flagsCount": 4,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "10605",
@@ -1693,57 +1440,7 @@
           {
             "id": "10630",
             "name": "农庄",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10630",
-            "name": "农庄",
             "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "10631",
-            "name": "牛奶房",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10632",
-            "name": "葡萄园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10633",
-            "name": "鸡笼",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10635",
-            "name": "牧场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10636",
-            "name": "外围农田",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10637",
-            "name": "外围农田",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10638",
-            "name": "外围农田",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10639",
-            "name": "外围农田",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "10640",
-            "name": "外围农田",
-            "kind": "地点行动无locationAbilities"
           },
           {
             "id": "10649",
@@ -1775,7 +1472,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 46,
+      "flagsCount": 36,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -1834,11 +1531,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "10669",
-            "name": "镜巢",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "10658",
             "name": "山谷的命运(版本二)",
             "kind": "幕未注册"
@@ -1878,7 +1570,7 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 12,
       "hard": 3,
       "tier": "D-高风险"
     },
@@ -2042,11 +1734,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -2287,11 +1975,7 @@
             "kind": "Peril未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -2525,11 +2209,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4183,66 +3863,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "73008",
-            "name": "斯蒂尔办公室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73009",
-            "name": "商业区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73010",
-            "name": "法国山",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "73011",
-            "name": "南教堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73012",
-            "name": "历史学会",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73027",
-            "name": "阿卡姆广告报",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73028",
-            "name": "火车站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73029",
-            "name": "滴答俱乐部",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73030",
-            "name": "杜特尔特殡仪馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73031",
-            "name": "杜特尔特殡仪馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73032",
-            "name": "迈格庄园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "73033",
-            "name": "迈格庄园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "73025",
             "name": "皮尔先生的阴谋",
             "kind": "幕未注册"
@@ -4288,11 +3908,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4311,7 +3927,7 @@
           "treacheries": 6
         }
       },
-      "flagsCount": 26,
+      "flagsCount": 14,
       "hard": 6,
       "tier": "D-高风险"
     },
@@ -4365,46 +3981,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "85010",
-            "name": "陨石坑",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85011",
-            "name": "研究营地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85012",
-            "name": "临时指挥部",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85013",
-            "name": "真菌坟林",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85014",
-            "name": "阴沟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85015",
-            "name": "廊桥",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85016",
-            "name": "水塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "85017",
-            "name": "教堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "85051",
             "name": "复制分身",
             "kind": "Surge未接线"
@@ -4444,9 +4020,9 @@
           "treacheries": 10
         }
       },
-      "flagsCount": 19,
+      "flagsCount": 11,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "82001",
@@ -4498,56 +4074,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "82006b",
-            "name": "贡多拉",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "82008",
-            "name": "圣马可大教堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "82009",
-            "name": "运河畔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "82010",
-            "name": "威尼斯街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "82011",
-            "name": "里亚尔托桥",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "82012",
-            "name": "威尼斯花园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "82013",
-            "name": "叹息桥",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "82014",
-            "name": "水漫广场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "82015",
-            "name": "学院桥",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "82016",
-            "name": "守卫石狮",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "82005",
             "name": "狂欢节阴谋",
             "kind": "幕行动入口缺失"
@@ -4568,11 +4094,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4591,9 +4113,9 @@
           "treacheries": 6
         }
       },
-      "flagsCount": 21,
+      "flagsCount": 11,
       "hard": 2,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "81001",
@@ -4612,78 +4134,9 @@
             "id": "81025",
             "name": "鬼灵迷雾",
             "kind": "官方卡未注册"
-          },
-          {
-            "id": "81007",
-            "name": "诅咒河岸",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81007",
-            "name": "诅咒河岸",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "81008",
-            "name": "花园区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81009",
-            "name": "布罗德莫",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81010",
-            "name": "盐水滩",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81011",
-            "name": "奥杜邦公园",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "81012",
-            "name": "马里尼近郊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81013",
-            "name": "遗忘湿地",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "81014",
-            "name": "猎手居所",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81015",
-            "name": "扭曲灌木",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81016",
-            "name": "邪秽沼泽",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "81017",
-            "name": "仪式场地",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "81018",
-            "name": "杂草丛生的石堆",
-            "kind": "地点行动无locationAbilities"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4702,9 +4155,9 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 14,
+      "flagsCount": 1,
       "hard": 1,
-      "tier": "D-高风险"
+      "tier": "B-单红旗"
     },
     {
       "id": "72001",
@@ -4731,46 +4184,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "72008",
-            "name": "中心片场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "72008b",
-            "name": "中央空地",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "72009",
-            "name": "太空布景",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "72009",
-            "name": "太空布景",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "72010",
-            "name": "丛林布景",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "72010",
-            "name": "丛林布景",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "72011",
-            "name": "哥特布景",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "72011",
-            "name": "哥特布景",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "72014",
             "name": "开拍！",
             "kind": "Peril未接线"
@@ -4786,11 +4199,7 @@
             "kind": "Peril未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -4809,9 +4218,9 @@
           "treacheries": 6
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 5,
       "hard": 1,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "88001",
@@ -4824,234 +4233,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "88034b",
-            "name": "阿巴兰·阿里戈里亚加",
-            "keyword": "警戒"
-          },
-          {
-            "id": "88036a",
-            "name": "庄家发牌员",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "88036a",
-            "name": "庄家发牌员",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "88036b",
-            "name": "庄家发牌员",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "88036b",
-            "name": "庄家发牌员",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "88037a",
-            "name": "巡逻保全",
-            "keyword": "生成"
-          },
-          {
-            "id": "88037a",
-            "name": "巡逻保全",
-            "keyword": "警戒"
-          },
-          {
-            "id": "88037a",
-            "name": "巡逻保全",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "88037a",
-            "name": "巡逻保全",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "88037b",
-            "name": "巡逻保全",
-            "keyword": "生成"
-          },
-          {
-            "id": "88037b",
-            "name": "巡逻保全",
-            "keyword": "警戒"
-          },
-          {
-            "id": "88037b",
-            "name": "巡逻保全",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "88037b",
-            "name": "巡逻保全",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "88037c",
-            "name": "巡逻保全",
-            "keyword": "生成"
-          },
-          {
-            "id": "88037c",
-            "name": "巡逻保全",
-            "keyword": "警戒"
-          },
-          {
-            "id": "88037c",
-            "name": "巡逻保全",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "88037c",
-            "name": "巡逻保全",
-            "keyword": "巡逻"
-          }
-        ],
+        "keywordGaps": [],
         "ruleGaps": [
-          {
-            "id": "88039c",
-            "name": "秘法聚光灯",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88040a",
-            "name": "贪得无厌",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88040b",
-            "name": "贪得无厌",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88040c",
-            "name": "贪得无厌",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88041a",
-            "name": "怀疑的目光",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88041b",
-            "name": "怀疑的目光",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88041c",
-            "name": "怀疑的目光",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88042a",
-            "name": "赌博成瘾",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88042b",
-            "name": "赌博成瘾",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88042c",
-            "name": "赌博成瘾",
-            "kind": "官方卡未注册"
-          },
-          {
-            "id": "88009",
-            "name": "赌场大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88009b",
-            "name": "赌场大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88010",
-            "name": "扑克赌桌",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88011",
-            "name": "轮盘赌桌",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88012",
-            "name": "百家乐",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88013",
-            "name": "拉霸机",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88014",
-            "name": "高注赌桌",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88014b",
-            "name": "高注赌桌",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88015",
-            "name": "赌场交谊厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88015b",
-            "name": "赌场交谊厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88016",
-            "name": "员工通道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "88017",
-            "name": "监控室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88018",
-            "name": "守卫室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88019",
-            "name": "老板办公室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88020",
-            "name": "会计室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88021",
-            "name": "金库大门",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88022",
-            "name": "遗物室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "88022",
-            "name": "遗物室",
-            "kind": "地点强制无进入钩子"
-          },
           {
             "id": "88006",
             "name": "编织计划",
@@ -5061,108 +4244,9 @@
             "id": "88007",
             "name": "好戏上场",
             "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "88002",
-            "name": "警觉的庄家",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "88003",
-            "name": "掀开底牌",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "88004",
-            "name": "转捩点",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "88005",
-            "name": "梭哈",
-            "kind": "议程规则文本无自定义入口"
-          },
-          {
-            "id": "88038a",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88038b",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88038c",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88038d",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88039c",
-            "name": "秘法聚光灯",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88040a",
-            "name": "贪得无厌",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88040b",
-            "name": "贪得无厌",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88040c",
-            "name": "贪得无厌",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88042a",
-            "name": "赌博成瘾",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88042b",
-            "name": "赌博成瘾",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88042c",
-            "name": "赌博成瘾",
-            "kind": "遭遇卡未注册"
-          },
-          {
-            "id": "88038a",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88038b",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88038c",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
-          },
-          {
-            "id": "88038d",
-            "name": "麻烦的质问",
-            "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5178,12 +4262,12 @@
           "agendas": 4,
           "locations": 17,
           "enemies": 10,
-          "treacheries": 6
+          "treacheries": 16
         }
       },
-      "flagsCount": 66,
-      "hard": 17,
-      "tier": "D-高风险"
+      "flagsCount": 2,
+      "hard": 0,
+      "tier": "B-轻风险"
     },
     {
       "id": "83001",
@@ -5205,41 +4289,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "83008",
-            "name": "开罗街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83008",
-            "name": "开罗街道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "83009",
-            "name": "开罗巴扎",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83010",
-            "name": "埃及博物馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83010",
-            "name": "埃及博物馆",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "83011",
-            "name": "开罗市郊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "83012",
-            "name": "神庙庭院",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "83006",
             "name": "沙漠中的秘密",
             "kind": "幕行动入口缺失"
@@ -5260,11 +4309,7 @@
             "kind": "enemy复杂文本未发现显式字段"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5283,9 +4328,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 12,
+      "flagsCount": 5,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "83016",
@@ -5349,61 +4394,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "84010",
-            "name": "225房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84011",
-            "name": "套房阳台",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84012",
-            "name": "二楼走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84013",
-            "name": "门厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84013",
-            "name": "门厅",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "84014",
-            "name": "餐厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84015",
-            "name": "酒店楼顶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84016",
-            "name": "212房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84017",
-            "name": "245房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84018",
-            "name": "办公室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "84019",
-            "name": "地下室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "84004",
             "name": "发生了什么……？",
             "kind": "幕行动入口缺失"
@@ -5464,11 +4454,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5487,7 +4473,7 @@
           "treacheries": 6
         }
       },
-      "flagsCount": 25,
+      "flagsCount": 14,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -5512,56 +4498,6 @@
         "ruleGaps": [
           {
             "kind": "how 自述近似/通用/未逐条"
-          },
-          {
-            "id": "70016",
-            "name": "秘密之室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70019",
-            "name": "雨之室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "70024",
-            "name": "悔恨之室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70025",
-            "name": "迷宫走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70026",
-            "name": "迷宫走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70027",
-            "name": "迷宫走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70028",
-            "name": "饥饿之室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70029",
-            "name": "腐朽之室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70030",
-            "name": "腐烂之室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "70031",
-            "name": "毒之室",
-            "kind": "地点行动无locationAbilities"
           },
           {
             "id": "70008",
@@ -5603,9 +4539,9 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 16,
+      "flagsCount": 6,
       "hard": 4,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "87001",
@@ -5682,81 +4618,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "87007",
-            "name": "阿卡姆公报",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87008",
-            "name": "奥马利钟表店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87009",
-            "name": "河滨码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87010",
-            "name": "米斯卡塔尼克大学",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87011",
-            "name": "童年之家",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87016",
-            "name": "阿卡姆报社",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87017",
-            "name": "滴答俱乐部",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87018",
-            "name": "河滨码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87019",
-            "name": "米斯卡塔尼克大学",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87020",
-            "name": "魔术古玩商店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87025",
-            "name": "阿卡姆报社",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87026",
-            "name": "滴答俱乐部",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87027",
-            "name": "河滨码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87028",
-            "name": "米斯卡塔尼克大学",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "87029",
-            "name": "科里根工业",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "87049",
             "name": "惨遭绑架",
             "kind": "Surge未接线"
@@ -5777,11 +4638,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5800,7 +4657,7 @@
           "treacheries": 6
         }
       },
-      "flagsCount": 31,
+      "flagsCount": 16,
       "hard": 6,
       "tier": "D-高风险"
     },
@@ -5857,46 +4714,6 @@
             "id": "71044",
             "name": "不幸",
             "kind": "官方卡未注册"
-          },
-          {
-            "id": "71007",
-            "name": "大厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71008",
-            "name": "提灯室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71009",
-            "name": "画廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71010",
-            "name": "舞厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71011",
-            "name": "酒吧间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71012",
-            "name": "卧室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71013",
-            "name": "藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "71014",
-            "name": "会客厅",
-            "kind": "地点行动无locationAbilities"
           },
           {
             "id": "71006",
@@ -5969,11 +4786,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -5992,7 +4805,7 @@
           "treacheries": 10
         }
       },
-      "flagsCount": 30,
+      "flagsCount": 22,
       "hard": 8,
       "tier": "D-高风险"
     },
@@ -6063,62 +4876,7 @@
           {
             "id": "86014",
             "name": "阿卡姆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86014",
-            "name": "阿卡姆",
             "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "86015",
-            "name": "普罗维登斯街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86016",
-            "name": "空天图书馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86017",
-            "name": "拱廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86018",
-            "name": "蒙特利尔街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86019",
-            "name": "哈默介城堡",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86020",
-            "name": "梅根-阿卡特圣地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86021",
-            "name": "纽约街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86022",
-            "name": "火坑",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86023",
-            "name": "顶层公寓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "86024",
-            "name": "次元枢纽",
-            "kind": "地点行动无locationAbilities"
           },
           {
             "id": "86024",
@@ -6166,11 +4924,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -6189,7 +4943,7 @@
           "treacheries": 6
         }
       },
-      "flagsCount": 31,
+      "flagsCount": 20,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -6218,81 +4972,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "13008",
-            "name": "水街",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13009",
-            "name": "水街",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13010",
-            "name": "加里森街",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13012",
-            "name": "河码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13013",
-            "name": "河码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13014",
-            "name": "主街",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13015",
-            "name": "主街",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13016",
-            "name": "欧文桥",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13017",
-            "name": "欧文桥",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13018",
-            "name": "无人岛",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13019",
-            "name": "无人岛",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13020",
-            "name": "滨水仓库",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13021",
-            "name": "滨水仓库",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13022",
-            "name": "后巷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13023",
-            "name": "后巷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "13006",
             "name": "寻找巢穴",
             "kind": "幕行动入口缺失"
@@ -6313,11 +4992,7 @@
             "kind": "幕规则文本无自定义入口"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -6336,9 +5011,9 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 21,
+      "flagsCount": 6,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "13031",
@@ -6376,118 +5051,8 @@
             "keyword": "巡逻"
           }
         ],
-        "ruleGaps": [
-          {
-            "id": "13039",
-            "name": "工厂车间",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13040",
-            "name": "工厂车间",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13041",
-            "name": "经理办公室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13042",
-            "name": "装卸码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13043",
-            "name": "储藏室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13044",
-            "name": "工厂车间",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13045",
-            "name": "工厂车间",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13046",
-            "name": "经理办公室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13047",
-            "name": "装卸码头",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13048",
-            "name": "储藏室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13049",
-            "name": "洞穴入口",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13050",
-            "name": "洞穴入口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13051",
-            "name": "兹布拉莫阿特巢穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13051",
-            "name": "兹布拉莫阿特巢穴",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13052",
-            "name": "隐藏实验室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13053",
-            "name": "上锁的房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13054",
-            "name": "密室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "13055",
-            "name": "隐藏实验室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13056",
-            "name": "上锁的房间",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13057",
-            "name": "密室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13057",
-            "name": "密室",
-            "kind": "地点强制无进入钩子"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -6506,9 +5071,9 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 25,
+      "flagsCount": 4,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "13068",
@@ -6550,26 +5115,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "13076",
-            "name": "门厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13077",
-            "name": "餐厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13081",
-            "name": "办公室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "13082",
-            "name": "阳台",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "13075",
             "name": "血洗",
             "kind": "幕行动入口缺失"
@@ -6585,11 +5130,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -6608,9 +5149,9 @@
           "treacheries": 1
         }
       },
-      "flagsCount": 12,
+      "flagsCount": 8,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "05325",
@@ -6728,11 +5269,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -6906,11 +5443,7 @@
             "kind": "地点行动无locationAbilities"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7164,11 +5697,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7224,11 +5753,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "11509",
-            "name": "蒂林哈斯特密所",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "11505",
             "name": "盘问黑帮",
             "kind": "幕未注册"
@@ -7259,11 +5783,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7282,7 +5802,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 10,
+      "flagsCount": 9,
       "hard": 1,
       "tier": "C-中风险"
     },
@@ -7311,26 +5831,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "11528",
-            "name": "破碎遗迹[tdc_rune_v]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11529",
-            "name": "黑曜石基层",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11530",
-            "name": "西墙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11532",
-            "name": "海底秘库[tdc_rune_z]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "11520",
             "name": "浮出城墙",
             "kind": "幕未注册"
@@ -7346,11 +5846,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7369,9 +5865,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 9,
+      "flagsCount": 5,
       "hard": 1,
-      "tier": "C-中风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "11536",
@@ -7401,63 +5897,8 @@
             "keyword": "巡逻"
           }
         ],
-        "ruleGaps": [
-          {
-            "id": "11540",
-            "name": "屏障核心",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11540b",
-            "name": "屏障核心",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11541",
-            "name": "深渊海沟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11542",
-            "name": "溺亡卫城",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11543",
-            "name": "溺亡卫城",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11544",
-            "name": "憎恶遗迹",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11545",
-            "name": "憎恶遗迹",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11546",
-            "name": "珊瑚礁",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11547",
-            "name": "珊瑚礁",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11548",
-            "name": "古代珍馆",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7476,9 +5917,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 3,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "11553",
@@ -7499,71 +5940,6 @@
           }
         ],
         "ruleGaps": [
-          {
-            "id": "11559",
-            "name": "养育场入口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11559b",
-            "name": "养育场入口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11560",
-            "name": "血肉道路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11561",
-            "name": "血肉道路[tdc_rune_r]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11562",
-            "name": "增生原野",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11563",
-            "name": "翻腾裂口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11564",
-            "name": "腐化秘库[tdc_rune_q]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11565",
-            "name": "荧光通道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11567",
-            "name": "迷失营地",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11569",
-            "name": "攫噬长廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11572",
-            "name": "中央腔室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11579",
-            "name": "隐藏秘库[tdc_rune_u]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11579",
-            "name": "隐藏秘库[tdc_rune_u]",
-            "kind": "地点强制无进入钩子"
-          },
           {
             "id": "11556",
             "name": "不安的兆象",
@@ -7610,11 +5986,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7633,9 +6005,9 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 23,
+      "flagsCount": 10,
       "hard": 1,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "11587",
@@ -7685,68 +6057,8 @@
             "keyword": "生成"
           }
         ],
-        "ruleGaps": [
-          {
-            "id": "11593",
-            "name": "宏伟台阶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11594",
-            "name": "移动平台",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11595",
-            "name": "秘库核心",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11596",
-            "name": "隐藏水池",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11598",
-            "name": "记录室[tdc_rune_l]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11599",
-            "name": "记录室[tdc_rune_m]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11600",
-            "name": "异界装置",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11601",
-            "name": "异界装置",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11602",
-            "name": "异界装置",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11603",
-            "name": "异界装置",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11604",
-            "name": "碑匾室",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7765,9 +6077,9 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 17,
+      "flagsCount": 6,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "11612",
@@ -7789,89 +6101,14 @@
         ],
         "ruleGaps": [
           {
-            "id": "11619",
-            "name": "西前厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11620",
-            "name": "东前厅",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11621",
-            "name": "扭曲窄道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11621",
-            "name": "扭曲窄道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11622",
-            "name": "大升降机",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "11622",
             "name": "大升降机",
             "kind": "地点附属字段缺失"
           },
           {
-            "id": "11622b",
-            "name": "大升降机",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11623",
-            "name": "古代祭坛",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11624",
-            "name": "环形藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11625",
-            "name": "环形藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11626",
-            "name": "崇高步道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11626",
-            "name": "崇高步道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11627",
-            "name": "崇高步道",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11628",
-            "name": "荧光档案库",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "11628",
             "name": "荧光档案库",
             "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "11629",
-            "name": "荧光档案库",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11629",
-            "name": "荧光档案库",
-            "kind": "地点强制无进入钩子"
           },
           {
             "id": "11629",
@@ -7954,11 +6191,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -7977,7 +6210,7 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 34,
+      "flagsCount": 19,
       "hard": 1,
       "tier": "D-高风险"
     },
@@ -8000,116 +6233,6 @@
           }
         ],
         "ruleGaps": [
-          {
-            "id": "11648",
-            "name": "拉莱耶街道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11649",
-            "name": "中心尖塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11650",
-            "name": "浮动尖塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11651",
-            "name": "西墙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11651",
-            "name": "西墙",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11652",
-            "name": "古代穹顶",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11652",
-            "name": "古代穹顶",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11653",
-            "name": "东部书库[tdc_rune_b]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11654",
-            "name": "西部书库[tdc_rune_c]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11655",
-            "name": "黑曜石峭壁",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11656",
-            "name": "悬浮礁脉",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11656",
-            "name": "悬浮礁脉",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11657",
-            "name": "吊船",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11657",
-            "name": "吊船",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11658",
-            "name": "古代峡谷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11658",
-            "name": "古代峡谷",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11659",
-            "name": "炫目的天际线",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11659",
-            "name": "炫目的天际线",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11660",
-            "name": "空中瀑布",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11661",
-            "name": "磁力尖塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11662",
-            "name": "字符太阳系仪[tdc_rune_d]",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11662",
-            "name": "字符太阳系仪[tdc_rune_d]",
-            "kind": "地点强制无进入钩子"
-          },
           {
             "id": "11643",
             "name": "搜寻尖塔",
@@ -8166,11 +6289,7 @@
             "kind": "Peril未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -8189,7 +6308,7 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 34,
+      "flagsCount": 12,
       "hard": 2,
       "tier": "D-高风险"
     },
@@ -8243,71 +6362,12 @@
         ],
         "ruleGaps": [
           {
-            "id": "11676",
-            "name": "入梦者之墓",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11677",
-            "name": "咒刻凹室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11677",
-            "name": "咒刻凹室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11678",
-            "name": "咒刻凹室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11678",
-            "name": "咒刻凹室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11679",
-            "name": "咒刻凹室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11679",
-            "name": "咒刻凹室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11680",
-            "name": "咒刻凹室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11680",
-            "name": "咒刻凹室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "11681",
-            "name": "咒刻凹室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11681",
-            "name": "咒刻凹室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "11743",
             "name": "统御主宰",
             "kind": "Peril未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -8326,9 +6386,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 19,
+      "flagsCount": 8,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "11682",
@@ -8380,11 +6440,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "11685",
-            "name": "蒂林哈斯特密所",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "11684",
             "name": "幻影商店",
             "kind": "幕行动入口缺失"
@@ -8395,11 +6450,7 @@
             "kind": "Peril未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -8418,7 +6469,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 10,
+      "flagsCount": 9,
       "hard": 0,
       "tier": "C-中风险"
     },
@@ -8552,41 +6603,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "11692",
-            "name": "北区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11693",
-            "name": "商业区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11694",
-            "name": "东城区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11695",
-            "name": "米斯卡塔尼克大学",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11696",
-            "name": "河岸城",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11697",
-            "name": "圣玛丽医院",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "11698",
-            "name": "南区",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "11717",
             "name": "伊库勒刻特之眼",
             "kind": "Peril未接线"
@@ -8622,11 +6638,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -8645,7 +6657,7 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 37,
+      "flagsCount": 30,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -8826,11 +6838,7 @@
             "kind": "遭遇卡未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9002,11 +7010,7 @@
             "kind": "遭遇卡未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9194,11 +7198,7 @@
             "kind": "遭遇卡未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9319,11 +7319,7 @@
             "kind": "遭遇卡未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9606,11 +7602,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9713,11 +7705,7 @@
             "kind": "Peril未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9848,11 +7836,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10217,11 +8201,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10277,121 +8257,6 @@
             "kind": "how 自述近似/通用/未逐条"
           },
           {
-            "id": "07168",
-            "name": "急涡水域",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07169",
-            "name": "孤岛",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07170",
-            "name": "隐蔽海湾",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07171",
-            "name": "浪蚀小岛",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07172",
-            "name": "盐沼",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07172",
-            "name": "盐沼",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07173",
-            "name": "黑礁",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07174a",
-            "name": "走私贩藏匿处",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07174a",
-            "name": "走私贩藏匿处",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07174b",
-            "name": "走私贩藏匿处",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07174b",
-            "name": "走私贩藏匿处",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07175a",
-            "name": "深潜者岩洞",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07175a",
-            "name": "深潜者岩洞",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07175b",
-            "name": "深潜者岩洞",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07175b",
-            "name": "深潜者岩洞",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07176a",
-            "name": "宏大废墟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07176a",
-            "name": "宏大废墟",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07176b",
-            "name": "宏大废墟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07176b",
-            "name": "宏大废墟",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07177a",
-            "name": "聚合神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07177a",
-            "name": "聚合神庙",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07177b",
-            "name": "聚合神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07177b",
-            "name": "聚合神庙",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "07187",
             "name": "偷偷上船",
             "kind": "Surge未接线"
@@ -10402,11 +8267,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10425,9 +8286,9 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 29,
+      "flagsCount": 6,
       "hard": 1,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "07198",
@@ -10459,91 +8320,12 @@
         ],
         "ruleGaps": [
           {
-            "id": "07204a",
-            "name": "昏暗道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07204b",
-            "name": "昏暗道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07204c",
-            "name": "昏暗道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07205a",
-            "name": "崖边道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07205b",
-            "name": "崖边道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07206a",
-            "name": "歧路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07206b",
-            "name": "歧路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07207a",
-            "name": "交岔路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07207b",
-            "name": "交岔路",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07208a",
-            "name": "急转弯",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07208b",
-            "name": "急转弯",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07208c",
-            "name": "急转弯",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07209a",
-            "name": "荒凉道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07209b",
-            "name": "荒凉道路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07210",
-            "name": "蜿蜒长路",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "07199b",
             "name": "魔鬼礁石的骇物",
             "kind": "enemy复杂文本未发现显式字段"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10562,9 +8344,9 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 19,
+      "flagsCount": 4,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "07123",
@@ -10586,116 +8368,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "07129",
-            "name": "达贡密教",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07129",
-            "name": "达贡密教",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07130",
-            "name": "锯骨巷",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07131",
-            "name": "朝岸贫民窟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07131",
-            "name": "朝岸贫民窟",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07132",
-            "name": "水街老屋",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07132",
-            "name": "水街老屋",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07133",
-            "name": "印斯茅斯监狱",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07134",
-            "name": "新格林教堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07134",
-            "name": "新格林教堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07135",
-            "name": "小利透书店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07136",
-            "name": "鱼街旧桥",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07137",
-            "name": "国立第一杂货铺",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07137",
-            "name": "国立第一杂货铺",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07138",
-            "name": "印斯茅斯港口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07139",
-            "name": "印斯茅斯广场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07139",
-            "name": "印斯茅斯广场",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07140",
-            "name": "吉尔曼旅社",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07140",
-            "name": "吉尔曼旅社",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07141",
-            "name": "马什精炼厂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07142",
-            "name": "火车站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07142",
-            "name": "火车站",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "07149",
             "name": "泛滥",
             "kind": "Surge未接线"
@@ -10706,11 +8378,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10729,9 +8397,9 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 25,
+      "flagsCount": 3,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "07311",
@@ -10767,71 +8435,6 @@
           }
         ],
         "ruleGaps": [
-          {
-            "id": "07319",
-            "name": "黑暗深渊",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07321",
-            "name": "沉没厅堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07321",
-            "name": "沉没厅堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07322",
-            "name": "财富宝库",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07323",
-            "name": "海下长廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07324",
-            "name": "深海群像",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07324",
-            "name": "深海群像",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07325",
-            "name": "水下神庙",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07326",
-            "name": "朔望会堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07326",
-            "name": "朔望会堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07327",
-            "name": "缟玛瑙守卫",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07328",
-            "name": "达贡巢穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07329",
-            "name": "海德拉巢穴",
-            "kind": "地点行动无locationAbilities"
-          },
           {
             "id": "07317",
             "name": "深海之城(版本二)",
@@ -10873,11 +8476,7 @@
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -10896,7 +8495,7 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 25,
+      "flagsCount": 12,
       "hard": 2,
       "tier": "D-高风险"
     },
@@ -10920,86 +8519,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "07239",
-            "name": "猎鹰岬门房",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07240",
-            "name": "灯塔梯井",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07241",
-            "name": "灯光室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07242",
-            "name": "猎鹰岬崖边",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07243",
-            "name": "灯塔看门人小屋",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07244",
-            "name": "沉没岩洞",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07245",
-            "name": "沉没岩洞",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07246",
-            "name": "沉没岩洞",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07247",
-            "name": "海德拉祭坛",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07248",
-            "name": "深潜者温床",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07248",
-            "name": "深潜者温床",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07249",
-            "name": "月之室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07249",
-            "name": "月之室",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07250",
-            "name": "沉没档案库",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07251",
-            "name": "水泵室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07252b",
-            "name": "拘禁室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "07256",
             "name": "丑恶摇篮曲",
             "kind": "Surge未接线"
@@ -11020,11 +8539,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -11043,9 +8558,9 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 21,
+      "flagsCount": 5,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "07274",
@@ -11066,66 +8581,6 @@
           }
         ],
         "ruleGaps": [
-          {
-            "id": "07283",
-            "name": "宏伟入口",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07284",
-            "name": "鲜血厅堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07285",
-            "name": "深海厅堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07285",
-            "name": "深海厅堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07286",
-            "name": "邪秽走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07287",
-            "name": "笃忠厅堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07288",
-            "name": "重生厅堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07289",
-            "name": "寂静厅堂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07290",
-            "name": "深渊门扉",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07290",
-            "name": "深渊门扉",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07291",
-            "name": "达贡巢穴",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07291",
-            "name": "达贡巢穴",
-            "kind": "地点强制无进入钩子"
-          },
           {
             "id": "07280",
             "name": "第一誓约",
@@ -11172,11 +8627,7 @@
             "kind": "地点/敌人附属未实现"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -11195,9 +8646,9 @@
           "treacheries": 5
         }
       },
-      "flagsCount": 22,
+      "flagsCount": 10,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "07041",
@@ -11279,73 +8730,8 @@
             "keyword": "冷漠"
           }
         ],
-        "ruleGaps": [
-          {
-            "id": "07063",
-            "name": "马什精炼厂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07064",
-            "name": "吉尔曼旅社",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07065",
-            "name": "印斯茅斯广场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07066",
-            "name": "印斯茅斯港口",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07067",
-            "name": "国立第一杂货铺",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07068",
-            "name": "鱼街旧桥",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "07069",
-            "name": "小利透书店",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07070",
-            "name": "达贡密教",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07072",
-            "name": "朝岸贫民窟",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07073",
-            "name": "水街老屋",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07074",
-            "name": "印斯茅斯监狱",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "07075",
-            "name": "新格林教堂",
-            "kind": "地点行动无locationAbilities"
-          }
-        ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "ruleGaps": [],
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -11364,9 +8750,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 17,
+      "flagsCount": 5,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-轻风险"
     },
     {
       "id": "09501",
@@ -11392,61 +8778,6 @@
           }
         ],
         "ruleGaps": [
-          {
-            "id": "09510",
-            "name": "伦敦雨街",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09510",
-            "name": "伦敦雨街",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09511",
-            "name": "大本钟",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09512",
-            "name": "威斯敏斯特修道院",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09513",
-            "name": "肯辛顿花园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09513",
-            "name": "肯辛顿花园",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09514",
-            "name": "塔桥",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09515",
-            "name": "叛徒之门",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09516",
-            "name": "伦敦塔",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09517",
-            "name": "塔楼牢房",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09517",
-            "name": "塔楼牢房",
-            "kind": "地点强制无进入钩子"
-          },
           {
             "id": "09717",
             "name": "红色阴谋",
@@ -11522,7 +8853,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 24,
+      "flagsCount": 13,
       "hard": 0,
       "tier": "D-高风险"
     },
@@ -11540,76 +8871,12 @@
         "keywordGaps": [],
         "ruleGaps": [
           {
-            "id": "09526",
-            "name": "马拉喀什火车站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09526",
-            "name": "马拉喀什火车站",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09527",
-            "name": "德吉玛广场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09527",
-            "name": "德吉玛广场",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09528",
-            "name": "萨阿德王陵",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09529",
-            "name": "鞣革厂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09529",
-            "name": "鞣革厂",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09530",
-            "name": "巴希尔宫花园",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09530",
-            "name": "巴希尔宫花园",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09531",
-            "name": "马拉喀什火车站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09533",
-            "name": "萨阿德王陵",
-            "kind": "地点强制无进入钩子"
-          },
-          {
-            "id": "09535",
-            "name": "巴希尔宫花园",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "09537b",
             "name": "苋",
             "kind": "enemy复杂文本未发现显式字段"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -11628,9 +8895,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 13,
+      "flagsCount": 1,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "B-单红旗"
     },
     {
       "id": "09545",
@@ -11652,46 +8919,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "09549",
-            "name": "五月大道",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09550",
-            "name": "玫瑰宫",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09551",
-            "name": "主教座堂",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09552",
-            "name": "雷科莱塔公墓",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09553",
-            "name": "伊拉祖里兹宫",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09554",
-            "name": "市议会",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09555",
-            "name": "省立银行",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09556",
-            "name": "哥伦布剧院",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "09559",
             "name": "猫抓老鼠",
             "kind": "Peril未接线"
@@ -11742,11 +8969,7 @@
             "kind": "Hidden/Concealed未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -11765,9 +8988,9 @@
           "treacheries": 3
         }
       },
-      "flagsCount": 19,
+      "flagsCount": 11,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     },
     {
       "id": "09566",
@@ -11814,36 +9037,6 @@
             "kind": "官方卡未注册"
           },
           {
-            "id": "09573",
-            "name": "加拉塔",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09575",
-            "name": "伊斯坦布尔大学",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09576",
-            "name": "圣索菲亚",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09579",
-            "name": "大巴扎",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09582",
-            "name": "大巴扎",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09583",
-            "name": "大巴扎",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "09570",
             "name": "追逐",
             "kind": "议程未注册"
@@ -11879,11 +9072,7 @@
             "kind": "遭遇卡未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -11902,7 +9091,7 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 19,
+      "flagsCount": 13,
       "hard": 7,
       "tier": "D-高风险"
     },
@@ -12050,46 +9239,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "09667",
-            "name": "吉隆坡火车站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09668",
-            "name": "吉隆坡火车站",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09669",
-            "name": "雪兰莪俱乐部",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09670",
-            "name": "雪兰莪俱乐部草坪",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09671",
-            "name": "美拉提的商店",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09672",
-            "name": "哇扬皮影偶戏剧场",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09673",
-            "name": "锡矿",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09673",
-            "name": "锡矿",
-            "kind": "地点强制无进入钩子"
-          },
-          {
             "id": "09674a",
             "name": "诡怪的阴影",
             "kind": "enemy复杂文本未发现显式字段"
@@ -12140,11 +9289,7 @@
             "kind": "遭遇卡未注册"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -12163,7 +9308,7 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 21,
+      "flagsCount": 13,
       "hard": 2,
       "tier": "D-高风险"
     },
@@ -12242,21 +9387,6 @@
         ],
         "ruleGaps": [
           {
-            "id": "09704",
-            "name": "猩红走廊",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09706",
-            "name": "议会室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09708",
-            "name": "同志会藏书室",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
             "id": "09709",
             "name": "同志会藏书室",
             "kind": "地点附属字段缺失"
@@ -12264,17 +9394,7 @@
           {
             "id": "09710",
             "name": "藏钥馆",
-            "kind": "地点行动无locationAbilities"
-          },
-          {
-            "id": "09710",
-            "name": "藏钥馆",
             "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "09712",
-            "name": "万千纠结之塔",
-            "kind": "地点行动无locationAbilities"
           },
           {
             "id": "09699",
@@ -12302,11 +9422,7 @@
             "kind": "enemy复杂文本未发现显式字段"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -12325,9 +9441,9 @@
           "treacheries": 0
         }
       },
-      "flagsCount": 16,
+      "flagsCount": 11,
       "hard": 2,
-      "tier": "D-高风险"
+      "tier": "C-中风险"
     }
   ],
   "extraRows": [
@@ -12514,11 +9630,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -12749,11 +9861,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -12786,11 +9894,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -12823,11 +9927,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -12861,9 +9961,6 @@
         "keywordGaps": [],
         "ruleGaps": [],
         "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
           {
             "kind": "无该剧本专项测试引用"
           }
@@ -12902,9 +9999,6 @@
         "ruleGaps": [],
         "processGaps": [
           {
-            "kind": "无显式 setup 步骤"
-          },
-          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -12942,9 +10036,6 @@
         "ruleGaps": [],
         "processGaps": [
           {
-            "kind": "无显式 setup 步骤"
-          },
-          {
             "kind": "无该剧本专项测试引用"
           }
         ]
@@ -12981,9 +10072,6 @@
         "keywordGaps": [],
         "ruleGaps": [],
         "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
           {
             "kind": "无该剧本专项测试引用"
           }
@@ -13025,9 +10113,6 @@
           }
         ],
         "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          },
           {
             "kind": "无该剧本专项测试引用"
           }
@@ -13175,11 +10260,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13249,11 +10330,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13286,11 +10363,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13323,11 +10396,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13360,11 +10429,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13397,11 +10462,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13434,11 +10495,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13471,11 +10528,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,
@@ -13508,11 +10561,7 @@
         "missingVictory": [],
         "keywordGaps": [],
         "ruleGaps": [],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "flagsCount": 0,
       "test": true,

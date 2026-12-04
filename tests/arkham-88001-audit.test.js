@@ -1,0 +1,147 @@
+/* 88001《时运与愚行 / Fortune and Folly》：官方 1:1 审计专项 */
+const path = require('path');
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ok   ' + name + (extra != null ? ' = ' + extra : '')); }
+  else { fail++; console.log('  FAIL ' + name + (extra != null ? ' = ' + extra : '')); }
+}
+function eq(name, a, b) { ok(name, a === b, a + ' / ' + b); }
+
+global.window = {};
+['arkham.js', 'arkham-pilot-pack.js', 'arkham-official-cards.js', 'arkham-official-scenario-cards.js',
+ 'arkham-scenario-dsl.js', 'arkham-official-all.js', 'arkham-official-parallel.js', 'arkham-official-core.js',
+ 'arkham-official-dunwich.js', 'arkham-official-carcosa.js', 'arkham-official-tfa.js'].forEach((f) => require(path.join(__dirname, '..', 'js', 'games', f)));
+const E = global.window.ArkhamEngine;
+const H = E.helpers;
+const SC = () => E.SCENARIOS.oa_88001;
+const rng = () => 0.2;
+function game(n) {
+  return E.createInitial([], rng, { scenario: 'oa_88001', investigators: n === 2 ? ['detective', 'scholar'] : undefined });
+}
+
+console.log('88001 时运与愚行');
+let st = game();
+eq('幕 3', st.actTotal || SC().act.length, 3);
+eq('议程 4', SC().agenda.length, 4);
+eq('议程毁灭 8/5/3/12', SC().agenda.map((a) => a.doom).join('/'), '8/5/3/12');
+eq('幕卡 88006/88007/88008', SC().act.map((a) => a.cardId).join('/'), '88006/88007/88008');
+eq('起始地点赌场大厅', SC().start, 'oa_88001_88009');
+eq('地点 17', Object.keys(st.locations).length, 17);
+eq('公私两区都标记', st.locations['oa_88001_88010'].traits + ' / ' + st.locations['oa_88001_88016'].traits,
+  '公共场所. 赌场. 游戏 / 管制区. 赌场');
+eq('胜利点：交谊厅 / 监控室 / 老板办公室 / 遗物室',
+  ['oa_88001_88015b', 'oa_88001_88017', 'oa_88001_88019', 'oa_88001_88022'].map((id) => Number(st.locations[id].victory) || 0).join(','),
+  '1,1,1,1');
+
+/* 遭遇池：16 诡计 + 9 敌人。 */
+eq('遭遇牌库 25 张', st.encounter.deck.length, 25);
+const treach = SC().encounters.filter((c) => /^p6f/.test(String(c.effect || '')));
+eq('诡计 16 张', treach.length, 16);
+eq('诡计效果名', treach.map((c) => c.effect).every((e) => /^p6f/.test(e)), true);
+eq('88039c 已补入', SC().encounters.some((c) => c.id === '88039c'), true);
+eq('88040/88041/88042 全版本', ['88040a', '88040b', '88040c', '88041a', '88041b', '88041c', '88042a', '88042b', '88042c']
+  .every((id) => SC().encounters.some((c) => c.id === id)), true);
+
+/* 敌人官方数值与关键词。 */
+const e35 = E.ENEMIES['oa_e_88001_88035a'];
+eq('赌场警卫 3/2/3，2 伤 0 恐', [e35.fight, e35.evade, e35.health, e35.damage, e35.horror].join('/'), '3/2/3/2/0');
+ok('赌场警卫 冷漠+巡逻', e35.aloof === true && e35.patrol === true);
+eq('警卫逆时针巡逻到监控室', e35.patrolTarget(st, { location: 'oa_88001_88018', patrolDir: -1 }).join(','), 'oa_88001_88017');
+const e36 = E.ENEMIES['oa_e_88001_88036a'];
+eq('庄家发牌员 2/2/1，0 伤 1 恐', [e36.fight, e36.evade, e36.health, e36.damage, e36.horror].join('/'), '2/2/1/0/1');
+ok('发牌员 ready 时地点能力 +1 行动', e36.extraActionOnReady === true);
+const e37 = E.ENEMIES['oa_e_88001_88037c'];
+eq('巡逻保全 3/3/2，1 伤 0 恐', [e37.fight, e37.evade, e37.health, e37.damage, e37.horror].join('/'), '3/3/2/1/0');
+eq('保全 c 逆时针巡逻', e37.patrolTarget(st, { location: 'oa_88001_88018', patrolDir: -1 }).join(','), 'oa_88001_88017');
+const e34b = E.ENEMIES['oa_e_88001_88034b'];
+eq('失控阿巴兰 4/3/4 每调查员，2/2，胜 1', [e34b.fight, e34b.evade, e34b.health, e34b.damage, e34b.horror, e34b.victory].join('/'), '4/3/4/2/2/1');
+eq('阿巴兰每调查员生命', e34b.healthPerInvestigator, true);
+
+/* 警戒等级。 */
+st = game();
+const p0 = st.players[0];
+eq('初始警戒 0', p0.alarmLevel, 0);
+H.raiseAlarm(st, p0, 2);
+eq('提升 2', p0.alarmLevel, 2);
+H.reduceAlarm(st, p0, 1);
+eq('降低 1', p0.alarmLevel, 1);
+H.reduceAlarm(st, p0, 5);
+eq('不会低于 0', p0.alarmLevel, 0);
+H.raiseAlarm(st, p0, 5);
+eq('highestAlarm', H.highestAlarm(st), 5);
+eq('alarmHalf 向上取整', H.alarmHalf(st, p0), 3);
+
+/* 议程强制：敌人阶段开始，与 ready 赌场敌人同地点 +1；击败 +1。 */
+st = game();
+st.locations['oa_88001_88017'].inPlay = true;
+st.players[0].location = 'oa_88001_88017';
+const guard = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88017');
+guard.exhausted = false;
+SC().hooks.enemyPhaseStart(st);
+eq('敌人阶段开始 +1', st.players[0].alarmLevel, 1);
+st.players[0].alarmLevel = 0;
+SC().hooks.enemyDefeated(st, { enemy: guard, inv: st.players[0].id });
+eq('击败赌场敌人 +1', st.players[0].alarmLevel, 1);
+
+/* 议程 1 背面：团队资源 ≥10/人 → R1。 */
+st = game(2);
+st.players.forEach((p) => { p.resources = 12; });
+SC().hooks.agendaAdvanced(st, { stage: 1 });
+eq('满载而归 → 胜利', st.phase, 'ended');
+eq('记录 cleaned out the house', st.flags.p6CleanedHouse, true);
+
+/* 幕 1 背面：被击败者警戒 +2。 */
+st = game();
+st.players[0].defeated = true;
+SC().hooks.actAdvanced(st, { stage: 1 });
+eq('被击败者 +2 警戒', st.players[0].alarmLevel, 2);
+
+/* 地点能力：扑克扣 2 资源；金库门任务不足 4 不可开。 */
+st = game();
+st.players[0].resources = 10;
+let poker = SC().locationAbilitiesFor(st, st.locations['oa_88001_88010'], st.players[0]);
+eq('扑克有行动', poker.length, 1);
+poker[0].use(st, st.players[0]);
+ok('扑克先扣 2 资源（顺子/三条再 +5）', st.players[0].resources === 8 || st.players[0].resources === 13, st.players[0].resources);
+st.players[0].resources = 0;
+eq('无资源时扑克拒绝', SC().locationAbilitiesFor(st, st.locations['oa_88001_88010'], st.players[0])[0].can(st, st.players[0]), '资源不足 2');
+const vault = SC().locationAbilitiesFor(st, st.locations['oa_88001_88021'], st.players[0]);
+ok('金库门行动存在', vault.length >= 1);
+eq('任务不足 4 不开门', vault[0].can(st, st.players[0]), '任务不足 4 项，金库门打不开');
+
+/* 地点线索按人数：高注赌桌 2/人。 */
+st = game(2);
+eq('高注赌桌 2 人 4 线索', st.locations['oa_88001_88014'].clues, 4);
+
+/* 遭遇效果。 */
+st = game();
+st.enemies = [];
+const before = st.encounter.deck.length;
+H.runEncounterEffect('p6fQuestioning', st, { id: '88038a' }, rng, st.players[0]);
+eq('无赌场敌人时涌动抽 1 张', st.encounter.deck.length, before - 1);
+
+st = game();
+H.runEncounterEffect('p6fAvarice', st, { id: '88040a' }, rng, st.players[0]);
+eq('贪得无厌弹出二选一', st.pendingChoice && st.pendingChoice.options.length, 2);
+
+st = game();
+H.runEncounterEffect('p6fGambler', st, { id: '88042a' }, rng, st.players[0]);
+eq('赌博成瘾进入威胁区', (st.players[0].threats || []).filter((t) => t.cardId === '88042').length, 1);
+
+st = game();
+st.players[0].alarmLevel = 4;
+H.runEncounterEffect('p6fSuspicious', st, { id: '88041a' }, rng, st.players[0]);
+ok('怀疑的目光失败后二选一', st.pendingChoice && /伤害|警戒/.test(st.pendingChoice.text), st.pendingChoice && st.pendingChoice.text);
+
+/* 秘法聚光灯：附着最近地点，轮末 +1 并熄灭。 */
+st = game();
+H.runEncounterEffect('p6fSpotlight', st, { id: '88039a' }, rng, st.players[0]);
+const lit = Object.keys(st.flags.p6Spotlight).filter((id) => st.flags.p6Spotlight[id])[0];
+ok('聚光灯附到某地点', !!lit, lit);
+st.players[0].location = lit;
+SC().hooks.roundEnd(st);
+eq('轮末聚光灯 +1', st.players[0].alarmLevel, 1);
+eq('聚光灯熄灭', st.flags.p6Spotlight[lit], false);
+
+console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

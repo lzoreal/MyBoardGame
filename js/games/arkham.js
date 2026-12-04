@@ -4381,6 +4381,7 @@ window.ArkhamEngine = (function () {
       stats: stats, maxHealth: Math.max(1, def.health + (Number(up.health) || 0) - physicalTrauma),
       maxSanity: Math.max(1, def.sanity + (Number(up.sanity) || 0) - mentalTrauma),
       damage: 0, horror: 0, resources: 5 + (Number(up.resources) || 0), clues: 0, location: sc.start,
+      alarmLevel: 0,
       soakHealth: 0, soakSanity: 0, soakAssets: [],
       deck: shuffle(finalDeck, rng), hand: [], discard: [], assets: [], assetInstances: [],
       handSlots: 2 + (Number(def.handSlots) || 0), handSlotPenalty: 0,
@@ -6429,6 +6430,32 @@ window.ArkhamEngine = (function () {
     if (healed > 0) log(state, (inv.name || '调查员') + ' 治愈 ' + healed + ' 点' + (kind === 'damage' ? '伤害' : '恐惧'));
     return healed;
   }
+  /* 警戒等级（alarm level）：财富与愚行等剧本按调查员记录，0 起步，无上限。 */
+  function raiseAlarm(state, inv, amount) {
+    if (!inv) return 0;
+    var add = Math.max(0, Number(amount == null ? 1 : amount) || 0);
+    inv.alarmLevel = Math.max(0, (Number(inv.alarmLevel) || 0) + add);
+    if (add > 0) log(state, (inv.name || '调查员') + '的警戒等级提升 ' + add + '（当前 ' + inv.alarmLevel + '）');
+    runScenarioHook(state, 'alarmRaised', { inv: inv, amount: add, level: inv.alarmLevel });
+    runHooks('alarmRaised', state, { inv: inv, amount: add, level: inv.alarmLevel });
+    return inv.alarmLevel;
+  }
+  function reduceAlarm(state, inv, amount) {
+    if (!inv) return 0;
+    var cut = Math.max(0, Number(amount == null ? 1 : amount) || 0);
+    inv.alarmLevel = Math.max(0, (Number(inv.alarmLevel) || 0) - cut);
+    if (cut > 0) log(state, (inv.name || '调查员') + '的警戒等级降低 ' + cut + '（当前 ' + inv.alarmLevel + '）');
+    return inv.alarmLevel;
+  }
+  function highestAlarm(state, locId) {
+    var list = (state.players || []).filter(function (p) {
+      return !p.defeated && !p.resigned && (locId == null || p.location === locId);
+    });
+    return list.reduce(function (n, p) { return Math.max(n, Number(p.alarmLevel) || 0); }, 0);
+  }
+  function alarmHalf(state, inv) {
+    return Math.ceil((Number(inv && inv.alarmLevel) || 0) / 2);
+  }
   function enemyAttackAllowed(state, inv, e) {
     var loc = currentLoc(state, inv);
     if (loc && cardIdOf(loc) === '52063' && /哈斯塔/.test((e && e.name) || '')) return false;
@@ -6523,6 +6550,7 @@ window.ArkhamEngine = (function () {
     hasAction: (type) => !!ACTION_HANDLERS[type],
     cancelAllowed: cancelAllowed, canSpendClues: canSpendClues, canHeal: canHeal,
     healInvestigator: healInvestigator, enemyAttackAllowed: enemyAttackAllowed,
+    raiseAlarm: raiseAlarm, reduceAlarm: reduceAlarm, highestAlarm: highestAlarm, alarmHalf: alarmHalf,
     locationFlipAllowed: locationFlipAllowed, cosmosRelink: cosmosRelink, cosmosPlace: cosmosPlace,
     registerContent: registerContent, registerCardEffect: registerCardEffect,
     registerAction: registerAction, registerHook: registerHook,
@@ -6537,7 +6565,8 @@ window.ArkhamEngine = (function () {
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,
-      defeatInvestigator: applyInvestigatorDefeat }
+      defeatInvestigator: applyInvestigatorDefeat,
+      raiseAlarm: raiseAlarm, reduceAlarm: reduceAlarm, highestAlarm: highestAlarm, alarmHalf: alarmHalf }
   };
 })();
 

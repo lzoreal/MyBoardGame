@@ -7156,6 +7156,852 @@ if (!ok) {
   }
 
   /* ------------------------------------------------------------------ */
+  /* 88001《时运与愚行》官方 1:1 修正层                                   */
+  /* 覆盖自动数据：警戒等级、任务、议程/幕强制、16 张遭遇、地点能力。      */
+  /* ------------------------------------------------------------------ */
+  if (E.SCENARIOS.oa_88001) {
+    var P6F = E.SCENARIOS.oa_88001;
+    var P6FL = {
+      floor: 'oa_88001_88009', floorB: 'oa_88001_88009b', poker: 'oa_88001_88010',
+      roulette: 'oa_88001_88011', baccarat: 'oa_88001_88012', slots: 'oa_88001_88013',
+      high: 'oa_88001_88014', highB: 'oa_88001_88014b', lounge: 'oa_88001_88015',
+      loungeB: 'oa_88001_88015b', staff: 'oa_88001_88016', security: 'oa_88001_88017',
+      guard: 'oa_88001_88018', owner: 'oa_88001_88019', counting: 'oa_88001_88020',
+      vault: 'oa_88001_88021', relic: 'oa_88001_88022'
+    };
+    var P6F_PUBLIC = [P6FL.floor, P6FL.floorB, P6FL.poker, P6FL.roulette, P6FL.baccarat,
+      P6FL.slots, P6FL.high, P6FL.highB, P6FL.lounge, P6FL.loungeB];
+    var P6F_RESTRICTED = [P6FL.staff, P6FL.security, P6FL.guard, P6FL.owner,
+      P6FL.counting, P6FL.vault, P6FL.relic];
+    var P6F_GAME = [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.high, P6FL.highB];
+    var P6F_RING_PUB = [P6FL.floor, P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots,
+      P6FL.high, P6FL.lounge, P6FL.staff];
+    var P6F_RING_RES = [P6FL.staff, P6FL.security, P6FL.guard, P6FL.owner,
+      P6FL.counting, P6FL.vault, P6FL.relic];
+    function p6fLiving(st) {
+      return (st.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
+    }
+    function p6fClues(st) {
+      return p6fLiving(st).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+    }
+    function p6fRes(st) {
+      return p6fLiving(st).reduce(function (n, p) { return n + (Number(p.resources) || 0); }, 0);
+    }
+    function p6fPayClues(st, need) {
+      var left = Number(need) || 0;
+      p6fLiving(st).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take; left -= take;
+      });
+      return left <= 0;
+    }
+    function p6fPayRes(st, need) {
+      var left = Number(need) || 0;
+      p6fLiving(st).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.resources) || 0);
+        p.resources -= take; left -= take;
+      });
+      return left <= 0;
+    }
+    function p6fAllAt(st, id) {
+      var list = p6fLiving(st);
+      return list.length > 0 && list.every(function (p) { return p.location === id; });
+    }
+    function p6fAt(st, id) {
+      return p6fLiving(st).filter(function (p) { return p.location === id; });
+    }
+    function p6fBoss(st) {
+      return (st.enemies || []).filter(function (e) { return /88034[ab]/.test(String(e.key || '')); })[0];
+    }
+    function p6fCasino(e) {
+      return !!e && (/赌场/.test(String(e.traits || '')) || e.casino === true);
+    }
+    function p6fNonUniqueCasino(st) {
+      return (st.enemies || []).filter(function (e) { return p6fCasino(e) && !e.unique && (Number(e.health) || 0) > 0; });
+    }
+    function p6fDist(st, a, b) {
+      if (!a || !b) return 99;
+      if (a === b) return 0;
+      var seen = {}, q = [[a, 0]];
+      seen[a] = true;
+      while (q.length) {
+        var cur = q.shift();
+        var loc = st.locations[cur[0]];
+        if (!loc) continue;
+        var links = (loc.links || []).slice();
+        if (st.flags.p6VentOpen && (cur[0] === P6FL.lounge || cur[0] === P6FL.loungeB)) links.push(P6FL.guard);
+        if (st.flags.p6VentOpen && cur[0] === P6FL.guard) links.push(P6FL.lounge);
+        for (var i = 0; i < links.length; i++) {
+          if (links[i] === b) return cur[1] + 1;
+          if (!seen[links[i]]) { seen[links[i]] = true; q.push([links[i], cur[1] + 1]); }
+        }
+      }
+      return 99;
+    }
+    function p6fNearest(st, locId, list) {
+      var best = null, bd = 99;
+      (list || []).forEach(function (e) {
+        var d = p6fDist(st, locId, e.location);
+        if (d < bd) { bd = d; best = e; }
+      });
+      return best;
+    }
+    function p6fTask(st, key, value) {
+      st.flags.p6Tasks = st.flags.p6Tasks || {};
+      if (value === false) delete st.flags.p6Tasks[key];
+      else if (value === true) st.flags.p6Tasks[key] = true;
+      return !!st.flags.p6Tasks[key];
+    }
+    function p6fTaskCount(st, keys) {
+      var t = st.flags.p6Tasks || {};
+      return keys.filter(function (k) { return t[k]; }).length;
+    }
+    var P6F_TASK1 = ['vent', 'highRoller', 'isamara', 'uniform', 'keys', 'cleaned'];
+    var P6F_TASK2 = ['medallion', 'observed', 'sigil', 'schematic', 'guard', 'outOfSight', 'decoy', 'mesmerized'];
+    function p6fAlarm(st, inv, n) {
+      return E.helpers.raiseAlarm(st, inv, n);
+    }
+    function p6fWellspringClues(st) {
+      return Math.max(0, Number(st.flags.p6WellspringClues) || 0);
+    }
+    function p6fTakeWellspring(st, inv) {
+      st.flags.p6WellspringTaken = true;
+      st.flags.p6WellspringHolder = inv.id;
+      inv.p6FortuneRelic = true;
+      E.helpers.log(st, inv.name + ' 控制了时运泉源。');
+    }
+
+    /* ---------- 敌人：数值、关键词与巡逻方向（顺时针 +1 / 逆时针 -1） ---------- */
+    var P6F_ENEMY = {
+      'oa_e_88001_88034a': { fight: 3, evade: 3, health: 3, damage: 1, horror: 1, aloof: true, patrol: true, patrolDir: 1, unique: true, traits: '人形. 赌场. 秘社. 精英' },
+      'oa_e_88001_88034b': { fight: 4, evade: 3, health: 4, healthPerInvestigator: true, damage: 2, horror: 2, victory: 1, unique: true, hostileBoss: true, alarmScaling: 5, traits: '人形. 赌场. 秘社. 精英' },
+      'oa_e_88001_88035a': { fight: 3, evade: 2, health: 3, damage: 2, horror: 0, aloof: true, patrol: true, patrolDir: -1, traits: '人形. 赌场' },
+      'oa_e_88001_88035b': { fight: 3, evade: 2, health: 3, damage: 2, horror: 0, aloof: true, patrol: true, patrolDir: -1, traits: '人形. 赌场' },
+      'oa_e_88001_88035c': { fight: 3, evade: 2, health: 3, damage: 2, horror: 0, aloof: true, patrol: true, patrolDir: 1, traits: '人形. 赌场' },
+      'oa_e_88001_88036a': { fight: 2, evade: 2, health: 1, damage: 0, horror: 1, aloof: true, patrol: true, patrolDir: 1, extraActionOnReady: true, traits: '人形. 赌场' },
+      'oa_e_88001_88036b': { fight: 2, evade: 2, health: 1, damage: 0, horror: 1, aloof: true, patrol: true, patrolDir: -1, extraActionOnReady: true, traits: '人形. 赌场' },
+      'oa_e_88001_88037a': { fight: 3, evade: 3, health: 2, damage: 1, horror: 0, aloof: true, patrol: true, patrolDir: 1, traits: '人形. 赌场' },
+      'oa_e_88001_88037b': { fight: 3, evade: 3, health: 2, damage: 1, horror: 0, aloof: true, patrol: true, patrolDir: 1, traits: '人形. 赌场' },
+      'oa_e_88001_88037c': { fight: 3, evade: 3, health: 2, damage: 1, horror: 0, aloof: true, patrol: true, patrolDir: -1, traits: '人形. 赌场' }
+    };
+    Object.keys(P6F_ENEMY).forEach(function (k) {
+      var base = E.ENEMIES[k];
+      if (!base) return;
+      Object.assign(base, P6F_ENEMY[k]);
+      if (base.patrol) {
+        base.patrolTarget = function (st, e) {
+          var ring = P6F_RESTRICTED.indexOf(e.location) >= 0 ? P6F_RING_RES : P6F_RING_PUB;
+          var i = ring.indexOf(e.location);
+          if (i < 0) return [];
+          var j = (i + (Number(e.patrolDir) < 0 ? -1 : 1) + ring.length) % ring.length;
+          return [ring[j]];
+        };
+      }
+    });
+
+    /* ---------- 地点：类别、胜利点、线索按人数、进入成本 ---------- */
+    P6F.locations[P6FL.floor].traits = '公共场所. 赌场';
+    P6F.locations[P6FL.floorB].traits = '公共场所. 赌场';
+    [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.high, P6FL.highB].forEach(function (id) {
+      if (P6F.locations[id]) P6F.locations[id].traits = '公共场所. 赌场. 游戏';
+    });
+    [P6FL.lounge, P6FL.loungeB].forEach(function (id) {
+      if (P6F.locations[id]) P6F.locations[id].traits = '公共场所. 赌场';
+    });
+    P6F_RESTRICTED.forEach(function (id) {
+      if (P6F.locations[id]) P6F.locations[id].traits = '管制区. 赌场';
+    });
+    if (P6F.locations[P6FL.loungeB]) P6F.locations[P6FL.loungeB].victory = 1;
+    if (P6F.locations[P6FL.security]) P6F.locations[P6FL.security].victory = 1;
+    if (P6F.locations[P6FL.owner]) P6F.locations[P6FL.owner].victory = 1;
+    if (P6F.locations[P6FL.relic]) P6F.locations[P6FL.relic].victory = 1;
+    if (P6F.locations[P6FL.staff]) P6F.locations[P6FL.staff].noEnterFromLinks = true;
+
+    /* ---------- 议程：4 段，forced 与背面结算 ---------- */
+    P6F.agenda = [
+      { id: '88002', cardId: '88002', doom: 8, stage: 1, label: '议程 1 · 赌场总在看着' },
+      { id: '88003', cardId: '88003', doom: 5, stage: 2, label: '议程 2 · 开局手牌' },
+      { id: '88004', cardId: '88004', doom: 3, stage: 3, label: '议程 3 · 转捩点' },
+      { id: '88005', cardId: '88005', doom: 12, stage: 4, label: '议程 4 · 梭哈' }
+    ];
+    /* ---------- 幕：3 段，目标按官方 ---------- */
+    P6F.act = [
+      { stage: 1, cardId: '88006', name: '编织计划', label: '编织计划', clues: 0, autoAdvance: false, text: '目标：尽可能完成任务；所有未击败调查员撤退后推进。' },
+      { stage: 2, cardId: '88007', name: '好戏上场', label: '好戏上场', clues: 0, autoAdvance: false, text: '目标：有调查员控制时运泉源时推进。' },
+      { stage: 3, cardId: '88008', name: '出口', label: '出口', clues: 0, autoAdvance: false, text: '目标：控制时运泉源的调查员撤退后推进。' }
+    ];
+
+    /* 遭遇牌库：主组 16 张（原自动数据缺 88039c/88040a-c/88041a-c/88042a-c）。 */
+    var P6F_ICON = {
+      '88038a': ['s', 9], '88038b': ['d', 9], '88038c': ['s', 8], '88038d': ['d', 8],
+      '88039a': ['s', 12], '88039b': ['s', 11], '88039c': ['d', 10],
+      '88040a': ['d', 12], '88040b': ['d', 11], '88040c': ['d', 10],
+      '88041a': ['c', 8], '88041b': ['c', 7], '88041c': ['c', 7],
+      '88042a': ['c', 8], '88042b': ['c', 7], '88042c': ['c', 7]
+    };
+    P6F.encounters = [
+      { id: '88038a', effect: 'p6fQuestioning', quantity: 1, conditionalSurge: true },
+      { id: '88038b', effect: 'p6fQuestioning', quantity: 1, conditionalSurge: true },
+      { id: '88038c', effect: 'p6fQuestioning', quantity: 1, conditionalSurge: true },
+      { id: '88038d', effect: 'p6fQuestioning', quantity: 1, conditionalSurge: true },
+      { id: '88039a', effect: 'p6fSpotlight', quantity: 1 },
+      { id: '88039b', effect: 'p6fSpotlight', quantity: 1 },
+      { id: '88039c', effect: 'p6fSpotlight', quantity: 1 },
+      { id: '88040a', effect: 'p6fAvarice', quantity: 1 },
+      { id: '88040b', effect: 'p6fAvarice', quantity: 1 },
+      { id: '88040c', effect: 'p6fAvarice', quantity: 1 },
+      { id: '88041a', effect: 'p6fSuspicious', quantity: 1 },
+      { id: '88041b', effect: 'p6fSuspicious', quantity: 1 },
+      { id: '88041c', effect: 'p6fSuspicious', quantity: 1 },
+      { id: '88042a', effect: 'p6fGambler', quantity: 1 },
+      { id: '88042b', effect: 'p6fGambler', quantity: 1 },
+      { id: '88042c', effect: 'p6fGambler', quantity: 1 },
+      { key: 'oa_e_88001_88034a', id: '88034a', quantity: 1 },
+      { key: 'oa_e_88001_88035a', id: '88035a', quantity: 1 },
+      { key: 'oa_e_88001_88035b', id: '88035b', quantity: 1 },
+      { key: 'oa_e_88001_88035c', id: '88035c', quantity: 1 },
+      { key: 'oa_e_88001_88036a', id: '88036a', quantity: 1 },
+      { key: 'oa_e_88001_88036b', id: '88036b', quantity: 1 },
+      { key: 'oa_e_88001_88037a', id: '88037a', quantity: 1 },
+      { key: 'oa_e_88001_88037b', id: '88037b', quantity: 1 },
+      { key: 'oa_e_88001_88037c', id: '88037c', quantity: 1 }
+    ];
+    /* 牌库顺序随机，但同一张卡必须有稳定的花色点数。 */
+    function p6fIconOf(card) {
+      var id = String((card && (card.id || card.cardId || card.key)) || '').replace('oa_t_88001_', '').replace('oa_e_88001_', '');
+      var m = /^(880\d\d[a-d]?)$/.exec(id);
+      if (m && P6F_ICON[m[1]]) return { suit: P6F_ICON[m[1]][0], rank: P6F_ICON[m[1]][1] };
+      if (/88035[a-c]/.test(id)) return { suit: 'c', rank: id.slice(-1) === 'a' ? 12 : (id.slice(-1) === 'b' ? 11 : 10) };
+      if (/88036/.test(id)) return { suit: 'c', rank: 9 };
+      if (/88037/.test(id)) return { suit: 'h', rank: id.slice(-1) === 'a' ? 12 : (id.slice(-1) === 'b' ? 11 : 10) };
+      if (/88034/.test(id)) return { suit: 'd', rank: 14 };
+      return null;
+    }
+    function p6fDrawIcons(st, n) {
+      var out = [];
+      for (var i = 0; i < n; i++) {
+        var card = (st.encounter.deck || []).shift();
+        if (!card) break;
+        st.encounter.discard = st.encounter.discard || [];
+        st.encounter.discard.push(card);
+        out.push({ card: card, icon: p6fIconOf(card) });
+      }
+      return out;
+    }
+
+    /* ---------- 遭遇效果 ---------- */
+    E.registerEncounterEffect('p6fQuestioning', function (st, card, rng, inv) {
+      if (!inv) return;
+      var list = p6fNonUniqueCasino(st);
+      if (!list.length) {
+        E.helpers.log(st, '麻烦的质问：场上没有非独特赌场敌人，涌动。');
+        return E.helpers.drawEncounter(st, rng, inv);
+      }
+      var target = p6fNearest(st, inv.location, list);
+      if (target) {
+        var step = E.helpers.nextStepToward(st, target.location, inv.location);
+        if (step) E.helpers.enterEnemyLocation(st, target, step);
+      }
+      E.helpers.runTestThen(st, 'int', 3, rng, { inv: inv }, function (ok) {
+        if (ok) return;
+        p6fAlarm(st, inv, 1);
+        (st.enemies || []).forEach(function (e) {
+          if (e.location === inv.location && p6fCasino(e) && !e.unique) e.aloofUntilRoundEnd = st.round;
+        });
+      });
+    });
+    E.registerEncounterEffect('p6fSpotlight', function (st, card, rng, inv) {
+      if (!inv) return;
+      var cands = P6F_PUBLIC.concat(P6F_RESTRICTED).filter(function (id) {
+        return !(st.flags.p6Spotlight || {})[id];
+      });
+      var best = null, bd = 99;
+      cands.forEach(function (id) {
+        var d = p6fDist(st, inv.location, id);
+        if (d < bd) { bd = d; best = id; }
+      });
+      if (!best) return;
+      st.flags.p6Spotlight = st.flags.p6Spotlight || {};
+      st.flags.p6Spotlight[best] = true;
+      E.helpers.log(st, '秘法聚光灯附到 ' + ((st.locations[best] || {}).name || best) + '。');
+    });
+    E.registerEncounterEffect('p6fAvarice', function (st, card, rng, inv) {
+      if (!inv) return;
+      st.pendingChoice = {
+        id: 'p6f-avarice', kind: 'p6fAvarice', inv: inv.id, invName: inv.name,
+        title: '贪得无厌', text: '你必须二选一：受到 2 点恐惧，或进行意志检定换取 2 资源。',
+        options: [
+          { key: 'fear', label: '受到 2 点恐惧' },
+          { key: 'test', label: '意志检定（X=半个警戒等级）' }
+        ]
+      };
+    });
+    E.registerEncounterEffect('p6fSuspicious', function (st, card, rng, inv) {
+      if (!inv) return;
+      E.helpers.runTestThen(st, 'agi', 3, rng, { inv: inv }, function (ok) {
+        if (ok) return;
+        st.pendingChoice = {
+          id: 'p6f-suspicious', kind: 'p6fSuspicious', inv: inv.id, invName: inv.name,
+          title: '怀疑的目光', text: '检定失败：受到等于半个警戒等级的伤害，或警戒等级 +1。',
+          options: [
+            { key: 'damage', label: '受到 ' + Math.ceil((Number(inv.alarmLevel) || 0) / 2) + ' 点伤害' },
+            { key: 'alarm', label: '警戒等级 +1' }
+          ]
+        };
+      });
+    });
+    E.registerEncounterEffect('p6fGambler', function (st, card, rng, inv) {
+      if (!inv) return;
+      inv.threats = inv.threats || [];
+      if (inv.threats.some(function (t) { return t.cardId === '88042'; })) return;
+      st.threatSeq = (Number(st.threatSeq) || 0) + 1;
+      inv.threats.push({
+        id: st.threatSeq, cardId: '88042', name: '赌博成瘾',
+        text: '回合结束：本回合未获得资源则受到 1 点恐惧；意志 3 成功弃掉。',
+        p6fGambler: true
+      });
+    });
+
+    /* ---------- 钩子 ---------- */
+    P6F.hooks = P6F.hooks || {};
+    P6F.hooks.setup = function (st) {
+      st.flags.p6Tasks = {};
+      st.flags.p6WellspringClues = 4;
+      st.flags.p6WellspringTaken = false;
+      st.flags.p6WellspringHolder = null;
+      st.flags.p6BossUnleashed = false;
+      st.flags.p6FortuneCard = null;
+      st.flags.p6Spotlight = {};
+      st.flags.p6VentOpen = false;
+      st.flags.p6VaultOpen = false;
+      st.flags.p6RelicRevealed = false;
+      (st.players || []).forEach(function (p) { p.alarmLevel = 0; });
+      var n = Math.max(1, (st.players || []).length);
+      [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.high, P6FL.highB, P6FL.lounge, P6FL.loungeB,
+        P6FL.security, P6FL.guard, P6FL.owner, P6FL.counting, P6FL.relic].forEach(function (id) {
+        var l = st.locations[id];
+        if (!l) return;
+        if (id === P6FL.owner) { l.shroud = 0; return; }
+        if (l.cluesFixed !== true) l.clues = Number(l.baseClues || l.clues || 0) * (id === P6FL.high || id === P6FL.highB || id === P6FL.lounge || id === P6FL.loungeB || id === P6FL.security || id === P6FL.guard ? n : 1);
+      });
+      /* 平静之夜/忙碌之夜二选一：默认 calm（88009/88014/88015），另一面移出。 */
+      [P6FL.floorB, P6FL.highB, P6FL.loungeB].forEach(function (id) {
+        if (id === P6FL.loungeB && st.flags.p6BusyNight) return;
+        if (st.locations[id]) { st.locations[id].inPlay = false; st.locations[id].revealed = false; }
+      });
+      /* 官方设置：阿巴兰（红宝石戒指）在老板办公室，一名赌场警卫在守卫室。 */
+      if (st.locations[P6FL.owner]) { st.locations[P6FL.owner].inPlay = true; st.locations[P6FL.owner].revealed = true; }
+      if (st.locations[P6FL.guard]) { st.locations[P6FL.guard].inPlay = true; st.locations[P6FL.guard].revealed = true; }
+      if (!p6fBoss(st)) E.helpers.spawnEnemy(st, 'oa_e_88001_88034a', P6FL.owner);
+      if (!(st.enemies || []).some(function (e) { return /88035a/.test(String(e.key || '')); })) {
+        E.helpers.spawnEnemy(st, 'oa_e_88001_88035a', P6FL.guard);
+        st.flags.p6FortuneGuardSpawned = true;
+      }
+    };
+    /* 进入地点：员工通道额外成本提示；遗物室背面进入代价。 */
+    P6F.hooks.enterLocation = function (st, payload) {
+      var inv = payload && payload.inv;
+      var to = payload && payload.to;
+      if (!inv || !to) return;
+      if (to === P6FL.staff && !st.flags.p6StaffEntered) {
+        st.flags.p6StaffEntered = true;
+        E.helpers.log(st, '进入员工通道：相邻地点的调查员须共同花费 4/人线索。');
+      }
+      if (to !== P6FL.relic || st.flags.p6RelicEntered) return;
+      st.flags.p6RelicEntered = true;
+      if (!st.flags.p6Sigil) {
+        E.helpers.takeDamage(st, inv, 1, { direct: true });
+        E.helpers.takeHorror(st, inv, 1, { direct: true });
+      }
+      E.helpers.runTestThen(st, 'will', 4, st.rng || Math.random, { inv: inv }, function (ok) {
+        if (!ok) return;
+        var need = 4 * Math.max(1, p6fLiving(st).length);
+        if (p6fClues(st) >= need) {
+          p6fPayClues(st, need);
+          st.flags.p6RelicRevealed = true;
+          E.helpers.log(st, '遗物室的门被打开了。');
+        }
+      });
+    };
+    /* 议程强制：敌人阶段开始，与 ready 赌场敌人同地点 → +1；击败赌场敌人 → +1。 */
+    P6F.hooks.enemyPhaseStart = function (st) {
+      if (st.phase === 'ended') return;
+      (st.enemies || []).forEach(function (e) {
+        if (!p6fCasino(e) || e.exhausted) return;
+        p6fAt(st, e.location).forEach(function (p) { p6fAlarm(st, p, 1); });
+      });
+    };
+    P6F.hooks.enemyDefeated = function (st, payload) {
+      var e = payload && payload.enemy;
+      if (!e || st.phase === 'ended') return;
+      if (p6fCasino(e) && !e.unique) {
+        var who = (st.players || []).filter(function (p) { return p.id === (payload && payload.inv); })[0];
+        if (who) p6fAlarm(st, who, 1);
+      }
+      if (/88034a/.test(String(e.key || '')) && !st.flags.p6BossUnleashed) {
+        st.flags.p6BossUnleashed = true;
+        E.helpers.spawnEnemy(st, 'oa_e_88001_88034b', P6FL.relic);
+        E.helpers.log(st, '阿巴兰撕下伪装，在遗物室现出真身。');
+      }
+    };
+    /* 议程推进背面。 */
+    P6F.hooks.agendaAdvanced = function (st, payload) {
+      if (!payload || st.phase === 'ended') return;
+      var stage = Number(payload.stage) || 0;
+      if (stage === 1) {
+        if (p6fRes(st) >= 10 * Math.max(1, p6fLiving(st).length)) {
+          st.flags.p6CleanedHouse = true;
+          p6fTask(st, 'cleaned', true);
+          E.helpers.endGame(st, 'win', '你们把赌场赢了个精光，带着情报离开。');
+        }
+      } else if (stage === 2) {
+        if (E.ENEMIES['oa_e_88001_88048']) E.helpers.spawnEnemy(st, 'oa_e_88001_88048', P6FL.roulette);
+        (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
+        E.helpers.log(st, '轮盘连续三次红 19，次元暗影爬行者出现在轮盘赌桌。');
+      } else if (stage === 3) {
+        var picks = ['p6fLightsOut', 'p6fInjuries', 'p6fEntanglement'];
+        var pick = picks[Math.floor((st.rng || Math.random)() * picks.length) % picks.length];
+        st.flags.p6FortuneCard = pick;
+        E.helpers.log(st, '命运的恶意降临：' + ({ p6fLightsOut: '灯火熄灭', p6fInjuries: '不幸受伤', p6fEntanglement: '私人纠葛' })[pick]);
+        if (pick === 'p6fLightsOut') {
+          st.flags.p6LightsOut = true;
+          P6F_PUBLIC.concat(P6F_RESTRICTED).forEach(function (id) {
+            if (st.locations[id] && st.locations[id].inPlay !== false) st.locations[id].lightsOut = true;
+          });
+        }
+        (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
+      } else if (stage === 4) {
+        p6fLiving(st).forEach(function (p) { p.defeated = true; });
+        E.helpers.endGame(st, 'lose', '赌场清场，你们被押进后巷。');
+      }
+    };
+    /* 幕推进背面。 */
+    P6F.hooks.actAdvanced = function (st, payload) {
+      if (!payload || st.phase === 'ended') return;
+      var stage = Number(payload.stage) || 0;
+      if (stage === 1) {
+        (st.players || []).forEach(function (p) { if (p.defeated) p6fAlarm(st, p, 2); });
+        if (p6fRes(st) >= 10 * Math.max(1, p6fLiving(st).length)) {
+          st.flags.p6CleanedHouse = true;
+          p6fTask(st, 'cleaned', true);
+          E.helpers.endGame(st, 'win', '你们满载而归。');
+        }
+      } else if (stage === 2) {
+        var boss = p6fBoss(st);
+        if (boss && /88034a/.test(String(boss.key || ''))) {
+          st.flags.p6BossUnleashed = true;
+          E.helpers.spawnEnemy(st, 'oa_e_88001_88034b', P6FL.relic);
+          st.enemies = (st.enemies || []).filter(function (x) { return x !== boss; });
+          E.helpers.log(st, '阿巴兰翻面，出现在遗物室。');
+        } else if (boss && /88034b/.test(String(boss.key || ''))) {
+          boss.location = P6FL.relic;
+          E.helpers.log(st, '失控的阿巴兰被引到遗物室。');
+        } else if (!boss) {
+          p6fLiving(st).forEach(function (p) {
+            E.helpers.runTestThen(st, 'agi', 3, st.rng || Math.random, { inv: p }, function (ok) {
+              if (!ok) E.helpers.takeDamage(st, p, 2, { direct: true });
+            });
+          });
+        }
+      } else if (stage === 3) {
+        p6fLiving(st).forEach(function (p) { p.defeated = true; });
+        E.helpers.endGame(st, 'win', '你带着时运泉源冲出了赌场。');
+      }
+    };
+    P6F.hooks.investigatorResigned = function (st, payload) {
+      var p = payload && payload.inv;
+      if (!p || st.phase === 'ended') return;
+      if (st.act.stage === 1 && p6fLiving(st).length === 0) {
+        E.helpers.advanceAct(st);
+      } else if (st.act.stage === 2 && st.flags.p6WellspringHolder === p.id) {
+        E.helpers.advanceAct(st);
+      }
+    };
+    /* 触发游戏地点能力后：从时运泉源移除线索（得资源则 2）。 */
+    P6F.hooks.resourceGained = function (st, payload) {
+      var inv = payload && payload.inv;
+      if (!inv || !payload.fromGame) return;
+      if (!st.flags.p6WellspringTaken) {
+        st.flags.p6WellspringClues = Math.max(0, p6fWellspringClues(st) - 2);
+      }
+    };
+    P6F.hooks.alarmRaised = function (st, payload) {
+      var inv = payload && payload.inv;
+      if (!inv) return;
+      var boss = p6fBoss(st);
+      if (boss && Number(inv.alarmLevel) >= 5) boss.hunter = true;
+      (st.enemies || []).forEach(function (e) {
+        if (/88035[abc]/.test(String(e.key || ''))) {
+          if (e.location === inv.location) E.helpers.takeDamage(st, inv, 1, { direct: true });
+        }
+      });
+    };
+    P6F.hooks.playerTurnEnd = function (st, payload) {
+      var inv = payload && payload.inv;
+      if (!inv) return;
+      (inv.threats || []).slice().forEach(function (t) {
+        if (!t.p6fGambler) return;
+        if (!inv.p6fGainedResource) E.helpers.takeHorror(st, inv, 1);
+        E.helpers.runTestThen(st, 'will', 3, st.rng || Math.random, { inv: inv }, function (ok) {
+          if (ok) inv.threats = (inv.threats || []).filter(function (x) { return x !== t; });
+        });
+        inv.p6fGainedResource = false;
+      });
+    };
+    P6F.hooks.roundEnd = function (st) {
+      if (st.phase === 'ended') return;
+      Object.keys(st.flags.p6Spotlight || {}).forEach(function (id) {
+        if (!st.flags.p6Spotlight[id]) return;
+        p6fAt(st, id).forEach(function (p) { p6fAlarm(st, p, 1); });
+        st.flags.p6Spotlight[id] = false;
+        E.helpers.log(st, '秘法聚光灯熄灭。');
+      });
+    };
+    /* 老板办公室：X = 该地点最高警戒等级。 */
+    P6F.shroudModifier = function (st, inv, loc, shroud) {
+      if (loc && loc.id === P6FL.owner) return E.helpers.highestAlarm(st, P6FL.owner);
+      if (loc && loc.lightsOut && st.flags.p6LightsOut) return shroud + 1;
+      return shroud;
+    };
+
+    /* ---------- 地点能力 ---------- */
+    function p6fGameResult(st, inv, cost, count, check) {
+      if ((Number(inv.resources) || 0) < cost) return { text: '资源不足' };
+      inv.resources -= cost;
+      var drawn = p6fDrawIcons(st, count);
+      var gain = check(drawn, st, inv);
+      if (gain > 0) {
+        inv.resources += gain;
+        inv.p6fGainedResource = true;
+        E.helpers.log(st, inv.name + ' 赢得 ' + gain + ' 资源。');
+        return { text: '赢得 ' + gain + ' 资源', gained: gain };
+      }
+      return { text: '这手牌没有赢' };
+    }
+    function p6fRanks(drawn) {
+      return drawn.map(function (d) { return d.icon ? d.icon.rank : 0; }).filter(function (n) { return n > 0; });
+    }
+    function p6fSameRankCount(ranks, n) {
+      var counts = {};
+      ranks.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; });
+      return Object.keys(counts).some(function (k) { return counts[k] >= n; });
+    }
+    function p6fSequential(ranks) {
+      if (ranks.length < 2) return false;
+      var s = ranks.slice().sort(function (a, b) { return a - b; });
+      for (var i = 1; i < s.length; i++) if (s[i] !== s[i - 1] + 1) return false;
+      return true;
+    }
+    function p6fSameSuit(drawn) {
+      var suits = drawn.map(function (d) { return d.icon && d.icon.suit; });
+      return suits.length > 0 && suits.every(function (s) { return s && s === suits[0]; });
+    }
+    P6F.locationAbilitiesFor = function (st, loc, inv) {
+      var list = [];
+      if (!loc || !inv) return list;
+      var id = loc.id;
+      if (id === P6FL.floor || id === P6FL.floorB) {
+        list.push({
+          label: '行动：撤退（Resign）', cost: 1,
+          can: function () { return null; },
+          use: function (s, iv) {
+            iv.resigned = true;
+            E.helpers.log(s, iv.name + ' 离开赌场。');
+            runHooksSafe(s, 'investigatorResigned', { inv: iv });
+            return { text: '撤退' };
+          }
+        });
+        if (id === P6FL.floor) {
+          list.push({
+            label: '行动：把手牌/场上的资产面朝下藏进赌场大厅（每回合一次）', cost: 1,
+            can: function (s, iv) { return iv.p6fStashRound === s.round ? '本回合已藏过' : null; },
+            use: function (s, iv) {
+              var asset = (iv.assets || [])[0];
+              if (!asset) return { text: '没有可藏的资产' };
+              s.flags.p6Stash = s.flags.p6Stash || [];
+              s.flags.p6Stash.push(asset);
+              iv.assets = iv.assets.filter(function (a) { return a !== asset; });
+              iv.p6fStashRound = s.round;
+              return { text: '资产已藏好' };
+            }
+          });
+        }
+      }
+      if (id === P6FL.poker) {
+        list.push({
+          label: '行动：扑克（花 2 资源，翻 5 张）', cost: 1,
+          can: function (s, iv) { return (Number(iv.resources) || 0) < 2 ? '资源不足 2' : null; },
+          use: function (s, iv) {
+            return p6fGameResult(s, iv, 2, 5, function (drawn) {
+              var ranks = p6fRanks(drawn);
+              return (ranks.length === 5 && p6fSequential(ranks)) || p6fSameRankCount(ranks, 3) ? 5 : 0;
+            });
+          }
+        });
+      }
+      if (id === P6FL.roulette) {
+        list.push({
+          label: '行动：轮盘（花 1 资源，猜颜色与点数）', cost: 1,
+          can: function (s, iv) { return (Number(iv.resources) || 0) < 1 ? '资源不足 1' : null; },
+          use: function (s, iv) {
+            if ((Number(iv.resources) || 0) < 1) return { text: '资源不足' };
+            iv.resources -= 1;
+            var color = ['red', 'black'][Math.floor(st.rng ? st.rng() * 2 : Math.random() * 2) % 2];
+            var rank = 1 + Math.floor((st.rng ? st.rng() : Math.random()) * 13) % 13;
+            var one = p6fDrawIcons(s, 1)[0];
+            var hit = one && one.icon && one.icon.rank === rank
+              && (one.icon.suit === 'h' || one.icon.suit === 'd' ? 'red' : 'black') === color;
+            if (hit) { iv.resources += 5; iv.p6fGainedResource = true; }
+            return { text: hit ? '轮盘命中，获得 5 资源' : '轮盘未中' };
+          }
+        });
+      }
+      if (id === P6FL.baccarat) {
+        list.push({
+          label: '行动：百家乐（花 2 资源，猜玩家/庄家/和）', cost: 1,
+          can: function (s, iv) { return (Number(iv.resources) || 0) < 2 ? '资源不足 2' : null; },
+          use: function (s, iv) {
+            if ((Number(iv.resources) || 0) < 2) return { text: '资源不足' };
+            iv.resources -= 2;
+            var picked = ['player', 'banker', 'tie'][Math.floor((st.rng ? st.rng() : Math.random()) * 3) % 3];
+            var two = p6fDrawIcons(s, 2);
+            var sum = p6fRanks(two).reduce(function (a, b) { return a + b; }, 0);
+            var result = sum > 18 ? 'player' : (sum < 18 ? 'banker' : 'tie');
+            if (result === picked) { iv.resources += 4; iv.p6fGainedResource = true; }
+            return { text: result === picked ? '押中，获得 4 资源' : '庄家收走赌注' };
+          }
+        });
+      }
+      if (id === P6FL.slots) {
+        list.push({
+          label: '行动：拉霸（花 1 资源，翻 3 张）', cost: 1,
+          can: function (s, iv) { return (Number(iv.resources) || 0) < 1 ? '资源不足 1' : null; },
+          use: function (s, iv) {
+            return p6fGameResult(s, iv, 1, 3, function (drawn) {
+              var suits = drawn.map(function (d) { return d.icon && d.icon.suit; });
+              var ranks = p6fRanks(drawn);
+              return (suits.length === 3 && suits.every(function (x) { return x && x === suits[0]; })) || p6fSameRankCount(ranks, 3) ? 3 : 0;
+            });
+          }
+        });
+      }
+      if (id === P6FL.high || id === P6FL.highB) {
+        list.push({
+          label: '行动：高注赌桌（花 4 资源，翻 5 张）', cost: 1,
+          can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : null; },
+          use: function (s, iv) {
+            if ((Number(iv.resources) || 0) < 4) return { text: '资源不足' };
+            p6fTask(s, 'highRoller', true);
+            var r = p6fGameResult(s, iv, 4, 5, function (drawn) {
+              var ranks = p6fRanks(drawn);
+              return p6fSameSuit(drawn) || (ranks.length === 5 && p6fSequential(ranks)) || p6fSameRankCount(ranks, 4) ? 8 : 0;
+            });
+            if (id === P6FL.highB && r.gained) p6fTask(s, 'medallion', true);
+            return r;
+          }
+        });
+      }
+      if (id === P6FL.lounge || id === P6FL.loungeB) {
+        list.push({
+          label: '行动：在交谊厅找通风口（敏捷 3）', cost: 1,
+          can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : (s.flags.p6VentFound ? '已找到通风口' : null); },
+          use: function (s, iv) {
+            E.helpers.runTestThen(s, 'agi', 3, s.rng || Math.random, { inv: iv }, function (ok) {
+              if (!ok) return;
+              s.flags.p6VentFound = true;
+              p6fTask(s, 'vent', true);
+              E.helpers.log(s, '找到了通往守卫室的通风口。');
+            });
+            return { text: '寻找通风口' };
+          }
+        });
+        if (st.flags.p6VentFound) {
+          list.push({
+            label: '行动：通风口潜入守卫室（共同 2/人线索，每局一次）', cost: 1,
+            can: function (s) {
+              if (s.flags.p6VentOpen) return '通风口已打开';
+              var need = 2 * Math.max(1, p6fLiving(s).length);
+              return p6fClues(s) < need ? '线索不足 ' + need : null;
+            },
+            use: function (s) {
+              var need = 2 * Math.max(1, p6fLiving(s).length);
+              if (!p6fPayClues(s, need)) return { text: '线索不足' };
+              s.flags.p6VentOpen = true;
+              if (s.locations[P6FL.staff]) { s.locations[P6FL.staff].inPlay = true; s.locations[P6FL.staff].revealed = true; }
+              var g = s.locations[P6FL.guard];
+              if (g && g.links && g.links.indexOf(P6FL.lounge) < 0) g.links.push(P6FL.lounge);
+              if (s.locations[P6FL.lounge].links.indexOf(P6FL.guard) < 0) s.locations[P6FL.lounge].links.push(P6FL.guard);
+              E.helpers.log(s, '通风口打开：交谊厅与守卫室相通。');
+              return { text: '从通风口潜入' };
+            }
+          });
+        }
+      }
+      if (id === P6FL.staff) {
+        list.push({
+          label: '行动：把员工制服穿上（需先取得制服）', cost: 1,
+          can: function (s) { return p6fTask(s, 'uniform') ? null : '还没有员工制服'; },
+          use: function (s, iv) {
+            p6fTask(s, 'guard', true);
+            p6fTask(s, 'uniform', true);
+            E.helpers.log(s, '穿上制服，守卫室的人不再多看你一眼。');
+            return { text: '伪装成守卫' };
+          }
+        });
+      }
+      if (id === P6FL.security) {
+        list.push({
+          label: '行动：监视员工（翻 1/2/3 张）', cost: 1,
+          can: function () { return null; },
+          use: function (s) {
+            var n = 1 + Math.floor((s.rng ? s.rng() : Math.random()) * 3) % 3;
+            var drawn = p6fDrawIcons(s, n);
+            var ranks = p6fRanks(drawn);
+            var enemyRanks = (s.enemies || []).map(function (e) { return p6fIconOf(e) ? p6fIconOf(e).rank : 0; });
+            if (ranks.some(function (r) { return enemyRanks.indexOf(r) >= 0; })) p6fTask(s, 'observed', true);
+            if (ranks.reduce(function (a, b) { return a + b; }, 0) >= 19) {
+              var top = (s.encounter.discard || []).pop();
+              if (top) { s.encounter.deck = s.encounter.deck || []; s.encounter.deck.push(top); }
+            }
+            return { text: '监视员工' };
+          }
+        });
+        list.push({
+          label: '行动：恢复供电（花 1/人线索）', cost: 1,
+          can: function (s) { return s.flags.p6LightsOut ? null : '现在没有停电'; },
+          use: function (s) {
+            var need = Math.max(1, p6fLiving(s).length);
+            if (!p6fPayClues(s, need)) return { text: '线索不足' };
+            st.pendingChoice = {
+              id: 'p6f-power', kind: 'p6fPower', inv: inv.id, invName: inv.name,
+              title: '恢复供电', text: '选择恢复主厅或员工区。',
+              options: [{ key: 'public', label: '主厅（公共场所）' }, { key: 'restricted', label: '员工区（管制区）' }]
+            };
+            return { text: '选择恢复区域' };
+          }
+        });
+      }
+      if (id === P6FL.guard) {
+        list.push({
+          label: '行动：伪装成守卫（需无敌人、无线索、已有制服）', cost: 1,
+          can: function (s) {
+            var e = (s.enemies || []).filter(function (x) { return x.location === P6FL.guard; });
+            if (e.length) return '守卫室还有敌人';
+            if ((Number(loc.clues) || 0) > 0) return '守卫室还有线索';
+            if (!p6fTask(s, 'uniform')) return '还没有员工制服';
+            return null;
+          },
+          use: function (s, iv) {
+            p6fTask(s, 'guard', true);
+            E.helpers.log(s, '你穿上制服，大摇大摆地走过守卫室。');
+            return { text: '伪装成守卫' };
+          }
+        });
+      }
+      if (id === P6FL.owner) {
+        list.push({
+          label: '行动：取得阿巴兰的印记（无线索时）', cost: 1,
+          can: function () { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : (st.flags.p6Sigil ? '已取得' : null); },
+          use: function (s) {
+            s.flags.p6Sigil = true;
+            p6fTask(s, 'sigil', true);
+            return { text: '取得印记' };
+          }
+        });
+        if (!st.flags.p6Keys) {
+          list.push({
+            label: '行动：偷阿巴兰的钥匙（敏捷 3，翻红牌）', cost: 1,
+            can: function () { return null; },
+            use: function (s, iv) {
+              E.helpers.runTestThen(s, 'agi', 3, s.rng || Math.random, { inv: iv }, function (ok) {
+                if (!ok) { p6fAlarm(s, iv, 1); return; }
+                var one = p6fDrawIcons(s, 1)[0];
+                if (one && one.icon && (one.icon.suit === 'h' || one.icon.suit === 'd')) {
+                  s.flags.p6Keys = true;
+                  p6fTask(s, 'keys', true);
+                  E.helpers.log(s, '你摸到了阿巴兰的钥匙。');
+                }
+              });
+              return { text: '尝试偷钥匙' };
+            }
+          });
+        }
+      }
+      if (id === P6FL.counting) {
+        list.push({
+          label: '行动：取得金库图纸（共同 10/人资源，有通风口则 5/人）', cost: 1,
+          can: function (s) {
+            var need = (s.flags.p6VentFound ? 5 : 10) * Math.max(1, p6fLiving(s).length);
+            return p6fRes(s) < need ? '资源不足 ' + need : null;
+          },
+          use: function (s) {
+            var need = (s.flags.p6VentFound ? 5 : 10) * Math.max(1, p6fLiving(s).length);
+            if (!p6fPayRes(s, need)) return { text: '资源不足' };
+            p6fTask(s, 'schematic', true);
+            s.flags.p6Schematic = true;
+            return { text: '取得图纸' };
+          }
+        });
+      }
+      if (id === P6FL.vault) {
+        list.push({
+          label: '行动：金库门（翻牌决定去向，有图纸可重抽两次）', cost: 1,
+          can: function (s) {
+            return p6fTaskCount(s, P6F_TASK2) >= 4 ? null : '任务不足 4 项，金库门打不开';
+          },
+          use: function (s, iv) {
+            if (p6fTaskCount(s, P6F_TASK2) < 4) return { text: '任务不足 4 项，金库门打不开' };
+            var one = p6fDrawIcons(s, 1)[0];
+            var suit = one && one.icon ? one.icon.suit : 's';
+            var dest = (suit === 'c' || suit === 's') ? P6FL.guard : (suit === 'h' ? P6FL.lounge : P6FL.baccarat);
+            iv.location = dest;
+            E.helpers.log(s, iv.name + ' 穿过金库门，来到 ' + ((s.locations[dest] || {}).name || dest) + '。');
+            return { text: '穿过金库门' };
+          }
+        });
+        list.push({
+          label: '行动：开启遗物室（共同 4/人线索，意志或敏捷 4）', cost: 1,
+          can: function (s) {
+            var need = 4 * Math.max(1, p6fLiving(s).length);
+            return p6fClues(s) < need ? '线索不足 ' + need : null;
+          },
+          use: function (s, iv) {
+            var need = 4 * Math.max(1, p6fLiving(s).length);
+            if (!p6fPayClues(s, need)) return { text: '线索不足' };
+            if (!s.flags.p6Sigil) E.helpers.takeDamage(s, iv, 1, { direct: true }), E.helpers.takeHorror(s, iv, 1, { direct: true });
+            E.helpers.runTestThen(s, 'will', 4, s.rng || Math.random, { inv: iv }, function (ok) {
+              if (!ok) return;
+              s.flags.p6RelicRevealed = true;
+              if (s.locations[P6FL.relic]) { s.locations[P6FL.relic].inPlay = true; s.locations[P6FL.relic].revealed = true; }
+              E.helpers.log(s, '遗物室的门开了。');
+            });
+            return { text: '开启遗物室' };
+          }
+        });
+      }
+      if (id === P6FL.relic) {
+        list.push({
+          label: '行动：取得时运泉源（无线索时）', cost: 1,
+          can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : (s.flags.p6WellspringTaken ? '已被取走' : null); },
+          use: function (s, iv) {
+            p6fTakeWellspring(s, iv);
+            if (s.act.stage === 1) E.helpers.advanceAct(s);
+            return { text: '取得时运泉源' };
+          }
+        });
+      }
+      return list;
+    };
+    /* 幕推进时也要跑剧本钩子（撤离时的 investigatorResigned）。 */
+    function runHooksSafe(st, name, payload) {
+      if (E.helpers && E.helpers.runScenarioHook) return E.helpers.runScenarioHook(st, name, payload);
+      return null;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
   /* The Key Council · 钥匙议会 (09694)                                  */
   /* ------------------------------------------------------------------ */
   var p6CouncilSc = E.SCENARIOS.oa_09694;

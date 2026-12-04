@@ -190,6 +190,7 @@ function hasLocAbility(s, locId, loc) {
   if (loc && loc.investigateAbility) return true;
   if (loc && loc.retreatAbility) return true;
   if (typeof s.locationAbilityFor === 'function') return true;
+  if (typeof s.locationAbilitiesFor === 'function') return true;
   if (s.locationAbilities && s.locationAbilities[locId]) return true;
   if (loc && s.locationAbilities) {
     for (const [k, v] of Object.entries(s.locationAbilities)) {
@@ -216,7 +217,7 @@ function officialStatsMissing(c, e, label, flags) {
   const t = c.text || '';
   const kw = [
     ['生成', () => e.spawn || e.spawnAt || e.spawnAnyEmpty || e.spawnAnyTrait || e.spawnNearestTrait],
-    ['猎手', () => e.hunter || e.golemHunter], ['反击', () => e.retaliate], ['警戒', () => e.alert],
+    ['猎手', () => e.hunter || e.golemHunter], ['反击', () => e.retaliate], ['警戒', () => e.alert || e.alarmScaling],
     ['冷漠', () => e.aloof], ['庞大', () => e.massive], ['藏匿|隐匿', () => e.concealed],
     ['巡逻', () => e.patrolTarget || e.patrolChoice],
     ['不能进行趁乱攻击|不能趁乱攻击', () => e.noAoO],
@@ -238,7 +239,7 @@ function officialTreacheryFlags(c, item, flags) {
   const t = clean(c.text);
   if (!t) return;
   if (/险境|Peril/.test(t) && !(item && (item.peril || item.perilous))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Peril未接线' });
-  if (/涌动|Surge/.test(t) && !(item && (item.surge || item.surgeIfNoClues || item.surgeIf))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Surge未接线' });
+  if (/涌动|Surge/.test(t) && !(item && (item.surge || item.surgeIfNoClues || item.surgeIf || item.conditionalSurge))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Surge未接线' });
   if (/附加|附属|Attach/.test(t) && !(item && (item.attach || item.effect || item.ops || item.custom))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: '地点/敌人附属未实现' });
   if (/藏匿|隐匿|Hidden|Concealed/.test(t) && !(item && (item.hidden || item.concealed))) flags.ruleGaps.push({ id: c.id, name: c.name, kind: 'Hidden/Concealed未接线' });
   const simpleOnly = item && !item.effect && !item.ops && !item.custom && !item.action && !item.test && !item.doom;
@@ -293,7 +294,7 @@ for (const off of idx.scenarios || []) {
   if (s.fidelity === 'engine' || s.fidelity === 'demo') flags.ruleGaps.push({ kind: '保真标记为 ' + s.fidelity });
   if (timely(how)) flags.ruleGaps.push({ kind: 'how 自述近似/通用/未逐条' });
   if (!Object.keys(s.hooks || {}).length) flags.processGaps.push({ kind: '无 scenario hooks' });
-  if (!s.setup || !s.setup.length) flags.processGaps.push({ kind: '无显式 setup 步骤' });
+  if ((!s.setup || !s.setup.length) && !hasHook(s, 'setup')) flags.processGaps.push({ kind: '无显式 setup 步骤' });
   const groups = [['acts', off.acts], ['agendas', off.agendas], ['locations', off.locations], ['enemies', off.enemies], ['treacheries', off.treacheries]];
   row.detail.official = {}; row.detail.present = {};
   for (const [g, arr] of groups) {
@@ -363,7 +364,7 @@ for (const [key, s] of Object.entries(E.SCENARIOS || {})) {
   if (s.fidelity === 'engine' || s.fidelity === 'demo') flags.ruleGaps.push({ kind: '保真标记为 ' + s.fidelity });
   if (timely(s.how)) flags.ruleGaps.push({ kind: 'how 自述近似/通用/未逐条' });
   if (!Object.keys(s.hooks || {}).length) flags.processGaps.push({ kind: '无 scenario hooks' });
-  if (!s.setup || !s.setup.length) flags.processGaps.push({ kind: '无显式 setup 步骤' });
+  if ((!s.setup || !s.setup.length) && !hasHook(s, 'setup')) flags.processGaps.push({ kind: '无显式 setup 步骤' });
   if (!testHit(key.replace(/^oa_/, ''), key, s.name)) flags.processGaps.push({ kind: '无该剧本专项测试引用' });
   const row = { id: key.replace(/^oa_/, ''), key, name: s.name || key, fidelity: s.fidelity, flags, flagsCount: flags.ruleGaps.length + flags.mismatch.length + flags.keywordGaps.length + flags.missingVictory.length, test: testHit(key.replace(/^oa_/, ''), key, s.name), extra: true,
     detail: { present: { acts: (s.act || []).length, agendas: (s.agenda || []).length, locations: Object.keys(s.locations || {}).length, enemies: Object.keys(s.enemies || {}).length, encounters: (s.encounters || []).length }, official: { acts: 0, agendas: 0, locations: 0, enemies: 0, treacheries: 0 } } };
