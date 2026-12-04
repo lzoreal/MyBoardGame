@@ -204,7 +204,15 @@ console.log('\n== 血色监视者 ==');
 {
   const __rand = Math.random; Math.random = () => 0.2;
   const st = mk(2);
-  H.spawnEnemy(st, WATCHER, MAYO);
+  const w = H.spawnEnemy(st, WATCHER, MAYO);
+  eq('监视者生命为5[每人]（2人=10）', [w.maxHealth, w.health], [10, 10]);
+  eq('监视者胜利2点', w.victory, 2);
+  ok('监视者为人形/同志会/精英', /同志会/.test(String(w.traits)) && w.elite === true);
+  const lcr = H.spawnEnemy(st, LCR, MAYO);
+  eq('红衣女郎3战/5闪/2血/1伤1恐', [lcr.fight, lcr.evade, lcr.maxHealth, lcr.damage, lcr.horror], [3, 5, 2, 1, 1]);
+  eq('红衣女郎胜利1点', lcr.victory, 1);
+  ok('红衣女郎带同志会特性', /同志会/.test(String(lcr.traits)));
+  st.enemies = [w];
   H.runScenarioHook(st, 'enemyPhaseEnd', {});
   eq('重整的监视者触发逐人选择', st.pendingChoice && st.pendingChoice.id, 'sgWatcher');
   eq('第一名调查员选择', st.pendingChoice && st.pendingChoice.inv, st.players[0].id);

@@ -83,7 +83,20 @@
         var ng = E.ENEMIES && E.ENEMIES[NG];
         if (ng) { ng.doubleFightPenalty = true; }
         var wt = E.ENEMIES && E.ENEMIES[WATCHER];
-        if (wt) { wt.elite = true; wt.retaliate = true; }
+        if (wt) {
+            wt.elite = true; wt.retaliate = true;
+            /* 09563：5[每人]生命、胜利2、人形/同志会/精英。 */
+            wt.healthPerInvestigator = true;
+            wt.victory = 2;
+            if (!wt.traits) wt.traits = '人形. 同志会. 精英';
+        }
+        var lc = E.ENEMIES && E.ENEMIES[LCR];
+        if (lc) {
+            /* 09557：胜利1、精英，人形/同志会。 */
+            lc.elite = true;
+            lc.victory = 1;
+            if (!lc.traits) lc.traits = '人形. 同志会. 精英';
+        }
     }
     function makeShadow(st, key) {
         var base = (E.ENEMIES || {})[key] || {};
