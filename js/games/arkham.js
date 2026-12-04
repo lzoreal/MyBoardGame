@@ -2731,6 +2731,7 @@ window.ArkhamEngine = (function () {
       .filter((p) => {
         const req = { inv: p, enemy: enemy, blocked: false };
         runHooks('investigatorWouldEngage', state, req);
+        runScenarioHook(state, 'investigatorWouldEngage', req);
         if (req.blocked) log(state, enemy.name + ' 与' + p.name + '的交战被阻止');
         return !req.blocked;
       })
@@ -3764,6 +3765,7 @@ window.ArkhamEngine = (function () {
     });
     livingPlayers(state).forEach((inv) => {
       readyAssets(inv);
+      runScenarioHook(state, 'investigatorUpkeepReady', { inv: inv });
       const hereUpkeep = state.locations[inv.location] || {};
       const scUp = SCENARIOS[state.scenario] || {};
       const scUpNoDraw = scUp.upkeepDrawBlocked || (scUp.hooks && scUp.hooks.upkeepDrawBlocked);
@@ -3874,7 +3876,11 @@ window.ArkhamEngine = (function () {
   }
 
   function readyAssets(inv) {
-    (inv.assetInstances || []).forEach((a) => { a.exhausted = false; });
+    (inv.assetInstances || []).forEach((a) => {
+      /* 卡面写「维持阶段可选择不让其就绪」的支援，用 p6NoReady 保持横置一次。 */
+      if (a.p6NoReady) { a.p6NoReady = false; return; }
+      a.exhausted = false;
+    });
   }
 
   function frozenExtra(state, inv, type) {

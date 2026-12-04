@@ -7306,6 +7306,195 @@ if (!ok) {
         }
       });
     });
+    /* ---------- 88033 现金车（剧情支援，3 血）；88044 伊莎玛拉玩家卡；88045 泉源钥匙 ---------- */
+    E.registerContent({
+      cards: {
+        '88033': {
+          id: '88033', name: '现金车 Cash Cart', type: 'asset', cost: 0, slot: '', traits: '赌场',
+          text: '快速：把现金车移动到相邻地点。反应：当一个敌人将与你交战或进入你的地点时，对现金车造成 1 点伤害；直到本回合结束，此地的敌人不能与你交战。强制：当现金车被击败时，记住你「避开了视线」，并把现金车移出游戏。'
+        },
+        '88044': {
+          id: '88044', name: '伊莎玛拉·奥多涅斯（火炬歌手）', type: 'asset', cost: 3, slot: 'Ally',
+          unique: true, healthSoak: 1, sanitySoak: 3, will: 1, traits: '盟友. 表演者',
+          actionEffect: 'p6fIsamaraHold', actionCost: 0, exhaust: true, fast: true, actionLabel: '快速：锁定一名敌人',
+          text: '你得到 +1 意志。维持阶段你可以选择不让伊莎玛拉就绪。快速：横置伊莎玛拉并受到 1 点恐惧伤害——选择你所在地点或相邻地点的一名非精英敌人，该敌人直到伊莎玛拉就绪或离场前不能移动。'
+        },
+        '88045': {
+          id: '88045', name: '命运的泉源 The Wellspring of Fortune', type: 'asset', cost: 0, slot: '',
+          traits: '稳定', text: 'Shift——本回合下一次技能检定中，进行检定的调查员额外揭示一枚混沌标记，择一结算并忽略另一枚。然后将这把钥匙翻到不稳定面。'
+        }
+      }
+    });
+    function p6fCashCart(st) {
+      return (st.storyAssets || []).filter(function (a) { return a && a.key === 'p6CashCart'; })[0] || null;
+    }
+    function p6fWellspringKey(st) {
+      return (st.storyAssets || []).filter(function (a) { return a && a.key === 'p6WellspringKey'; })[0] || null;
+    }
+    function p6fCashDamage(st, n) {
+      var cart = p6fCashCart(st);
+      if (!cart) return false;
+      cart.health = Math.max(0, (Number(cart.health) || 0) - (Number(n) || 0));
+      E.helpers.log(st, '现金车受到 ' + n + ' 点伤害（剩余 ' + cart.health + '）。');
+      if (cart.health <= 0) {
+        cart.health = 0;
+        st.flags.p6OutOfSight = true;
+        st.storyAssets = (st.storyAssets || []).filter(function (a) { return a !== cart; });
+        E.helpers.log(st, '现金车被击毁：记住「你避开了视线」，把现金车移出游戏。');
+      }
+      return true;
+    }
+    function p6fIsamaraInst(inv) {
+      return ((inv && inv.assetInstances) || []).filter(function (a) { return a.id === '88044'; })[0] || null;
+    }
+    function p6fReleaseHeld(st, holderKey) {
+      (st.enemies || []).forEach(function (e) {
+        if (!e || e.p6HeldBy !== holderKey) return;
+        e.cannotMove = false;
+        delete e.p6HeldBy;
+        E.helpers.log(st, e.name + ' 恢复行动。');
+      });
+    }
+    E.registerAssetEffect('p6fIsamaraHold', function (st, inv, card, inst, rng) {
+      var soak = ((inv.soakAssets || []).filter(function (s) { return s.id === '88044'; })[0]) || null;
+      if (soak && (Number(soak.sanity) || 0) <= 0) {
+        E.helpers.log(st, '伊莎玛拉已经没有恐惧可承受了。');
+        return;
+      }
+      if (soak) soak.sanity = Math.max(0, (Number(soak.sanity) || 0) - 1);
+      var cands = (st.enemies || []).filter(function (e) {
+        if (!e || e.elite || (Number(e.health) || 0) <= 0) return false;
+        if (e.location === inv.location) return true;
+        return p6fDist(st, inv.location, e.location) === 1;
+      });
+      if (!cands.length) {
+        E.helpers.log(st, '附近没有非精英敌人可锁定。');
+        return;
+      }
+      var picked = false;
+      if (cands.length === 1) picked = true;
+      if (picked) {
+        cands[0].cannotMove = true;
+        cands[0].p6HeldBy = '88044';
+        E.helpers.log(st, castLock(st, inv, cands[0]));
+        return;
+      }
+      E.helpers.queueChoice(st, {
+        id: 'p6isa-' + inv.id, kind: 'custom', inv: inv.id, invName: inv.name,
+        title: '伊莎玛拉的注视', text: '选择一名非精英敌人，直到伊莎玛拉就绪前不能移动。',
+        options: cands.map(function (e) { return { key: 'p6isa:' + e.id, label: e.name }; }),
+        data: { kind: 'p6IsamaraHold', invId: inv.id, holder: '88044' }
+      });
+    });
+    function castLock(st, inv, e) {
+      return '伊莎玛拉锁定 ' + e.name + '：它直到她准备好前不能移动。';
+    }
+    /* 现金车反应：敌人将与你交战时，挡下并停用本地交战。 */
+    P6F.hooks.investigatorWouldEngage = function (st, req) {
+      if (!req || !req.inv || !req.enemy) return;
+      var inv = req.inv, e = req.enemy;
+      var cart = p6fCashCart(st);
+      if (!cart || (Number(cart.health) || 0) <= 0) return;
+      if (String(cart.location) !== String(inv.location)) return;
+      if (String(e.location) !== String(inv.location)) return;
+      if (Number(inv.p6CashWardRound) === Number(st.round) && String(inv.p6CashWardLoc) === String(inv.location)) {
+        req.blocked = true;
+        return;
+      }
+      req.blocked = true;
+      E.helpers.queueChoice(st, {
+        id: 'p6cart-' + e.id, kind: 'custom', inv: inv.id, invName: inv.name,
+        title: '现金车', text: e.name + ' 即将与你交战。是否让现金车挡下（受 1 点伤害，本轮此地敌人不能与你交战）？',
+        options: [{ key: 'p6cart:yes', label: '挡下（现金车受 1 伤）' }, { key: 'p6cart:no', label: '不用，正常交战' }],
+        data: { kind: 'p6CartWard', invId: inv.id, enemyId: e.id }
+      });
+    };
+    /* 伊莎玛拉就绪时解除锁定。 */
+    P6F.hooks.investigatorUpkeepReady = function (st, payload) {
+      var inv = payload && payload.inv;
+      if (!inv) return;
+      var inst = p6fIsamaraInst(inv);
+      if (inst && !inst.exhausted) p6fReleaseHeld(st, '88044');
+    };
+    /* 泉源钥匙 Shift：稳定面择一，不稳定面同时结算。 */
+    P6F.revealAnotherToken = function (st, token, inv) {
+      var shift = st.flags.p6Shift;
+      if (!shift || shift.mode !== 'both') return false;
+      if (Number(shift.round) !== Number(st.round)) { st.flags.p6Shift = null; return false; }
+      st.flags.p6Shift = null;
+      var key = p6fWellspringKey(st);
+      if (key) key.side = 'stable';
+      E.helpers.log(st, '泉源钥匙（不稳定面）：本次检定额外揭示一枚并同时结算。');
+      return true;
+    };
+    P6F.testTokenOptions = function (st, flow, inv) {
+      var shift = st.flags.p6Shift;
+      if (!shift || shift.mode !== 'choose') return null;
+      if (Number(shift.round) !== Number(st.round)) { st.flags.p6Shift = null; return null; }
+      var tk2 = E.helpers.pickToken(st, (flow && flow.rng) || Math.random);
+      var mod2 = E.helpers.tokenSkillMod(st, tk2, inv);
+      shift.second = tk2;
+      shift.secondMod = mod2;
+      return [
+        { key: 'scn:p6shift:second', label: '改用新标记 ' + E.helpers.tokenText(tk2) },
+        { key: 'scn:p6shift:keep', label: '保留原标记 ' + E.helpers.tokenText((flow && flow.token) || 'none') }
+      ];
+    };
+    P6F.testTokenChoice = function (st, flow, inv, choice) {
+      var shift = st.flags.p6Shift;
+      if (!shift) return;
+      if (choice === 'scn:p6shift:second' && shift.second) {
+        flow.token = shift.second;
+        flow.mod = Number(shift.secondMod) || 0;
+        flow.tokenSymbol = flow.token;
+        E.helpers.log(st, '泉源钥匙：改用 ' + E.helpers.tokenText(shift.second) + ' 结算。');
+      } else if (choice === 'scn:p6shift:keep') {
+        E.helpers.log(st, '泉源钥匙：保留原标记。');
+      } else {
+        return;
+      }
+      st.flags.p6Shift = null;
+    };
+    P6F.storyAbilityFor = function (st, sa, inv) {
+      if (!sa || !inv) return null;
+      if (sa.key === 'p6CashCart') {
+        if (String(sa.location) !== String(inv.location)) return null;
+        return {
+          label: '快速：移到相邻地点', cost: 0,
+          can: function () { return null; },
+          use: function (s) {
+            var links = ((s.locations[sa.location] || {}).links || []).slice();
+            if (!links.length) return { text: '没有相邻地点' };
+            E.helpers.queueChoice(s, {
+              id: 'p6cartmove', kind: 'custom', inv: inv.id, invName: inv.name,
+              title: '现金车', text: '把现金车移动到哪一个相邻地点？',
+              options: links.map(function (id) { return { key: 'p6cartmv:' + id, label: (s.locations[id] || {}).name || id }; }),
+              data: { kind: 'p6CartMove', key: 'p6CashCart' }
+            });
+            return { text: '现金车准备移动' };
+          }
+        };
+      }
+      if (sa.key === 'p6WellspringKey') {
+        var stable = sa.side !== 'unstable';
+        return {
+          label: stable ? 'Shift：下一次检定多揭示一枚并择一' : 'Shift：下一次检定同时结算两枚',
+          cost: 0,
+          can: function (s) {
+            if (Number(s.flags.p6ShiftRound) === Number(s.round)) return '本轮已经触发过 Shift';
+            return null;
+          },
+          use: function (s) {
+            s.flags.p6ShiftRound = s.round;
+            s.flags.p6Shift = { mode: stable ? 'choose' : 'both', round: s.round };
+            sa.side = stable ? 'unstable' : 'stable';
+            E.helpers.log(s, stable ? '泉源钥匙翻到不稳定面：下一次检定多揭示一枚并择一。' : '泉源钥匙翻到稳定面：下一次检定同时结算两枚。');
+            return { text: 'Shift' };
+          }
+        };
+      }
+      return null;
+    };
     function p6fMuscleReaction(st, inv, dead) {
       var inst = p6fRoleInst(inv, '88029');
       if (!inst || inst.exhausted) return;
@@ -7387,7 +7576,14 @@ if (!ok) {
       st.flags.p6WellspringTaken = true;
       st.flags.p6WellspringHolder = inv.id;
       inv.p6FortuneRelic = true;
-      E.helpers.log(st, inv.name + ' 控制了时运泉源。');
+      st.storyAssets = st.storyAssets || [];
+      if (!p6fWellspringKey(st)) {
+        st.storyAssets.push({
+          key: 'p6WellspringKey', cardId: '88045', name: '命运的泉源', global: true, side: 'stable',
+          controller: inv.id, traits: '稳定'
+        });
+      }
+      E.helpers.log(st, inv.name + ' 控制了时运泉源，并取得钥匙「命运的泉源」。');
     }
 
     /* ---------- 敌人：数值、关键词与巡逻方向（顺时针 +1 / 逆时针 -1） ---------- */
@@ -7686,6 +7882,15 @@ if (!ok) {
       });
       st.flags.p6IsamaraTaken = false;
       st.flags.p6IsamaraMesmerized = false;
+      st.flags.p6OutOfSight = false;
+      st.flags.p6ShiftRound = 0;
+      st.flags.p6Shift = null;
+      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6CashCart'; });
+      var startLoc = (p6fLiving(st)[0] || {}).location || P6FL.floor;
+      st.storyAssets.push({
+        key: 'p6CashCart', cardId: '88033', name: '现金车', location: startLoc,
+        health: 3, maxHealth: 3, traits: '赌场', story: true
+      });
     };
     /* 进入地点：员工通道额外成本提示；遗物室背面进入代价。 */
     P6F.hooks.enterLocation = function (st, payload) {
@@ -7959,6 +8164,49 @@ if (!ok) {
             E.helpers.takeHorror(st, inv, 1, { direct: true });
           });
         }
+      } else if (data.kind === 'p6CartWard') {
+        var cw = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        var foe = (st.enemies || []).filter(function (e) { return e.id === data.enemyId; })[0];
+        if (!cw) return;
+        if (pick === 'p6cart:yes') {
+          p6fCashDamage(st, 1);
+          cw.p6CashWardRound = Number(st.round);
+          cw.p6CashWardLoc = cw.location;
+          E.helpers.log(st, '现金车挡下了交战：本轮此地的敌人不能与' + (cw.name || '调查员') + '交战。');
+        } else if (foe && foe.location === cw.location) {
+          foe.engagedWith = (foe.engagedWith || []).concat([cw.id]);
+          foe.engaged = true;
+          E.helpers.log(st, foe.name + ' 与' + (cw.name || '调查员') + '正常交战。');
+        }
+      } else if (data.kind === 'p6IsamaraHold') {
+        var held = (st.enemies || []).filter(function (e) { return 'p6isa:' + e.id === pick; })[0];
+        if (!held) return;
+        held.cannotMove = true;
+        held.p6HeldBy = data.holder || '88044';
+        E.helpers.log(st, '伊莎玛拉锁定 ' + held.name + '：直到她就绪前不能移动。');
+      } else if (data.kind === 'p6CartMove') {
+        var mt = /^p6cartmv:(.+)$/.exec(String(pick || ''));
+        var cart = p6fCashCart(st);
+        if (!cart || !mt) return;
+        if (st.locations[mt[1]]) {
+          cart.location = mt[1];
+          E.helpers.log(st, '现金车移动到 ' + ((st.locations[mt[1]] || {}).name || mt[1]) + '。');
+        }
+      } else if (data.kind === 'p6Grifter') {
+        var gi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!gi) return;
+        if (pick === 'p6grit:skip') { p6fGameSettle(st, gi, data.baseGain); return; }
+        var ginst = p6fRoleInst(gi, '88031');
+        if (ginst) ginst.exhausted = true;
+        if (pick === 'p6grit:calm') {
+          E.helpers.reduceAlarm(st, gi, 1);
+          p6fGameSettle(st, gi, data.baseGain);
+          return;
+        }
+        p6fAlarm(st, gi, 1);
+        var chIcon = { suit: data.suit, rank: Number(data.rank) || 0 };
+        E.helpers.log(st, '“骗子”：把一张已弃置图标改为 ' + p6fIconText(chIcon) + '。');
+        p6fGameSettle(st, gi, data.bestGain);
       }
     };
     /* 私人纠葛 88027：敌人阶段结束时累积，满 6 点爆发。 */
@@ -8004,13 +8252,58 @@ if (!ok) {
       inv.resources -= cost;
       var drawn = p6fDrawIcons(st, count);
       var gain = check(drawn, st, inv);
-      if (gain > 0) {
-        inv.resources += gain;
+      /* 88031「骗子」：检查游戏图标时横置，可 +1 警戒改写一张图标，或 -1 警戒。 */
+      var grit = p6fRoleInst(inv, '88031');
+      if (grit && !grit.exhausted) {
+        var best = p6fGrifterBest(drawn, check, st, inv);
+        var queued = E.helpers.queueChoice(st, {
+          id: 'p6grit-' + inv.id, kind: 'custom', inv: inv.id, invName: inv.name,
+          title: '“骗子”',
+          text: '本手牌当前赢得 ' + gain + ' 资源。是否横置「骗子」改写一张图标，或调整警戒？',
+          options: [
+            { key: 'p6grit:change', label: '警戒 +1，把一张图标改为 ' + p6fIconText(best.icon) + (best.gain > gain ? '（可赢 ' + best.gain + '）' : '') },
+            { key: 'p6grit:calm', label: '警戒 -1' },
+            { key: 'p6grit:skip', label: '不用' }
+          ],
+          data: {
+            kind: 'p6Grifter', invId: inv.id, baseGain: gain, bestGain: best.gain,
+            idx: best.idx, suit: best.icon.suit, rank: best.icon.rank
+          }
+        });
+        if (queued) return { text: '检查游戏图标，等待「骗子」结算' };
+      }
+      return p6fGameSettle(st, inv, gain);
+    }
+    function p6fGameSettle(st, inv, gain) {
+      var g = Number(gain) || 0;
+      if (g > 0) {
+        inv.resources += g;
         inv.p6fGainedResource = true;
-        E.helpers.log(st, inv.name + ' 赢得 ' + gain + ' 资源。');
-        return { text: '赢得 ' + gain + ' 资源', gained: gain };
+        E.helpers.log(st, inv.name + ' 赢得 ' + g + ' 资源。');
+        return { text: '赢得 ' + g + ' 资源', gained: g };
       }
       return { text: '这手牌没有赢' };
+    }
+    function p6fIconText(icon) {
+      var suit = { h: '♥', d: '♦', c: '♣', s: '♠' }[(icon && icon.suit) || ''] || '?';
+      var rank = Number((icon && icon.rank) || 0);
+      var label = rank === 14 ? 'A' : rank === 13 ? 'K' : rank === 12 ? 'Q' : rank === 11 ? 'J' : String(rank);
+      return label + suit;
+    }
+    function p6fGrifterBest(drawn, check, st, inv) {
+      var best = { gain: check(drawn, st, inv), idx: -1, icon: (drawn[0] && drawn[0].icon) || { suit: 'c', rank: 10 } };
+      var suits = ['h', 'd', 'c', 's'];
+      drawn.forEach(function (d, ix) {
+        if (!d.icon) return;
+        suits.forEach(function (suit) {
+          for (var rank = 2; rank <= 14; rank++) {
+            var alt = drawn.map(function (x, j) { return j === ix ? { card: x.card, icon: { suit: suit, rank: rank } } : x; });
+            var g = check(alt, st, inv);
+            if (g > best.gain) best = { gain: g, idx: ix, icon: { suit: suit, rank: rank } };
+          }
+        });
+      });
+      return best;
     }
     function p6fRanks(drawn) {
       return drawn.map(function (d) { return d.icon ? d.icon.rank : 0; }).filter(function (n) { return n > 0; });

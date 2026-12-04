@@ -293,5 +293,99 @@ H.resolveAssetUse(st, st.players[0], isaInst, rng);
 eq('歌声让敌人横置', isaFoe.exhausted, true);
 eq('歌声解除交战', isaFoe.engaged, false);
 
+/* 88033 现金车：入场、挡交战、击毁记「避开视线」。 */
+st = game();
+const cart = (st.storyAssets || []).filter((a) => a.key === 'p6CashCart')[0];
+ok('现金车开局在起始地点', !!cart && cart.location === st.players[0].location);
+eq('现金车 3 血', cart && cart.health, 3);
+const wagEnemy = H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
+const engReq = { inv: st.players[0], enemy: wagEnemy, blocked: false };
+SC().hooks.investigatorWouldEngage(st, engReq);
+eq('现金车挡下交战', engReq.blocked, true);
+ok('弹出挡不挡二选一', !!(st.pendingChoice && /现金车/.test(st.pendingChoice.title)), st.pendingChoice && st.pendingChoice.title);
+SC().hooks.choiceResolved(st, { choice: 'p6cart:yes', data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('挡下后现金车受 1 伤', cart.health, 2);
+eq('本回合警戒地点记录', st.players[0].p6CashWardRound, st.round);
+const secondReq = { inv: st.players[0], enemy: H.spawnEnemy(st, 'oa_e_88001_88035b', st.players[0].location), blocked: false };
+SC().hooks.investigatorWouldEngage(st, secondReq);
+eq('同回合第二敌人直接挡下', secondReq.blocked, true);
+eq('不重复扣血', cart.health, 2);
+SC().hooks.choiceResolved(st, { choice: 'p6cart:no', data: { kind: 'p6CartWard', invId: st.players[0].id, enemyId: secondReq.enemy.id } });
+const cartAb = SC().storyAbilityFor(st, cart, st.players[0]);
+ok('现金车有快速移动', !!cartAb && /快速/.test(cartAb.label), cartAb && cartAb.label);
+cartAb.use(st, st.players[0]);
+ok('快速移动弹地点选择', !!(st.pendingChoice && st.pendingChoice.data.kind === 'p6CartMove'));
+const cartMoveKey = st.pendingChoice.options[0].key;
+SC().hooks.choiceResolved(st, { choice: cartMoveKey, data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('现金车换地点', cart.location === st.players[0].location, false);
+cart.health = 1;
+SC().hooks.investigatorWouldEngage(st, { inv: st.players[0], enemy: H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location), blocked: false });
+SC().hooks.choiceResolved(st, { choice: 'p6cart:yes', data: { kind: 'p6CartWard', invId: st.players[0].id, enemyId: st.enemies[st.enemies.length - 1].id } });
+ok('现金车被击毁后记「避开视线」', st.flags.p6OutOfSight === true, st.flags.p6OutOfSight);
+eq('现金车移出游戏', (st.storyAssets || []).some((a) => a.key === 'p6CashCart'), false);
+
+/* 88044 伊莎玛拉玩家卡：+1 意志、快速锁定、就绪解除。 */
+st = game();
+st.inv = st.players[0];
+eq('88044 为盟友位 3 费', E.CARDS['88044'].cost + '/' + E.CARDS['88044'].slot, '3/Ally');
+const willBefore = H.totalStat(st, st.players[0], 'will');
+E.enterAssetInPlay(st, st.players[0], '88044', { free: true, source: 'test' });
+eq('伊莎玛拉 +1 意志', H.totalStat(st, st.players[0], 'will') - willBefore, 1);
+const lockFoe = H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
+const isa = (st.players[0].assetInstances || []).filter((a) => a.id === '88044')[0];
+H.resolveAssetUse(st, st.players[0], isa, rng);
+eq('锁定后敌人不能移动', lockFoe.cannotMove, true);
+eq('锁定消耗 1 点恐惧', (st.players[0].soakAssets || []).filter((s) => s.id === '88044')[0].sanity, 2);
+eq('伊莎玛拉横置', isa.exhausted, true);
+isa.exhausted = false;
+SC().hooks.investigatorUpkeepReady(st, { inv: st.players[0] });
+eq('就绪后解除锁定', !!lockFoe.cannotMove, false);
+
+/* 88045 泉源钥匙 Shift：稳定面择一、不稳定面同时结算。 */
+st = game();
+st.inv = st.players[0];
+st.storyAssets.push({ key: 'p6WellspringKey', cardId: '88045', name: '命运的泉源', global: true, side: 'stable' });
+const keySa = (st.storyAssets || []).filter((a) => a.key === 'p6WellspringKey')[0];
+const keyAb = SC().storyAbilityFor(st, keySa, st.players[0]);
+ok('稳定面 Shift 可用', !!keyAb && /择一/.test(keyAb.label), keyAb && keyAb.label);
+keyAb.use(st, st.players[0]);
+eq('Shift 记下择一模式', st.flags.p6Shift.mode, 'choose');
+eq('钥匙翻到不稳定面', keySa.side, 'unstable');
+const tOpts = SC().testTokenOptions(st, { token: '+1', rng: rng }, st.players[0]);
+eq('稳定面给出两枚标记的选择', tOpts.length, 2);
+const flow = { token: '+1', mod: 1, rng: rng };
+SC().testTokenChoice(st, flow, st.players[0], 'scn:p6shift:second');
+eq('改用新标记后 token 变更', flow.token === '+1', false);
+eq('Shift 用掉后清空', st.flags.p6Shift, null);
+eq('用掉后钥匙保持不稳定面', keySa.side, 'unstable');
+st.flags.p6Shift = { mode: 'both', round: st.round };
+keySa.side = 'unstable';
+eq('不稳定面同时结算', SC().revealAnotherToken(st, '+1', st.players[0]), true);
+
+/* 88031 骗子：检查游戏图标时改写一张图标换取胜利。 */
+st = game();
+st.inv = st.players[0];
+E.enterAssetInPlay(st, st.players[0], '88031', { free: true, source: 'role' });
+st.players[0].resources = 10;
+st.players[0].location = 'oa_88001_88010';
+st.locations['oa_88001_88010'].inPlay = true;
+st.encounter.deck = ['88041a', '88041b', '88041c', '88042a', '88042b']
+  .map((id) => ({ id: id }));
+st.players[0].alarmLevel = 2;
+const pokerAb = SC().locationAbilitiesFor(st, st.locations['oa_88001_88010'], st.players[0]).filter((a) => /扑克/.test(a.label))[0];
+ok('扑克能力存在', !!pokerAb);
+pokerAb.use(st, st.players[0]);
+ok('骗子弹出改写选择', !!(st.pendingChoice && st.pendingChoice.data.kind === 'p6Grifter'), st.pendingChoice && st.pendingChoice.title);
+eq('骗子给出三个选项', st.pendingChoice.options.length, 3);
+const gritInst = (st.players[0].assetInstances || []).filter((a) => a.id === '88031')[0];
+const resBefore = st.players[0].resources;
+SC().hooks.choiceResolved(st, { choice: 'p6grit:calm', data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('骗子降低警戒 1', st.players[0].alarmLevel, 1);
+eq('骗子已横置', gritInst.exhausted, true);
+ok('结果照原图标结算', st.players[0].resources >= resBefore, resBefore + ' -> ' + st.players[0].resources);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
