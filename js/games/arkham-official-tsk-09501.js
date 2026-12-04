@@ -1885,7 +1885,7 @@
             shroud: 1,
             x: 34,
             y: 50,
-            traits: '伦敦. 街道',
+            traits: '伦敦',
             text: '雨中伦敦街道获得+当前场景编号的隐蔽值。\n强制 - 如果此地点没有线索：补充线索直到有每名调查员1条线索。\n行动：撤退。'
         };
         defs[BEN] = {
@@ -1895,7 +1895,7 @@
             shroud: 4,
             x: 52,
             y: 26,
-            traits: '伦敦. 地标'
+            traits: '伦敦'
         };
         defs[ABBEY] = {
             name: '威斯敏斯特教堂',
@@ -1904,7 +1904,7 @@
             shroud: 1,
             x: 50,
             y: 70,
-            traits: '伦敦. 地标'
+            traits: '伦敦'
         };
         defs[GARDENS] = {
             name: '肯辛顿花园',
@@ -1913,7 +1913,7 @@
             shroud: 2,
             x: 67,
             y: 38,
-            traits: '伦敦. 公园'
+            traits: '伦敦'
         };
         defs[BRIDGE] = {
             name: '伦敦塔桥',
@@ -1922,7 +1922,7 @@
             shroud: 2,
             x: 76,
             y: 54,
-            traits: '伦敦. 地标'
+            traits: '伦敦'
         };
         defs[GATE] = {
             name: '叛徒之门',
@@ -1931,7 +1931,7 @@
             shroud: 4,
             x: 76,
             y: 76,
-            traits: '伦敦. 地标'
+            traits: '伦敦'
         };
         defs[TOWER] = {
             name: '伦敦塔',
@@ -1940,7 +1940,7 @@
             shroud: 3,
             x: 86,
             y: 68,
-            traits: '伦敦. 地标',
+            traits: '伦敦',
             enterCostClues: 2,
             enterCostFrom: [BRIDGE],
             text: '从伦敦塔桥进入时，作为额外费用，塔桥的调查员必须共同花费每名调查员2条线索。'
@@ -1952,7 +1952,7 @@
             shroud: 4,
             x: 92,
             y: 88,
-            traits: '伦敦. 地标. 密室'
+            traits: '伦敦'
         };
         ALL_LOCS.forEach(function(id) {
             var d = defs[id];

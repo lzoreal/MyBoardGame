@@ -746,6 +746,36 @@ console.log('\n== 卡面数值对表（ArkhamDB 原文 2026-12-04） ==');
   eq('第三密谋背面＝查找特工或1伤1恐', /同志会特工/.test(S.agenda[2].backText) && /1点伤害/.test(S.agenda[2].backText), true);
 }
 
+console.log('\n== 地点卡面对表（ArkhamDB 原文 2026-12-05） ==');
+{
+  const st = mk(2);
+  const table = [
+    ['09510', 2, 1, 0], ['09511', 1, 4, 1], ['09512', 1, 1, 0], ['09513', 1, 2, 1],
+    ['09514', 1, 2, 0], ['09515', 1, 4, 0], ['09516', 1, 3, 0], ['09517', 2, 4, 1]
+  ];
+  table.forEach(([code, clues, shroud, victory]) => {
+    const l = Object.values(st.locations).find((x) => x.code === code);
+    eq(code + ' 线索[每人]/隐蔽/胜利', [l.clues, l.shroud, l.victory], [clues * 2, shroud, victory]);
+    eq(code + ' 特性只有伦敦', l.traits, '伦敦');
+  });
+  const street = st.locations[STREET];
+  eq('街道隐蔽＝1+当前幕数（幕1）', S.shroudModifier(st, st.inv, street, street.shroud), 2);
+  st.act.stage = 3;
+  eq('街道隐蔽＝1+当前幕数（幕3）', S.shroudModifier(st, st.inv, street, street.shroud), 4);
+  st.act.stage = 1;
+  street.clues = 0;
+  S.hooks.investigationEnded(st);
+  eq('街道无线索时强制补到每名调查员1条', street.clues, 2);
+  const prison = st.locations[PRISON];
+  eq('塔楼牢房为胜利1', prison.victory, 1);
+  eq('伦敦塔入场额外费用', [st.locations[TOWER].enterCostClues, st.locations[TOWER].enterCostFrom], [2, [BRIDGE]]);
+  const gate = st.locations[GATE];
+  gate.revealed = true;
+  gate.inPlay = true;
+  const labels = (S.locationAbilitiesFor(st, gate, st.inv) || []).map((a) => a.label).join('|');
+  ok('叛徒之门为战斗或敏捷(5)', /战斗或敏捷\(5\)/.test(labels), labels);
+}
+
 console.log('\n== 页面接入 ==');
 ok('09501 已标记 manual', S.fidelity === 'manual');
 ok('09501 四幕齐全', S.act.length === 4 && S.act[3].cardId === '09509');
