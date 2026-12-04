@@ -246,9 +246,9 @@
         { doom: 6, cardId: '09684', label: '议程3 · 异界的屠杀', terminal: true, lose: true }
     ];
     sc.encounters = [
-        { key: '09731', name: '因果实体', enemy: '09731' },
-        { key: '09732', name: '天启预兆', enemy: '09732', quantity: 2 },
-        { key: '09733', name: '物质拟态', test: { stat: 'will', difficulty: 3, fail: { horror: 1 } }, quantity: 2 },
+        { key: '09731', name: '因果实体', enemy: '09731', quantity: 3 },
+        { key: '09732', name: '天启预兆', enemy: '09732' },
+        { key: '09733', name: '物质拟态', effect: 'owSubstance', quantity: 2 },
         { key: '09690', name: '拟态克星', enemy: '09690' },
         { key: '09691', name: '原生质重组者', enemy: '09691' }
     ];
@@ -263,7 +263,8 @@
       '09691': { key: '09691', cardId: '09691', name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' }
     };
     E.ENEMIES['golem'] = Object.assign(E.ENEMIES['golem'] || {}, { name: '魔像', fight: 1, evade: 1, health: 1, damage: 1, horror: 0, hunter: true, traits: '怪物. 域外' });
-    E.ENEMIES['09732'] = Object.assign(E.ENEMIES['09732'] || {}, { name: '天启预兆', fight: 3, evade: 4, health: 4, damage: 1, horror: 1, traits: '怪物. 域外' });
+    E.ENEMIES['09732'] = Object.assign(E.ENEMIES['09732'] || {}, { name: '天启预兆', fight: 4, evade: 2, health: 5, damage: 1, horror: 2, victory: 1, traits: '怪物. 域外' });
+    E.ENEMIES['09731'] = Object.assign(E.ENEMIES['09731'] || {}, { name: '因果实体', fight: 3, evade: 3, health: 2, damage: 1, horror: 1, hunter: true, traits: '怪物. 域外' });
 
     function buildEncounter(st) {
         st.encounter = st.encounter || { deck: [], discard: [] };
@@ -526,8 +527,91 @@
             text: '幕1背面：每名调查员从弃牌堆选择 2 张非弱点牌置于一边，成为空洞。', data: {}, options: opts
         };
     }
+    /* 09733 物质拟态：弃掉自己空洞的同名牌并吃 1 伤 1 恐；一张都没弃则自己造一个空洞。 */
+    E.registerEncounterEffect('owSubstance', function(state, card, rng, inv) {
+        var who = inv || state.inv;
+        var discardedAny = false;
+        (state.flags.owHollows || []).slice().forEach(function(h) {
+            if (String(h.owner) !== String(who.id)) return;
+            var hit = false;
+            (who.hand || []).slice().forEach(function(cid) {
+                if (String(cid) === String(h.cardId)) { who.hand.splice(who.hand.indexOf(cid), 1); hit = true; }
+            });
+            (who.assets || []).slice().forEach(function(a) {
+                if (String(a.cardId || a.key) === String(h.cardId)) { who.assets.splice(who.assets.indexOf(a), 1); hit = true; }
+            });
+            if (hit) {
+                discardedAny = true;
+                if (H.takeDamage) H.takeDamage(state, who, 1);
+                if (H.takeHorror) H.takeHorror(state, who, 1);
+                log(state, '物质拟态：弃掉「' + (h.name || h.cardId) + '」的同名牌，受到 1 伤害和 1 恐惧。');
+            }
+        });
+        if (discardedAny) return;
+        var opts = [];
+        (who.hand || []).forEach(function(cid, i) {
+            var c = (E.CARDS || {})[cid] || {};
+            if (!isWeak(c)) opts.push({ key: 'h:' + i, label: '手牌：' + (c.name || cid) });
+        });
+        (who.assets || []).forEach(function(a, i) {
+            opts.push({ key: 'a:' + i, label: '资产：' + (a.name || a.cardId || a.key) });
+        });
+        if (!opts.length) { log(state, '物质拟态：没有可置为空洞的牌。'); return; }
+        state.pendingChoice = {
+            id: 'owSubstancePick', inv: who.id, invName: who.name, title: '选择一张卡作为空洞',
+            text: '物质拟态：没有弃掉任何牌，选择一张非弱点牌置于一边成为空洞。', data: {}, options: opts
+        };
+    });
+    /* 09732 天启预兆入场：每名调查员把一张非弱点牌置为空洞。 */
+    function stepPresageHollow(st) {
+        var q = st.flags.owPresageQueue || [];
+        while (q.length && !pget(st, q[0])) q.shift();
+        st.flags.owPresageQueue = q;
+        if (!q.length) return;
+        var p = pget(st, q[0]);
+        var opts = [];
+        (p.hand || []).forEach(function(cid, i) {
+            var c = (E.CARDS || {})[cid] || {};
+            if (!isWeak(c)) opts.push({ key: 'h:' + i, label: '手牌：' + (c.name || cid) });
+        });
+        (p.assets || []).forEach(function(a, i) {
+            opts.push({ key: 'a:' + i, label: '资产：' + (a.name || a.cardId || a.key) });
+        });
+        if (!opts.length) { q.shift(); st.flags.owPresageQueue = q; stepPresageHollow(st); return; }
+        st.pendingChoice = {
+            id: 'owPresageHollow', inv: p.id, invName: p.name, title: '选择一张卡作为空洞',
+            text: '天启预兆入场：每名调查员将一张非弱点牌置于一边成为空洞。', data: {}, options: opts
+        };
+    }
+    function stepPresageReturn(st, left) {
+        left = (left == null) ? 3 : Number(left);
+        if (left <= 0) return;
+        var hs = st.flags.owHollows || [];
+        if (!hs.length) return;
+        var opts = hs.slice(0, 8).map(function(h, i) { return { key: String(i), label: (h.name || h.cardId) + ' → 所有者手牌' }; });
+        opts.push({ key: 'done', label: '不再取回' });
+        st.pendingChoice = {
+            id: 'owPresageReturn', inv: (st.inv && st.inv.id) || null, invName: (st.inv && st.inv.name) || '',
+            title: '选择要交还的空洞（最多 3 张）', text: '天启预兆被击败：弃掉它，选择至多 3 个空洞放回其所有者手牌。',
+            data: { left: left }, options: opts
+        };
+    }
+    E.ENEMIES['09731'] && (E.ENEMIES['09731'].onEngage = 'owParacausal');
+    sc.hooks.enemyEngaged = function(st, ctx) {
+        var e = ctx && ctx.enemy, inv = ctx && ctx.inv;
+        if (!e || !inv || String(e.key) !== '09731') return;
+        addHollowFromDeck(st, inv);
+        log(st, '因果实体接战：查看牌库顶，若非弱点则成为空洞。');
+    };
+    sc.hooks.enemySpawned = function(st, ctx) {
+        var e = ctx && ctx.enemy;
+        if (!e || String(e.key) !== '09732') return;
+        st.flags.owPresageQueue = living(st).map(function(p) { return p.id; });
+        stepPresageHollow(st);
+    };
     sc.hooks.enemyDefeated = function(st, ctx) {
         var e = ctx && ctx.enemy; if (!e) return;
+        if (String(e.key) === '09732') { e.victory = 0; stepPresageReturn(st); }
         if (String(e.key) === RED) { st.flags.owRedGloved = false; log(st, '红手套男人被击败并从游戏中移除。'); }
         if (e.hollowOnDefeat) { addHollow(st, st.inv || living(st)[0] || {}, { cardId: e.cardId, name: e.name }); log(st, '魔像被击败，其卡牌放在一边成为空洞。'); }
     };
@@ -610,6 +694,40 @@
                 log(st, '阴影地点是：' + (sl ? sl.name : '无'));
             }
             st.pendingChoice = null;
+            return true;
+        }
+        if (c.id === 'owSubstancePick' || c.id === 'owPresageHollow') {
+            var sp = pget(st, c.inv);
+            var ssel = String(c.choice || '');
+            var six = Number(ssel.slice(2));
+            if (sp && ssel.indexOf('h:') === 0 && sp.hand && six >= 0 && six < sp.hand.length) {
+                var scid = sp.hand.splice(six, 1)[0];
+                addHollow(st, sp, (E.CARDS || {})[scid] || { cardId: scid, name: scid });
+            } else if (sp && ssel.indexOf('a:') === 0 && sp.assets && six >= 0 && six < sp.assets.length) {
+                var sa = sp.assets.splice(six, 1)[0];
+                addHollow(st, sp, { cardId: sa.cardId || sa.key, name: sa.name || sa.cardId });
+            }
+            st.pendingChoice = null;
+            if (c.id === 'owPresageHollow') {
+                st.flags.owPresageQueue = (st.flags.owPresageQueue || []).slice(1);
+                stepPresageHollow(st);
+            }
+            return true;
+        }
+        if (c.id === 'owPresageReturn') {
+            var left = Number(c.data && c.data.left) || 0;
+            if (String(c.choice) === 'done' || left <= 0) { st.pendingChoice = null; return true; }
+            var hs = st.flags.owHollows || [];
+            var ixr = Number(c.choice);
+            var h = hs[ixr];
+            if (h) {
+                st.flags.owHollows = hs.filter(function(x) { return x !== h; });
+                var owner = (h.owner === 'all') ? (st.inv || living(st)[0]) : pget(st, h.owner);
+                if (owner) { owner.hand = owner.hand || []; owner.hand.push(String(h.cardId)); log(st, '空洞「' + (h.name || h.cardId) + '」回到 ' + owner.name + ' 的手牌。'); }
+            }
+            left -= 1;
+            st.pendingChoice = null;
+            if (left > 0) stepPresageReturn(st, left);
             return true;
         }
         if (c.id === 'owActDiscard') {
