@@ -143,5 +143,49 @@ SC().hooks.roundEnd(st);
 eq('轮末聚光灯 +1', st.players[0].alarmLevel, 1);
 eq('聚光灯熄灭', st.flags.p6Spotlight[lit], false);
 
+/* 附加遭遇组：Fortune's Chosen 与 Plan in Shambles。 */
+ok('9 个附加敌人已注册', ['88046a', '88046b', '88047a', '88047b', '88048', '88049a', '88049b', '88050a', '88050b']
+  .every((id) => !!E.ENEMIES['oa_e_88001_' + id]));
+const e48 = E.ENEMIES['oa_e_88001_88048'];
+eq('次元暗影爬行者 6/2/5 2/2 胜1 猎手', [e48.fight, e48.evade, e48.health, e48.damage, e48.horror, e48.victory, e48.hunter ? 1 : 0].join('/'), '6/2/5/2/2/1/1');
+const e46 = E.ENEMIES['oa_e_88001_88046a'];
+eq('幸运之盾 2/3/4 1/1 反击', [e46.fight, e46.evade, e46.health, e46.damage, e46.horror, e46.retaliate ? 1 : 0, e46.patrol ? 1 : 0].join('/'), '2/3/4/1/1/1/1');
+const e47 = E.ENEMIES['oa_e_88001_88047a'];
+eq('幸运匕首 4/2/3 1/1', [e47.fight, e47.evade, e47.health, e47.damage, e47.horror].join('/'), '4/2/3/1/1');
+const e50 = E.ENEMIES['oa_e_88001_88050a'];
+eq('次元置换者 5/3/2 0/2 猎手反击', [e50.fight, e50.evade, e50.health, e50.damage, e50.horror, e50.hunter ? 1 : 0, e50.retaliate ? 1 : 0].join('/'), '5/3/2/0/2/1/1');
+
+st = game();
+const deckBefore = st.encounter.deck.length;
+SC().hooks.agendaAdvanced(st, { stage: 2 });
+eq('议程 2 背面洗入 3 张诡计', st.encounter.deck.length, deckBefore + 3);
+ok('议程 2 背面生成爬行者', (st.enemies || []).some((x) => /88048/.test(String(x.key || '')) && x.location === 'oa_88001_88011'));
+
+/* 88052 超越之握：移动 1 次后回合末只受 1 伤。 */
+st = game();
+H.runEncounterEffect('p6fGrip', st, { id: '88052a' }, rng, st.players[0]);
+st.players[0].p6fMoveCount = 1;
+const dmgBefore = st.players[0].damage;
+SC().hooks.playerTurnEnd(st, { inv: st.players[0] });
+eq('超越之握减伤 1', st.players[0].damage - dmgBefore, 1);
+
+/* 88049 次元复制体：受伤后分裂出 1/1 投影。 */
+st = game();
+const dup = H.spawnEnemy(st, 'oa_e_88001_88049a', st.players[0].location);
+st.players[0].deck = [{ id: 'x1' }, { id: 'x2' }];
+const nBefore = st.enemies.length;
+SC().hooks.enemyDamaged(st, { enemy: dup, inv: st.players[0], amount: 1 });
+eq('复制体分裂一张面朝下敌人', st.enemies.length, nBefore + 1);
+eq('投影数值 1/1/1/1/1', (function () { var s = st.enemies[st.enemies.length - 1]; return [s.fight, s.evade, s.health, s.damage, s.horror, s.engaged ? 1 : 0].join('/'); })(), '1/1/1/1/1/1');
+
+/* 88050 次元置换者：顶替最近的非独特赌场敌人。 */
+st = game();
+const casino = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88017');
+st.players[0].location = 'oa_88001_88017';
+const disp = H.spawnEnemy(st, 'oa_e_88001_88050a', 'oa_88001_88010');
+SC().hooks.enemySpawned(st, { enemy: disp });
+ok('置换者移到赌场敌人位置', disp.location === 'oa_88001_88017' || disp.location === 'oa_88001_88018', disp.location);
+ok('被顶替的敌人离场', !st.enemies.includes(casino));
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

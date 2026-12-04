@@ -7301,6 +7301,32 @@ if (!ok) {
       }
     });
 
+    /* ---------- 附加遭遇组：Fortune's Chosen / Plan in Shambles ---------- */
+    var P6F_EXTRA = {
+      'oa_e_88001_88046a': { name: '幸运之盾', fight: 2, evade: 3, health: 4, damage: 1, horror: 1, retaliate: true, patrol: true, patrolDir: -1, traits: '人形. 赌场. 秘社' },
+      'oa_e_88001_88046b': { name: '幸运之盾', fight: 2, evade: 3, health: 4, damage: 1, horror: 1, retaliate: true, patrol: true, patrolDir: -1, traits: '人形. 赌场. 秘社' },
+      'oa_e_88001_88047a': { name: '幸运匕首', fight: 4, evade: 2, health: 3, damage: 1, horror: 1, retaliate: true, patrol: true, patrolDir: -1, traits: '人形. 赌场. 秘社' },
+      'oa_e_88001_88047b': { name: '幸运匕首', fight: 4, evade: 2, health: 3, damage: 1, horror: 1, retaliate: true, patrol: true, patrolDir: -1, traits: '人形. 赌场. 秘社' },
+      'oa_e_88001_88048': { name: '次元暗影爬行者', fight: 6, evade: 2, health: 5, damage: 2, horror: 2, victory: 1, hunter: true, traits: '怪物. 超维度. 精英' },
+      'oa_e_88001_88049a': { name: '次元复制体', fight: 3, evade: 3, health: 3, damage: 1, horror: 1, hunter: true, traits: '怪物. 超维度' },
+      'oa_e_88001_88049b': { name: '次元复制体', fight: 3, evade: 3, health: 3, damage: 1, horror: 1, hunter: true, traits: '怪物. 超维度' },
+      'oa_e_88001_88050a': { name: '次元置换者', fight: 5, evade: 3, health: 2, damage: 0, horror: 2, hunter: true, retaliate: true, traits: '怪物. 超维度' },
+      'oa_e_88001_88050b': { name: '次元置换者', fight: 5, evade: 3, health: 2, damage: 0, horror: 2, hunter: true, retaliate: true, traits: '怪物. 超维度' }
+    };
+    Object.keys(P6F_EXTRA).forEach(function (k) {
+      var def = P6F_EXTRA[k];
+      E.ENEMIES[k] = Object.assign({}, def);
+      if (def.patrol) {
+        E.ENEMIES[k].patrolTarget = function (st, e) {
+          var ring = P6F_RESTRICTED.indexOf(e.location) >= 0 ? P6F_RING_RES : P6F_RING_PUB;
+          var i = ring.indexOf(e.location);
+          if (i < 0) return [];
+          var j = (i + (Number(e.patrolDir) < 0 ? -1 : 1) + ring.length) % ring.length;
+          return [ring[j]];
+        };
+      }
+    });
+
     /* ---------- 地点：类别、胜利点、线索按人数、进入成本 ---------- */
     P6F.locations[P6FL.floor].traits = '公共场所. 赌场';
     P6F.locations[P6FL.floorB].traits = '公共场所. 赌场';
@@ -7463,6 +7489,40 @@ if (!ok) {
         p6fGambler: true
       });
     });
+    /* Plan in Shambles：次元催眠附到最近无副本的地点。 */
+    E.registerEncounterEffect('p6fHypnosis', function (st, card, rng, inv) {
+      if (!inv) return;
+      var best = null, bd = 999;
+      Object.keys(st.locations || {}).forEach(function (id) {
+        var loc = st.locations[id];
+        if (!loc || loc.inPlay === false) return;
+        if ((st.flags.p6Hypnosis || {})[id]) return;
+        var d = p6fDist(st, inv.location, id);
+        if (d < bd) { bd = d; best = id; }
+      });
+      if (!best) return;
+      st.flags.p6Hypnosis = st.flags.p6Hypnosis || {};
+      st.flags.p6Hypnosis[best] = true;
+      E.helpers.log(st, '次元催眠附在' + (st.locations[best].name || best) + '。');
+    });
+    /* 超越之握：进入威胁区，回合末结算。 */
+    E.registerEncounterEffect('p6fGrip', function (st, card, rng, inv) {
+      if (!inv) return;
+      inv.threats = inv.threats || [];
+      st.threatSeq = (Number(st.threatSeq) || 0) + 1;
+      inv.threats.push({ id: st.threatSeq, cardId: '88052', name: '超越之握', text: '回合末：受到 2 点伤害，本回合每移动一次减 1，然后弃掉。', p6fGrip: true });
+      inv.p6fMoveCount = 0;
+    });
+    /* 猎手之饥：Peril 二选一。 */
+    E.registerEncounterEffect('p6fHunger', function (st, card, rng, inv) {
+      if (!inv) return;
+      st.pendingChoice = {
+        id: 'p6f-hunger', kind: 'p6fHunger', inv: inv.id, invName: inv.name,
+        title: '猎手之饥',
+        text: '二选一：弃掉你控制的一个盟友（其他调查员各受 1 点恐惧），或敏捷 3，失败受 1 直接伤与 1 直接恐。',
+        options: [{ key: 'ally', label: '弃掉盟友（其他人各 1 恐）' }, { key: 'test', label: '敏捷 3（失败 1 伤 1 恐）' }]
+      };
+    });
 
     /* ---------- 钩子 ---------- */
     P6F.hooks = P6F.hooks || {};
@@ -7505,6 +7565,7 @@ if (!ok) {
       var inv = payload && payload.inv;
       var to = payload && payload.to;
       if (!inv || !to) return;
+      inv.p6fMoveCount = (Number(inv.p6fMoveCount) || 0) + 1;
       if (to === P6FL.staff && !st.flags.p6StaffEntered) {
         st.flags.p6StaffEntered = true;
         E.helpers.log(st, '进入员工通道：相邻地点的调查员须共同花费 4/人线索。');
@@ -7558,8 +7619,15 @@ if (!ok) {
         }
       } else if (stage === 2) {
         if (E.ENEMIES['oa_e_88001_88048']) E.helpers.spawnEnemy(st, 'oa_e_88001_88048', P6FL.roulette);
+        /* 洗入 Plan in Shambles 三张诡计。 */
+        st.encounter = st.encounter || {};
+        st.encounter.deck = st.encounter.deck || [];
+        [['88051a', 'p6fHypnosis', '次元催眠'], ['88052a', 'p6fGrip', '超越之握'], ['88053a', 'p6fHunger', '猎手之饥']].forEach(function (x) {
+          st.encounter.deck.push({ id: x[0], effect: x[1], name: x[2] });
+        });
+        if (E.helpers.shuffle) E.helpers.shuffle(st.encounter.deck);
         (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
-        E.helpers.log(st, '轮盘连续三次红 19，次元暗影爬行者出现在轮盘赌桌。');
+        E.helpers.log(st, '轮盘连续三次红 19，Plan in Shambles 混入遭遇牌库，次元暗影爬行者出现在轮盘赌桌。');
       } else if (stage === 3) {
         var picks = ['p6fLightsOut', 'p6fInjuries', 'p6fEntanglement'];
         var pick = picks[Math.floor((st.rng || Math.random)() * picks.length) % picks.length];
@@ -7649,6 +7717,47 @@ if (!ok) {
         });
         inv.p6fGainedResource = false;
       });
+      /* 超越之握：本回合每移动一次减 1 伤。 */
+      (inv.threats || []).slice().forEach(function (t) {
+        if (!t.p6fGrip) return;
+        var dmg = Math.max(0, 2 - (Number(inv.p6fMoveCount) || 0));
+        if (dmg > 0) E.helpers.takeDamage(st, inv, dmg, { direct: true });
+        inv.threats = inv.threats.filter(function (x) { return x !== t; });
+        inv.p6fMoveCount = 0;
+        E.helpers.log(st, '超越之握收紧后消散。');
+      });
+    };
+    /* 次元复制体：受到伤害后牌库顶面朝下成为 1/1/1/1/1 敌人。 */
+    P6F.hooks.enemyDamaged = function (st, payload) {
+      var e = payload && payload.enemy;
+      if (!e || !/88049/.test(String(e.key || ''))) return;
+      var inv = payload.inv || (st.players || [])[0];
+      if (!inv || !(inv.deck || []).length) return;
+      inv.deck.pop();
+      st.enemies = st.enemies || [];
+      st.enemySeq = (Number(st.enemySeq) || 0) + 1;
+      st.enemies.push({
+        id: 'p6fshadow' + st.enemySeq, key: 'oa_e_88001_shadow', name: '次元投影',
+        fight: 1, evade: 1, health: 1, maxHealth: 1, damage: 1, horror: 1,
+        location: inv.location, engaged: true, engagedWith: inv.id, exhausted: false,
+        traits: '怪物. 超维度'
+      });
+      E.helpers.log(st, '一张面朝下的牌从次元复制体中分裂出来。');
+    };
+    /* 次元置换者：生成时弃掉最近无遭遇卡的非独特赌场敌人并顶替。 */
+    P6F.hooks.enemySpawned = function (st, payload) {
+      var e = payload && payload.enemy;
+      if (!e || !/88050/.test(String(e.key || ''))) return;
+      var cands = p6fNonUniqueCasino(st).filter(function (x) {
+        return x !== e && !(x.attachments && x.attachments.length);
+      });
+      if (!cands.length) { e.surge = true; return; }
+      var base = (st.inv && st.inv.location) || (st.players[0] && st.players[0].location);
+      cands.sort(function (a, b) { return p6fDist(st, base, a.location) - p6fDist(st, base, b.location); });
+      var target = cands[0];
+      e.location = target.location;
+      st.enemies = (st.enemies || []).filter(function (x) { return x !== target; });
+      E.helpers.log(st, '次元置换者顶替了' + (target.name || '赌场敌人') + '。');
     };
     P6F.hooks.roundEnd = function (st) {
       if (st.phase === 'ended') return;
