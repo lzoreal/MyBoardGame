@@ -663,6 +663,8 @@
         if (!inv) return;
         var comp = (inv.threats || []).filter(function(t) { return t && t.cardId === '09745'; })[0];
         if (!comp) return;
+        // 每回合重新掷一次；上一回合的强迫限制不能残留到本回合。
+        comp.tskForced = false;
         var tok = null;
         if (H.revealChaosTokens) { var arr = H.revealChaosTokens(st, 1, Math.random) || []; tok = arr[0]; }
         var sym = String(tok && (tok.symbol || tok.icon || tok.key) || tok || '');
@@ -938,6 +940,21 @@
             });
         }
         var locus = locusAt(st, l.id);
+        // 09743 扭曲现实：[action][action] 弃掉本卡（卡面明文两行动）。
+        var warped = (st.attachments || []).filter(function(a) {
+            return a && a.cardId === '09743' && String(a.targetId) === String(l.id);
+        });
+        if (warped.length && inv) {
+            out.push({
+                label: '扭曲现实：花费 2 个行动弃掉本卡', cost: 2,
+                can: function(s, i) { return (Number(i && i.actions) || 0) >= 2 ? null : '行动点不够（需要 2 点）。'; },
+                use: function(s, i) {
+                    s.attachments = (s.attachments || []).filter(function(a) { return a.cardId !== '09743' || String(a.targetId) !== String(l.id); });
+                    log(s, i.name + ' 花费 2 个行动弃掉扭曲现实。');
+                    return { text: '扭曲现实被弃掉。' };
+                }
+            });
+        }
         if (locus) {
             out.push({
                 label: '攻击钥匙节点（4 战斗）', cost: 1,
@@ -1283,14 +1300,18 @@
                 log(st, '揭露' + e.name + '：它回到' + (loc(st, lid) ? loc(st, lid).name : lid) + '并与' + inv.name + '交战。');
             }
             // 09726a/b 强制：揭露的不是"同志会打手"时，仍在阴影中的打手攻击你。
-            (shadows(st) || []).forEach(function(x) {
-                var d2 = (TS.enemyDefs || {})[x.enemyKey] || {};
-                if (d2.card && String(d2.card).indexOf('09726') === 0) {
-                    log(st, '同志会打手在阴影中：对' + inv.name + '发动攻击。');
-                    if (H.takeDamage) H.takeDamage(st, inv, Number(d2.damage) || 0);
-                    if (H.takeHorror) H.takeHorror(st, inv, Number(d2.horror) || 0);
-                }
-            });
+            // 卡面原文：After you expose an enemy in the shadows not named Coterie Enforcer …
+            var revealedIsEnforcer = String((TS.enemyDefs || {})[sh.enemyKey] && (TS.enemyDefs || {})[sh.enemyKey].card || '').indexOf('09726') === 0;
+            if (!revealedIsEnforcer) {
+                (shadows(st) || []).forEach(function(x) {
+                    var d2 = (TS.enemyDefs || {})[x.enemyKey] || {};
+                    if (d2.card && String(d2.card).indexOf('09726') === 0) {
+                        log(st, '同志会打手在阴影中：对' + inv.name + '发动攻击。');
+                        if (H.takeDamage) H.takeDamage(st, inv, Number(d2.damage) || 0);
+                        if (H.takeHorror) H.takeHorror(st, inv, Number(d2.horror) || 0);
+                    }
+                });
+            }
             clearMinisIfNoShadow(st);
             return true;
         }
@@ -1379,6 +1400,22 @@
     };
     // 09639：敌方阶段“敌人攻击”步骤，已重整的敌人额外攻击其所在地点的每个钥匙节点，恐惧改为伤害。
     sc.hooks.enemyPhaseEnd = function(st) {
+        // 09727a/b 强制：敌人阶段结束时，若它在阴影中，
+        // 它攻击"所在地点有 1 张或以上隐匿迷你卡"的每名调查员。
+        var TS1 = window.ArkhamTSKSets;
+        (shadows(st) || []).filter(function(x) {
+            var d = (TS1 && TS1.enemyDefs || {})[x.enemyKey] || {};
+            return String(d.card || '').indexOf('09727') === 0;
+        }).forEach(function(x) {
+            var d = (TS1.enemyDefs || {})[x.enemyKey] || {};
+            var lit = {};
+            minis(st).forEach(function(m) { lit[String(m.loc)] = true; });
+            living(st).filter(function(p) { return lit[String(p.location)]; }).forEach(function(p) {
+                if (H.takeDamage) H.takeDamage(st, p, Number(d.damage) || 0);
+                if (H.takeHorror) H.takeHorror(st, p, Number(d.horror) || 0);
+                log(st, '同志会刺客仍在阴影中：攻击位于有隐匿迷你卡地点的' + p.name + '。');
+            });
+        });
         if (flags(st).dwVersion !== 'I') return;
         var ids = flags(st).dwReadySnapshot || [];
         flags(st).dwReadySnapshot = [];
@@ -1413,8 +1450,10 @@
     sc.start = QAI;
 
     // 共享遭遇组适配：钥匙翻面、最近目标、隐匿结算交给本剧本实现。
+    // 按剧本 id 注册，避免与同时加载的其它 TSK 剧本互相覆盖。
     if (window.ArkhamTSKSets) {
-        window.ArkhamTSKSets.adapter = {
+        window.ArkhamTSKSets.adapters = window.ArkhamTSKSets.adapters || {};
+        window.ArkhamTSKSets.adapters['oa_09635'] = {
             shiftKey: function(st, key) {
                 if (!key) return false;
                 if (key.key === LIGHT) {

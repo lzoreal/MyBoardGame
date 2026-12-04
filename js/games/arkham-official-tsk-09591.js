@@ -135,6 +135,15 @@
         var sh = shadowByKey(st, m.enemyKey);
         if (!sh) return true;
         revealShadow(st, sh, m.loc, inv);
+        // 09726a/b 强制：揭露的不是"同志会打手"时，仍在阴影中的打手攻击你。
+        var revealedIsEnforcer = /dwEnforcer|09726/.test(String(sh.key));
+        if (!revealedIsEnforcer && inv) {
+            shadows(st).filter(function(x) { return /dwEnforcer|09726/.test(String(x.key)); }).forEach(function(x) {
+                if (H.takeDamage) H.takeDamage(st, inv, Number(x.damage) || 0);
+                if (H.takeHorror) H.takeHorror(st, inv, Number(x.horror) || 0);
+                log(st, '同志会打手在阴影中：对' + inv.name + '发动攻击。');
+            });
+        }
         clearMinisIfNoShadow(st);
         return true;
     }
@@ -546,6 +555,20 @@
         if (!TS || typeof TS.actionGate !== 'function') return null;
         return TS.actionGate(st, inv, action);
     };
+    // 共享遭遇组适配（按剧本 id 注册）：09728 的"最近的同志会敌人"与"结算其隐匿关键词"。
+    if (window.ArkhamTSKSets) {
+        window.ArkhamTSKSets.adapters = window.ArkhamTSKSets.adapters || {};
+        window.ArkhamTSKSets.adapters['oa_09591'] = {
+            nearest: function(st, from, list) {
+                return window.ArkhamTSKSets.nearestOf(st, from, list);
+            },
+            resolveConcealed: function(st, e, inv) {
+                if (!e || !e.concealed || e.dmShadow) return false;
+                concealEnemy(st, e, Number(e.concealed) || 1, e.location || (inv && inv.location) || CAFE_A);
+                return true;
+            }
+        };
+    }
 
     /* ---------- Setup ---------- */
     sc.hooks.setup = function(st) {

@@ -8,7 +8,7 @@
  *   scarlet_sorcery     09729 Bound in Red ×2、09730 Key Charge ×2（4）
  *   spatial_anomaly     09741 Splintered Space ×3、09742 Beyond the Pale ×3、09743 Warped Reality ×2（8）
  *   spreading_corruption 09744 Touch of the Beyond ×2、09745 Compulsion ×2、09746 Distorted Reasoning ×2（6）
- *   cleanup_crew        09726a/09726b Coterie Enforcer ×1/×1、09727a Coterie Assassin ×1、09728 Swift Retreat ×2（6）
+ *   cleanup_crew        09726a/09726b Coterie Enforcer ×1/×1、09727a/09727b Coterie Assassin ×1/×1、09728 Swift Retreat ×2（6）
  *   dark_cult           01169 Acolyte ×3、01170 Wizard of the Order ×1、01171 Mysterious Chanting ×2（6）
  *
  * 敌人使用 dw* 前缀的独立键，避免覆盖各剧本已注册的同卡号敌人。
@@ -35,9 +35,16 @@
     function copiesInPlay(st, cardId) {
         return attachments(st).filter(function (a) { return a && a.cardId === cardId; });
     }
-    function adapter() { return global.ArkhamTSKSets.adapter || null; }
+    // 多个剧本会同时加载本模块，adapter 必须按剧本 id 分开存，否则后加载的剧本会覆盖前一个。
+    function adapter(st) {
+        var bag = global.ArkhamTSKSets || {};
+        var map = bag.adapters || {};
+        var sc = st && st.scenario;
+        if (sc && map[sc]) return map[sc];
+        return bag.adapter || null;
+    }
     function shiftKey(st, key) {
-        var ad = adapter();
+        var ad = adapter(st);
         if (ad && typeof ad.shiftKey === 'function') return ad.shiftKey(st, key);
         if (!key) return false;
         key.side = key.side === 'unstable' ? 'stable' : 'unstable';
@@ -109,6 +116,21 @@
 
     // 09729 赤色束缚：场上无[[同志会]]敌人则涌动；否则附属到印刷生命最高的同志会敌人，
     // 该敌人 +1 战斗/+1 躲避/+1 伤害/+1 恐惧。[action]（任意地点）：翻面一把你控制的稳定钥匙，然后弃掉本卡。
+    function attachBoundInRed(st, target) {
+        if (!target) return false;
+        target.boundInRed = (Number(target.boundInRed) || 0) + 1;
+        st.flags = st.flags || {};
+        st.flags.tskBoundRedSeq = (Number(st.flags.tskBoundRedSeq) || 0) + 1;
+        attachments(st).push({
+            id: 'tskBoundRed' + st.flags.tskBoundRedSeq,
+            name: '赤色束缚', targetType: 'enemy', targetId: target.id, cardId: '09729', hex: false, traits: '咒术'
+        });
+        log(st, '赤色束缚附属到' + target.name + '：其战斗、躲避、伤害、恐惧各 +1。');
+        return true;
+    }
+    function printedHealthOf(e) {
+        return Number(e && (e.printedHealth != null ? e.printedHealth : e.health)) || 0;
+    }
     E.registerEncounterEffect('tskBoundInRed', function (st, card, rng, inv) {
         var pool = coterieInPlay(st);
         if (!pool.length) {
@@ -116,15 +138,25 @@
             log(st, '赤色束缚：场上没有同志会敌人，涌动。');
             return { ok: true, surge: true };
         }
-        var target = pool.slice().sort(function (a, b) {
-            return (Number(b.printedHealth || b.health) || 0) - (Number(a.printedHealth || a.health) || 0);
-        })[0];
-        target.boundInRed = (Number(target.boundInRed) || 0) + 1;
-        attachments(st).push({
-            id: 'tskBoundRed' + ((st.flags = st.flags || {}).tskBoundRedSeq = ((st.flags || {}).tskBoundRedSeq || 0) + 1),
-            name: '赤色束缚', targetType: 'enemy', targetId: target.id, cardId: '09729', hex: false, traits: '咒术'
-        });
-        log(st, '赤色束缚附属到' + target.name + '：其战斗、躲避、伤害、恐惧各 +1。');
+        var maxH = Math.max.apply(null, pool.map(printedHealthOf));
+        var tops = pool.filter(function (e) { return printedHealthOf(e) === maxH; });
+        // 官方"最高印刷生命"出现并列时，由结算该卡的调查员选择。
+        if (tops.length > 1) {
+            st.pendingChoice = {
+                id: 'tskBoundInRed',
+                inv: inv && inv.id,
+                invName: inv && inv.name,
+                title: '赤色束缚',
+                text: '多张同志会敌人的印刷生命并列最高，选择一张附属赤色束缚（其战斗、躲避、伤害、恐惧各 +1）。',
+                data: { kind: 'tskBoundInRed', pool: tops.map(function (e) { return e.id; }) },
+                options: tops.map(function (e, i) {
+                    return { key: String(i), label: e.name + '（印刷生命 ' + maxH + '）' };
+                })
+            };
+            log(st, '赤色束缚：印刷生命并列最高，等待选择附属目标。');
+            return { ok: true, choice: 'tskBoundInRed' };
+        }
+        attachBoundInRed(st, tops[0]);
         return { ok: true };
     });
 
@@ -231,32 +263,69 @@
         return 'choice';
     }
     function handleChoice(st, p) {
-        if (!p || p.id !== 'tskWarpedReality') return false;
-        var pool = (p.data && p.data.pool) || [];
-        var cardId = pool[Number(p.choice)];
-        var inv = (st.players || []).filter(function (x) { return String(x.id) === String(p.inv); })[0];
-        if (!inv || !cardId) return true;
-        applyWarpedReality(st, inv, cardId);
+        if (!p) return false;
+        if (p.id === 'tskBoundInRed' || (p.data && p.data.kind === 'tskBoundInRed')) {
+            var pool0 = (p.data && p.data.pool) || [];
+            var eid = pool0[Number(p.choice)];
+            var target = (st.enemies || []).filter(function (x) { return String(x.id) === String(eid) && x.health > 0; })[0];
+            if (target) attachBoundInRed(st, target);
+            else log(st, '赤色束缚：选择的目标已不在场，改为涌动。');
+            return true;
+        }
+        if (p.id === 'tskTouchBeyond' || (p.data && p.data.kind === 'tskTouchBeyond')) {
+            var pool1 = (p.data && p.data.pool) || [];
+            var cardId = pool1[Number(p.choice)];
+            var inv1 = (st.players || []).filter(function (x) { return String(x.id) === String(p.inv); })[0];
+            if (inv1 && cardId) placeDoomOnAsset(st, inv1, cardId);
+            return true;
+        }
+        if (p.id !== 'tskWarpedReality') return false;
+        var pool2 = (p.data && p.data.pool) || [];
+        var warpedId = pool2[Number(p.choice)];
+        var inv2 = (st.players || []).filter(function (x) { return String(x.id) === String(p.inv); })[0];
+        if (!inv2 || !warpedId) return true;
+        applyWarpedReality(st, inv2, warpedId);
         return true;
     }
 
     // 09744 彼岸之触：在你控制、印刷费用最高的资产上放 1 毁灭；若没有放成，涌动。
+    function placeDoomOnAsset(st, inv, id) {
+        if (!inv || !id) return false;
+        st.flags = st.flags || {};
+        st.flags.tskDoomSeq = (Number(st.flags.tskDoomSeq) || 0) + 1;
+        attachments(st).push({ id: 'tskDoomAsset' + st.flags.tskDoomSeq, name: '毁灭标记', targetType: 'asset', targetId: id, cardId: '09744', assetDoom: true });
+        log(st, '彼岸之触：在' + (((E.CARDS || {})[id] || {}).name || id) + '上放置 1 个毁灭标记。');
+        return true;
+    }
+    function costOfAsset(id) { return Number(((E.CARDS || {})[id] || {}).cost) || 0; }
     E.registerEncounterEffect('tskTouchBeyond', function (st, card) {
         var inv = st.inv;
         if (!inv) return { ok: true };
-        var assets = (inv.assets || []).slice().sort(function (a, b) {
-            return ((E.CARDS[b] || {}).cost || 0) - ((E.CARDS[a] || {}).cost || 0);
-        });
+        var assets = (inv.assets || []).slice().sort(function (a, b) { return costOfAsset(b) - costOfAsset(a); });
         if (!assets.length) {
             if (card) card.surge = true;
             log(st, '彼岸之触：没有可放置毁灭的资产，涌动。');
             return { ok: true, surge: true };
         }
-        var id = assets[0];
-        st.flags = st.flags || {};
-        st.flags.tskDoomSeq = (Number(st.flags.tskDoomSeq) || 0) + 1;
-        attachments(st).push({ id: 'tskDoomAsset' + st.flags.tskDoomSeq, name: '毁灭标记', targetType: 'asset', targetId: id, cardId: '09744', assetDoom: true });
-        log(st, '彼岸之触：在' + (((E.CARDS || {})[id] || {}).name || id) + '上放置 1 个毁灭标记。');
+        var maxCost = costOfAsset(assets[0]);
+        var tops = assets.filter(function (id) { return costOfAsset(id) === maxCost; });
+        // 官方"最高印刷费用"并列时，由结算该卡的调查员选择。
+        if (tops.length > 1) {
+            st.pendingChoice = {
+                id: 'tskTouchBeyond',
+                inv: inv.id,
+                invName: inv.name,
+                title: '彼岸之触',
+                text: '你有多个资产的印刷费用并列最高，选择其中一个放置 1 个毁灭标记。',
+                data: { kind: 'tskTouchBeyond', pool: tops.slice() },
+                options: tops.map(function (id, i) {
+                    return { key: String(i), label: (((E.CARDS || {})[id] || {}).name || id) + '（费用 ' + maxCost + '）' };
+                })
+            };
+            log(st, '彼岸之触：印刷费用并列最高，等待选择放置毁灭的资产。');
+            return { ok: true, choice: 'tskTouchBeyond' };
+        }
+        placeDoomOnAsset(st, inv, tops[0]);
         return { ok: true };
     });
 
@@ -319,8 +388,8 @@
         }
         var inv = st.inv;
         if (!inv) return { ok: true };
-        var ad = adapter();
-        var near = pool[0];
+        var ad = adapter(st);
+        var near = nearestOf(st, inv.location, pool) || pool[0];
         if (ad && typeof ad.nearest === 'function') near = ad.nearest(st, inv.location, pool) || near;
         H.runTestThen && H.runTestThen(st, 'agi', 3, Math.random, { inv: inv, enemyId: near.id }, function (ok) {
             if (ok) return;
@@ -330,32 +399,46 @@
         return { ok: true };
     });
 
-    // 01171 神秘诵唱：在最近的[[教徒]]敌人上放 2 毁灭；没有教徒敌人则从遭遇牌库/弃牌堆搜寻 1 张教徒敌人并抽出。
+    // 01171 神秘诵唱：在最近的[[教徒]]敌人上放 2 毁灭；没有教徒敌人则从遭遇牌库与弃牌堆搜寻 1 张教徒敌人并抽出，然后洗牌。
+    function isCultistEntry(c) {
+        var def = (E.ENEMIES || {})[c.enemy || c.key] || {};
+        if (def.cultist) return true;
+        return /教徒|Cultist/i.test(String((c && c.traits) || def.traits || ''));
+    }
+    function shuffleArr(list, rng) {
+        var r = rng || Math.random;
+        for (var i = list.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.abs(Number(r())) * (i + 1)) % (i + 1);
+            var t = list[i]; list[i] = list[j]; list[j] = t;
+        }
+        return list;
+    }
     E.registerEncounterEffect('tskChanting', function (st, card, rng, inv) {
         var cultists = (st.enemies || []).filter(function (e) {
             return e && e.health > 0 && (/教徒|Cultist/i.test(traitsOf(e)) || e.cultist);
         });
         if (cultists.length) {
-            var ad = adapter();
-            var near = cultists[0];
+            var ad = adapter(st);
+            var near = nearestOf(st, inv ? inv.location : null, cultists) || cultists[0];
             if (inv && ad && typeof ad.nearest === 'function') near = ad.nearest(st, inv.location, cultists) || near;
             near.doom = (Number(near.doom) || 0) + 2;
             log(st, '神秘诵唱：在' + near.name + '上放置 2 个毁灭标记。');
             return { ok: true };
         }
-        var pool = (st.encounter && st.encounter.deck) || [];
-        var idx = pool.map(function (c) { return c; }).findIndex(function (c) {
-            var def = (E.ENEMIES || {})[c.enemy || c.key] || {};
-            return !!def.cultist;
-        });
-        if (idx >= 0) {
-            var picked = pool.splice(idx, 1)[0];
-            log(st, '神秘诵唱：从遭遇牌库搜寻' + picked.name + '并抽出。');
-            if (H.resolveEncounterCard) H.resolveEncounterCard(st, picked, rng || Math.random, inv);
-            st.encounter.deck = pool;
+        var enc = st.encounter || {};
+        var zones = [enc.deck || [], enc.discard || []];
+        var picked = null;
+        for (var z = 0; z < zones.length && !picked; z++) {
+            var idx = zones[z].findIndex(isCultistEntry);
+            if (idx >= 0) picked = zones[z].splice(idx, 1)[0];
+        }
+        if (!picked) {
+            log(st, '神秘诵唱：遭遇牌库与弃牌堆里都没有教徒敌人。');
             return { ok: true };
         }
-        log(st, '神秘诵唱：没有可搜寻的教徒敌人。');
+        log(st, '神秘诵唱：从遭遇' + (z === 1 ? '弃牌堆' : '牌库') + '搜寻' + picked.name + '并抽出，然后洗牌。');
+        if (H.resolveEncounterCard) H.resolveEncounterCard(st, picked, rng || Math.random, inv);
+        if (enc.deck) enc.deck = shuffleArr(enc.deck, rng);
         return { ok: true };
     });
 
@@ -371,6 +454,19 @@
     };
     function actionLabel(type) {
         return ACTION_LABELS[type] || type;
+    }
+    // 09746 明文列出行动类型（activate / engage / evade / fight / investigate / move / play / resource / draw），
+    // 引擎里同一类型的拆分键要先归并，否则"打出卡牌"与"从弃牌堆打出"会被当成两种类型而放过。
+    var TYPE_GROUP = {
+        play: 'play', playDiscard: 'play',
+        useAsset: 'activate', assetAbility: 'activate',
+        fightConcealed: 'fight', evadeConcealed: 'evade',
+        investigate: 'investigate', move: 'move',
+        draw: 'draw', resource: 'resource', fight: 'fight', evade: 'evade',
+        engage: 'engage', parley: 'parley'
+    };
+    function actionKind(type) {
+        return TYPE_GROUP[type] || type;
     }
     function threatIndex(inv, cardId) {
         return (inv && inv.threats ? inv.threats : []).findIndex(function (t) {
@@ -393,16 +489,43 @@
         }
         // 09746：不能连续两次做同一类型的行动。
         if (threatIndex(inv, '09746') >= 0 && inv.lastActionType
-            && action.type === inv.lastActionType) {
+            && actionKind(action.type) === actionKind(inv.lastActionType)) {
             return '扭曲的推理：不能连续两次进行同一类型的行动（上一行动：' + actionLabel(inv.lastActionType) + '）。';
         }
         return null;
     }
 
+    // 地点最短连接数（BFS），供各剧本的 adapter.nearest 共用，避免各自拍"最近"。
+    function locDistance(st, from, to) {
+        if (!from || !to) return Infinity;
+        if (String(from) === String(to)) return 0;
+        var seen = {}, queue = [[from, 0]];
+        seen[String(from)] = true;
+        while (queue.length) {
+            var cur = queue.shift(), lid = cur[0], d = cur[1];
+            var links = ((st.locations || {})[lid] || {}).links || [];
+            for (var i = 0; i < links.length; i++) {
+                var nx = String(links[i]);
+                if (seen[nx]) continue;
+                if (nx === String(to)) return d + 1;
+                seen[nx] = true;
+                queue.push([links[i], d + 1]);
+            }
+        }
+        return Infinity;
+    }
+    function nearestOf(st, from, list) {
+        if (!from || !list || !list.length) return null;
+        return list.slice().sort(function (a, b) {
+            return locDistance(st, from, a.location) - locDistance(st, from, b.location);
+        })[0];
+    }
+
     global.ArkhamTSKSets = {
-        version: '20261204b',
+        version: '20261205a',
         sets: SETS,
         enemyDefs: ENEMY_DEFS,
+        adapters: {},
         adapter: null,
         actionGate: actionGate,
         actionLabel: actionLabel,
@@ -418,6 +541,8 @@
         },
         isCoterie: isCoterie,
         coterieInPlay: coterieInPlay,
+        locDistance: locDistance,
+        nearestOf: nearestOf,
         resolveWarpedReality: resolveWarpedReality,
         handleChoice: handleChoice,
         applyWarpedReality: applyWarpedReality,
