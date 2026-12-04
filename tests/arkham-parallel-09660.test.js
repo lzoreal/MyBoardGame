@@ -130,9 +130,33 @@ ok('shop opens peek choice', r.ok && st.pendingChoice && st.pendingChoice.id ===
 ok('peek remembered', !!st.flags.shPeered);
 eq('shop spent clue', p.clues, 0);
 const peekKey = st.pendingChoice.options[0].key;
+const logsBefore = st.logs.length;
 E.act(st, { type: 'choose', choice: peekKey });
-ok('peek reveals mini identity privately', st.logs.some(l => /仅.*查看.*迷你卡是/.test(l)));
+ok('peek opens its own panel', !!st.peekView && /美拉提的商店/.test(st.peekView.title));
+ok('panel names the mini card', /诱饵|子三娘/.test(String(st.peekView.card || '') + String(st.peekView.body || '')));
+ok('panel body explains the card', /诱饵|本体/.test(String(st.peekView.body || '')));
+eq('peek writes nothing to public log', st.logs.slice(logsBefore).filter(l => /诱饵|迷你卡|子三娘/.test(l)).length, 0);
+ok('peek recorded in private log', ((st.privateLogs || {})[p.id] || []).some(l => /迷你卡/.test(l)));
 eq('peek leaves mini in place', S.minisAt(st, P('09668')).length, 2);
+const keepOwner = st.peekView.inv;
+st.peekView.inv = 'other'; st.peekView.invName = '另一名调查员';
+r = E.act(st, { type: 'closePeek' });
+ok('closePeek refused for others', !r.ok && !!st.peekView);
+st.peekView.inv = keepOwner;
+r = E.act(st, { type: 'closePeek' });
+ok('closePeek cleared for owner', r.ok && !st.peekView);
+// 窥视魂灵背面 → 面板给出故事面名称
+st = mk(); p = st.inv; p.location = P('09671');
+const aGeist = (st.enemies || []).filter(e => e.shGeist)[0];
+ok('a geist is on the board', !!aGeist);
+p.clues = 5;
+abs = S.locationAbilitiesFor(st, st.locations[P('09671')], p);
+E.act(st, { type: 'locationAbility', slot: 0 });
+const gKey = st.pendingChoice.options.filter(o => o.key.indexOf('geist:') === 0)[0].key;
+E.act(st, { type: 'choose', choice: gKey });
+ok('geist back panel shown', !!st.peekView && /背面/.test(st.peekView.title));
+ok('geist back names a story face', /俏皮的影子|怯懦的影子|遗失的纪念品|掘出白骨|同悲|家之痛/.test(String(st.peekView.card || '')));
+E.act(st, { type: 'closePeek' });
 // 09672 剧场：动态隐蔽值 + 共同线索回复 2 伤害
 st = mk(); p = st.inv; st.enemies = []; p.location = P('09672');
 st.keys.find(k => k.cardId === '09680a').charges = 9;

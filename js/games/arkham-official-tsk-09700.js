@@ -81,13 +81,34 @@
   sc.start = L.halls;
   sc.startLabel = '从猩红走廊进入';
   sc.startStage = 1;
+  // 09703 第4幕：[action] 将你控制的一张稳定面钥匙翻到不稳定面：把一个已揭露的诱饵移出游戏。
+  var finalActAction = {
+    cost: 1,
+    label: '翻稳定钥匙：移出已揭露的诱饵',
+    can: function (st, inv) {
+      var k = (st.keys || []).filter(function (x) { return String(x.holder) === String(inv.id) && x.side === 'stable'; })[0];
+      if (!k) return '没有你控制且处于稳定面的钥匙';
+      var any = minisAt(st, L.vertex).some(function (m) { return m.kind === 'decoy' && m.exposed; });
+      return any ? null : '睥睨众生之巅没有已揭露的诱饵';
+    },
+    use: function (st, inv) {
+      var k = (st.keys || []).filter(function (x) { return String(x.holder) === String(inv.id) && x.side === 'stable'; })[0];
+      if (!k) return { ok: false, text: '没有可翻面的钥匙' };
+      var m = minisAt(st, L.vertex).filter(function (x) { return x.kind === 'decoy' && x.exposed; })[0];
+      if (!m) return { ok: false, text: '没有已揭露的诱饵' };
+      k.side = 'unstable';
+      st.flags.p7Minis = (st.flags.p7Minis || []).filter(function (x) { return x !== m; });
+      log(st, inv.name + '把' + (k.label || k.name || '钥匙') + '翻到不稳定面，把一个已揭露的诱饵移出游戏。');
+      return { ok: true, text: '钥匙翻面，诱饵移出游戏。' };
+    }
+  };
   sc.act = [
     { stage: 1, cardId: '09700', name: '秘密与谎言(版本三)', label: '第1幕 · 秘密与谎言(版本三)', clues: 2, autoAdvance: false, text: '目标：轮末全员与戴红手套的男子同地点，共同花费所需线索推进。' },
     { stage: 2, cardId: '09701', name: '前往高塔', label: '第2幕 · 前往高塔', clues: 0, autoAdvance: false, text: '目标：进入悖逆重力之阶。' },
     { stage: 3, cardId: '09702', name: '攀登', label: '第3幕 · 攀登', clues: 0, autoAdvance: false, text: '目标：按左→中→右揭露残骸之城后进入睥睨众生之巅。' },
-    { stage: 4, cardId: '09703', name: '最后的疏忽', label: '第4幕 · 最后的疏忽', clues: 0, autoAdvance: false, text: '目标：击败拟态克星。' }
+    { stage: 4, cardId: '09703', name: '最后的疏忽', label: '第4幕 · 最后的疏忽', clues: 0, autoAdvance: false, action: finalActAction, text: '目标：击败拟态克星。' }
   ];
-  sc.actAll = JSON.parse(JSON.stringify(sc.act));
+  sc.actAll = sc.act.slice();
   sc.boss = null;
   sc.winOnFinalAct = false;
   sc.canResign = false;
@@ -143,7 +164,9 @@
       st.flags.p7Minis = [];
       var boss = H.spawnEnemy ? H.spawnEnemy(st, BOSS, L.vertex) : null;
       if (boss) {
-        boss.health = 3 * countP(st); boss.maxHealth = boss.health; boss.boss = true;
+        // 09715：基础 3 生命，+3[每人]；庞大，不能进行趁乱攻击。
+        boss.health = 3 + 3 * countP(st); boss.maxHealth = boss.health; boss.boss = true;
+        boss.massive = true; boss.noAoO = true; boss.engaged = false; boss.engagedWith = [];
         boss.name = '拟态克星'; st.flags.p7Boss = true; st.flags.p7BossKey = boss.key || boss.id;
       }
       addMini(st, 'nemesis', 'L', L.vertex);
@@ -153,15 +176,27 @@
   };
 
   sc.hooks.enterLocation = function (st, payload) {
-    var to = payload && payload.to;
+    var to = payload && (payload.to && payload.to.id ? payload.to.id : payload.to);
     if (!to || st.phase === 'ended') return;
     if (st.act.stage === 2 && to === L.climb) { log(st, '你们攀上悖逆重力之阶。'); H.advanceAct(st); return; }
     if (st.act.stage === 3 && to === L.vertex) { log(st, '你们抵达睥睨众生之巅。'); H.advanceAct(st); return; }
   };
 
   sc.moveGate = function (st, inv, from, to, how) {
-    if (to === L.vertex && st.act.stage === 3 && Number(st.flags.p7Seq) < 3) {
+    var toId = to && to.id ? to.id : to;
+    var fromId = from && from.id ? from.id : from;
+    if (toId === L.vertex && st.act.stage === 3 && Number(st.flags.p7Seq) < 3) {
       return '必须按左→中→右揭露残骸之城后才能进入睥睨众生之巅';
+    }
+    // 09713 背面：进入悖逆重力之阶的额外代价 —— 万千纠结之塔的调查员共同花费 4[每人] 线索。
+    if (toId === L.climb && fromId === L.knot) {
+      var already = living(st).filter(function (p) { return String(p.location) === String(L.climb); }).length > 0;
+      if (!already) {
+        var need = 4 * countP(st);
+        if (cluesAt(st, L.knot) < need) return '进入悖逆重力之阶需在万千纠结之塔共同花费 ' + need + ' 条线索';
+        payCluesAt(st, L.knot, need);
+        log(st, '共同花费 ' + need + ' 条线索，封死的门在你们面前打开。');
+      }
     }
     return true;
   };
@@ -180,14 +215,57 @@
     };
   };
 
-  sc.hooks.choiceResolved = function (st, p) {    var c = st.pendingChoice;
-    if (!c || c.id !== 'p7PayClues') return false;
-    if (String(c.choice) === 'pay' && payClues(st, c.data.need)) {
-      log(st, '线索拼出了红手套男子的去向，传送门开启。');
-      H.advanceAct(st);
+  sc.hooks.choiceResolved = function (st, ctx) {
+    var id = ctx && ctx.id;
+    var choice = ctx && ctx.choice;
+    var data = (ctx && ctx.data) || {};
+    if (id === 'p7PayClues') {
+      if (String(choice) === 'pay' && payClues(st, data.need)) {
+        log(st, '线索拼出了红手套男子的去向，传送门开启。');
+        H.advanceAct(st);
+      }
+      return true;
     }
-    st.pendingChoice = null;
-    return true;
+    // 09713：正确的残骸之城揭露后「可以再揭露一张」。
+    if (id === 'p7ExtraExpose') {
+      if (String(choice) === 'stop') return true;
+      var who = pget(st, ctx.inv);
+      if (who && data.lid) sc.exposeConcealedMini(st, who, data.lid, choice);
+      return true;
+    }
+    // 09715 强制：伤害前揭示迷你卡，诱饵取消伤害，否则如常受伤并洗回所有已揭示的卡。
+    if (id === 'p7BossGamble') {
+      var lid = data.lid || L.vertex;
+      var m = minisAt(st, lid).filter(function (x) { return String(x.uid) === String(choice); })[0];
+      var boss = bossOf(st);
+      if (!m || !boss) return true;
+      if (m.kind === 'decoy') {
+        m.exposed = true;
+        log(st, '揭到诱饵：' + boss.name + ' 这次不受伤害，诱饵留在场上保持正面。');
+        return true;
+      }
+      var amount = Math.max(0, Number(data.amount) || 0);
+      minisAt(st, lid).forEach(function (x) { x.exposed = false; });
+      shufflePositions(minisAt(st, lid));
+      boss.health = Math.max(0, boss.health - amount);
+      boss.damageTaken = (Number(boss.damageTaken) || 0) + amount;
+      log(st, '揭开的不是诱饵：' + boss.name + ' 受到 ' + amount + ' 点伤害，所有迷你卡翻回背面并混洗。');
+      if (boss.health <= 0) { boss.defeated = true; if (H.endGame) H.endGame(st, 'win', sc.winText); }
+      return true;
+    }
+    return false;
+  };
+
+  sc.hooks.enemyWouldDamage = function (st, ctx) {
+    var e = ctx && ctx.enemy;
+    if (!e || !bossOf(st) || e !== bossOf(st)) return null;
+    if (st.pendingChoice) return null;
+    var src = String((ctx && ctx.source) || '');
+    if (src === 'enemy' || src === 'mythos' || src === 'treachery') return null;
+    if (Number(ctx && ctx.amount) <= 0) return null;
+    if (!concealedAt(st, L.vertex).length) return null;
+    if (openBossGamble(st, ctx.inv || st.inv, Number(ctx.amount), L.vertex)) return { prevented: true };
+    return null;
   };
 
   sc.hooks.enemyDefeated = function (st, payload) {
@@ -202,43 +280,107 @@
     st.flags.p7Minis.push({ uid: 'p7' + (st.flags.p7MiniSeq = (Number(st.flags.p7MiniSeq) || 0) + 1), kind: kind, pos: pos, loc: locId });
   }
   function minisAt(st, lid) { return (st.flags.p7Minis || []).filter(function (m) { return String(m.loc) === String(lid); }); }
+  function bossOf(st) { return (st.enemies || []).filter(function (e) { return e.health > 0 && (String(e.key) === BOSS || String(e.name).indexOf('拟态克星') >= 0); })[0] || null; }
+  function concealedAt(st, lid) { return minisAt(st, lid).filter(function (m) { return !m.exposed; }); }
+  function cluesAt(st, lid) { return living(st).filter(function (p) { return String(p.location) === String(lid); }).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0); }
+  function payCluesAt(st, lid, need) {
+    var left = Math.max(0, Number(need) || 0);
+    living(st).filter(function (p) { return String(p.location) === String(lid); }).forEach(function (p) {
+      if (left <= 0) return;
+      var take = Math.min(left, Number(p.clues) || 0);
+      p.clues -= take; left -= take;
+    });
+    return left <= 0;
+  }
+  // 官方「翻至正面朝下并混洗」：只改变哪张卡在哪个位置，不改变卡面。
+  function shufflePositions(list) {
+    var pos = list.map(function (m) { return m.pos; });
+    for (var i = pos.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pos[i]; pos[i] = pos[j]; pos[j] = t; }
+    list.forEach(function (m, i) { m.pos = pos[i]; });
+  }
+  function flipAllFacedown(st, lid, shuffle) {
+    var list = concealedAt(st, lid);
+    list.forEach(function (m) { m.exposed = false; });
+    if (shuffle) shufflePositions(list);
+    return list.length;
+  }
+  // 拟态克星的强制：受到攻击/卡牌伤害前，选择并揭示一张隐匿迷你卡。
+  function openBossGamble(st, inv, amount, lid) {
+    var list = concealedAt(st, lid);
+    if (!list.length) return false;
+    st.pendingChoice = {
+      id: 'p7BossGamble', inv: inv && inv.id, invName: inv && inv.name,
+      title: '拟态克星', text: '选择并揭示一张隐匿迷你卡：揭到诱饵则取消这次 ' + amount + ' 点伤害。',
+      data: { amount: amount, lid: lid },
+      options: list.map(function (m, i) { return { key: m.uid, label: '隐瞒迷你卡 ' + (m.pos || (i + 1)) }; })
+    };
+    return true;
+  }
   sc.minisAt = function (st, lid) { return minisAt(st, lid); };
   sc.hasConcealedMiniAt = function (st, lid) { return minisAt(st, lid).length > 0; };
   sc.concealedMiniOptions = function (st, lid) {
-    var list = minisAt(st, lid);
-    if (st.act.stage === 3 && lid === L.climb) {
-      var want = POS[Number(st.flags.p7Seq) || 0];
-      list = list.filter(function (m) { return m.kind === 'decoy' || m.pos === want; });
-    }
+    // 官方允许揭露任意一张隐匿迷你卡；揭错由 09713 的强制翻回背面处理，不在此处限制。
+    var list = concealedAt(st, lid);
     return list.map(function (m, i) {
       return { uid: m.uid, label: '隐藏迷你卡 ' + (m.pos || (i + 1)) };
     });
   };
   sc.exposeConcealedMini = function (st, inv, lid, uid) {
     var m = minisAt(st, lid).filter(function (x) { return String(x.uid) === String(uid); })[0];
-    if (!m) return false;
+    if (!m || m.exposed) return false;
+    // 09713：按顺序揭露正确 → 留在场上保持正面，并可继续揭露下一张。
     if (m.kind === 'city' && st.act.stage === 3 && lid === L.climb) {
       var want = POS[Number(st.flags.p7Seq) || 0];
-      if (m.pos !== want) return false;
+      if (m.pos !== want) {
+        m.exposed = false;
+        log(st, '揭露的不是下一段残骸之城，' + m.pos + ' 翻回背面（不洗乱）。');
+        return true;
+      }
       st.flags.p7Seq = (Number(st.flags.p7Seq) || 0) + 1;
-      st.flags.p7Minis = st.flags.p7Minis.filter(function (x) { return x !== m; });
-      log(st, '揭露残骸之城 ' + m.pos + '，路径向前推进。');
+      m.exposed = true;
+      log(st, '揭露残骸之城 ' + m.pos + '，它留在场上保持正面，路径向前推进。');
+      if (Number(st.flags.p7Seq) < 3) openExtraExpose(st, inv, lid);
       return true;
     }
+    // 09714：揭露拟态克星的迷你卡 → 3 点伤害，然后所有隐匿迷你卡翻回背面并洗乱。
     if (m.kind === 'nemesis') {
-      var boss = (st.enemies || []).filter(function (e) { return e.health > 0 && (e.key === BOSS || String(e.name).indexOf('拟态克星') >= 0); })[0];
-      if (boss) { boss.health = Math.max(0, boss.health - 3); log(st, '拟态克星的迷你卡被揭露，受到 3 点伤害。'); if (boss.health <= 0) { boss.defeated = true; if (H.endGame) H.endGame(st, 'win', sc.winText); } }
-      st.flags.p7Minis = st.flags.p7Minis.filter(function (x) { return x !== m; });
+      var boss = bossOf(st);
+      if (boss) {
+        boss.health = Math.max(0, boss.health - 3);
+        boss.damageTaken = (Number(boss.damageTaken) || 0) + 3;
+        log(st, '拟态克星的迷你卡被揭露，受到 3 点伤害。');
+      }
+      m.exposed = true;
+      var flipped = flipAllFacedown(st, lid, true);
+      log(st, '其余 ' + flipped + ' 张隐匿迷你卡翻回背面并混洗。');
+      if (boss && boss.health <= 0) { boss.defeated = true; boss.health = 0; if (H.endGame) H.endGame(st, 'win', sc.winText); }
       return true;
     }
+    // 09714：顶点揭到诱饵 → 留在场上保持正面（需用第4幕行动才能移出游戏）。
     if (m.kind === 'decoy') {
-      if (lid === L.vertex) { m.exposed = true; log(st, '诱饵留在场上，保持正面朝上。'); return true; }
-      st.flags.p7Minis = st.flags.p7Minis.filter(function (x) { return x !== m; });
-      log(st, '揭露的是诱饵。');
+      if (lid === L.vertex) {
+        m.exposed = true;
+        log(st, '揭到诱饵：它留在场上，保持正面朝上。');
+        return true;
+      }
+      m.exposed = false;
+      log(st, '揭露的是诱饵，翻回背面（不洗乱）。');
       return true;
     }
-    st.flags.p7Minis = st.flags.p7Minis.filter(function (x) { return x !== m; });
+    m.exposed = false;
     return true;
   };
+  // 「你可以再揭露一张隐匿迷你卡」——可选，不会强制。
+  function openExtraExpose(st, inv, lid) {
+    var list = concealedAt(st, lid);
+    if (!list.length) return;
+    st.pendingChoice = {
+      id: 'p7ExtraExpose', inv: inv && inv.id, invName: inv && inv.name,
+      title: '攀登', text: '你揭到了正确的下一段。可以再揭露一张隐匿迷你卡。',
+      data: { lid: lid },
+      options: list.map(function (m, i) { return { key: m.uid, label: '再揭露 ' + (m.pos || (i + 1)) }; })
+        .concat([{ key: 'stop', label: '到此为止' }])
+    };
+  }
 })();
 

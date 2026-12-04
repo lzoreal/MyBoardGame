@@ -194,6 +194,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
 .logBox{margin-top:12px;max-height:150px;overflow:auto;font-size:11.5px;line-height:1.65;color:#bcae97}
 .logBox p{margin:0 0 4px;padding-left:9px;border-left:2px solid #3a3229}
 .logBox p:first-child{border-color:var(--gold);color:#e6d6b4}
+.privLogs{margin:0 0 7px;padding:6px 8px 4px;border:1px dashed #6b5a3a;border-radius:6px;background:rgba(200,166,102,.08)}
+.privLogs p{margin:0 0 3px;padding-left:8px;border-left:2px solid #8a7345;color:#e3c58c}
+.privLogs p.privHead{margin:0 0 4px;padding:0;border:0;font-size:10px;letter-spacing:.18em;color:#a99574}
 .deckLine{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:8px}
 
 /* —— 弹层 —— */
@@ -472,7 +475,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/config.js"></script>
 <script src="../js/net.js"></script>
 <script src="../js/arkham-net.js?v=20261128a"></script>
-<script src="../js/games/arkham.js?v=20261204a"></script>
+<script src="../js/games/arkham.js?v=20261204g"></script>
 <script src="../js/games/arkham-pilot-pack.js"></script>
 <script src="../js/games/arkham-official-cards.js?v=20261124a"></script>
 <script src="../js/games/arkham-official-card-effects.js?v=20261126p14"></script>
@@ -533,10 +536,10 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-tsk-09591.js?v=20261204d"></script>
 <script src="../js/games/arkham-official-tsk-09609.js?v=20261203b"></script>
 <script src="../js/games/arkham-official-tsk-09635.js?v=20261204d"></script>
-<script src="../js/games/arkham-official-tsk-09660.js?v=20261204f"></script>
+<script src="../js/games/arkham-official-tsk-09660.js?v=20261204g"></script>
 <script src="../js/games/arkham-official-tsk-09681.js?v=20261204f"></script>
 <script src="../js/games/arkham-official-tsk-variants.js?v=20261127a"></script>
-<script src="../js/games/arkham-official-tsk-09700.js?v=20261204f"></script>
+<script src="../js/games/arkham-official-tsk-09700.js?v=20261204g"></script>
 <script src="../js/games/arkham-official-73001.js?v=20261127c"></script>
 <script src="../js/games/arkham-official-10549.js?v=20261127f"></script>
 <script src="../js/games/arkham-official-71001.js?v=20261128a"></script>
@@ -598,6 +601,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
   let interKey = '';
   let resKey = '';
   let choiceKey = '';
+  let peekKey = '';
   let shopOpen = false;
   let buildInv = '';
   let buildDeck = [];
@@ -2183,7 +2187,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
       if (locked) $('#phaseText').textContent = '另一台设备操作中';
     }
 
-    $('#logBox').innerHTML = state.logs.slice(-8).reverse().map((l) => '<p>' + esc(l) + '</p>').join('');
+    const myPriv = ((state.privateLogs || {})[inv.id] || []).slice(-4);
+    const privHtml = myPriv.length
+      ? '<div class="privLogs"><p class="privHead">仅你可见</p>' + myPriv.slice().reverse().map((l) => '<p>' + esc(l) + '</p>').join('') + '</div>'
+      : '';
+    $('#logBox').innerHTML = privHtml + state.logs.slice(-8).reverse().map((l) => '<p>' + esc(l) + '</p>').join('');
     lastGauge = { res: inv.resources, clues: inv.clues, actions: inv.actions, damage: inv.damage, horror: inv.horror };
 
     // 事件选择弹层
@@ -2226,6 +2234,11 @@ button:disabled{cursor:not-allowed;opacity:.42}
         if (sig !== seenTest) { seenTest = sig; showTest(state.lastTest); modalShown = true; }
       }
     }
+    // 查看面板：只给本人看的卡面/背面，挡在遭遇弹层之前
+    if (!modalShown && state.peekView) {
+      const pk = (state.peekView.seq || 0) + '|' + (state.peekView.id || '');
+      if (pk !== peekKey) { peekKey = pk; showPeekView(); modalShown = true; }
+    }
     // 遭遇弹层：让位于选择、结局、审问与检定弹层，避免互相覆盖后卡死
     if (state.encounterCurrent) {
       const sig = state.round + '|' + state.encounterCurrent.key;
@@ -2250,6 +2263,20 @@ button:disabled{cursor:not-allowed;opacity:.42}
         closeSheet();
       };
     });
+  }
+
+  function showPeekView(){
+    const v = state.peekView;
+    if (!v) return;
+    openSheet(`
+      <div class="sheetHead"><div><h2>${esc(v.title || '查看')}</h2><p>只给 ${esc(v.invName || '你')} 看，看完请收起。</p></div></div>
+      <div class="sheetBody">
+        ${v.card ? `<div style="margin:0 0 10px;padding:14px;border:1px solid rgba(42,33,24,.3);border-radius:10px;text-align:center;font-family:Georgia,'Songti SC',serif;font-size:19px;letter-spacing:.08em;background:rgba(255,255,255,.45)">${esc(v.card)}</div>` : ''}
+        <p style="margin:0;font-size:13px;line-height:1.7;color:#3b2f22">${esc(v.body || '')}</p>
+        <button class="sheetBtn" id="peekClose" style="margin-top:14px">收起</button>
+      </div>`);
+    const btn = $('#peekClose');
+    if (btn) btn.onclick = () => { closeSheet(); doAct({ type: 'closePeek' }); };
   }
 
   function showChoice(){

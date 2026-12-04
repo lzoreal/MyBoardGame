@@ -233,7 +233,7 @@ window.ArkhamEngine = (function () {
   const NON_ACTION_TYPES = {
     choose: 1, resolve: 1, endTurn: 1, restart: 1, mulligan: 1, resign: 1,
     advanceAct: 1, agendaFast: 1, agendaRemoveDoom: 1, selectActDeck: 1,
-    drawCultist: 1, pass: 1, takeKey: 1, giveKey: 1
+    drawCultist: 1, pass: 1, takeKey: 1, giveKey: 1, closePeek: 1
   };
 
   function registerCardEffect(name, fn) {
@@ -561,6 +561,30 @@ window.ArkhamEngine = (function () {
     state.logs = state.logs || [];
     state.logs.push(text);
     if (state.logs.length > 80) state.logs.shift();
+  }
+
+  // 私密记录：只写进某位调查员自己的记录，不进入公共日志（对应官方「只有你查看」类效果）。
+  function logPrivate(state, inv, text) {
+    const id = inv && inv.id;
+    if (!id) { log(state, text); return; }
+    state.privateLogs = state.privateLogs || {};
+    const arr = state.privateLogs[id] = state.privateLogs[id] || [];
+    arr.push(text);
+    if (arr.length > 40) arr.shift();
+  }
+
+  // 查看面板：一张只给某位调查员看的卡面/背面，需要玩家点「收起」才消失。
+  function openPeekView(state, inv, data) {
+    state.peekView = {
+      id: (data && data.id) || ('peek' + Date.now()),
+      seq: state.peekSeq = (Number(state.peekSeq) || 0) + 1,
+      inv: inv && inv.id, invName: inv && inv.name,
+      title: (data && data.title) || '查看',
+      body: (data && data.body) || '',
+      card: (data && data.card) || null
+    };
+    if (data && data.log) logPrivate(state, inv, data.log);
+    return state.peekView;
   }
 
   function locationOf(state, inv) { return state.locations[inv.location]; }
@@ -4797,11 +4821,11 @@ window.ArkhamEngine = (function () {
         })
       };
     }
-    if (state.phase === 'ended' && !(action.type === 'resolve' && state.pendingResolution)) return { ok: false, msg: '这一章已经结束了' };
+    if (state.phase === 'ended' && !(action.type === 'resolve' && state.pendingResolution) && !(action.type === 'closePeek' && state.peekView)) return { ok: false, msg: '这一章已经结束了' };
     const actor = (pid && playerById(state, pid)) || state.inv;
     const choiceOwner = action.type === 'choose' && state.pendingChoice && state.pendingChoice.inv;
     const choiceAny = action.type === 'choose' && state.pendingChoice && state.pendingChoice.anyOwner;
-    if (state.phase === 'investigation' && actor !== state.inv && !choiceAny && !(choiceOwner && choiceOwner === actor.id)) {
+    if (state.phase === 'investigation' && actor !== state.inv && !choiceAny && action.type !== 'closePeek' && !(choiceOwner && choiceOwner === actor.id)) {
       return { ok: false, msg: '现在轮到 ' + state.inv.name + ' 行动' };
     }
     const inv = actor;
@@ -4854,6 +4878,13 @@ window.ArkhamEngine = (function () {
     }
     if (ACTION_HANDLERS[action.type]) {
       return ACTION_HANDLERS[action.type](state, action, inv, rng);
+    }
+    if (action.type === 'closePeek') {
+      const v = state.peekView;
+      if (!v) return { ok: true, state: state };
+      if (v.inv && v.inv !== inv.id) return { ok: false, msg: '这张卡只有 ' + (v.invName || '另一名调查员') + ' 能收起' };
+      state.peekView = null;
+      return { ok: true, state: state };
     }
     if (action.type === 'choose') {
       const p = state.pendingChoice;
@@ -6444,7 +6475,7 @@ window.ArkhamEngine = (function () {
     searchEncounterEnemy: searchEncounterEnemy,
     registerEncounterEffect: registerEncounterEffect, registerAssetEffect: registerAssetEffect,
     attachmentsFor: attachmentsFor, discardAttachment: discardAttachment, detachEnemyAttachments: detachEnemyAttachments, runHooks: runHooks,
-    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (e.immuneDamage) { log(state, e.name + '：这个敌人不能受到伤害。'); return 0; } if (e.immuneDamageUnlessFlag && !(state.flags || {})[e.immuneDamageUnlessFlag]) { log(state, e.name + '：条件未满足，不能受到伤害。'); return 0; } if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; let applied = n; if (applied > 0) { const repl = runScenarioHook(state, 'enemyWouldDamage', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (repl && repl.prevented) applied = 0; } e.health -= applied; e.damageTaken = (Number(e.damageTaken) || 0) + applied; log(state, e.name + ' 受到 ' + applied + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return applied; }, endGame: endGame, log: log, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
+    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (e.immuneDamage) { log(state, e.name + '：这个敌人不能受到伤害。'); return 0; } if (e.immuneDamageUnlessFlag && !(state.flags || {})[e.immuneDamageUnlessFlag]) { log(state, e.name + '：条件未满足，不能受到伤害。'); return 0; } if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; let applied = n; if (applied > 0) { const repl = runScenarioHook(state, 'enemyWouldDamage', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (repl && repl.prevented) applied = 0; } e.health -= applied; e.damageTaken = (Number(e.damageTaken) || 0) + applied; log(state, e.name + ' 受到 ' + applied + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return applied; }, endGame: endGame, log: log, logPrivate: logPrivate, peek: openPeekView, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,

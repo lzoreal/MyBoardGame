@@ -378,7 +378,9 @@
         var opts = [];
         // 官方：可窥视任意一张隐匿迷你卡的已揭示面，或任意一只在场魂灵的背面。
         minis(st).forEach(function(m) {
-            opts.push({ key: 'mini:' + m.uid, label: '隐匿迷你卡（' + (loc(st, m.loc) ? loc(st, m.loc).name : '地点') + '）' });
+            var same = miniAt(st, m.loc);
+            var nth = same.indexOf(m) + 1;
+            opts.push({ key: 'mini:' + m.uid, label: '隐匿迷你卡 ' + nth + '（' + (loc(st, m.loc) ? loc(st, m.loc).name : '地点') + '）' });
         });
         geists(st).forEach(function(e) {
             opts.push({ key: 'geist:' + e.id, label: (e.name || '魂灵') + '（' + (loc(st, e.location) ? loc(st, e.location).name : '场上') + '）' });
@@ -465,6 +467,17 @@
         if (k === '09675c') return 'shBones';       // 找到隐藏的白骨
         if (k === '09676a') return 'shDeepPain';    // 分担忧伤
         if (k === '09676c') return 'shKitten';      // 换了一只小猫
+        return null;
+    }
+    // 魂灵翻面后的故事面（09671 窥视背面时看到的内容）。
+    function geistBackName(key) {
+        var k = String(key);
+        if (k === '09674a') return { name: '俏皮的影子', hint: '它需要你记住「让领事馆难堪」。' };
+        if (k === '09674c') return { name: '怯懦的影子', hint: '它需要你记住「窥见彼岸」。' };
+        if (k === '09675a') return { name: '遗失的纪念品', hint: '它需要你记住「找到一件廉价纪念品」。' };
+        if (k === '09675c') return { name: '掘出白骨', hint: '它需要你记住「找到隐藏的白骨」。' };
+        if (k === '09676a') return { name: '同悲', hint: '它需要你记住「分担忧伤」。' };
+        if (k === '09676c') return { name: '家之痛', hint: '它需要你记住「换了一只小猫」。' };
         return null;
     }
     function resolveGeistFlip(st, e) {
@@ -632,15 +645,23 @@
             if (key.indexOf('mini:') === 0) {
                 var m = minis(st).filter(function(x) { return String(x.uid) === key.slice(5); })[0];
                 if (!m) return;
-                log(st, '（仅' + inv.name + '查看）这张迷你卡是：' + (m.kind === 'decoy' ? '诱饵' : '子三娘的迷你卡'));
+                var isDecoy = m.kind === 'decoy';
                 m.peeked = true;
+                var body = isDecoy
+                    ? '这张迷你卡是「诱饵」：它没有任何效果，揭开它也不会触发所在地点的效果。'
+                    : '这张迷你卡是子三娘（本体）：它才是真正的隐匿敌人。';
+                if (H.peek) H.peek(st, inv, { id: 'shPeek:mini:' + m.uid, title: '美拉提的商店 · 迷你卡', body: body, card: isDecoy ? '诱饵' : '子三娘', log: '你查看了' + (loc(st, m.loc) ? loc(st, m.loc).name : '某地点') + '的一张迷你卡：' + (isDecoy ? '诱饵' : '子三娘（本体）') + '。' });
+                else log(st, '（仅' + inv.name + '查看）这张迷你卡是：' + (isDecoy ? '诱饵' : '子三娘的迷你卡'));
                 return;
             }
             if (key.indexOf('geist:') === 0) {
                 var e = (st.enemies || []).filter(function(x) { return String(x.id) === key.slice(6); })[0];
                 if (!e) return;
                 e.shPeeked = true;
-                log(st, '（仅' + inv.name + '查看）' + e.name + ' 的背面：替代面「已超度」。');
+                var back = geistBackName(e.key);
+                var geoBody = '背面是故事面' + (back ? '「' + back.name + '」' : '「已超度」') + '：' + (back ? back.hint : '它会告诉你哪种记忆能让它安息。');
+                if (H.peek) H.peek(st, inv, { id: 'shPeek:geist:' + e.id, title: '美拉提的商店 · ' + (e.name || '魂灵') + ' 的背面', body: geoBody, card: back ? back.name : '已超度', log: '你看了' + (e.name || '一只魂灵') + '的背面：' + (back ? '「' + back.name + '」' : '「已超度」') + '。' });
+                else log(st, '（仅' + inv.name + '查看）' + e.name + ' 的背面：替代面「已超度」。');
             }
             return;
         }
