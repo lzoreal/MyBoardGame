@@ -7162,22 +7162,26 @@ if (!ok) {
   if (E.SCENARIOS.oa_88001) {
     var P6F = E.SCENARIOS.oa_88001;
     var P6FL = {
-      floor: 'oa_88001_88009', floorB: 'oa_88001_88009b', poker: 'oa_88001_88010',
+      /* 第二部分「劫案」官方设置使用忙碌之夜面（88009b/88014b/88015b）作为主厅，平静之夜面仅第一部分使用。 */
+      floor: 'oa_88001_88009b', floorB: 'oa_88001_88009', poker: 'oa_88001_88010',
       roulette: 'oa_88001_88011', baccarat: 'oa_88001_88012', slots: 'oa_88001_88013',
-      high: 'oa_88001_88014', highB: 'oa_88001_88014b', lounge: 'oa_88001_88015',
-      loungeB: 'oa_88001_88015b', staff: 'oa_88001_88016', security: 'oa_88001_88017',
+      high: 'oa_88001_88014b', highB: 'oa_88001_88014', lounge: 'oa_88001_88015b',
+      loungeB: 'oa_88001_88015', staff: 'oa_88001_88016', security: 'oa_88001_88017',
       guard: 'oa_88001_88018', owner: 'oa_88001_88019', counting: 'oa_88001_88020',
       vault: 'oa_88001_88021', relic: 'oa_88001_88022'
     };
-    var P6F_PUBLIC = [P6FL.floor, P6FL.floorB, P6FL.poker, P6FL.roulette, P6FL.baccarat,
-      P6FL.slots, P6FL.high, P6FL.highB, P6FL.lounge, P6FL.loungeB];
+    var P6F_PUBLIC = [P6FL.floor, P6FL.poker, P6FL.roulette, P6FL.baccarat,
+      P6FL.slots, P6FL.high, P6FL.lounge];
     var P6F_RESTRICTED = [P6FL.staff, P6FL.security, P6FL.guard, P6FL.owner,
       P6FL.counting, P6FL.vault, P6FL.relic];
-    var P6F_GAME = [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.high, P6FL.highB];
-    var P6F_RING_PUB = [P6FL.floor, P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots,
-      P6FL.high, P6FL.lounge, P6FL.staff];
-    var P6F_RING_RES = [P6FL.staff, P6FL.security, P6FL.guard, P6FL.owner,
-      P6FL.counting, P6FL.vault, P6FL.relic];
+    var P6F_GAME = [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.high];
+    /* 官方双环（顺时针顺序，按规则书第 15 / 26 页印刷排布）。 */
+    var P6F_RING_PUB = [P6FL.high, P6FL.lounge, P6FL.roulette, P6FL.slots,
+      P6FL.floor, P6FL.poker, P6FL.baccarat];
+    var P6F_RING_RES = [P6FL.owner, P6FL.vault, P6FL.counting, P6FL.guard,
+      P6FL.staff, P6FL.security];
+    /* 劫案从忙碌之夜的主厅开局。 */
+    P6F.start = P6FL.floor;
     function p6fLiving(st) {
       return (st.players || []).filter(function (p) { return !p.defeated && !p.resigned; });
     }
@@ -7428,10 +7432,14 @@ if (!ok) {
     P6F.chaosBag = ['+1', '0', '0', '-1', '-1', '-1', '-2', '-2', '-3', '-4',
       'skull', 'skull', 'cultist', 'tablet', 'elder_thing', 'auto', 'elder_sign'];
     P6F.tokenRules = {
-      skull: function (st, inv) { return -Math.max(0, Math.ceil((Number(inv && inv.alarmLevel) || 0) / 2)); },
+      skull: function (st, inv) {
+        var alarm = Number(inv && inv.alarmLevel) || 0;
+        var hard = st.difficulty === 'hard' || st.difficulty === 'expert';
+        return -(hard ? alarm : Math.max(0, Math.ceil(alarm / 2)));
+      },
       cultist: 0,
-      tablet: -3,
-      elder_thing: -5
+      tablet: function (st) { return (st.difficulty === 'hard' || st.difficulty === 'expert') ? -4 : -3; },
+      elder_thing: function (st) { return (st.difficulty === 'hard' || st.difficulty === 'expert') ? -6 : -5; }
     };
     /* 泉源钥匙 Shift：稳定面择一，不稳定面同时结算。 */
     P6F.revealAnotherToken = function (st, token, inv) {
@@ -7824,7 +7832,7 @@ if (!ok) {
     P6F_RESTRICTED.forEach(function (id) {
       if (P6F.locations[id]) P6F.locations[id].traits = '管制区. 赌场';
     });
-    if (P6F.locations[P6FL.loungeB]) P6F.locations[P6FL.loungeB].victory = 1;
+    if (P6F.locations[P6FL.lounge]) P6F.locations[P6FL.lounge].victory = 1;
     if (P6F.locations[P6FL.security]) P6F.locations[P6FL.security].victory = 1;
     if (P6F.locations[P6FL.owner]) P6F.locations[P6FL.owner].victory = 1;
     if (P6F.locations[P6FL.relic]) P6F.locations[P6FL.relic].victory = 1;
@@ -7992,6 +8000,18 @@ if (!ok) {
       st.flags.p6Hypnosis[best] = true;
       E.helpers.log(st, '次元催眠附在' + (st.locations[best].name || best) + '。');
     });
+    /* 时运之选遭遇组：四张敌人卡按卡面在调查员所在地生成。 */
+    var P6F_CHOSEN_KEYS = {
+      '88046a': 'oa_e_88001_88046a', '88046b': 'oa_e_88001_88046b',
+      '88047a': 'oa_e_88001_88047a', '88047b': 'oa_e_88001_88047b'
+    };
+    Object.keys(P6F_CHOSEN_KEYS).forEach(function (id) {
+      E.registerEncounterEffect('p6fChosen_' + id, function (st, card, rng, inv) {
+        var key = P6F_CHOSEN_KEYS[(card && card.id) || id] || P6F_CHOSEN_KEYS[id];
+        var at = (inv && inv.location) || (p6fLiving(st)[0] || {}).location || P6FL.floor;
+        E.helpers.spawnEnemy(st, key, at);
+      });
+    });
     /* 超越之握：进入威胁区，回合末结算。 */
     E.registerEncounterEffect('p6fGrip', function (st, card, rng, inv) {
       if (!inv) return;
@@ -8014,18 +8034,40 @@ if (!ok) {
 
     /* ---------- 钩子 ---------- */
     P6F.hooks = P6F.hooks || {};
+    /* 官方双环连接表（规则书第 15 / 26 页）。 */
+    var P6F_LINKS = {};
+    P6F_LINKS[P6FL.high] = [P6FL.lounge, P6FL.baccarat];
+    P6F_LINKS[P6FL.lounge] = [P6FL.roulette, P6FL.high, P6FL.staff];
+    P6F_LINKS[P6FL.roulette] = [P6FL.slots, P6FL.lounge];
+    P6F_LINKS[P6FL.slots] = [P6FL.floor, P6FL.roulette];
+    P6F_LINKS[P6FL.floor] = [P6FL.poker, P6FL.slots];
+    P6F_LINKS[P6FL.poker] = [P6FL.baccarat, P6FL.floor];
+    P6F_LINKS[P6FL.baccarat] = [P6FL.high, P6FL.poker];
+    P6F_LINKS[P6FL.staff] = [P6FL.security, P6FL.guard, P6FL.lounge];
+    P6F_LINKS[P6FL.security] = [P6FL.owner, P6FL.staff];
+    P6F_LINKS[P6FL.owner] = [P6FL.vault, P6FL.security];
+    P6F_LINKS[P6FL.vault] = [P6FL.counting, P6FL.owner, P6FL.relic];
+    P6F_LINKS[P6FL.counting] = [P6FL.guard, P6FL.vault];
+    P6F_LINKS[P6FL.guard] = [P6FL.staff, P6FL.counting];
+    P6F_LINKS[P6FL.relic] = [P6FL.vault];
     P6F.hooks.setup = function (st) {
       st.flags.p6Tasks = {};
-      st.flags.p6WellspringClues = 4;
+      /* 从零设置：时运泉源 7 线索、警戒等级 1；承接第一部分时用存档值。 */
+      var carry = st.flags.p6Carry || null;
+      st.flags.p6WellspringClues = carry ? (Number(carry.wellspringClues) || 0) : 7;
       st.flags.p6WellspringTaken = false;
       st.flags.p6WellspringHolder = null;
       st.flags.p6BossUnleashed = false;
+      st.flags.p6BossSetAside = true;
       st.flags.p6FortuneCard = null;
       st.flags.p6Spotlight = {};
       st.flags.p6VentOpen = false;
       st.flags.p6VaultOpen = false;
       st.flags.p6RelicRevealed = false;
-      (st.players || []).forEach(function (p) { p.alarmLevel = 0; });
+      st.flags.p6RelicEntered = false;
+      (st.players || []).forEach(function (p) {
+        p.alarmLevel = carry ? (Number(carry.alarm) || 0) : 1;
+      });
       var n = Math.max(1, (st.players || []).length);
       [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.high, P6FL.highB, P6FL.lounge, P6FL.loungeB,
         P6FL.security, P6FL.guard, P6FL.owner, P6FL.counting, P6FL.relic].forEach(function (id) {
@@ -8034,18 +8076,29 @@ if (!ok) {
         if (id === P6FL.owner) { l.shroud = 0; return; }
         if (l.cluesFixed !== true) l.clues = Number(l.baseClues || l.clues || 0) * (id === P6FL.high || id === P6FL.highB || id === P6FL.lounge || id === P6FL.loungeB || id === P6FL.security || id === P6FL.guard ? n : 1);
       });
-      /* 平静之夜/忙碌之夜二选一：默认 calm（88009/88014/88015），另一面移出。 */
+      /* 官方从零设置：主厅用忙碌之夜面，其余地点全部入场；平静之夜面移出。 */
       [P6FL.floorB, P6FL.highB, P6FL.loungeB].forEach(function (id) {
-        if (id === P6FL.loungeB && st.flags.p6BusyNight) return;
         if (st.locations[id]) { st.locations[id].inPlay = false; st.locations[id].revealed = false; }
       });
-      /* 官方设置：阿巴兰（红宝石戒指）在老板办公室，一名赌场警卫在守卫室。 */
-      if (st.locations[P6FL.owner]) { st.locations[P6FL.owner].inPlay = true; st.locations[P6FL.owner].revealed = true; }
-      if (st.locations[P6FL.guard]) { st.locations[P6FL.guard].inPlay = true; st.locations[P6FL.guard].revealed = true; }
-      if (!p6fBoss(st)) E.helpers.spawnEnemy(st, 'oa_e_88001_88034a', P6FL.owner);
+      Object.keys(P6FL).forEach(function (k) {
+        var id = P6FL[k];
+        var l = st.locations[id];
+        if (!l || [P6FL.floorB, P6FL.highB, P6FL.loungeB].indexOf(id) >= 0) return;
+        l.inPlay = true;
+        l.revealed = true;
+      });
+      Object.keys(P6F_LINKS).forEach(function (id) {
+        if (st.locations[id]) st.locations[id].links = P6F_LINKS[id].slice();
+      });
+      /* 遗物室需由金库门能力揭露，开局不在地图上。 */
+      if (st.locations[P6FL.relic]) { st.locations[P6FL.relic].inPlay = false; st.locations[P6FL.relic].revealed = false; }
+      /* 官方设置：1 张赌场警卫生成在高注赌桌，1 张保安队生成在赌场交谊厅；阿巴兰放在一旁。 */
       if (!(st.enemies || []).some(function (e) { return /88035a/.test(String(e.key || '')); })) {
-        E.helpers.spawnEnemy(st, 'oa_e_88001_88035a', P6FL.guard);
+        E.helpers.spawnEnemy(st, 'oa_e_88001_88035a', P6FL.high);
         st.flags.p6FortuneGuardSpawned = true;
+      }
+      if (!(st.enemies || []).some(function (e) { return /88037a/.test(String(e.key || '')); })) {
+        E.helpers.spawnEnemy(st, 'oa_e_88001_88037a', P6FL.lounge);
       }
       /* 队伍角色卡：按座位轮转发放面孔/肌肉/盗贼/骗子（不可弃置、不计手牌）。 */
       p6fLiving(st).forEach(function (p, i) {
@@ -8060,11 +8113,15 @@ if (!ok) {
       st.flags.p6ShiftRound = 0;
       st.flags.p6Shift = null;
       st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6CashCart'; });
-      var startLoc = (p6fLiving(st)[0] || {}).location || P6FL.floor;
-      st.storyAssets.push({
-        key: 'p6CashCart', cardId: '88033', name: '现金车', location: startLoc,
-        health: 3, maxHealth: 3, traits: '赌场', story: true
-      });
+      /* 官方设置：只有「清空赌场」时现金车才在高注赌桌入场，否则放在一旁。 */
+      var cleaned = !!(carry ? carry.cleaned : st.flags.p6CleanedHouse);
+      if (cleaned) {
+        st.flags.p6CleanedHouse = true;
+        st.storyAssets.push({
+          key: 'p6CashCart', cardId: '88033', name: '现金车', location: P6FL.high,
+          health: 3, maxHealth: 3, traits: '赌场', story: true
+        });
+      }
       /* 88043 可能性牌堆：永久卡，牌堆 9 张洗混后置于本局。 */
       st.flags.p6PossUsed = false;
       st.flags.p6PossDeck = P6F_POSS.slice().sort(function () { return (st.rng || Math.random)() - 0.5; });
@@ -8090,22 +8147,30 @@ if (!ok) {
       return ({ move: '移动', investigate: '调查', fight: '战斗', useAsset: '激活' })[limitType]
         + '：本回合只能进行 1 次（不幸受伤）';
     };
-    /* 员工通道 88016 背面：进入时相邻地点的调查员须一次性共同花费 4/人线索。 */
+    /* 员工通道 88016：相邻地点的调查员作为团队一次性花费 4 线索；金库门需完成 ≥4 项劫案任务；遗物室需先被揭露。 */
     P6F.moveGate = function (st, inv, from, to, how) {
       if (!to) return null;
-      if (String(to.id) === P6FL.staff) {
-        var need = 4 * Math.max(1, p6fLiving(st).length);
-        if (p6fClues(st) < need) return '进入员工通道需要共同 ' + need + ' 线索（当前 ' + p6fClues(st) + '）';
+      var toId = String(to.id);
+      if (toId === P6FL.staff) {
+        var need = 4;
+        var atDoor = p6fLiving(st).filter(function (p) { return String(p.location) === String(from && from.id); });
+        var pool = atDoor.reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+        if (pool < need) return '进入员工通道需要相邻地点的调查员共同花费 ' + need + ' 线索（当前 ' + pool + '）';
         var left = need;
-        p6fLiving(st).forEach(function (p) {
+        atDoor.forEach(function (p) {
           if (left <= 0) return;
-          if (String(p.location) !== String(from && from.id)) return;
           var take = Math.min(left, Number(p.clues) || 0);
           p.clues -= take; left -= take;
         });
         if (left > 0) p6fPayClues(st, left);
         E.helpers.log(st, '进入员工通道：共同花费 ' + need + ' 线索。');
         return null;
+      }
+      if (toId === P6FL.vault && p6fTaskCount(st, P6F_TASK2) < 4) {
+        return '金库门打不开：需先完成至少 4 项劫案任务（当前 ' + p6fTaskCount(st, P6F_TASK2) + '）';
+      }
+      if (toId === P6FL.relic && !st.flags.p6RelicRevealed) {
+        return '遗物室尚未揭露：需先在金库门通过检定并花费 4 线索';
       }
       /* 88051 次元催眠：离开附着的 Security 前必须过意志 3；失败取消移动并弃置。 */
       var fromId = String(from && from.id);
@@ -8134,27 +8199,34 @@ if (!ok) {
       });
       return '次元催眠：离开前先结算意志 3 检定';
     };
-    /* 进入地点：员工通道额外成本提示；遗物室背面进入代价。 */
+    /* 进入地点：记录移动次数（88052 超越之握按移动次数递减伤害）。 */
     P6F.hooks.enterLocation = function (st, payload) {
       var inv = payload && payload.inv;
-      var to = payload && payload.to;
-      if (!inv || !to) return;
+      if (!inv) return;
       inv.p6fMoveCount = (Number(inv.p6fMoveCount) || 0) + 1;
-      if (to !== P6FL.relic || st.flags.p6RelicEntered) return;
-      st.flags.p6RelicEntered = true;
-      if (!st.flags.p6Sigil) {
-        E.helpers.takeDamage(st, inv, 1, { direct: true });
-        E.helpers.takeHorror(st, inv, 1, { direct: true });
+    };
+    /* 员工通道被揭露：把放在一旁的阿巴兰（失控面）生成到老板办公室，并将遭遇弃牌堆与「时运之选」遭遇组洗入牌堆。 */
+    P6F.hooks.locationRevealed = function (st, payload) {
+      var loc = payload && (payload.location || payload.loc);
+      var id = String((loc && loc.id) || (payload && payload.id) || '');
+      if (id !== P6FL.staff) return;
+      if (!p6fBoss(st)) {
+        st.flags.p6BossSetAside = false;
+        E.helpers.spawnEnemy(st, 'oa_e_88001_88034a', P6FL.owner);
+        E.helpers.log(st, '员工通道被揭露：阿巴兰（失控）在老板办公室现身。');
       }
-      E.helpers.runTestThen(st, 'will', 4, st.rng || Math.random, { inv: inv }, function (ok) {
-        if (!ok) return;
-        var need = 4 * Math.max(1, p6fLiving(st).length);
-        if (p6fClues(st) >= need) {
-          p6fPayClues(st, need);
-          st.flags.p6RelicRevealed = true;
-          E.helpers.log(st, '遗物室的门被打开了。');
-        }
+      if (st.flags.p6ChosenShuffled) return;
+      st.flags.p6ChosenShuffled = true;
+      st.encounter = st.encounter || {};
+      var deck = st.encounter.deck = st.encounter.deck || [];
+      var disc = st.encounter.discard || [];
+      st.encounter.deck = deck.concat(disc);
+      st.encounter.discard = [];
+      [['88046a', '幸运之盾'], ['88046b', '幸运之盾'], ['88047a', '幸运匕首'], ['88047b', '幸运匕首']].forEach(function (x) {
+        st.encounter.deck.push({ id: x[0], effect: 'p6fChosen_' + x[0], name: x[1] });
       });
+      if (E.helpers.shuffle) E.helpers.shuffle(st.encounter.deck);
+      E.helpers.log(st, '遭遇弃牌堆与时运之选遭遇组已洗入遭遇牌堆。');
     };
     /* 议程强制：敌人阶段开始，与 ready 赌场敌人同地点 → +1；击败赌场敌人 → +1。 */
     P6F.hooks.enemyPhaseStart = function (st) {
@@ -8257,7 +8329,8 @@ if (!ok) {
         } else if (boss && /88034b/.test(String(boss.key || ''))) {
           boss.location = P6FL.relic;
           E.helpers.log(st, '失控的阿巴兰被引到遗物室。');
-        } else if (!boss) {
+        } else if (!boss && (st.victoryDisplay || []).some(function (v) { return /88034/.test(String(v.id || '')); })) {
+          /* 阿巴兰已在胜利展示区：天花板塌落，每人敏捷 3，失败 2 伤害。 */
           p6fLiving(st).forEach(function (p) {
             E.helpers.runTestThen(st, 'agi', 3, st.rng || Math.random, { inv: p }, function (ok) {
               if (!ok) E.helpers.takeDamage(st, p, 2, { direct: true });
@@ -8349,12 +8422,13 @@ if (!ok) {
       if (!payload || !payload.inv) return;
       var inv = payload.inv;
       var tokens = [payload.token, payload.token2];
-      if (payload.success) return;
-      if (tokens.indexOf('cultist') >= 0) {
+      var hard = st.difficulty === 'hard' || st.difficulty === 'expert';
+      if (!payload.success && tokens.indexOf('cultist') >= 0) {
         E.helpers.raiseAlarm(st, inv, 1);
         E.helpers.log(st, '[邪教徒]：检定失败，' + (inv.name || '调查员') + ' 的警戒等级 +1。');
       }
-      if (tokens.indexOf('tablet') >= 0) {
+      /* 标准面：失败才移动；困难/专家面：无论成败都移动。 */
+      if (tokens.indexOf('tablet') >= 0 && (hard || !payload.success)) {
         var list = (st.enemies || []).filter(function (e) { return e && (Number(e.health) || 0) > 0; });
         if (!list.length) return;
         list.sort(function (a, b) { return p6fDist(st, inv.location, a.location) - p6fDist(st, inv.location, b.location); });
@@ -8941,24 +9015,28 @@ if (!ok) {
             return { text: '翻牌决定去向' };
           }
         });
-        list.push({
-          label: '行动：开启遗物室（共同 4/人线索，意志或敏捷 4）', cost: 1,
-          can: function (s) {
-            var need = 4 * Math.max(1, p6fLiving(s).length);
-            return p6fClues(s) < need ? '线索不足 ' + need : null;
-          },
-          use: function (s, iv) {
-            var need = 4 * Math.max(1, p6fLiving(s).length);
-            if (!p6fPayClues(s, need)) return { text: '线索不足' };
-            if (!s.flags.p6Sigil) E.helpers.takeDamage(s, iv, 1, { direct: true }), E.helpers.takeHorror(s, iv, 1, { direct: true });
-            E.helpers.runTestThen(s, 'will', 4, s.rng || Math.random, { inv: iv }, function (ok) {
-              if (!ok) return;
-              s.flags.p6RelicRevealed = true;
-              if (s.locations[P6FL.relic]) { s.locations[P6FL.relic].inPlay = true; s.locations[P6FL.relic].revealed = true; }
-              E.helpers.log(s, '遗物室的门开了。');
-            });
-            return { text: '开启遗物室' };
-          }
+        [['int', '智力'], ['agi', '敏捷']].forEach(function (pair) {
+          list.push({
+            label: '行动：开启遗物室（' + pair[1] + ' 4，成功后共同花费 4 线索）', cost: 1,
+            can: function (s) {
+              if (s.flags.p6RelicRevealed) return '遗物室已揭露';
+              return p6fClues(s) < 4 ? '线索不足（需共同 4）' : null;
+            },
+            use: function (s, iv) {
+              if (!s.flags.p6Sigil) {
+                E.helpers.takeDamage(s, iv, 1, { direct: true });
+                E.helpers.takeHorror(s, iv, 1, { direct: true });
+              }
+              E.helpers.runTestThen(s, pair[0], 4, s.rng || Math.random, { inv: iv }, function (ok) {
+                if (!ok) { E.helpers.log(s, '检定失败，遗物室依旧紧闭。'); return; }
+                if (!p6fPayClues(s, 4)) { E.helpers.log(s, '线索不足 4，无法开启遗物室。'); return; }
+                s.flags.p6RelicRevealed = true;
+                if (s.locations[P6FL.relic]) { s.locations[P6FL.relic].inPlay = true; s.locations[P6FL.relic].revealed = true; }
+                E.helpers.log(s, '遗物室的门开了。');
+              });
+              return { text: '开启遗物室' };
+            }
+          });
         });
       }
       if (id === P6FL.relic) {

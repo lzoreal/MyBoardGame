@@ -25,7 +25,7 @@ eq('幕 3', st.actTotal || SC().act.length, 3);
 eq('议程 4', SC().agenda.length, 4);
 eq('议程毁灭 8/5/3/12', SC().agenda.map((a) => a.doom).join('/'), '8/5/3/12');
 eq('幕卡 88006/88007/88008', SC().act.map((a) => a.cardId).join('/'), '88006/88007/88008');
-eq('起始地点赌场大厅', SC().start, 'oa_88001_88009');
+eq('起始地点赌场大厅（忙碌之夜面）', SC().start, 'oa_88001_88009b');
 eq('地点 17', Object.keys(st.locations).length, 17);
 eq('公私两区都标记', st.locations['oa_88001_88010'].traits + ' / ' + st.locations['oa_88001_88016'].traits,
   '公共场所. 赌场. 游戏 / 管制区. 赌场');
@@ -46,13 +46,13 @@ eq('88040/88041/88042 全版本', ['88040a', '88040b', '88040c', '88041a', '8804
 const e35 = E.ENEMIES['oa_e_88001_88035a'];
 eq('赌场警卫 3/2/3，2 伤 0 恐', [e35.fight, e35.evade, e35.health, e35.damage, e35.horror].join('/'), '3/2/3/2/0');
 ok('赌场警卫 冷漠+巡逻', e35.aloof === true && e35.patrol === true);
-eq('警卫逆时针巡逻到监控室', e35.patrolTarget(st, { location: 'oa_88001_88018', patrolDir: -1 }).join(','), 'oa_88001_88017');
+eq('警卫逆时针从守卫室巡逻到会计室', e35.patrolTarget(st, { location: 'oa_88001_88018', patrolDir: -1 }).join(','), 'oa_88001_88020');
 const e36 = E.ENEMIES['oa_e_88001_88036a'];
 eq('庄家发牌员 2/2/1，0 伤 1 恐', [e36.fight, e36.evade, e36.health, e36.damage, e36.horror].join('/'), '2/2/1/0/1');
 ok('发牌员 ready 时地点能力 +1 行动', e36.extraActionOnReady === true);
 const e37 = E.ENEMIES['oa_e_88001_88037c'];
 eq('巡逻保全 3/3/2，1 伤 0 恐', [e37.fight, e37.evade, e37.health, e37.damage, e37.horror].join('/'), '3/3/2/1/0');
-eq('保全 c 逆时针巡逻', e37.patrolTarget(st, { location: 'oa_88001_88018', patrolDir: -1 }).join(','), 'oa_88001_88017');
+eq('保全 c 逆时针从守卫室巡逻到会计室', e37.patrolTarget(st, { location: 'oa_88001_88018', patrolDir: -1 }).join(','), 'oa_88001_88020');
 const e34b = E.ENEMIES['oa_e_88001_88034b'];
 eq('失控阿巴兰 4/3/4 每调查员，2/2，胜 1', [e34b.fight, e34b.evade, e34b.health, e34b.damage, e34b.horror, e34b.victory].join('/'), '4/3/4/2/2/1');
 eq('阿巴兰每调查员生命', e34b.healthPerInvestigator, true);
@@ -60,11 +60,11 @@ eq('阿巴兰每调查员生命', e34b.healthPerInvestigator, true);
 /* 警戒等级。 */
 st = game();
 const p0 = st.players[0];
-eq('初始警戒 0', p0.alarmLevel, 0);
+eq('从零设置初始警戒 1', p0.alarmLevel, 1);
 H.raiseAlarm(st, p0, 2);
-eq('提升 2', p0.alarmLevel, 2);
+eq('提升 2', p0.alarmLevel, 3);
 H.reduceAlarm(st, p0, 1);
-eq('降低 1', p0.alarmLevel, 1);
+eq('降低 1', p0.alarmLevel, 2);
 H.reduceAlarm(st, p0, 5);
 eq('不会低于 0', p0.alarmLevel, 0);
 H.raiseAlarm(st, p0, 5);
@@ -78,7 +78,7 @@ st.players[0].location = 'oa_88001_88017';
 const guard = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88017');
 guard.exhausted = false;
 SC().hooks.enemyPhaseStart(st);
-eq('敌人阶段开始 +1', st.players[0].alarmLevel, 1);
+eq('敌人阶段开始 +1', st.players[0].alarmLevel, 2);
 st.players[0].alarmLevel = 0;
 SC().hooks.enemyDefeated(st, { enemy: guard, inv: st.players[0].id });
 eq('击败赌场敌人 +1', st.players[0].alarmLevel, 1);
@@ -94,7 +94,7 @@ eq('记录 cleaned out the house', st.flags.p6CleanedHouse, true);
 st = game();
 st.players[0].defeated = true;
 SC().hooks.actAdvanced(st, { stage: 1 });
-eq('被击败者 +2 警戒', st.players[0].alarmLevel, 2);
+eq('被击败者 +2 警戒', st.players[0].alarmLevel, 3);
 
 /* 地点能力：扑克扣 2 资源；金库门任务不足 4 不可开。 */
 st = game();
@@ -140,7 +140,7 @@ const lit = Object.keys(st.flags.p6Spotlight).filter((id) => st.flags.p6Spotligh
 ok('聚光灯附到某地点', !!lit, lit);
 st.players[0].location = lit;
 SC().hooks.roundEnd(st);
-eq('轮末聚光灯 +1', st.players[0].alarmLevel, 1);
+eq('轮末聚光灯 +1', st.players[0].alarmLevel, 2);
 eq('聚光灯熄灭', st.flags.p6Spotlight[lit], false);
 
 /* 附加遭遇组：Fortune's Chosen 与 Plan in Shambles。 */
@@ -180,20 +180,19 @@ eq('投影数值 1/1/1/1/1', (function () { var s = st.enemies[st.enemies.length
 
 /* 88050 次元置换者：顶替最近的非独特赌场敌人。 */
 st = game();
-const casino = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88017');
-st.players[0].location = 'oa_88001_88017';
+const casino = H.spawnEnemy(st, 'oa_e_88001_88036a', 'oa_88001_88010');
+st.players[0].location = 'oa_88001_88010';
 const disp = H.spawnEnemy(st, 'oa_e_88001_88050a', 'oa_88001_88010');
-SC().hooks.enemySpawned(st, { enemy: disp });
-ok('置换者移到赌场敌人位置', disp.location === 'oa_88001_88017' || disp.location === 'oa_88001_88018', disp.location);
+ok('置换者移到赌场敌人位置', disp.location === 'oa_88001_88010', disp.location);
 ok('被顶替的敌人离场', !st.enemies.includes(casino));
 
 /* 故事卡：命运的恶意三选一。 */
 st = game();
 SC().hooks.agendaAdvanced(st, { stage: 3 });
 eq('议程 3 背面抽到灯火熄灭', st.flags.p6FortuneCard, 'p6fLightsOut');
-eq('赌场地点已停电', st.locations['oa_88001_88009'].lightsOut, true);
+eq('赌场地点已停电', st.locations['oa_88001_88009b'].lightsOut, true);
 SC().hooks.choiceResolved(st, { choice: 'public', data: { kind: 'p6fPower' } });
-eq('恢复主厅供电清公共场所标记', st.locations['oa_88001_88009'].lightsOut, false);
+eq('恢复主厅供电清公共场所标记', st.locations['oa_88001_88009b'].lightsOut, false);
 eq('管制区仍停电', st.locations['oa_88001_88016'].lightsOut, true);
 
 st = game();
@@ -293,10 +292,13 @@ H.resolveAssetUse(st, st.players[0], isaInst, rng);
 eq('歌声让敌人横置', isaFoe.exhausted, true);
 eq('歌声解除交战', isaFoe.engaged, false);
 
-/* 88033 现金车：入场、挡交战、击毁记「避开视线」。 */
+/* 88033 现金车：仅「清空赌场」时入场；挡交战、击毁记「避开视线」。 */
 st = game();
+ok('默认不在场的现金车', !(st.storyAssets || []).some((a) => a.key === 'p6CashCart'));
+st = E.createInitial([], rng, { scenario: 'oa_88001', flags: { p6CleanedHouse: true } });
 const cart = (st.storyAssets || []).filter((a) => a.key === 'p6CashCart')[0];
-ok('现金车开局在起始地点', !!cart && cart.location === st.players[0].location);
+ok('清空赌场后现金车在高注赌桌', !!cart && cart.location === 'oa_88001_88014b', cart && cart.location);
+st.players[0].location = 'oa_88001_88014b';
 eq('现金车 3 血', cart && cart.health, 3);
 const wagEnemy = H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location);
 const engReq = { inv: st.players[0], enemy: wagEnemy, blocked: false };
@@ -503,15 +505,16 @@ st.pendingChoice = null;
 eq('豁免代价 1 点伤害', st.players[0].damage, 1);
 eq('豁免记录本回合', st.players[0].p6fInjuryIgnoredRound, Number(st.round));
 
-/* 88016 员工通道：进入前必须共同支付 4/人线索。 */
+/* 88016 员工通道：相邻地点的调查员作为团队共同支付 4 线索。 */
 st = game();
 st.inv = st.players[0];
 st.players[0].clues = 0;
-ok('线索不足不能进员工通道', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88016']));
+ok('线索不足不能进员工通道', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88015b'], st.locations['oa_88001_88016']));
+st.players[0].location = 'oa_88001_88015b';
 st.players[0].clues = 4;
-eq('线索足够放行', SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88016']), null);
+eq('线索足够放行（合计 4，不是每人 4）', SC().moveGate(st, st.players[0], st.locations['oa_88001_88015b'], st.locations['oa_88001_88016']), null);
 eq('进通道扣 4 线索', st.players[0].clues, 0);
-eq('非员工通道不收费', SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88010']), null);
+eq('非员工通道不收费', SC().moveGate(st, st.players[0], st.locations['oa_88001_88015b'], st.locations['oa_88001_88010']), null);
 
 /* 88025 恢复供电：移除对应区域每个地点 1 个伤害标记。 */
 st = game();
@@ -547,8 +550,9 @@ eq('检定成功完成移动', st.players[0].location, 'oa_88001_88010');
 eq('成功不移除催眠附着', !!st.flags.p6Hypnosis['oa_88001_88009'], true);
 
 /* 现金车被击毁写入战役移除记录。 */
-st = game();
+st = E.createInitial([], rng, { scenario: 'oa_88001', flags: { p6CleanedHouse: true } });
 st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88014b';
 const cart2 = (st.storyAssets || []).filter((a) => a.key === 'p6CashCart')[0];
 cart2.health = 1;
 SC().hooks.investigatorWouldEngage(st, { inv: st.players[0], enemy: H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location), blocked: false });
@@ -577,11 +581,12 @@ eq('成功时邪教徒不加警戒', (function () {
 /* 石板失败：最近敌人靠近一次。 */
 st = game();
 st.inv = st.players[0];
-st.players[0].location = 'oa_88001_88009';
+st.players[0].location = 'oa_88001_88009b';
 const tabFoe = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88012');
+tabFoe.location = 'oa_88001_88012';
 const tabBefore = tabFoe.location;
 SC().hooks.testResolved(st, { inv: st.players[0], token: 'tablet', success: false });
-ok('石板失败后敌人靠近', tabFoe.location !== tabBefore, tabBefore + ' -> ' + tabFoe.location);
+ok('石板失败后敌人靠近一步（巴卡拉→扑克）', tabFoe.location === 'oa_88001_88010', tabBefore + ' -> ' + tabFoe.location);
 /* 古神：可选提高警戒 1 自动成功。 */
 st = game();
 st.inv = st.players[0];
@@ -599,6 +604,46 @@ st.inv = st.players[0];
 const routeProbe = H.nextStepToward(st, 'oa_88001_88009', 'oa_88001_88012');
 eq('nextStepToward 返回 step 字符串', typeof (routeProbe && routeProbe.step), 'string');
 eq('nextStepToward 返回 dist', typeof (routeProbe && routeProbe.dist), 'number');
+
+/* 困难／专家面：骷髅按整警戒、石板 -4、古神 -6，石板无论成败都移动。 */
+let stHard = E.createInitial([], rng, { scenario: 'oa_88001', difficulty: 'hard', investigators: ['detective'] });
+stHard.inv = stHard.players[0];
+eq('困难面骷髅按整警戒', H.tokenSkillMod(stHard, 'skull', { alarmLevel: 5 }), -5);
+eq('困难面石板 -4', H.tokenSkillMod(stHard, 'tablet', { alarmLevel: 0 }), -4);
+eq('困难面古神 -6', H.tokenSkillMod(stHard, 'elder_thing', { alarmLevel: 0 }), -6);
+stHard.players[0].location = 'oa_88001_88009';
+const hardFoe = H.spawnEnemy(stHard, 'oa_e_88001_88035a', 'oa_88001_88012');
+const hardBefore = hardFoe.location;
+SC().hooks.testResolved(stHard, { inv: stHard.players[0], token: 'tablet', success: true });
+ok('困难面石板成功也移动', hardFoe.location !== hardBefore, hardBefore + ' -> ' + hardFoe.location);
+stHard.difficulty = 'standard';
+eq('标准面骷髅回到半警戒', H.tokenSkillMod(stHard, 'skull', { alarmLevel: 5 }), -3);
+
+/* 官方「从零设置」与双环拓扑。 */
+st = game();
+ok('忙碌之夜主厅在场（88009b/88014b/88015b）',
+  ['oa_88001_88009b', 'oa_88001_88014b', 'oa_88001_88015b'].every((id) => st.locations[id].inPlay && st.locations[id].revealed));
+ok('平静之夜面移出（88009/88014/88015）',
+  ['oa_88001_88009', 'oa_88001_88014', 'oa_88001_88015'].every((id) => !st.locations[id].inPlay));
+eq('时运泉源初始 7 线索', st.flags.p6WellspringClues, 7);
+ok('阿巴兰开局放在一旁', !(st.enemies || []).some((e) => /88034/.test(String(e.key || ''))) && st.flags.p6BossSetAside === true);
+const guardSpawn = (st.enemies || []).filter((e) => /88035a/.test(String(e.key || '')))[0];
+eq('赌场警卫在高注赌桌', guardSpawn && guardSpawn.location, 'oa_88001_88014b');
+const patrolSpawn = (st.enemies || []).filter((e) => /88037a/.test(String(e.key || '')))[0];
+eq('保安队在赌场交谊厅', patrolSpawn && patrolSpawn.location, 'oa_88001_88015b');
+eq('公共环：高注赌桌顺时针→交谊厅', SC().tokenRules ? st.locations['oa_88001_88014b'].links[0] : '', 'oa_88001_88015b');
+eq('交谊厅连接员工通道', st.locations['oa_88001_88015b'].links.indexOf('oa_88001_88016') >= 0, true);
+eq('扑克顺时针→百家乐', st.locations['oa_88001_88010'].links[0], 'oa_88001_88012');
+eq('管制环：守卫室顺时针→员工通道', st.locations['oa_88001_88018'].links[0], 'oa_88001_88016');
+eq('监控室顺时针→老板办公室', st.locations['oa_88001_88017'].links[0], 'oa_88001_88019');
+ok('遗物室开局不在地图', !st.locations['oa_88001_88022'].inPlay && !st.locations['oa_88001_88022'].revealed);
+ok('金库门未满 4 任务不能进', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88020'], st.locations['oa_88001_88021']));
+st.flags.p6Tasks = { medallion: true, observed: true, sigil: true, schematic: true };
+eq('满 4 任务可进金库门', SC().moveGate(st, st.players[0], st.locations['oa_88001_88020'], st.locations['oa_88001_88021']), null);
+ok('遗物室未揭露不能进', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88021'], st.locations['oa_88001_88022']));
+st.flags.p6RelicRevealed = true;
+eq('揭露后可进遗物室', SC().moveGate(st, st.players[0], st.locations['oa_88001_88021'], st.locations['oa_88001_88022']), null);
+eq('员工通道成本为团队合计 4', SC().moveGate(st, Object.assign(st.players[0], { clues: 3, location: 'oa_88001_88015b' }), st.locations['oa_88001_88015b'], st.locations['oa_88001_88016']) ? 'blocked' : 'open', 'blocked');
 
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -32,14 +32,14 @@ function use(label) {
 }
 
 eq('手工保真度', S.fidelity, 'manual');
-eq('起点在赌场大厅', p.location, 'oa_88001_88009');
+eq('起点在赌场大厅', p.location, 'oa_88001_88009b');
 eq('17 个地点已注册', Object.keys(st.locations).length, 17);
 ok('遗物室存在且有胜利点', !!st.locations['oa_88001_88022'] && Number(st.locations['oa_88001_88022'].victory) === 1);
 
 /* 交谊厅通风口：敏捷 3 成功后记 flag。 */
-p.location = 'oa_88001_88015';
-st.locations['oa_88001_88015'].inPlay = true;
-st.locations['oa_88001_88015'].clues = 0;
+p.location = 'oa_88001_88015b';
+st.locations['oa_88001_88015b'].inPlay = true;
+st.locations['oa_88001_88015b'].clues = 0;
 use('找通风口');
 eq('找到通风口', st.flags.p6VentFound, true);
 
@@ -47,8 +47,8 @@ eq('找到通风口', st.flags.p6VentFound, true);
 p.clues = 20;
 const vent = use('通风口潜入');
 eq('通风口开启', st.flags.p6VentOpen, true);
-ok('交谊厅与守卫室互通', st.locations['oa_88001_88015'].links.indexOf('oa_88001_88018') >= 0
-  && st.locations['oa_88001_88018'].links.indexOf('oa_88001_88015') >= 0);
+ok('交谊厅与守卫室互通', st.locations['oa_88001_88015b'].links.indexOf('oa_88001_88018') >= 0
+  && st.locations['oa_88001_88018'].links.indexOf('oa_88001_88015b') >= 0);
 eq('员工通道随之揭示', st.locations['oa_88001_88016'].revealed, true);
 
 /* 守卫室：伪装守卫需无敌人、无线索、有制服。 */
@@ -89,6 +89,11 @@ if (st.pendingChoice && st.pendingChoice.data && st.pendingChoice.data.kind === 
 }
 ok('完成 4 项任务后金库门翻牌移动', p.location !== 'oa_88001_88021', p.location);
 
+/* 员工通道被揭露：放在一旁的阿巴兰生成到老板办公室。 */
+S.hooks.locationRevealed(st, { location: { id: 'oa_88001_88016' } });
+ok('员工通道揭露后阿巴兰在老板办公室', (st.enemies || []).some((e) => /88034a/.test(String(e.key || '')) && e.location === 'oa_88001_88019'));
+ok('时运之选遭遇组已洗入', (st.encounter.deck || []).filter((c) => /8804[67][ab]/.test(String((c && c.id) || ''))).length, 4);
+
 /* 遗物室：取泉源 → 控制泉源推进第二幕。 */
 p.location = 'oa_88001_88022';
 st.locations['oa_88001_88022'].inPlay = true;
@@ -100,7 +105,7 @@ eq('控制泉源推进到第二幕', st.act.stage, 2);
 ok('阿巴兰在遗物室生成（失控）', (st.enemies || []).some((e) => /88034b/.test(String(e.key || '')) && e.location === 'oa_88001_88022'));
 
 /* 大厅撤退：持泉源者撤退推进第三幕并结算胜利。 */
-p.location = 'oa_88001_88009';
+p.location = 'oa_88001_88009b';
 use('撤退');
 eq('持泉源从幕2 撤退结束', st.phase, 'ended');
 eq('结算为胜利', st.resolution && st.resolution.result, 'win');
