@@ -257,10 +257,10 @@
 
     E.ENEMIES = E.ENEMIES || {};
     E.ENEMIES['09690'] = Object.assign(E.ENEMIES['09690'] || {}, { name: '拟态克星', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, alert: true, hunter: true, massive: true, retaliate: true, customAction: 'damageToHollow', traits: '怪物. 域外. 精英' });
-    E.ENEMIES['09691'] = Object.assign(E.ENEMIES['09691'] || {}, { name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' });
+    E.ENEMIES['09691'] = Object.assign(E.ENEMIES['09691'] || {}, { name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, victory: 1, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' });
     sc.enemies = {
       '09690': { key: '09690', cardId: '09690', name: '拟态克星', fight: 3, evade: 4, health: 3, damage: 1, horror: 1, alert: true, hunter: true, massive: true, retaliate: true, customAction: 'damageToHollow', traits: '怪物. 域外. 精英' },
-      '09691': { key: '09691', cardId: '09691', name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' }
+      '09691': { key: '09691', cardId: '09691', name: '原生质重组者', fight: 2, evade: 2, health: 6, damage: 1, horror: 2, massive: true, victory: 1, spawn: '离所有调查员最远的地点', customAction: 'golemFromDeck', golemHunter: true, traits: '怪物. 域外' }
     };
     E.ENEMIES['golem'] = Object.assign(E.ENEMIES['golem'] || {}, { name: '魔像', fight: 1, evade: 1, health: 1, damage: 1, horror: 0, hunter: true, traits: '怪物. 域外' });
     E.ENEMIES['09732'] = Object.assign(E.ENEMIES['09732'] || {}, { name: '天启预兆', fight: 4, evade: 2, health: 5, damage: 1, horror: 2, victory: 1, traits: '怪物. 域外' });
@@ -482,18 +482,40 @@
         });
         return { prevented: true };
     };
+    /* 拟态克星回合结束强制：其所在地点每位调查员选择——把一张非弱点手牌置为空洞，或让它攻击你。 */
+    function stepNemesisEnd(st) {
+        var q = st.flags.owNemesisQueue || [];
+        while (q.length) {
+            var p0 = pget(st, q[0]);
+            if (!p0 || p0.resigned) { q.shift(); continue; }
+            var be0 = (st.enemies || []).filter(function(e) { return String(e.key) === NEMESIS && e.inPlay !== false && e.health > 0; })[0];
+            if (!be0 || String(p0.location) !== String(be0.location)) { q.shift(); continue; }
+            break;
+        }
+        st.flags.owNemesisQueue = q;
+        if (!q.length) return;
+        var p = pget(st, q[0]);
+        var be = (st.enemies || []).filter(function(e) { return String(e.key) === NEMESIS; })[0];
+        var opts = [{ key: 'attack', label: '让它攻击我（' + (Number(be.damage) || 0) + ' 伤害 / ' + (Number(be.horror) || 0) + ' 恐惧）' }];
+        (p.hand || []).forEach(function(cid, i) {
+            var c = (E.CARDS || {})[cid] || {};
+            if (!isWeak(c)) opts.push({ key: 'h:' + i, label: '置为空洞：' + (c.name || cid) });
+        });
+        st.pendingChoice = {
+            id: 'owNemesisEnd', inv: p.id, invName: p.name,
+            title: '拟态克星回合结束：交出一张手牌或承受攻击',
+            text: '你必须选择把一张非弱点手牌置于一边成为空洞，或者让拟态克星攻击你。',
+            data: { holdRoundEnd: true }, options: opts
+        };
+    }
     sc.hooks.roundEnd = function(st) {
         var be = (st.enemies || []).filter(function(e) { return String(e.key) === NEMESIS && e.inPlay !== false; })[0];
         if (be) {
-            living(st).filter(function(p) { return String(p.location) === String(be.location); }).forEach(function(p) {
-                var idx = (p.hand || []).findIndex(function(cid) { var c = (E.CARDS || {})[cid] || {}; return !isWeak(c); });
-                if (idx >= 0) {
-                    var cid = p.hand.splice(idx, 1)[0];
-                    addHollow(st, p, (E.CARDS || {})[cid] || { cardId: cid, name: cid });
-                } else if (H.enemyAttackNow && !p.defeated) {
-                    H.enemyAttackNow(st, be, p, be.damage, be.horror);
-                }
-            });
+            var here = living(st).filter(function(p) { return String(p.location) === String(be.location) && !p.resigned; });
+            if (here.length) {
+                st.flags.owNemesisQueue = here.map(function(p) { return p.id; });
+                stepNemesisEnd(st);
+            }
         }
         if (st.act.stage === 3 && living(st).every(function(p) { return p.resigned; })) { if (H.endGame) H.endGame(st, act3Resolution(st)); }
     };
@@ -615,10 +637,36 @@
         if (String(e.key) === RED) { st.flags.owRedGloved = false; log(st, '红手套男人被击败并从游戏中移除。'); }
         if (e.hollowOnDefeat) { addHollow(st, st.inv || living(st)[0] || {}, { cardId: e.cardId, name: e.name }); log(st, '魔像被击败，其卡牌放在一边成为空洞。'); }
     };
+    /* 地点图中的最短连接距离（BFS），用于「离某处最近的调查员」。 */
+    function locDistance(st, from, to) {
+        if (String(from) === String(to)) return 0;
+        var seen = {}; seen[from] = 0;
+        var queue = [from];
+        while (queue.length) {
+            var cur = queue.shift();
+            var l = (st.locations || {})[cur];
+            if (!l) continue;
+            var nb = (l.links || []);
+            for (var i = 0; i < nb.length; i++) {
+                var nx = nb[i];
+                if (String(nx) === String(to)) return seen[cur] + 1;
+                if (seen[nx] == null && (st.locations || {})[nx]) { seen[nx] = seen[cur] + 1; queue.push(nx); }
+            }
+        }
+        return null;
+    }
+    sc.locDistance = locDistance;
     sc.hooks.enemyPhaseEnd = function(st) {
         var re = (st.enemies || []).filter(function(e) { return String(e.key) === REASSEMBLER && e.ready !== false; })[0];
         if (!re || !H.spawnEnemy) return;
-        var p = living(st)[0]; if (!p) return;
+        /* 取「离原生质重组者最近的调查员」的牌库顶。 */
+        var near = null, nd = 1e9;
+        living(st).forEach(function(p) {
+            var d = locDistance(st, p.location, re.location);
+            if (d == null) d = 99;
+            if (d < nd) { nd = d; near = p; }
+        });
+        var p = near || living(st)[0]; if (!p) return;
         var top = p.deck && p.deck.length ? p.deck.shift() : null;
         var c = top ? ((E.CARDS || {})[top] || {}) : {};
         var g = H.spawnEnemy(st, 'golem', re.location);
@@ -626,7 +674,7 @@
             g.name = c.name || '魔像'; g.cardId = top || 'golem'; g.story = true;
             g.fight = 1; g.evade = 1; g.health = 1; g.damage = 1; g.horror = 0;
             g.hunter = true; g.traits = '怪物. 域外'; g.hollowOnDefeat = true;
-            log(st, '牌库顶「' + (g.name || '卡牌') + '」正面朝下生成在原生质重组者所在地点，成为魔像。');
+            log(st, '取离原生质重组者最近的调查员（' + p.name + '）牌库顶「' + (g.name || '卡牌') + '」，在其所在地点正面朝下生成魔像。');
         }
     };
     sc.hooks.choiceResolved = function(st, p) {
@@ -694,6 +742,24 @@
                 log(st, '阴影地点是：' + (sl ? sl.name : '无'));
             }
             st.pendingChoice = null;
+            return true;
+        }
+        if (c.id === 'owNemesisEnd') {
+            var np = pget(st, c.inv);
+            var nm = (st.enemies || []).filter(function(e) { return String(e.key) === NEMESIS; })[0];
+            var nsel = String(c.choice || '');
+            if (np && nsel.indexOf('h:') === 0) {
+                var nix = Number(nsel.slice(2));
+                if (np.hand && nix >= 0 && nix < np.hand.length) {
+                    var ncid = np.hand.splice(nix, 1)[0];
+                    addHollow(st, np, (E.CARDS || {})[ncid] || { cardId: ncid, name: ncid });
+                }
+            } else if (np && nm && H.enemyAttackNow) {
+                if (!np.defeated) H.enemyAttackNow(st, nm, np, nm.damage, nm.horror);
+            }
+            st.flags.owNemesisQueue = (st.flags.owNemesisQueue || []).slice(1);
+            st.pendingChoice = null;
+            stepNemesisEnd(st);
             return true;
         }
         if (c.id === 'owSubstancePick' || c.id === 'owPresageHollow') {
