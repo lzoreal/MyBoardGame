@@ -986,6 +986,14 @@ window.ArkhamEngine = (function () {
       traits: base.traits || '', monster: !!base.monster || /怪物|食尸鬼|古神/.test(String(base.traits || '')),
       cardId: base.cardId || base.card || null
     }, extra || {});
+    // 复仇点动态关键词（如 04084）：保存基础值，生成时与复仇变化后统一求值。
+    if (base.vengeanceScaling) {
+      e.vengeanceScaling = base.vengeanceScaling;
+      e.baseRetaliate = !!base.retaliate;
+      e.baseHunter = !!base.hunter;
+      e.baseFight = Number(base.fight) || 0;
+      applyVengeanceScaling(state, e);
+    }
     // 庞大：不与调查员交战，敌军阶段攻击所在地点的每位调查员；冷漠：不主动交战。
     if (e.massive || e.aloof || e.bystander) { e.engagedWith = []; e.engaged = false; }
     state.enemies.push(e);
@@ -1038,8 +1046,17 @@ window.ArkhamEngine = (function () {
       left -= use;
       if (use) log(state, sa.name + ' 替你承受了 ' + use + ' 点' + (type === 'health' ? '伤害' : '恐惧'));
       const spent = (sa.healthMax > 0 && sa.health <= 0) || (sa.sanityMax > 0 && sa.sanity <= 0);
-      if (spent) removeSoakAsset(state, inv, sa);
-      else i++;
+      if (spent) {
+        /* 04341 时间侵蚀等：受伤后被击败的资产洗回牌库，而不是弃掉。 */
+        if (opts && opts.shuffleSoak) {
+          inv.soakAssets.splice(i, 1);
+          if (Array.isArray(inv.assets)) inv.assets = inv.assets.filter((id) => id !== sa.id);
+          if (Array.isArray(inv.deck)) inv.deck.push(sa.id);
+          log(state, sa.name + ' 被洗回牌库。');
+        } else {
+          removeSoakAsset(state, inv, sa);
+        }
+      } else i++;
     }
     // 剧情支援（丽塔等）：由控制者带走，并可用自己的生命/理智承伤
     for (const sa of (state.storyAssets || [])) {
@@ -1328,6 +1345,7 @@ window.ArkhamEngine = (function () {
       state.victoryDisplay = state.victoryDisplay || [];
       state.victoryDisplay.push({ id: enemy.cardId || enemy.key, name: enemy.name, vengeance: Number(enemy.vengeance) || 0, victory: Number(enemy.victory) || 0, source: 'enemy' });
       log(state, enemy.name + ' 带有复仇 ' + enemy.vengeance + '，已放入胜利区');
+      refreshVengeanceEnemies(state);
     }
     if (enemy.leaveToChaos) {
       state.chaos.push('hunter_horror');
@@ -2529,6 +2547,39 @@ window.ArkhamEngine = (function () {
       runHooks('encounterEnemySearched', state, { inv: inv, enemy: spawned, card: card, opts: opts });
     }
     return card;
+  }
+
+  /* 在敌人身上放置毁灭：统一入口，触发剧本 enemyDoomPlaced（如 04329 不可见之城的“再放 1 个”）。 */
+  function placeEnemyDoom(state, enemy, n) {
+    if (!enemy) return 0;
+    const amount = Math.max(0, Number(n) || 0);
+    if (!amount) return 0;
+    enemy.doom = (Number(enemy.doom) || 0) + amount;
+    runScenarioHook(state, 'enemyDoomPlaced', { enemy: enemy, amount: amount });
+    return amount;
+  }
+
+  /* 复仇点动态关键词：04084 约斯的巨蛇按胜利区复仇点获得反击/猎手/减伤。 */
+  function applyVengeanceScaling(state, e) {
+    if (!e || !e.vengeanceScaling) return;
+    const v = Number(state.vengeance) || 0;
+    const s = e.vengeanceScaling || {};
+    if (s.retaliateAt) e.retaliate = !!(e.baseRetaliate || v >= Number(s.retaliateAt));
+    if (s.hunterAt) e.hunter = !!(e.baseHunter || v >= Number(s.hunterAt));
+    if (s.armorAt) {
+      const on = v >= Number(s.armorAt);
+      e.damageReduction = on ? Math.max(Number(e.damageReduction) || 0, Number(s.armorAmount) || 1) : 0;
+      e.vengeanceArmored = on;
+    }
+    if (s.fightPer) {
+      const base = Number(e.baseFight != null ? e.baseFight : e.fight) || 0;
+      e.baseFight = base;
+      e.fight = base + v * Number(s.fightPer);
+    }
+  }
+
+  function refreshVengeanceEnemies(state) {
+    (state.enemies || []).forEach((e) => { if (e && e.vengeanceScaling) applyVengeanceScaling(state, e); });
   }
 
   function addDoom(state, n) {
@@ -3768,6 +3819,7 @@ window.ArkhamEngine = (function () {
   function continueRoundEnd(state, rng) {
     state.roundEndHold = false;
     state.round += 1;
+    refreshVengeanceEnemies(state);
     state.roundResume = true;
     mythosPhase(state, rng);
     if (state.phase === 'ended') { state.roundResume = false; return; }
@@ -5816,6 +5868,12 @@ window.ArkhamEngine = (function () {
       const asList = (v) => (Array.isArray(v) ? v : (v == null ? [] : [v]));
       const connects = (from, to) => {
         if (!from || !to) return false;
+        const scObj = SCENARIOS[state.scenario];
+        const scConn = scObj && (scObj.exploreConnects || (scObj.hooks && scObj.hooks.exploreConnects));
+        if (typeof scConn === 'function') {
+          const r = scConn(state, from, to);
+          if (r != null) return !!r;
+        }
         const a = asList(from.connectionSymbols);
         const b = asList(to.multiSymbols);
         if (from.multiSymbols && b.length) return a.some((s) => b.indexOf(s) >= 0);
@@ -6475,7 +6533,7 @@ window.ArkhamEngine = (function () {
     searchEncounterEnemy: searchEncounterEnemy,
     registerEncounterEffect: registerEncounterEffect, registerAssetEffect: registerAssetEffect,
     attachmentsFor: attachmentsFor, discardAttachment: discardAttachment, detachEnemyAttachments: detachEnemyAttachments, runHooks: runHooks,
-    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (e.immuneDamage) { log(state, e.name + '：这个敌人不能受到伤害。'); return 0; } if (e.immuneDamageUnlessFlag && !(state.flags || {})[e.immuneDamageUnlessFlag]) { log(state, e.name + '：条件未满足，不能受到伤害。'); return 0; } if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; let applied = n; if (applied > 0) { const repl = runScenarioHook(state, 'enemyWouldDamage', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (repl && repl.prevented) applied = 0; } e.health -= applied; e.damageTaken = (Number(e.damageTaken) || 0) + applied; log(state, e.name + ' 受到 ' + applied + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return applied; }, endGame: endGame, log: log, logPrivate: logPrivate, peek: openPeekView, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
+    helpers: { resolveAssetUse: resolveAssetUse, totalStat: totalStat, tokenText: tokenText, tokenMod: tokenMod, tokenSkillMod: skillTokenMod, locationOf: locationOf, enemiesAt: enemiesAt, effectiveLocationShroud: effectiveLocationShroud, takeDamage: takeDamage, takeHorror: takeHorror, spawnEnemy: makeEnemy, defeatEnemy: killEnemy, placeEnemyDoom: placeEnemyDoom, refreshVengeanceEnemies: refreshVengeanceEnemies, applyVengeanceScaling: applyVengeanceScaling, runTest: test, runTestThen: testThen, runTestQueue: runTestQueue, queueChoice: queueChoice, resumeChoiceQueue: resumeChoiceQueue, revealChaosTokens: revealChaosTokens, sealChaosToken: sealChaosToken, releaseSealedToken: releaseSealedToken, tokenSymbol: tokenSymbol, searchEncounterEnemy: searchEncounterEnemy, advanceAct: advanceActCore, advanceAgenda: advanceAgenda, addDoom: addDoom, livingPlayers: livingPlayers, pickToken: pickToken, drawCards: drawCards, drawEncounter: drawEncounter, checkAct: checkActObjective, runEncounterEffect: (name, state, card, rng, inv) => { const fn = ENCOUNTER_EFFECTS[name]; if (fn) fn(state, card, rng || Math.random, inv); }, resolveEncounterCard: spawnEncounter, runScenarioHook: runScenarioHook, gainClues: gainClues, moveInvestigator: moveInvestigator, nextStepToward: nextStepToward, nearestLocationWithTrait: nearestLocationWithTrait, enterEnemyLocation: enterEnemyLocation, openAttackWindow: openAttackWindow, enemyAttackNow: applyEnemyAttack, damageEnemy: (state, e, dmg, opts) => { if (!e) return 0; if (e.immuneDamage) { log(state, e.name + '：这个敌人不能受到伤害。'); return 0; } if (e.immuneDamageUnlessFlag && !(state.flags || {})[e.immuneDamageUnlessFlag]) { log(state, e.name + '：条件未满足，不能受到伤害。'); return 0; } if (cannotDamageEnemies(state, state.inv, e)) { log(state, '本轮不能对敌人造成伤害'); return 0; } const n = Math.max(0, Number(dmg) || 0); e.engaged = true; let applied = n; if (applied > 0 && Number(e.damageReduction) > 0) { const cut = Math.min(applied, Number(e.damageReduction) || 0); applied -= cut; log(state, e.name + '：减伤 ' + cut + ' 点。'); } if (applied > 0) { const repl = runScenarioHook(state, 'enemyWouldDamage', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (repl && repl.prevented) applied = 0; } e.health -= applied; e.damageTaken = (Number(e.damageTaken) || 0) + applied; log(state, e.name + ' 受到 ' + applied + ' 点伤害'); runScenarioHook(state, 'enemyDamaged', { enemy: e, inv: state.inv, amount: applied, source: (opts && opts.source) || 'effect' }); if (e.health <= 0) killEnemy(state, e); return applied; }, endGame: endGame, log: log, logPrivate: logPrivate, peek: openPeekView, actState: actStateFromDef, enemyRetaliate: enemyRetaliate, loseResources: loseResources,
       startRepeatInvestigationPhase: startRepeatInvestigationPhase,
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,

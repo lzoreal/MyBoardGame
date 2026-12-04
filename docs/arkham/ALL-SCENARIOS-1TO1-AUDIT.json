@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T02:56:08.526Z",
+  "generatedAt": "2026-12-04T21:42:25.338Z",
   "scripts": 71,
   "failedScripts": [],
   "official": 153,
@@ -14,15 +14,16 @@
   "tiers": {
     "A-已深审(待实测确认)": 86,
     "A-自动无红旗": 4,
-    "D-高风险": 56,
-    "C-中风险": 7
+    "D-高风险": 55,
+    "C-中风险": 7,
+    "B-轻风险": 1
   },
   "totals": {
-    "flags": 1259,
-    "ruleGaps": 951,
-    "mismatch": 27,
-    "keyword": 281,
-    "process": 56,
+    "flags": 1245,
+    "ruleGaps": 947,
+    "mismatch": 21,
+    "keyword": 277,
+    "process": 55,
     "missingVictory": 0,
     "victoryComparable": false
   },
@@ -9391,72 +9392,9 @@
       "fidelity": "manual",
       "registered": true,
       "flags": {
-        "mismatch": [
-          {
-            "id": "04337",
-            "name": "无形之子",
-            "field": "damage",
-            "official": 3,
-            "engine": 1
-          },
-          {
-            "id": "04337",
-            "name": "无形之子",
-            "field": "horror",
-            "official": 3,
-            "engine": 1
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "field": "damage",
-            "official": 1,
-            "engine": 2
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "field": "horror",
-            "official": 1,
-            "engine": 2
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "field": "damage",
-            "official": 1,
-            "engine": 2
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "field": "horror",
-            "official": 1,
-            "engine": 2
-          }
-        ],
+        "mismatch": [],
         "missingVictory": [],
         "keywordGaps": [
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "keyword": "生成"
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "keyword": "涌动|Surge"
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "keyword": "生成"
-          },
-          {
-            "id": "04338",
-            "name": "时间吞噬者",
-            "keyword": "涌动|Surge"
-          },
           {
             "id": "04084",
             "name": "幽嘶蛇人",
@@ -9475,36 +9413,12 @@
         ],
         "ruleGaps": [
           {
-            "id": "04320",
-            "name": "伊斯人的遗物",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "04321",
-            "name": "修补裂痕",
-            "kind": "幕行动入口缺失"
-          },
-          {
-            "id": "04322",
-            "name": "失乐园",
-            "kind": "幕未注册"
-          },
-          {
-            "id": "04323",
-            "name": "锁定时间",
-            "kind": "幕未注册"
-          },
-          {
             "id": "04096",
             "name": "阴影笼罩",
             "kind": "Surge未接线"
           }
         ],
-        "processGaps": [
-          {
-            "kind": "无显式 setup 步骤"
-          }
-        ]
+        "processGaps": []
       },
       "test": true,
       "detail": {
@@ -9523,9 +9437,9 @@
           "treacheries": 4
         }
       },
-      "flagsCount": 18,
-      "hard": 2,
-      "tier": "D-高风险"
+      "flagsCount": 4,
+      "hard": 0,
+      "tier": "B-轻风险"
     },
     {
       "id": "04344",

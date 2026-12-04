@@ -155,12 +155,13 @@
     },
     tfaBrood: {
       card: '04083', cardId: '04083', name: '伊格的子嗣', fight: 2, evade: 2, health: 3,
-      damage: 1, horror: 1, hunter: true, traits: '怪物. 蛇族',
+      damage: 1, horror: 1, hunter: true, traits: '怪物. 蛇族', vengeanceScaling: { fightPer: 1 },
       text: '猎手。胜利区每有 1 点复仇，战力 +1。'
     },
     tfaSerpentYoth: {
       card: '04084', cardId: '04084', name: '约斯的巨蛇', fight: 3, evade: 3, health: 5,
       damage: 1, horror: 2, victory: 1, traits: '怪物. 蛇族',
+      vengeanceScaling: { retaliateAt: 1, hunterAt: 2, armorAt: 3, armorAmount: 1 },
       text: '胜利区有 1 复仇：反击；2 复仇：猎手；3 复仇：每次攻击少受 1 伤害。'
     },
     tfaGuardian: {
@@ -170,7 +171,7 @@
     },
     tfaCultist: {
       card: '04095', cardId: '04095', name: '兄弟会邪教徒', fight: 2, evade: 2, health: 3,
-      damage: 0, horror: 1, hunter: true, traits: '类人. 邪教徒',
+      damage: 0, horror: 1, hunter: true, cultist: true, traits: '类人. 邪教徒',
       text: '猎手。身上每有 1 毁灭，战力与闪避 +1。'
     },
     tfaFang: {
@@ -5238,8 +5239,8 @@
     '04334': { id: '04334', type: 'location', name: '纳克特城', englishName: 'Pnakotus', shroud: 2, clues: 3, victory: 1, traits: '破碎. 古代', text: '行动：若袋中或场上封印有 3+ 石碑，发现纳克特城全部线索并抽等量牌（团队每局一次）。' },
     '04335': { id: '04335', type: 'location', name: '瓦卢西亚', englishName: 'Valusia', shroud: 4, clues: 2, victory: 1, traits: '破碎. 古代', text: '行动：若袋中或场上封印有 3+ 信徒，治疗 2 伤害 2 恐惧，瓦卢西亚隐匿变为 0（团队每局一次）。' },
     '04336': { id: '04336', type: 'location', name: '冷原高原', englishName: 'Plateau of Leng', shroud: 3, clues: 1, traits: '破碎. 现世', text: '强制 - 在冷原高原检定揭示旧日：受 1 点恐惧。' },
-    '04337': { id: '04337', type: 'enemy', name: '无形孽生', englishName: 'Formless Spawn', fight: 2, evade: 2, health: 10, damage: 1, horror: 1, victory: 2, massive: true, traits: '怪物. 畸变. 精英', text: '生成：纳克特枢纽。群体。不能移动。纳克特枢纽每张卡的每点毁灭使其战力与闪避 +1。' },
-    '04338': { id: '04338', type: 'enemy', name: '时间吞噬者', englishName: 'Temporal Devourer', fight: 4, evade: 4, health: 5, damage: 2, horror: 2, traits: '怪物. 超维度', text: '生成：最远的破碎或超维度地点；没有则涌动。猎手。进入破碎/超维度地点后在当地放 1 线索。' },
+    '04337': { id: '04337', type: 'enemy', name: '无形孽生', englishName: 'Formless Spawn', subtitle: 'From the Abyss', fight: 2, evade: 2, health: 10, damage: 3, horror: 3, victory: 2, massive: true, traits: '怪物. 畸变. 精英', text: '生成：纳克特枢纽。群体。不能移动或被移动。无形孽生每在纳克特枢纽的每张卡上（包括枢纽自身）的每 1 点毁灭获得 +1 战力与 +1 闪避。' },
+    '04338': { id: '04338', type: 'enemy', name: '时间吞噬者', englishName: 'Temporal Devourer', fight: 4, evade: 4, health: 5, damage: 1, horror: 1, traits: '怪物. 超维度', text: '生成：最远的破碎或超维度地点；场上没有此类地点时，时间吞噬者获得涌动。猎手。强制 - 时间吞噬者进入破碎或超维度地点后：在该地点放 1 线索（从供应堆拿取）。' },
     '04339': { id: '04339', type: 'treachery', name: '破碎纪元', englishName: 'Shattered Ages', traits: '妖术', text: '启示 - 检定意志(4)。失败则除枢纽外每个地点放 1 线索。' },
     '04340': { id: '04340', type: 'treachery', name: '世界之间', englishName: 'Between Worlds', traits: '妖术', text: '启示 - 作为异界地点置入游戏（隐匿 3、线索 1），你移动到那里，与枢纽连接。若从探索牌库抽出，本次探索仍视为失败。' },
     '04341': { id: '04341', type: 'treachery', name: '时间侵蚀', englishName: 'Wracked by Time', traits: '妖术', text: '启示 - 检定意志(3)；每个在破碎地点的调查员也要检定。失败受 2 伤害，未击败的承伤资产洗回牌库。' },
@@ -5263,7 +5264,21 @@
 
   const SA_SHATTERED = ['04331', '04332', '04333', '04334', '04335', '04336'];
   const SA_OTHERWORLD = ['04327', '04328', '04329'];
+  /* 年代遗物的三个官方版本：04343 释放时间洪流（遗物失踪）、04303 重夺过去（找到且自行其道）、04191 阻隔未来（找到但未自行其道）。04061 为早年数据兼容。 */
+  const SA_RELIC_CODES = ['04343', '04303', '04191', '04061'];
+  const SA_RELIC_NAMES = {
+    '04343': '年代遗物（释放时间洪流）',
+    '04303': '年代遗物（重夺过去）',
+    '04191': '年代遗物（阻隔未来）',
+    '04061': '年代遗物'
+  };
+  function saRelicCardOf(state) {
+    return (state.flags && state.flags.saRelicCard) || '04343';
+  }
 
+  function saCardFacts(id) {
+    return ((E.SCENARIO_FACTS || {})[id]) || ((E.CARDS || {})[id]) || {};
+  }
   function saCast() {
     return [
       { id: '04338', key: 'saDevourer', quantity: 2 },
@@ -5292,9 +5307,9 @@
       const p = state.players.find((x) => x.id === relic.controller);
       if (p) return p;
     }
-    return (state.players || []).find((p) => (p.hand || []).indexOf('04061') >= 0
-      || (p.deck || []).indexOf('04061') >= 0 || (p.discard || []).indexOf('04061') >= 0
-      || (p.assets || []).indexOf('04061') >= 0);
+    return (state.players || []).find((p) => SA_RELIC_CODES.some((c) => (p.hand || []).indexOf(c) >= 0
+      || (p.deck || []).indexOf(c) >= 0 || (p.discard || []).indexOf(c) >= 0
+      || (p.assets || []).indexOf(c) >= 0));
   }
   function saAttached(state) {
     const relic = saRelicAsset(state);
@@ -5303,26 +5318,29 @@
   function saAttachedVictory(state) {
     return saAttached(state).reduce((n, a) => n + (Number(a.victory) || 0), 0);
   }
-  function saAdvanceAgenda3(state) {
-    state.agenda.stages = state.agenda.stages.slice(2);
-    state.agenda.stage = 1;
-    state.agenda.doom = 0;
-    state.agenda.max = state.agenda.stages[0].doom;
-    state.agenda.cardId = '04317';
-    state.agenda.label = '议程 3 · 断裂之线';
-    E.helpers.log(state, '带遗物的调查员被击败：立即推进到议程 3。');
+  /* 04315/04316/04317 强制：带遗物的调查员被击败 → 立即推进到议程 3b（即翻面 → R4）。 */
+  function saSnapToR4(state, why) {
+    if (state.pendingResolution) return;
+    state.pendingResolution = {
+      id: 'oa_04314-agenda3b', title: '断裂之线',
+      text: (why || '带年代遗物的调查员被击败') + '，议程立即推进到 3b，时间之线崩断。',
+      choices: ['R4']
+    };
   }
   function saSpawnFormless(state) {
     const e = E.helpers.spawnEnemy(state, 'saFormless', '04324');
-    state.locations['04324'].doom = (Number(state.locations['04324'].doom) || 0) + 0;
     E.helpers.log(state, '无形孽生在纳克特枢纽成形。');
     return e;
   }
   function saResolveAct4(state) {
     let res = 'R1';
-    if (state.flags.saAltAct === 'Paradise') res = 'R2';
-    else if (state.flags.saAltAct === 'Timelock') res = 'R3';
-    else if (state.flags.saRelicRepossess) res = 'R5';
+    if (state.flags.saActParadise || state.flags.saAltAct === 'Paradise') res = 'R2';
+    else if (state.flags.saActTimelock || state.flags.saAltAct === 'Timelock') res = 'R3';
+    else {
+      const holder = saRelicHolder(state);
+      const controlledCard = holder ? saRelicCardOf(state) : null;
+      if (controlledCard === '04303') res = 'R5';
+    }
     state.pendingResolution = {
       id: 'oa_04314-act4', title: '破碎的时序', text: '年代遗物吞下了最后一个破碎地点。', choices: [res]
     };
@@ -5340,11 +5358,13 @@
     } else if (state.act.stage === 4) {
       const n = saAttached(state).length;
       const attached = saAttached(state);
-      if (state.flags.saAltAct === 'Paradise') {
+      const paradise = state.flags.saActParadise || state.flags.saAltAct === 'Paradise';
+      const timelock = state.flags.saActTimelock || state.flags.saAltAct === 'Timelock';
+      if (paradise) {
         if (attached.some((a) => a.cardId === '04335')) E.helpers.advanceAct(state);
         return;
       }
-      if (state.flags.saAltAct === 'Timelock') {
+      if (timelock) {
         if (attached.some((a) => a.cardId === '04334')) E.helpers.advanceAct(state);
         return;
       }
@@ -5356,6 +5376,10 @@
     let relic = saRelicAsset(state);
     if (!relic) return { ok: false, msg: '年代遗物不在场上' };
     relic.attached = relic.attached || [];
+    if (relic.attached.some((a) => a.cardId === loc.cardId)) {
+      E.helpers.log(state, loc.name + ' 已经附在年代遗物上。');
+      return { ok: false, msg: loc.name + ' 已附在遗物上' };
+    }
     relic.attached.push({ cardId: loc.cardId, name: loc.name, victory: Number(loc.victory) || 0 });
     loc.inPlay = false;
     loc.revealed = false;
@@ -5366,7 +5390,8 @@
     if (pocket) {
       pocket.inPlay = true;
       pocket.revealed = true;
-      pocket.links = ['04324'];
+      pocket.links = ['04324'].concat(SA_SHATTERED.filter((id) => id !== loc.cardId
+        && state.locations[id] && state.locations[id].inPlay !== false));
       if (state.locations['04324'].links.indexOf('04330') < 0) state.locations['04324'].links.push('04330');
     }
     E.helpers.log(state, loc.name + ' 被附到年代遗物，所有人移入时间中的口袋。');
@@ -5405,17 +5430,71 @@
     chaosBag: ['+1', '0', '0', '0', '-1', '-2', '-2', '-3', '-4', '-5', 'skull', 'skull', 'cultist', 'tablet', 'auto', 'elder'],
     locations: SA_LOCATION_DEFS,
     enemies: Object.assign({
-      saFormless: { card: '04337', cardId: '04337', name: '无形孽生', fight: 2, evade: 2, health: 10, damage: 1, horror: 1, victory: 2, massive: true, traits: '怪物. 畸变. 精英', text: '不能移动；纳克特枢纽每点毁灭 +1 战力/闪避。', spawnAt: '04324' },
-      saDevourer: { card: '04338', cardId: '04338', name: '时间吞噬者', fight: 4, evade: 4, health: 5, damage: 2, horror: 2, hunter: true, traits: '怪物. 超维度', text: '生成最远破碎/超维度地点。' },
-      saIchtaca: { card: '04325', cardId: '04325', name: '伊克塔卡', fight: 4, evade: 4, health: 6, damage: 2, horror: 1, victory: 2, hunter: true, retaliate: true, parley: { custom: 'saIchtaca' }, traits: '人形. 怪物. 蛇族. 精英', text: '谈判智力 5；信徒自动成功。' },
-      saAlejandro: { card: '04326', cardId: '04326', name: '亚历杭德罗·维拉', fight: 6, evade: 3, health: 4, damage: 1, horror: 2, victory: 2, hunter: true, alert: true, parley: { custom: 'saAlejandro' }, traits: '人形. 邪教徒. 精英', text: '谈判智力 5；石碑自动成功。' },
+      saFormless: { card: '04337', cardId: '04337', name: '无形孽生', fight: 2, evade: 2, health: 10, damage: 3, horror: 3, victory: 2, massive: true, cannotMove: true, traits: '怪物. 畸变. 精英', text: '不能移动；枢纽上每张卡的每点毁灭 +1 战力/闪避。', spawnAt: '04324' },
+      saDevourer: { card: '04338', cardId: '04338', name: '时间吞噬者', fight: 4, evade: 4, health: 5, damage: 1, horror: 1, hunter: true, spawn: 'farthestShatteredOrExtradimensional', surge: true, traits: '怪物. 超维度', text: '生成最远的破碎/超维度地点；没有则涌动。进入后在该地点放 1 线索。' },
+      saIchtaca: { card: '04325', cardId: '04325', name: '伊克塔卡', fight: 4, evade: 4, health: 6, healthPerInvestigator: true, damage: 2, horror: 1, victory: 2, hunter: true, retaliate: true, parley: { custom: 'saIchtaca' }, traits: '人形. 怪物. 蛇族. 精英', text: '猎手。反击。谈判智力 5；信徒自动成功。' },
+      saAlejandro: { card: '04326', cardId: '04326', name: '亚历杭德罗·维拉', fight: 6, evade: 3, health: 4, healthPerInvestigator: true, damage: 1, horror: 2, victory: 2, hunter: true, alert: true, parley: { custom: 'saAlejandro' }, traits: '人形. 邪教徒. 精英', text: '警戒。猎手。谈判智力 5；石碑自动成功。' },
       saPolyp: { card: 'saPolyp', cardId: 'saPolyp', name: '飞天水螅', fight: 2, evade: 2, health: 2, damage: 1, horror: 0, traits: '怪物', text: '由纽约废墟生成的牌。' }
     }, TFA_COMMON_ENEMIES),
     act: [
       { id: '04318', cardId: '04318', clues: 2, cluesPerInvestigator: true, groupClues: true, label: '场景 1 · 彼界' },
       { id: '04319', cardId: '04319', clues: 0, label: '场景 2 · 寻找兄弟会', enter: '04330' },
-      { id: '04320', cardId: '04320', clues: 0, label: '场景 3 · 伊萨遗物' },
-      { id: '04321', cardId: '04321', clues: 0, label: '场景 4 · 修补破碎' }
+      {
+        id: '04320', cardId: '04320', clues: 0, label: '场景 3 · 伊萨遗物',
+        action: {
+          label: '行动：从牌库/弃牌堆找年代遗物', cost: 1,
+          can: (state, inv) => {
+            if (saRelicAsset(state) && saRelicAsset(state).controller) return '年代遗物已在你手中';
+            const hit = SA_RELIC_CODES.some((c) => (inv.deck || []).indexOf(c) >= 0 || (inv.discard || []).indexOf(c) >= 0);
+            return hit ? null : '你的牌库和弃牌堆里没有年代遗物';
+          },
+          use: (state, inv) => {
+            const code = SA_RELIC_CODES.find((c) => (inv.deck || []).indexOf(c) >= 0 || (inv.discard || []).indexOf(c) >= 0);
+            if (!code) return { ok: false, msg: '你的牌库和弃牌堆里没有年代遗物' };
+            const di = inv.deck.indexOf(code);
+            if (di >= 0) inv.deck.splice(di, 1);
+            else inv.discard.splice(inv.discard.indexOf(code), 1);
+            inv.hand.push(code);
+            inv.deck = shuffle(inv.deck, state.rng || Math.random);
+            E.helpers.log(state, inv.name + ' 从牌库/弃牌堆找回了年代遗物（' + ((E.CARDS[code] || {}).name || code) + '）并洗牌。');
+            return { text: '你找回了年代遗物' };
+          }
+        }
+      },
+      {
+        id: '04321', cardId: '04321', clues: 0, label: '场景 4 · 修补破碎',
+        cardIdsByFlag: { saActParadise: '04322', saActTimelock: '04323' },
+        labelsByFlag: { saActParadise: '场景 4a · 失乐园', saActTimelock: '场景 4a · 时间锁' },
+        action: {
+          label: '行动：把无线索的破碎地点附到遗物（意志/智力 3）', cost: 1,
+          can: (state, inv) => {
+            const here = state.locations[inv.location];
+            if (!here) return '你不在任何地点';
+            if (!/破碎/.test(String(here.traits || ''))) return '这里不是破碎地点';
+            if ((Number(here.clues) || 0) > 0) return here.name + ' 还有线索';
+            const holder = saRelicHolder(state);
+            if (!holder || holder.id !== inv.id) return '你必须控制年代遗物';
+            return null;
+          },
+          use: (state, inv) => {
+            const here = state.locations[inv.location];
+            const stat = (Number(inv.stats.will) || 0) >= (Number(inv.stats.int) || 0) ? 'will' : 'int';
+            return E.helpers.runTestThen(state, stat, 3, state.rng || Math.random, { inv }, (ok) => {
+              if (!ok) {
+                E.helpers.log(state, here.name + ' 抗拒被附到遗物。');
+                return { text: '附地失败' };
+              }
+              saAttachLocation(state, inv, here);
+              saCheckActObjectives(state);
+              return { text: '你把 ' + here.name + ' 附到了年代遗物' };
+            });
+          }
+        }
+      }
+    ],
+    _actSpec: [
+      { id: '04322', cardId: '04322', label: '场景 4a · 失乐园', branchOf: '04321', flag: 'saActParadise', clues: 0 },
+      { id: '04323', cardId: '04323', label: '场景 4a · 时间锁', branchOf: '04321', flag: 'saActTimelock', clues: 0 }
     ],
     agenda: [
       { id: '04315', cardId: '04315', doom: 6, label: '议程 1 · 时间之线' },
@@ -5423,9 +5502,13 @@
       { id: '04317', cardId: '04317', doom: 12, label: '议程 3 · 断裂之线', resolution: 'R4' }
     ],
     encounters: saCast(),
+    setup: [
+      { op: 'log', text: '官方设置：纳克特枢纽入场；三处异界地点与 3 张妖术洗成探索牌库；6 张破碎地点与「时间中的口袋」放在一边；遭遇牌库按 14 种 29 张重建；遗物按战役版本交给调查员或附在「时间中的口袋」。' }
+    ],
+    /* 官方地图连通：枢纽 ↔ 三处异界地点与口袋；口袋 ↔ 6 张破碎地点；异界之间、破碎之间互不相连。 */
     tokenRules: {
       skull: (state) => {
-        const holder = state.players.find((p) => (p.hand || []).indexOf('04061') >= 0 || (p.assets || []).indexOf('04061') >= 0);
+        const holder = saRelicHolder(state);
         const at = holder && holder.location === state.inv.location;
         return at ? -4 : -2;
       },
@@ -5445,21 +5528,49 @@
     how: '从纳克特枢纽进入异界与破碎地点；第三幕取得年代遗物，第四幕把无线索的破碎地点附到遗物；最终按遗物版本与阵营选择走向五个结局。'
   });
 
+  sa.hooks.exploreConnects = (state, from, to) => {
+    /* 53061 等重返变体复用本 hooks 对象，连通表只对基础 04314 生效。 */
+    if (!state || (state.scenario && state.scenario !== 'oa_04314')) return null;
+    if (!from || !to) return null;
+    const fid = from.cardId || from.id;
+    const tid = to.cardId || to.id;
+    if (fid === tid) return false;
+    if (fid === '04324') return SA_OTHERWORLD.indexOf(tid) >= 0 || tid === '04330';
+    if (SA_OTHERWORLD.indexOf(fid) >= 0) return tid === '04324';
+    if (fid === '04330') return SA_SHATTERED.indexOf(tid) >= 0;
+    if (SA_SHATTERED.indexOf(fid) >= 0) return tid === '04330';
+    return null;
+  };
   sa.hooks.setup = (state, payload) => {
     const rng = (payload && payload.rng) || state.rng || Math.random;
     const fury = Math.max(0, Number(state.flags.tfaYigFury) || 0);
     state.flags.saStartCount = state.players.length;
-    state.flags.saRelicMissing = state.flags.tfaRelicFound !== true;
-    state.flags.saRelicRepossess = state.flags.tfaRelicFound === true;
-    state.flags.saRelicControlled = state.flags.tfaRelicFound === true;
+    /* 遗物版本：unleash（失踪）/ repossess（找到且自行其道，R5 分支）/ forestall（找到但未自行其道）。 */
+    let relicVersion = state.flags.tfaRelicVersion;
+    if (!relicVersion) {
+      if (state.flags.tfaRelicFound !== true) relicVersion = 'unleash';
+      else relicVersion = state.flags.tfaForgedOwnPath ? 'repossess' : 'forestall';
+    }
+    if (relicVersion === 'repossess' && state.flags.tfaForgedOwnPath !== true) relicVersion = 'forestall';
+    state.flags.saRelicVersion = relicVersion;
+    state.flags.saRelicMissing = relicVersion === 'unleash';
+    state.flags.saRelicRepossess = relicVersion === 'repossess';
+    state.flags.saRelicControlled = relicVersion !== 'unleash';
+    state.flags.saRelicCard = relicVersion === 'repossess' ? '04303' : (relicVersion === 'forestall' ? '04191' : '04343');
     state.flags.saBraziersLit = state.flags.tfaBraziersLit !== false;
     state.flags.saAltAct = null;
     Object.keys(state.locations).forEach((id) => {
       const l = state.locations[id];
+      const shattered = SA_SHATTERED.indexOf(id) >= 0;
+      const otherworld = SA_OTHERWORLD.indexOf(id) >= 0;
       l.inPlay = id === '04324';
       l.revealed = id === '04324';
-      l.links = id === '04324' ? ['04327', '04328', '04329'] : ['04324'];
       l.doom = 0;
+      if (id === '04324') l.links = ['04327', '04328', '04329', '04330'];
+      else if (otherworld) l.links = ['04324'];
+      else if (id === '04330') l.links = ['04324'].concat(SA_SHATTERED);
+      else if (shattered) l.links = ['04330'];
+      else l.links = [];
     });
     SA_SHATTERED.forEach((id) => { state.locations[id].inPlay = false; });
     state.locations['04330'].inPlay = false;
@@ -5472,11 +5583,11 @@
     }
     state.storyAssets = state.storyAssets || [];
     if (state.flags.saRelicMissing) {
-      state.storyAssets.push({ key: 'saRelic', cardId: '04343', name: '年代遗物（释放时间洪流）', location: '04330', controller: null, attached: [], traits: '道具. 遗物' });
+      state.storyAssets.push({ key: 'saRelic', cardId: '04343', name: SA_RELIC_NAMES['04343'], location: '04330', controller: null, attached: [], traits: '道具. 遗物' });
       state.flags.saRelicControlled = false;
     } else {
-      state.inv.hand.push('04061');
-      E.helpers.log(state, '你们带着年代遗物（重夺过去）进入枢纽。');
+      state.inv.hand.push(state.flags.saRelicCard);
+      E.helpers.log(state, '你们带着' + SA_RELIC_NAMES[state.flags.saRelicCard] + '进入枢纽。');
     }
     state.encounter = { deck: [], discard: [] };
     const made = [];
@@ -5525,16 +5636,39 @@
     E.helpers.log(state, '破碎永世开始：枢纽中 ' + state.players.length + ' 名调查员；遗物' + (state.flags.saRelicMissing ? '失踪（在时间中的口袋）' : '在你们手中') + '。');
   };
   sa.hooks.agendaAdvanced = (state, p) => {
-    if (p.from === 1) saSpawnFormless(state);
-    if (p.from === 2) {
+    const from = p && p.from;
+    const rng = state.rng || Math.random;
+    const shuffleDiscardBack = () => {
+      const back = (state.encounter.discard || []).slice();
+      state.encounter.discard = [];
+      state.encounter.deck = shuffle((state.encounter.deck || []).concat(back), rng);
+    };
+    const agendaToVictory = (cardId, name) => {
+      state.victoryDisplay = state.victoryDisplay || [];
+      state.vengeance = (Number(state.vengeance) || 0) + 1;
+      state.victoryDisplay.push({ id: cardId, name: name, vengeance: 1, victory: 0, source: 'agenda' });
+      if (typeof E.helpers.refreshVengeanceEnemies === 'function') E.helpers.refreshVengeanceEnemies(state);
+      E.helpers.log(state, name + ' 进入胜利区（复仇 1）。');
+    };
+    if (from === 1) {
+      shuffleDiscardBack();
+      saSpawnFormless(state);
+      agendaToVictory('04315', '时间之线');
+    }
+    if (from === 2) {
+      shuffleDiscardBack();
       const f = (state.enemies || []).find((e) => e.cardId === '04337' && e.health > 0);
       if (f) {
         state.locations['04324'].doom = (Number(state.locations['04324'].doom) || 0) + 2;
         E.helpers.log(state, '无形孽生在枢纽：放置 2 毁灭。');
       } else {
-        state.encounter.deck = shuffle(state.encounter.deck.concat([{ id: '04337', key: 'saFormless', quantity: 1 }]), state.rng || Math.random);
+        const inVictory = (state.victoryDisplay || []).findIndex((v) => v.id === '04337' || v.cardId === '04337');
+        if (inVictory >= 0) state.victoryDisplay.splice(inVictory, 1);
+        state.encounter.deck = shuffle((state.encounter.deck || []).concat([{ id: '04337', key: 'saFormless', quantity: 1 }]), rng);
+        E.helpers.log(state, '无形孽生不在场上：洗回遭遇牌库。');
       }
       state.agenda.victoryVengeance = 1;
+      agendaToVictory('04316', '摇摆之线');
     }
   };
   sa.hooks.actAdvanced = (state, p) => {
@@ -5543,14 +5677,23 @@
       state.explorationDeck = shuffle(state.explorationDeck, state.rng || Math.random);
       E.helpers.log(state, '「时间中的口袋」被洗入探索牌库。');
     } else if (p.from === 2) {
+      const attachedIds = saAttached(state).map((a) => a.cardId);
       SA_SHATTERED.forEach((id) => {
-        if (state.locations[id].inPlay === false) state.explorationDeck.push({ kind: 'location', id: id });
+        if (state.locations[id].inPlay === false && attachedIds.indexOf(id) < 0
+          && !(state.explorationDeck || []).some((e) => e.kind === 'location' && e.id === id)) {
+          state.explorationDeck.push({ kind: 'location', id: id });
+        }
+      });
+      /* 每名调查员依次把遭遇弃牌堆最上方的妖术洗入探索牌库（取走后从弃牌堆移除）。 */
+      state.players.forEach(() => {
+        const ix = (state.encounter.discard || []).findIndex((c) => /妖术/.test(String(saCardFacts(c.id).traits || c.traits || '')));
+        if (ix >= 0) {
+          const hex = state.encounter.discard.splice(ix, 1)[0];
+          state.explorationDeck.push({ kind: 'treachery', id: hex.id });
+          E.helpers.log(state, '妖术 ' + ((E.CARDS[hex.id] && E.CARDS[hex.id].name) || hex.id) + ' 被洗入探索牌库。');
+        }
       });
       state.explorationDeck = shuffle(state.explorationDeck, state.rng || Math.random);
-      state.players.forEach((inv) => {
-        const hex = state.encounter.discard.find((c) => /妖术/.test(String((E.CARDS[c.id] || {}).traits || c.traits || '')));
-        if (hex) state.explorationDeck.push({ kind: 'treachery', id: hex.id });
-      });
       const relic = saRelicAsset(state);
       if (relic && !relic.controller) {
         relic.location = '04330';
@@ -5562,6 +5705,8 @@
         E.helpers.spawnEnemy(state, 'saIchtaca', '04324');
       }
       if (state.flags.tfaAlejandroAgainst && state.doyAlejandro && (!state.enemies.includes(state.doyAlejandro))) {
+        state.locations['04330'].inPlay = true;
+        state.locations['04330'].revealed = true;
         E.helpers.spawnEnemy(state, 'saAlejandro', '04330');
       }
     } else if (p.from === 4) {
@@ -5569,24 +5714,28 @@
       saResolveAct4(state);
     }
   };
-  sa.hooks.enterLocation = (state, p) => {
-    const loc = p.location || p.to;
-    const inv = p.inv;
+  /* 地点“进入游戏”后的强制（04328 放毁灭、04331 生成飞天水螅）：按卡面是 enters play，不是调查员进入。 */
+  function saLocationEntersPlay(state, loc, inv) {
     if (!loc) return;
     if (loc.cardId === '04328') {
       loc.doom = (Number(loc.doom) || 0) + 1;
-      E.helpers.log(state, '拉莱耶海岸：放置 1 毁灭。');
+      E.helpers.log(state, '拉莱耶海岸：进入游戏，放置 1 毁灭。');
     }
     if (loc.cardId === '04331') {
+      const lead = (state.players || []).find((p) => String(p.id) === String(state.hostId)) || state.players[0];
       const n = state.players.length >= 3 ? 2 : 1;
       for (let i = 0; i < n; i++) {
-        const c = state.players[0].deck.shift();
+        const c = lead && lead.deck.shift();
         if (!c) break;
-        E.helpers.spawnEnemy(state, 'saPolyp', '04331');
-        E.helpers.log(state, '纽约废墟：牌库顶 ' + ((E.CARDS[c] && E.CARDS[c].name) || c) + ' 化为飞天水螅。');
+        const e = E.helpers.spawnEnemy(state, 'saPolyp', '04331');
+        if (e) e.faceDown = true;
+        E.helpers.log(state, '纽约废墟：主调查员牌库顶 ' + ((E.CARDS[c] && E.CARDS[c].name) || c) + ' 面朝下成为飞天水螅。');
       }
     }
-    if (loc.cardId === '04336' && inv) state.flags.saPlateauWatch = true;
+  }
+  sa.hooks.enterLocation = (state, p) => {
+    const loc = p.location || p.to;
+    if (!loc) return;
     saRefresh(state);
     saCheckActObjectives(state);
   };
@@ -5622,12 +5771,8 @@
       const cult = (state.enemies || []).filter((e) => e.cultist && e.health > 0)
         .sort((a, b) => (Number(a.location === inv.location) ? 0 : 1) - (Number(b.location === inv.location) ? 0 : 1))[0];
       if (cult) {
-        cult.doom = (Number(cult.doom) || 0) + 1;
+        E.helpers.placeEnemyDoom(state, cult, 1);
         E.helpers.log(state, '信徒标记：在 ' + cult.name + ' 上放 1 毁灭。');
-        if (cult.location === '04329') {
-          cult.doom += 1;
-          E.helpers.log(state, '不可见之城：该敌人再放 1 毁灭。');
-        }
       }
     }
     if (p.token === 'auto' && state.locations['04333'].inPlay !== false) {
@@ -5636,7 +5781,10 @@
       if (Number(state.locations['04333'].doom) >= 3) {
         E.helpers.log(state, '亚特兰蒂斯毁灭达到 3，移出游戏；其上所有人被击败。');
         state.players.filter((x) => x.location === '04333').forEach((x) => { x.defeated = true; });
-        (state.enemies || []).filter((e) => e.location === '04333').forEach((e) => { e.health = 0; });
+        (state.enemies || []).filter((e) => e.location === '04333').slice().forEach((e) => {
+          e.health = 0;
+          E.helpers.defeatEnemy(state, e);
+        });
         state.locations['04333'].inPlay = false;
       }
     }
@@ -5645,7 +5793,7 @@
       E.helpers.log(state, '冷原高原：旧日标记，受到 1 点恐惧。');
     }
     if (p.token === 'elder_thing' && !p.success) {
-      const hex = state.encounter.discard.find((c) => /妖术/.test(String((E.CARDS[c.id] || {}).traits || c.traits || '')));
+      const hex = state.encounter.discard.find((c) => /妖术/.test(String(saCardFacts(c.id).traits || c.traits || '')));
       if (hex) {
         state.explorationDeck.push({ kind: 'treachery', id: hex.id });
         state.explorationDeck = shuffle(state.explorationDeck, state.rng || Math.random);
@@ -5657,7 +5805,20 @@
     const inv = p.inv;
     if (!inv) return;
     const holder = saRelicHolder(state);
-    if (holder && holder.id === inv.id && Number(state.agenda.stage) < 3) saAdvanceAgenda3(state);
+    /* 04315/04316/04317 强制：带年代遗物的调查员被击败 → 立即推进到议程 3b（→ R4）。 */
+    if (holder && holder.id === inv.id) saSnapToR4(state, inv.name + ' 带着年代遗物倒下');
+  };
+  /* 04329 不可见之城：邪教徒敌人被放置 ≥1 毁灭后，再放 1 毁灭（每次触发只再放 1）。 */
+  sa.hooks.enemyDoomPlaced = (state, p) => {
+    const e = p && p.enemy;
+    if (!e || e.health <= 0 || e.location !== '04329') return;
+    if (!e.cultist && !/邪教徒/.test(String(e.traits || ''))) return;
+    if (e._saCityExtra) return;
+    e._saCityExtra = true;
+    e.doom = (Number(e.doom) || 0) + 1;
+    e._saCityExtra = false;
+    E.helpers.log(state, '不可见之城：' + e.name + ' 再放 1 毁灭。');
+    saRefresh(state);
   };
   sa.hooks.doomPlaced = (state) => {
     saRefresh(state);
@@ -5685,6 +5846,7 @@
     }
   };
   sa.hooks.explore = (state, event) => {
+    if (event.success && event.location) saLocationEntersPlay(state, event.location, event.inv);
     if (event.success || !event.treachery) return;
     const relic = saRelicAsset(state);
     if (!relic || !relic.controller) return;
@@ -5718,37 +5880,30 @@
         }
       };
     }
-    if (state.act.stage === 3) {
+    /* 04320 第一行动已上移到幕卡（act.action）；卡面第二行动由上方「取得年代遗物」承接。 */
+    /* 04342 蔓延黑暗：[action][action] 意志(3)，或有火把则直接弃掉。 */
+    if (loc.cardId === '04324' && (Number(state.flags.saCreepingDarkness) || 0) > 0) {
       return {
-        label: '行动：从牌库/弃牌堆找年代遗物', cost: 1,
-        can: () => ((inv.deck.indexOf('04061') >= 0 || inv.discard.indexOf('04061') >= 0) ? null : '你的牌库和弃牌堆里没有遗物'),
-        use: () => {
-          const i = inv.deck.indexOf('04061');
-          if (i >= 0) inv.deck.splice(i, 1);
-          else inv.discard.splice(inv.discard.indexOf('04061'), 1);
-          inv.hand.push('04061');
-          return { text: '你找回了年代遗物' };
-        }
-      };
-    }
-    if (state.act.stage === 4 && /破碎/.test(String(loc.traits || '')) && (Number(loc.clues) || 0) === 0) {
-      return {
-        label: '行动：把此地附到遗物（意志/智力 3）', cost: 1,
-        can: () => (relic && relic.controller === inv.id ? null : '你必须控制年代遗物'),
-        use: (st) => {
-          const stat = (Number(inv.stats.will) || 0) >= (Number(inv.stats.int) || 0) ? 'will' : 'int';
-          return E.helpers.runTestThen(st, stat, 3, Math.random, { inv }, (ok) => {
-          if (!ok) {
-            E.helpers.log(st, loc.name + ' 抗拒被附到遗物。');
-            return { text: '附地失败' };
+        label: '行动行动：弃掉蔓延黑暗（意志 3，或有火把）', cost: 2,
+        use: (st, who) => {
+          const actor = who || inv;
+          const hasTorch = (actor.assets || []).concat(actor.hand || []).some((id) => /火把/.test(String((E.CARDS[id] || {}).name || '')));
+          if (hasTorch) {
+            saDiscardCreeping(st, actor);
+            return { text: '火把驱散了蔓延黑暗' };
           }
-          saAttachLocation(st, inv, loc);
-          saCheckActObjectives(st);
-          return { text: '你把 ' + loc.name + ' 附到了年代遗物' };
+          return E.helpers.runTestThen(st, 'will', 3, st.rng || Math.random, { inv: actor }, (ok) => {
+            if (ok) {
+              saDiscardCreeping(st, actor);
+              return { text: '你驱散了蔓延黑暗' };
+            }
+            E.helpers.log(st, '蔓延黑暗没有被驱散。');
+            return { text: '检定失败，蔓延黑暗仍在' };
           });
         }
       };
     }
+    /* 04321/04322/04323 的附地行动已上移到幕卡（act.action），此处不再重复提供。 */
     if (loc.cardId === '04327') {
       return {
         label: '行动：翻线索为毁灭并抽 1 张牌', cost: 1,
@@ -5766,7 +5921,8 @@
         label: '行动：纳克特城全线索（团队每局一次）', cost: 1,
         can: () => {
           if (state.flags.saPnakotusUsed) return '已经用过';
-          const n = (state.chaos || []).filter((t) => t === 'tablet').length;
+          const n = (state.chaos || []).filter((t) => t === 'tablet').length
+            + (state.sealedTokens || []).filter((s) => s.token === 'tablet').length;
           return n >= 3 ? null : '石碑标记不足 3';
         },
         use: () => {
@@ -5784,7 +5940,8 @@
         label: '行动：瓦卢西亚治疗（团队每局一次）', cost: 1,
         can: () => {
           if (state.flags.saValusiaUsed) return '已经用过';
-          const n = (state.chaos || []).filter((t) => t === 'cultist').length;
+          const n = (state.chaos || []).filter((t) => t === 'cultist').length
+            + (state.sealedTokens || []).filter((s) => s.token === 'cultist').length;
           return n >= 3 ? null : '信徒标记不足 3';
         },
         use: () => {
@@ -5846,6 +6003,7 @@
     if (p.id === 'sa_ichtaca_choice') {
       if (p.choice === 'sa_accept_ichtaca') {
         state.flags.saAltAct = 'Paradise';
+        state.flags.saActParadise = true;
         state.act.stage = 4;
         state.act.cardId = '04322';
         state.act.label = '场景 4a · 失乐园';
@@ -5859,6 +6017,7 @@
     if (p.id === 'sa_alejandro_choice') {
       if (p.choice === 'sa_accept_alejandro') {
         state.flags.saAltAct = 'Timelock';
+        state.flags.saActTimelock = true;
         state.act.stage = 4;
         state.act.cardId = '04323';
         state.act.label = '场景 4a · 时间锁';
@@ -5899,32 +6058,141 @@
   sa.damageZeroed = null;
   sa.forceFailToken = (state, token) => token === 'tablet' && !!state.inv.poisoned;
   sa.handLimitFor = () => 8;
-  sa.hooks.enemySpawned = (state, p) => {
-    const e = p.enemy;
-    if (e && e.cardId === '04337') {
-      const doom = Number(state.locations['04324'].doom) || 0;
-      e.fight += doom;
-      e.evade += doom;
+  /* 地点 BFS 距离：只穿过已入场地点。 */
+  function saDistances(state, fromId) {
+    const dist = {};
+    if (!fromId) return dist;
+    dist[fromId] = 0;
+    const queue = [fromId];
+    while (queue.length) {
+      const cur = queue.shift();
+      const loc = state.locations[cur];
+      if (!loc) continue;
+      (loc.links || []).forEach((nid) => {
+        const next = state.locations[nid];
+        if (!next || next.inPlay === false || dist[nid] != null) return;
+        dist[nid] = dist[cur] + 1;
+        queue.push(nid);
+      });
     }
-    if (e && e.cardId === '04338') {
+    return dist;
+  }
+  /* 04318 强制：敌人要在没有敌人和调查员的地点生成，而场上没有这样的地点 → 从探索牌库揭示地点后生成。 */
+  function saRevealEmptyLocation(state) {
+    const deck = state.explorationDeck || [];
+    for (let i = 0; i < deck.length; i++) {
+      const entry = deck[i];
+      if (!entry || entry.kind !== 'location') continue;
+      const loc = state.locations[entry.id];
+      if (!loc) continue;
+      deck.splice(i, 1);
+      loc.inPlay = true;
+      loc.revealed = true;
+      const anchor = SA_SHATTERED.indexOf(loc.id) >= 0 ? '04330' : '04324';
+      loc.links = [anchor];
+      const anchorLoc = state.locations[anchor];
+      if (anchorLoc) {
+        anchorLoc.links = anchorLoc.links || [];
+        if (anchorLoc.links.indexOf(loc.id) < 0) anchorLoc.links.push(loc.id);
+        if (anchor === '04330') anchorLoc.inPlay = true;
+      }
+      E.helpers.log(state, '场上已无空地点：从探索牌库揭示 ' + loc.name + '。');
+      state.explorationDeck = shuffle(deck, state.rng || Math.random);
+      return loc;
+    }
+    return null;
+  }
+  function saIsEmptyLocation(state, id) {
+    const loc = state.locations[id];
+    if (!loc || loc.inPlay === false) return false;
+    if ((state.enemies || []).some((e) => e.location === id && e.health > 0)) return false;
+    if ((state.players || []).some((p) => !p.defeated && p.location === id)) return false;
+    return true;
+  }
+  sa.hooks.enemySpawned = (state, p) => {
+    const e = p && p.enemy;
+    if (!e) return;
+    if (e.cardId === '04338') {
       const targets = Object.keys(state.locations).filter((id) => state.locations[id].inPlay !== false
         && /破碎|超维度/.test(String(state.locations[id].traits || '')));
+      e._saNoShattered = targets.length === 0;
       if (targets.length) {
-        targets.sort((a, b) => (state.locations[b].clues || 0) - (state.locations[a].clues || 0));
+        const from = (state.inv && state.inv.location) || '04324';
+        const dist = saDistances(state, from);
+        targets.sort((a, b) => (Number(dist[b]) < 0 ? -1 : (dist[b] == null ? -1 : dist[b]))
+          - (Number(dist[a]) < 0 ? -1 : (dist[a] == null ? -1 : dist[a])));
         e.location = targets[0];
-        state.locations[e.location].clues = (Number(state.locations[e.location].clues) || 0) + 1;
+        E.helpers.log(state, '时间吞噬者在最远的 ' + state.locations[e.location].name + ' 生成。');
+        e._saJustSpawned = true;
+      } else {
+        E.helpers.log(state, '场上没有破碎或超维度地点：时间吞噬者获得涌动。');
+      }
+      return;
+    }
+    /* 04318：敌人要在「空地点」生成（或指定地点尚未入场）而场上没有可用地点时，用探索牌库揭示一个新地点。 */
+    const locId = e.location;
+    const locValid = !!(locId && state.locations[locId] && state.locations[locId].inPlay !== false);
+    if (!locValid || e.spawnEmpty) {
+      const anyEmpty = Object.keys(state.locations).some((id) => saIsEmptyLocation(state, id));
+      if (!anyEmpty) {
+        const revealed = saRevealEmptyLocation(state);
+        if (revealed) e.location = revealed.id;
       }
     }
   };
+  /* 04338 进入地点后的强制：在破碎或超维度地点放 1 线索（生成不算进入）。 */
+  sa.hooks.enemyEnterLocation = (state, p) => {
+    const e = p && p.enemy;
+    const loc = p && p.location;
+    if (!e || !loc) return;
+    if (e.cardId === '04338' && /破碎|超维度/.test(String(loc.traits || ''))) {
+      loc.clues = (Number(loc.clues) || 0) + 1;
+      E.helpers.log(state, '时间吞噬者进入 ' + loc.name + '：在该地点放 1 线索。');
+    }
+  };
+  /* 涌动：由引擎在结算后询问（保证只抽 1 次）。04096 的涌动在其效果内处理。 */
+  sa.encounterSurge = (state, inv, card) => {
+    if (!card) return false;
+    if (card.key === 'saDevourer' || card.id === '04338' || card.cardId === '04338') {
+      return !Object.keys(state.locations).some((id) => state.locations[id].inPlay !== false
+        && /破碎|超维度/.test(String(state.locations[id].traits || '')));
+    }
+    return false;
+  };
 
+  /* 纳克特枢纽上的毁灭：枢纽自身 + 其上敌人 + 附着的蔓延黑暗。 */
+  function saNexusDoom(state) {
+    const nexus = state.locations['04324'];
+    let doom = Number(nexus && nexus.doom) || 0;
+    (state.enemies || []).forEach((e) => { if (e.location === '04324') doom += Number(e.doom) || 0; });
+    doom += Number(state.flags.saCreepingDarknessDoom) || 0;
+    return doom;
+  }
   function saRefresh(state) {
     const shores = state.locations['04328'];
-    if (shores) shores.shroud = 1 + (Number(shores.doom) || 0);
+    if (shores) {
+      let doom = Number(shores.doom) || 0;
+      (state.enemies || []).forEach((e) => { if (e.location === '04328') doom += Number(e.doom) || 0; });
+      shores.shroud = 1 + doom;
+    }
     const formless = (state.enemies || []).find((e) => e.cardId === '04337');
     if (formless) {
-      const doom = Number(state.locations['04324'].doom) || 0;
+      const doom = saNexusDoom(state);
       formless.fight = 2 + doom;
       formless.evade = 2 + doom;
+    }
+    /* 04342：无形孽生每名调查员 +1 生命（多张蔓延黑暗叠加）。 */
+    const creeping = Number(state.flags.saCreepingDarkness) || 0;
+    if (creeping > 0) {
+      (state.enemies || []).forEach((e) => {
+        if (e.cardId !== '04337') return;
+        const target = 10 + creeping * (state.players || []).length;
+        const delta = target - (Number(e.maxHealth) || 10);
+        if (delta !== 0) {
+          e.maxHealth = target;
+          e.health = Math.max(1, (Number(e.health) || 0) + Math.max(0, delta));
+        }
+      });
     }
   }
 
@@ -5959,8 +6227,8 @@
       if (!p) return;
       E.helpers.runTestThen(state, 'will', 3, rng, { inv: p }, (ok) => {
         if (!ok) {
-          E.helpers.takeDamage(state, p, 2);
-          E.helpers.log(state, p.name + ' 被时间侵蚀：受到 2 点伤害。');
+          E.helpers.takeDamage(state, p, 2, { shuffleSoak: true });
+          E.helpers.log(state, p.name + ' 被时间侵蚀：受到 2 点伤害（承伤资产洗回牌库）。');
         }
         nextTarget();
       });
@@ -5968,9 +6236,23 @@
     nextTarget();
   });
   E.registerEncounterEffect('saCreepingDarkness', (state, card, rng, inv) => {
-    state.locations['04324'].doom = (Number(state.locations['04324'].doom) || 0) + 1;
-    E.helpers.log(state, '蔓延黑暗：在枢纽放置 1 毁灭。');
+    state.flags.saCreepingDarkness = (Number(state.flags.saCreepingDarkness) || 0) + 1;
+    state.flags.saCreepingDarknessDoom = (Number(state.flags.saCreepingDarknessDoom) || 0) + 1;
+    saRefresh(state);
+    E.helpers.log(state, '蔓延黑暗附着在纳克特枢纽：其上 1 毁灭；无形孽生每名调查员 +1 生命；[action][action] 弃掉它。');
   });
+  /* 04342 的解除：意志(3) 或持有火把。 */
+  function saDiscardCreeping(state, inv) {
+    state.flags.saCreepingDarkness = Math.max(0, (Number(state.flags.saCreepingDarkness) || 0) - 1);
+    state.flags.saCreepingDarknessDoom = Math.max(0, (Number(state.flags.saCreepingDarknessDoom) || 0) - 1);
+    const formless = (state.enemies || []).find((e) => e.cardId === '04337');
+    if (formless) {
+      formless.maxHealth = Math.max(10, (Number(formless.maxHealth) || 10) - (state.players || []).length);
+      formless.health = Math.min(formless.health, formless.maxHealth);
+    }
+    saRefresh(state);
+    E.helpers.log(state, inv.name + ' 弃掉了蔓延黑暗。');
+  }
 
 
 

@@ -74,7 +74,7 @@ st.locations['04330'].links.push('04334');
 st.inv.stats.int = 8;
 st.inv.stats.will = 8;
 st.chaos = ['0'];
-E.act(st, { type: 'locationAbility' }, st.inv.id, rng);
+E.act(st, { type: 'actAbility' }, st.inv.id, rng);
 eq('纳克特城附到遗物', (st.storyAssets.find((a) => a.key === 'saRelic').attached || []).some((a) => a.cardId === '04334'), true);
 eq('附地后所有人移入口袋', st.players.every((p) => p.location === '04330'), true);
 eq('纳克特城离场', st.locations['04334'].inPlay, false);
@@ -89,15 +89,21 @@ eq('R1 永远封存遗物', st.flags.tfaSealedRelic, true);
 eq('R1 附地胜利分计入经验', st.xpAwardOverride >= 2, true);
 eq('R1 结束', st.phase, 'ended');
 
-/* 「重夺过去」 -> R5。 */
+/* 「阻隔未来」（找到但未自行其道）默认版本。 */
 st = newGame({ tfaRelicFound: true, tfaYigFury: 0 });
-eq('找到遗物：主调查员持 04061', st.inv.hand.indexOf('04061') >= 0, true);
+eq('找到遗物：主调查员持 04191（阻隔未来）', st.inv.hand.indexOf('04191') >= 0, true);
 eq('找到遗物：无故事遗物', st.storyAssets.some((a) => a.key === 'saRelic'), false);
 st.act.stage = 3;
 st.flags.saRelicControlled = true;
 E.helpers.advanceAct(st);
 eq('第三幕推进到第四幕', st.act.stage, 4);
-st.flags.saRelicRepossess = true;
+st.act.stage = 4;
+E.helpers.advanceAct(st);
+eq('阻隔未来 -> R1', st.pendingResolution && st.pendingResolution.choices[0], 'R1');
+
+/* 「重夺过去」（找到且自行其道） -> R5。 */
+st = newGame({ tfaRelicFound: true, tfaForgedOwnPath: true, tfaYigFury: 0 });
+eq('自行其道：主调查员持 04303（重夺过去）', st.inv.hand.indexOf('04303') >= 0, true);
 st.act.stage = 4;
 E.helpers.advanceAct(st);
 eq('重夺过去 -> R5', st.pendingResolution && st.pendingResolution.choices[0], 'R5');
@@ -148,7 +154,7 @@ E.act(st, { type: 'parley', enemy: st.enemies[0].id }, st.inv.id, rng);
 choose(st, 'sa_accept_alejandro');
 eq('接受亚历杭德罗 -> 时间锁', st.flags.saAltAct + ':' + st.act.cardId, 'Timelock:04323');
 
-/* 带遗物调查员被击败 -> 议程 3。 */
+/* 带遗物调查员被击败 -> 立即推进到议程 3b（→ R4）。 */
 st = newGame({ tfaRelicFound: true });
 st.agenda.stage = 1;
 st.inv.damage = st.inv.maxHealth;
@@ -156,7 +162,7 @@ E.helpers.takeDamage(st, st.inv, 0);
 st.inv.defeated = true;
 E.helpers.log(st, '测试强制');
 SC().hooks.investigatorDefeated(st, { inv: st.inv });
-eq('带遗物者被击败：议程 3', st.agenda.cardId, '04317');
+eq('带遗物者被击败：议程 3b -> R4', st.pendingResolution && st.pendingResolution.choices[0], 'R4');
 
 /* 遭遇。 */
 st = newGame({ tfaYigFury: 0 });
