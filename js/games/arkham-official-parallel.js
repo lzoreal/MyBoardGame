@@ -8051,9 +8051,10 @@ if (!ok) {
     P6F_LINKS[P6FL.guard] = [P6FL.staff, P6FL.counting];
     P6F_LINKS[P6FL.relic] = [P6FL.vault];
     P6F.hooks.setup = function (st) {
-      st.flags.p6Tasks = {};
-      /* 从零设置：时运泉源 7 线索、警戒等级 1；承接第一部分时用存档值。 */
       var carry = st.flags.p6Carry || null;
+      st.flags.p6Tasks = {};
+      /* 第一部分的「取得员工制服」属于承接项，不在第二部分现场取得。 */
+      if (carry && carry.uniform) st.flags.p6Tasks.uniform = true;
       st.flags.p6WellspringClues = carry ? (Number(carry.wellspringClues) || 0) : 7;
       st.flags.p6WellspringTaken = false;
       st.flags.p6WellspringHolder = null;
@@ -8471,6 +8472,33 @@ if (!ok) {
       st.enemies = (st.enemies || []).filter(function (x) { return x !== target; });
       E.helpers.log(st, '次元置换者顶替了' + (target.name || '赌场敌人') + '。');
     };
+    /* 包裹投递：携带包裹的敌人进入金库门 → 选一名调查员从牌库找一张盟友/道具，面朝下压在金库门下。 */
+    P6F.hooks.enemyEnterLocation = function (st, payload) {
+      var e = payload && payload.enemy;
+      if (!e || !e.p6Package) return;
+      if (String(payload.to) !== P6FL.vault) return;
+      e.p6Package = false;
+      st.enemies = (st.enemies || []).filter(function (x) { return x !== e; });
+      st.flags.p6PackageAtVault = true;
+      var pools = p6fLiving(st).filter(function (p) {
+        return (p.deck || []).some(function (cid) {
+          var c = E.CARDS[cid] || {};
+          return c.type === 'asset' && /盟友|道具|Ally|Item/.test(String(c.traits || c.real_traits || ''));
+        });
+      });
+      if (!pools.length) {
+        E.helpers.log(st, '包裹已送达金库门，但无人带着可用的盟友/道具。');
+        return;
+      }
+      st.pendingChoice = {
+        id: 'p6f-package', kind: 'p6fPackage', inv: (st.inv && st.inv.id) || pools[0].id,
+        invName: (st.inv && st.inv.name) || pools[0].name,
+        title: '包裹已送达', text: '选择一名调查员，从其牌库找一张盟友或道具，面朝下压在金库门下。',
+        data: { kind: 'p6fPackage' },
+        options: pools.map(function (p) { return { key: p.id, label: p.name || p.id }; })
+      };
+      E.helpers.log(st, '诱饵包裹送达金库门，包裹已被取走。');
+    };
     /* 选择结算：恢复供电 / 猎手之饥。 */
     P6F.hooks.choiceResolved = function (st, payload) {
       var data = payload && payload.data;
@@ -8490,6 +8518,18 @@ if (!ok) {
           st.flags.p6LightsOut = false;
         }
         E.helpers.log(st, (pub ? '主厅' : '员工区') + '恢复供电，移除 ' + cleared + ' 个地点伤害标记。');
+      } else if (data.kind === 'p6fPackage') {
+        var carrier = (st.players || []).filter(function (p) { return p.id === pick; })[0];
+        if (!carrier) return;
+        var foundId = (carrier.deck || []).filter(function (cid) {
+          var c = E.CARDS[cid] || {};
+          return c.type === 'asset' && /盟友|道具|Ally|Item/.test(String(c.traits || c.real_traits || ''));
+        })[0];
+        if (!foundId) { E.helpers.log(st, '这名调查员的牌库没有盟友或道具。'); return; }
+        carrier.deck = (carrier.deck || []).filter(function (cid) { return cid !== foundId; });
+        st.flags.p6PackageAsset = { invId: carrier.id, cardId: foundId };
+        p6fTask(st, 'decoy', true);
+        E.helpers.log(st, (E.CARDS[foundId] && E.CARDS[foundId].name) || foundId + ' 已面朝下压在金库门下。');
       } else if (data.kind === 'p6fHunger') {
         var inv = (st.players || []).filter(function (p) { return p.id === payload.invId || p.id === payload.inv; })[0];
         if (!inv) return;
@@ -8756,7 +8796,7 @@ if (!ok) {
             return { text: '撤退' };
           }
         });
-        if (id === P6FL.floor) {
+        if (id === P6FL.floorB) {
           list.push({
             label: '行动：把手牌/场上的资产面朝下藏进赌场大厅（每回合一次）', cost: 1,
             can: function (s, iv) { return iv.p6fStashRound === s.round ? '本回合已藏过' : null; },
@@ -8768,6 +8808,45 @@ if (!ok) {
               iv.assets = iv.assets.filter(function (a) { return a !== asset; });
               iv.p6fStashRound = s.round;
               return { text: '资产已藏好' };
+            }
+          });
+        }
+        if (id === P6FL.floor && p6fTask(st, 'highRoller')) {
+          /* 88009b 忙碌之夜：把放在一旁的包裹交给自己找来的赌场敌人（每局一次）。 */
+          list.push({
+            label: '行动：递送诱饵包裹（扮演高额赌客，花 2 资源，每局一次）', cost: 1,
+            can: function (s, iv) {
+              if (s.flags.p6PackageUsed) return '诱饵包裹已经送出';
+              if (!p6fTask(s, 'highRoller')) return '需要先「扮演高额赌客」';
+              if ((Number(iv.alarmLevel) || 0) > 6) return '警戒等级必须为 6 或更低';
+              if ((Number(iv.resources) || 0) < 2) return '资源不足 2';
+              return null;
+            },
+            use: function (s, iv) {
+              if ((Number(iv.resources) || 0) < 2) return { text: '资源不足' };
+              iv.resources -= 2;
+              s.flags.p6PackageUsed = true;
+              /* 从遭遇牌堆 / 弃牌堆找一张赌场敌人。 */
+              var pool = [].concat(s.encounter.deck || [], s.encounter.discard || []);
+              var idx = -1;
+              for (var i = 0; i < pool.length; i++) {
+                if (/^(88034a|88035[abc]|88036[ab]|88037[abc])$/.test(String(pool[i] && pool[i].id))) { idx = i; break; }
+              }
+              var key = 'oa_e_88001_88035b';
+              if (idx >= 0) {
+                var cardId = String(pool[idx].id);
+                key = 'oa_e_88001_' + (/^8803[67]/.test(cardId) ? cardId : cardId);
+                s.encounter.deck = (s.encounter.deck || []).filter(function (c) { return c !== pool[idx]; });
+                s.encounter.discard = (s.encounter.discard || []).filter(function (c) { return c !== pool[idx]; });
+              }
+              var e = E.helpers.spawnEnemy(s, key, P6FL.floor);
+              if (!e) return { text: '没有可用的赌场敌人' };
+              e.p6Package = true;
+              e.traits = String(e.traits || '').replace(/赌场/g, '').trim();
+              e.patrolTarget = function () { return [P6FL.vault]; };
+              s.flags.p6PackageEnemyId = e.id;
+              E.helpers.log(s, '你把包裹交给' + (e.name || '一名员工') + '：他改往金库门走去。');
+              return { text: '递送包裹' };
             }
           });
         }
@@ -8836,7 +8915,6 @@ if (!ok) {
           can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : null; },
           use: function (s, iv) {
             if ((Number(iv.resources) || 0) < 4) return { text: '资源不足' };
-            p6fTask(s, 'highRoller', true);
             var r = p6fGameResult(s, iv, 4, 5, function (drawn) {
               var ranks = p6fRanks(drawn);
               return p6fSameSuit(drawn) || (ranks.length === 5 && p6fSequential(ranks)) || p6fSameRankCount(ranks, 4) ? 8 : 0;
@@ -8894,13 +8972,19 @@ if (!ok) {
           });
         }
       }
-      if (id === P6FL.staff) {
+      if (id === P6FL.guard) {
+        /* 88018 守卫室：无敌人、无线索、且有员工制服时，可记住「伪装成守卫」。 */
         list.push({
-          label: '行动：把员工制服穿上（需先取得制服）', cost: 1,
-          can: function (s) { return p6fTask(s, 'uniform') ? null : '还没有员工制服'; },
-          use: function (s, iv) {
+          label: '行动：伪装成守卫（需无敌人、无线索、有制服）', cost: 1,
+          can: function (s) {
+            if (p6fTask(s, 'guard')) return '已经伪装过守卫';
+            if ((s.enemies || []).some(function (e) { return e && e.location === P6FL.guard && (Number(e.health) || 0) > 0; })) return '守卫室里还有敌人';
+            if ((Number(loc.clues) || 0) > 0) return '守卫室还有线索';
+            if (!p6fTask(s, 'uniform')) return '还没有员工制服';
+            return null;
+          },
+          use: function (s) {
             p6fTask(s, 'guard', true);
-            p6fTask(s, 'uniform', true);
             E.helpers.log(s, '穿上制服，守卫室的人不再多看你一眼。');
             return { text: '伪装成守卫' };
           }
@@ -9015,6 +9099,22 @@ if (!ok) {
             return { text: '翻牌决定去向' };
           }
         });
+        if (st.flags.p6PackageAsset) {
+          list.push({
+            label: '行动：取回面朝下压在金库门下的资产', cost: 1,
+            can: function () { return null; },
+            use: function (s, iv) {
+              var pack = s.flags.p6PackageAsset;
+              if (!pack) return { text: '没有可取回的资产' };
+              var owner = (s.players || []).filter(function (p) { return p.id === pack.invId; })[0] || iv;
+              if (E.enterAssetInPlay) E.enterAssetInPlay(s, owner, pack.cardId, { free: true, source: 'package' });
+              s.flags.p6PackageAsset = null;
+              s.flags.p6PackageAtVault = false;
+              E.helpers.log(s, '从金库门下取回资产。');
+              return { text: '取回资产' };
+            }
+          });
+        }
         [['int', '智力'], ['agi', '敏捷']].forEach(function (pair) {
           list.push({
             label: '行动：开启遗物室（' + pair[1] + ' 4，成功后共同花费 4 线索）', cost: 1,

@@ -645,5 +645,45 @@ st.flags.p6RelicRevealed = true;
 eq('揭露后可进遗物室', SC().moveGate(st, st.players[0], st.locations['oa_88001_88021'], st.locations['oa_88001_88022']), null);
 eq('员工通道成本为团队合计 4', SC().moveGate(st, Object.assign(st.players[0], { clues: 3, location: 'oa_88001_88015b' }), st.locations['oa_88001_88015b'], st.locations['oa_88001_88016']) ? 'blocked' : 'open', 'blocked');
 
+/* 88024 包裹投递：高注赌桌不再给第一部分任务；玩家在高注赌桌拿到邪教徒徽章只记 medallion。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88014b';
+st.players[0].resources = 20;
+const highActs = SC().locationAbilitiesFor(st, st.locations['oa_88001_88014b'], st.players[0]);
+const highAb = highActs.filter((a) => /高注赌桌/.test(a.label))[0];
+st.players[0].clues = 0;
+highAb.use(st, st.players[0]);
+eq('高注赌桌不再授予第一部分「高额赌客」', !!st.flags.p6Tasks.highRoller, false);
+
+/* 88009b 忙碌之夜：递送诱饵包裹（需「扮演高额赌客」）。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88009b';
+st.players[0].resources = 5;
+st.players[0].alarmLevel = 3;
+st.players[0].deck = ['01020', '01021'];
+const noHigh = SC().locationAbilitiesFor(st, st.locations['oa_88001_88009b'], st.players[0]).filter((a) => /递送诱饵包裹/.test(a.label))[0];
+ok('未扮演高额赌客时无包裹行动', !noHigh);
+st.flags.p6Tasks.highRoller = true;
+const delAb = SC().locationAbilitiesFor(st, st.locations['oa_88001_88009b'], st.players[0]).filter((a) => /递送诱饵包裹/.test(a.label))[0];
+ok('包裹行动出现', !!delAb);
+delAb.use(st, st.players[0]);
+const pkg = (st.enemies || []).filter((e) => e.p6Package)[0];
+ok('包裹已附到赌场敌人', !!pkg);
+eq('包裹敌人失去赌场特性', /赌场/.test(String(pkg.traits)), false);
+eq('包裹敌人改巡逻金库门', pkg.patrolTarget(st, pkg)[0], 'oa_88001_88021');
+st.players[0].location = 'oa_88001_88021';
+SC().hooks.enemyEnterLocation(st, { enemy: pkg, to: 'oa_88001_88021' });
+ok('送达金库门后弹出选人', !!(st.pendingChoice && st.pendingChoice.data.kind === 'p6fPackage'));
+SC().hooks.choiceResolved(st, { choice: st.players[0].id, data: st.pendingChoice.data });
+st.pendingChoice = null;
+eq('送达后记住诱饵包裹任务', st.flags.p6Tasks.decoy, true);
+ok('资产面朝下压在金库门下', !!(st.flags.p6PackageAsset && st.flags.p6PackageAsset.cardId === '01020'), JSON.stringify(st.flags.p6PackageAsset));
+const takeAb = SC().locationAbilitiesFor(st, st.locations['oa_88001_88021'], st.players[0]).filter((a) => /取回面朝下/.test(a.label))[0];
+takeAb.use(st, st.players[0]);
+eq('取回后资产入场', (st.players[0].assets || []).some((a) => (a.cardId || a.id || a) === '01020'), true);
+eq('取回后清空面朝下记录', st.flags.p6PackageAsset, null);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
