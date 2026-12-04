@@ -149,6 +149,45 @@
             return { id: a.id, inst: a, name: c.name || a.id, cost: Number(c.cost) || 0 };
         });
     }
+    sc.parleyFor = function(st, inv, e, rng) {
+        if (!e || !e.shGeist) return null;
+        var key = String(e.key);
+        var stat = key === '09675a' ? 'combat' : (key === '09676a' ? 'intellect' : 'will');
+        var label = { will: '意志', combat: '战斗', intellect: '智力' }[stat];
+        if (key === '09676a') {
+            var list = controlAssets(inv);
+            if (!list.length) return { ok: false, msg: '没有可弃掉的支援' };
+            st.pendingChoice = {
+                id: 'shGeistCost', inv: inv.id, invName: inv.name,
+                title: '与' + e.name + '交涉', text: '选择要弃掉的支援（其印刷费用会降低检定难度）。',
+                data: { kind: 'asset', enemyId: e.id, stat: stat, label: label },
+                options: list.map(function(a) { return { key: a.id, label: a.name + '（费用 ' + a.cost + '）' }; })
+            };
+            return { ok: true, state: st };
+        }
+        var kind = key === '09675a' ? 'horror' : 'hand';
+        var opts = [1, 2, 3].map(function(n) {
+            return { key: String(n), label: kind === 'horror' ? ('承受 ' + n + ' 点恐惧（难度 -' + n + '）') : ('随机弃 ' + n + ' 张手牌（难度 -' + n + '）') };
+        });
+        st.pendingChoice = {
+            id: 'shGeistCost', inv: inv.id, invName: inv.name,
+            title: '与' + e.name + '交涉', text: '选择要支付的代价。',
+            data: { kind: kind, enemyId: e.id, stat: stat, label: label },
+            options: opts
+        };
+        return { ok: true, state: st };
+    };
+    function runGeistTest(st, inv, enemyId, stat, reduction, rng) {
+        var e = (st.enemies || []).filter(function(x) { return String(x.id) === String(enemyId); })[0];
+        if (!e) return { ok: false, text: '敌人已不在场' };
+        var diff = Math.max(1, 6 - Math.max(0, Number(reduction) || 0));
+        var testRng = rng || Math.random;
+        return H.runTestThen(st, stat, diff, testRng, {}, function(ok) {
+            if (ok) resolveGeistFlip(st, e);
+            else log(st, '交涉失败：' + e.name + ' 没有回应。');
+            return { ok: true };
+        }) || { ok: true };
+    }
     sc.locationAbilitiesFor = function(st, l, inv) {
         var out = [];
         if (!l || !inv) return out;
@@ -403,8 +442,50 @@
     }
     function spawnGeist(st, key, lid) {
         var e = H.spawnEnemy ? H.spawnEnemy(st, key, lid) : null;
-        if (e) { e.shGeist = true; log(st, e.name + '在' + (loc(st, lid) ? loc(st, lid).name : lid) + '徘徊。'); }
+        if (e) {
+            // 官方：魂灵获得 +1[每人] 生命。
+            var bonus = living(st).length;
+            e.maxHealth = (Number(e.maxHealth) || Number(e.health) || 0) + bonus;
+            e.health = e.maxHealth;
+            e.elite = true;
+            e.shGeist = true;
+            e.cannotBeDefeated = true;
+            e.parley = { custom: true };
+            log(st, e.name + '在' + (loc(st, lid) ? loc(st, lid).name : lid) + '徘徊（生命 ' + e.health + '）。');
+        }
         return e;
+    }
+    // 三张魂灵各自对应的「记忆」：拿到则超度进胜利区，否则翻回敌人面、治愈、脱离、横置。
+    function geistFlag(key) {
+        var k = String(key);
+        if (k === '09674a') return 'shConsulate';   // 让领事馆难堪
+        if (k === '09674c') return 'shPeered';      // 窥见彼岸
+        if (k === '09675a') return 'shMemento';     // 找到一件廉价纪念品
+        if (k === '09676a') return 'shDeepPain';    // 分担忧伤
+        return null;
+    }
+    function resolveGeistFlip(st, e) {
+        if (!e || !e.shGeist) return false;
+        var flag = geistFlag(e.key);
+        if (flag && st.flags[flag]) {
+            st.victoryDisplay = st.victoryDisplay || [];
+            st.victoryDisplay.push({ id: e.key, name: e.name, victory: 1, source: 'geist' });
+            st.victoryXp = (Number(st.victoryXp) || 0) + 1;
+            e.victoryDisplayed = true;
+            st.enemies = (st.enemies || []).filter(function(x) { return x !== e; });
+            living(st).forEach(function(p) { p.engagedWith = (p.engagedWith || []).filter(function(id) { return String(id) !== String(e.id); }); });
+            log(st, e.name + ' 放下执念，被放入胜利区。');
+            checkAct(st);
+            return true;
+        }
+        e.health = Math.max(1, Number(e.maxHealth) || 1);
+        e.damage = 0;
+        e.engaged = false;
+        e.engagedWith = [];
+        e.exhausted = true;
+        living(st).forEach(function(p) { p.engagedWith = (p.engagedWith || []).filter(function(id) { return String(id) !== String(e.id); }); });
+        log(st, e.name + ' 翻回敌人面：治愈全部伤害、脱离所有调查员并横置。');
+        return false;
     }
     function checkAct(st) {
         if (!st.act || st.gameOver) return;
@@ -486,6 +567,12 @@
     sc.hooks.enemySpawned = function(st, e) {
         if (e && GEIST_KEYS.indexOf(String(e.key)) >= 0) e.shGeist = true;
     };
+    // 魂灵「将被击败」时改为翻面结算，而非普通死亡。
+    sc.hooks.enemyWouldBeDefeated = function(st, ctx) {
+        var e = ctx && ctx.enemy;
+        if (!e || !e.shGeist) return;
+        resolveGeistFlip(st, e);
+    };
     sc.hooks.choiceResolved = function(st, p) {
         if (!p || !p.id) return;
         var inv = pget(st, p.invId || (p.inv && (p.inv.id || p.inv)));
@@ -499,6 +586,38 @@
             return;
         }
         if (p.id === 'shTradeKitten') { tradeAsset(st, inv, p.choice); return; }
+        if (p.id === 'shGeistCost') {
+            var d = p.data || {};
+            var target = (st.enemies || []).filter(function(x) { return String(x.id) === String(d.enemyId); })[0];
+            if (!target) return;
+            var red = 0;
+            if (d.kind === 'hand') {
+                var n = Math.max(1, Math.min(3, Number(p.choice) || 1));
+                for (var i = 0; i < n && inv.hand.length; i++) {
+                    var idx = Math.floor(Math.random() * inv.hand.length);
+                    var cardId = inv.hand[idx];
+                    inv.hand.splice(idx, 1);
+                    (inv.discard = inv.discard || []).push(cardId);
+                }
+                red = n;
+                log(st, inv.name + ' 随机弃掉 ' + n + ' 张手牌。');
+            } else if (d.kind === 'horror') {
+                var hn = Math.max(1, Math.min(3, Number(p.choice) || 1));
+                if (H.takeHorror) H.takeHorror(st, inv, hn);
+                red = hn;
+                log(st, inv.name + ' 承受 ' + hn + ' 点恐惧。');
+            } else if (d.kind === 'asset') {
+                var a = controlAssets(inv).filter(function(x) { return String(x.id) === String(p.choice); })[0];
+                if (!a) return;
+                inv.assets = (inv.assets || []).filter(function(x) { return String(x) !== String(a.id); });
+                inv.assetInstances = (inv.assetInstances || []).filter(function(x) { return String(x.id) !== String(a.id); });
+                inv.soakAssets = (inv.soakAssets || []).filter(function(x) { return String(x.id) !== String(a.id); });
+                red = Number(a.cost) || 0;
+                log(st, inv.name + ' 弃掉' + a.name + '（费用 ' + red + '）。');
+            }
+            runGeistTest(st, inv, d.enemyId, d.stat || 'will', red, Math.random);
+            return;
+        }
         if (p.id === 'shPeek') {
             var key = String(p.choice || '');
             if (key.indexOf('mini:') === 0) {
@@ -546,6 +665,9 @@
         living(st).forEach(function(p) { p.location = st.start; });
         buildEncounter(st);
         var sh = concealTzu(st, st.start);
+        // 官方设置：三张魂灵随机落在三个不同地点。
+        var spots = shuffle(ALL.slice()).slice(0, 3);
+        GEIST_KEYS.forEach(function(k, i) { spawnGeist(st, k, spots[i]); });
         var time = Number(st.campaignTime || st.flags.campaignTime || 0);
         var ch = time >= 27 ? 9 : time >= 19 ? 6 : time >= 12 ? 3 : 0;
         var r = reaper(st); if (r) r.charges = ch;

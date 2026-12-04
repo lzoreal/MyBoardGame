@@ -21,6 +21,12 @@ eq('towers not in play', [P('09712'), P('09713'), P('09714')].filter(id => st.lo
 ok('red-gloved man spawned', st.enemies.some(e => e.key === 'oa_e_09700_red'));
 ok('one eerie coterie per investigator', st.enemies.filter(e => e.key === 'oa_e_09700_coterie').length === 2);
 ok('red cannot be damaged', st.enemies.find(e => e.key === 'oa_e_09700_red').immuneDamage);
+const redInit = st.enemies.find(e => e.key === 'oa_e_09700_red');
+const hp0 = redInit.health;
+eq('generic damage is absorbed by red', E.helpers.damageEnemy(st, redInit, 3), 0);
+eq('red health unchanged by generic damage', redInit.health, hp0);
+E.helpers.defeatEnemy(st, redInit);
+ok('red cannot be defeated', !redInit.defeated && redInit.health >= 1);
 
 console.log('\n== Act 1 -> tower ==');
 st.players.forEach(p => { p.location = P('09706'); p.clues = 2; });
@@ -41,6 +47,8 @@ eq('act 3', st.act.cardId, '09702');
 ok('city minis around climb', st.flags.p7Minis.filter(m => m.kind === 'city' && m.loc === P('09713')).length === 3);
 ok('decoys around climb', st.flags.p7Minis.filter(m => m.kind === 'decoy' && m.loc === P('09713')).length === 2);
 ok('gate blocks before sequence', S.moveGate(st, st.inv, P('09713'), P('09714')) !== true);
+let mid = st.flags.p7Minis.find(m => m.kind === 'city' && m.pos === 'M');
+ok('middle city cannot be revealed first', S.exposeConcealedMini(st, st.inv, P('09713'), mid.uid) === false && st.flags.p7Seq === 0);
 let city = st.flags.p7Minis.find(m => m.kind === 'city' && m.pos === 'L');
 S.exposeConcealedMini(st, st.inv, P('09713'), city.uid);
 city = st.flags.p7Minis.find(m => m.kind === 'city' && m.pos === 'M');
@@ -77,7 +85,8 @@ S.hooks.roundEnd(st); st.pendingChoice.choice = 'pay'; S.hooks.choiceResolved(st
 st.players.forEach(p => { p.location = P('09713'); });
 S.hooks.enterLocation(st, { to: P('09713') });
 const opts = S.concealedMiniOptions(st, P('09713'));
-ok('only L city selectable first', opts.filter(o => o.label.startsWith('残骸之城')).length === 1 && opts.some(o => o.label.includes('残骸之城 L')));
+ok('only one city mini selectable first', opts.length === 3 && opts.every(o => !/残骸之城|诱饵|拟态克星/.test(o.label)));
+ok('selectable mini keeps its slot label', opts.some(o => o.label.indexOf('L') >= 0));
 const decoy = st.flags.p7Minis.find(m => m.kind === 'decoy' && m.loc === P('09713'));
 S.exposeConcealedMini(st, st.inv, P('09713'), decoy.uid);
 ok('decoy removed without advancing sequence', st.flags.p7Seq === 0 && !st.flags.p7Minis.some(m => m.uid === decoy.uid));

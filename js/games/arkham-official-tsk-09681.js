@@ -1,4 +1,4 @@
-﻿/* 猩红钥匙《不留痕迹 / Without a Trace》09681 手工实现。
+/* 猩红钥匙《不留痕迹 / Without a Trace》09681 手工实现。
    依据：Campaign Guide 第 316–335 页、ArkhamDB 09681–09693 卡面。
    核心：域外宫廷、异界牌库与三张阴影地点、L/M/R 城墟迷你卡、
    红手套男人、拟态克星、逃出异界。 */
@@ -146,11 +146,8 @@
         var m = miniByPos(st, pos); if (!m) return false;
         removeMini(st, m);
         if (m.kind === 'decoy') {
-            log(st, '揭露的是诱饵。');
-            if (String(pos) === 'L' || String(pos) === 'M' || String(pos) === 'R') {
-                var sh = (st.flags.owShadows || []).filter(function(x) { return x.pos === pos; })[0];
-                if (sh) { var l = revealShadow(st, pos, inv); log(st, '城墟在 ' + pos + ' 位置显现：' + (l && l.name)); }
-            }
+            // 诱饵翻面无任何效果，也不会让该位置的城墟显现（位置显现在地点迷你卡被揭露时结算）。
+            log(st, '揭露的是诱饵，没有其他效果。');
             return true;
         }
         if (m.kind === 'city') { var l2 = revealShadow(st, m.pos, inv); log(st, '城墟显现：' + (l2 && l2.name)); return true; }
@@ -158,7 +155,7 @@
     }
     sc.minisAt = function(st, lid) { return miniAt(st, lid); };
     sc.hasConcealedMiniAt = function(st, lid) { return miniAt(st, lid).length > 0; };
-    sc.concealedMiniOptions = function(st, lid) { return miniAt(st, lid).map(function(m, i) { return { uid: m.uid, label: m.kind === 'decoy' ? '诱饵 ' + (i + 1) : '城墟 ' + (m.pos || (i + 1)) }; }); };
+    sc.concealedMiniOptions = function(st, lid) { return miniAt(st, lid).map(function(m, i) { return { uid: m.uid, label: '隐藏卡 ' + (m.pos || (i + 1)) }; }); };
     sc.exposeConcealedMini = function(st, inv, lid, uid) {
         var m = uid ? miniAt(st, lid).filter(function(x) { return x.uid === uid; })[0] : miniAt(st, lid)[0];
         if (!m) return false;
@@ -403,7 +400,7 @@
             var kind = String(c.choice);
             var opts = [];
             if (kind === 'mini') {
-                (st.flags.owMinis || []).forEach(function(m) { opts.push({ key: m.uid, label: (m.kind === 'decoy' ? '诱饵' : '城墟') + ' ' + (m.pos || '?') }); });
+                (st.flags.owMinis || []).forEach(function(m) { opts.push({ key: m.uid, label: '隐藏卡 ' + (m.pos || '?') }); });
             } else {
                 (st.flags.owShadows || []).forEach(function(sh, i) { opts.push({ key: String(i), label: '阴影 ' + (sh.pos || '?') }); });
             }
@@ -432,7 +429,7 @@
             var x = Math.max(1, Number(c.choice) || 1), who = pget(st, c.inv);
             if (who) who.resources = Math.max(0, (Number(who.resources) || 0) - x);
             var mopts = [];
-            (st.flags.owMinis || []).forEach(function(m) { mopts.push({ key: m.uid, label: (m.kind === 'decoy' ? '诱饵' : '城墟') + ' ' + (m.pos || '?') }); });
+            (st.flags.owMinis || []).forEach(function(m) { mopts.push({ key: m.uid, label: '隐藏卡 ' + (m.pos || '?') }); });
             st.pendingChoice = { id: 'owLook47Mini', inv: c.inv, invName: c.invName, title: '选择迷你卡', text: '查看其背面（不揭露）。', data: { x: x }, options: mopts };
             return true;
         }

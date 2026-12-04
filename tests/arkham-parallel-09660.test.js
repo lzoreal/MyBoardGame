@@ -55,10 +55,13 @@ S.hooks.enemyEngaged(st, { enemy: st.enemies.find(e => e.shTzu) });
 eq('act 2', st.act.stage, 2);
 st.act.stage = 2;
 S.hooks.roundEnd(st);
+eq('act stays 2 while geists remain', st.act.stage, 2);
+st.enemies = st.enemies.filter(e => !e.shGeist);
+S.hooks.roundEnd(st);
 eq('act 3 when no geists', st.act.stage, 3);
 
 console.log('\n== Location abilities ==');
-st = mk(); let p = st.inv;
+st = mk(); let p = st.inv; st.enemies = [];
 p.location = P('09667'); p.resources = 5;
 let abs = S.locationAbilitiesFor(st, st.locations[P('09667')], p);
 eq('east two abilities', abs.length, 2);
@@ -68,7 +71,7 @@ eq('east move charged 2 resources', p.resources, 3);
 E.act(st, { type: 'choose', choice: '0' });
 eq('east moved to first link', p.location, P('09668'));
 // 交易小猫：唯一支援自动结算
-st = mk(); p = st.inv; p.location = P('09667'); p.resources = 0;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09667'); p.resources = 0;
 p.assets = ['01021']; p.assetInstances = [{ id: '01021', exhausted: false }];
 abs = S.locationAbilitiesFor(st, st.locations[P('09667')], p);
 r = E.act(st, { type: 'locationAbility', slot: 1 });
@@ -78,7 +81,7 @@ ok('traded asset left play', !p.assets.length);
 abs = S.locationAbilitiesFor(st, st.locations[P('09667')], p);
 ok('trade once per game blocked', !!abs[1].can(st, p));
 
-st = mk(); p = st.inv; p.location = P('09668'); p.clues = 1; p.horror = 2;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09668'); p.clues = 1; p.horror = 2;
 abs = S.locationAbilitiesFor(st, st.locations[P('09668')], p);
 eq('west two abilities', abs.length, 2);
 r = E.act(st, { type: 'locationAbility', slot: 1 });
@@ -89,7 +92,7 @@ ok('memento remembered', !!st.flags.shMemento);
 r = E.act(st, { type: 'locationAbility', slot: 0 });
 ok('west resign', r.ok && p.resigned);
 
-st = mk(); p = st.inv; p.location = P('09669'); p.resources = 4; p.damage = 1; p.horror = 1;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09669'); p.resources = 4; p.damage = 1; p.horror = 1;
 abs = S.locationAbilitiesFor(st, st.locations[P('09669')], p);
 eq('club one ability', abs.length, 1);
 r = E.act(st, { type: 'locationAbility', slot: 0 });
@@ -99,7 +102,7 @@ eq('club healed investigator', [p.damage, p.horror], [0, 0]);
 eq('club charged 2 resources', p.resources, 2);
 ok('club blocks upkeep resources', st.locations[P('09669')].noResourceOnUpkeep === true);
 
-st = mk(); p = st.inv; p.location = P('09670'); p.resources = 0; st.round = 3;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09670'); p.resources = 0; st.round = 3;
 abs = S.locationAbilitiesFor(st, st.locations[P('09670')], p);
 eq('padang one ability', abs.length, 1);
 let seen = null;
@@ -119,7 +122,7 @@ E.helpers.runTestThen = origTest;
 
 console.log('\n== Shadow locations 09671 / 09672 / 09673 ==');
 // 09671 商店：共同花线索 → 窥视
-st = mk(); p = st.inv; p.location = P('09671'); p.clues = 1;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09671'); p.clues = 1;
 abs = S.locationAbilitiesFor(st, st.locations[P('09671')], p);
 eq('shop one ability', abs.length, 1);
 r = E.act(st, { type: 'locationAbility', slot: 0 });
@@ -131,7 +134,7 @@ E.act(st, { type: 'choose', choice: peekKey });
 ok('peek reveals mini identity privately', st.logs.some(l => /仅.*查看.*迷你卡是/.test(l)));
 eq('peek leaves mini in place', S.minisAt(st, P('09668')).length, 2);
 // 09672 剧场：动态隐蔽值 + 共同线索回复 2 伤害
-st = mk(); p = st.inv; p.location = P('09672');
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09672');
 st.keys.find(k => k.cardId === '09680a').charges = 9;
 eq('theater shroud = ceil(charges/2)', E.helpers.effectiveLocationShroud(st, p, st.locations[P('09672')]), 5);
 st.keys.find(k => k.cardId === '09680a').charges = 20;
@@ -145,7 +148,7 @@ r = E.act(st, { type: 'locationAbility', slot: 0 });
 ok('theater heals 2 damage', r.ok && p.damage === 0);
 ok('deep pain remembered', !!st.flags.shDeepPain);
 // 09673 锡矿：检定 / 花线索自动成功 / 失败强制 1 伤害
-st = mk(); p = st.inv; p.location = P('09673'); p.clues = 1; p.damage = 0;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09673'); p.clues = 1; p.damage = 0;
 abs = S.locationAbilitiesFor(st, st.locations[P('09673')], p);
 eq('mine two entries', abs.length, 2);
 const origTest2 = E.helpers.runTestThen;
@@ -156,7 +159,7 @@ ok('mine success remembers bones', !!st.flags.shBones);
 abs = S.locationAbilitiesFor(st, st.locations[P('09673')], p);
 ok('mine blocked after success', !!abs[0].can(st, p) && !!abs[1].can(st, p));
 E.helpers.runTestThen = origTest2;
-st = mk(); p = st.inv; p.location = P('09673'); p.clues = 1;
+st = mk(); p = st.inv; st.enemies = []; p.location = P('09673'); p.clues = 1;
 abs = S.locationAbilitiesFor(st, st.locations[P('09673')], p);
 r = E.act(st, { type: 'locationAbility', slot: 1 });
 ok('mine auto success via clues', r.ok && !!st.flags.shBones && p.clues === 0);
@@ -166,6 +169,63 @@ eq('mine forced damage after failed test', p.damage, 1);
 st = mk(); p = st.inv; p.location = P('09673'); p.damage = 0;
 S.hooks.testFlowFinished(st, { invId: p.id, success: true, token: 'skull' });
 eq('mine no damage on success', p.damage, 0);
+
+console.log('\n== Geists 09674/09675/09676 ==');
+st = mk();
+const gs = st.enemies.filter(e => e.shGeist);
+eq('three geists spawn at setup', gs.length, 3);
+eq('geists at three distinct locations', new Set(gs.map(e => e.location)).size, 3);
+ok('geists get +1 health per investigator', gs.every(e => e.maxHealth === (e.key === '09676a' ? 6 : 5)), gs.map(e => [e.key, e.maxHealth]));
+ok('geists cannot be defeated normally', gs.every(e => e.cannotBeDefeated === true));
+ok('geists are parleyable', gs.every(e => e.parley && e.parley.custom));
+// 交涉：弃手牌的代价降低难度，成功后无记忆则翻回敌人面
+st = mk(); p = st.inv;
+let g = st.enemies.filter(e => String(e.key) === '09674a')[0];
+p.location = g.location; p.hand = ['01006', '01007', '01008'];
+g.engaged = true; g.engagedWith = [p.id]; p.engagedWith = [g.id];
+g.health = 2;
+let res = S.parleyFor(st, p, g, () => 0.5);
+ok('parley asks for cost', res && res.ok && st.pendingChoice && st.pendingChoice.id === 'shGeistCost');
+const origT = E.helpers.runTestThen;
+E.helpers.runTestThen = (state, stat, diff, rng, opts, cb) => { seen = [stat, diff]; cb(true); return { ok: true }; };
+E.act(st, { type: 'choose', choice: '2' });
+eq('parley test will(6-2)', seen, ['will', 4]);
+eq('parley discarded 2 random cards', p.hand.length, 1);
+ok('no memory: geist flips back', st.enemies.some(e => e === g));
+eq('no memory: geist heals fully', g.health, g.maxHealth);
+ok('no memory: geist exhausted and disengaged', g.exhausted && !g.engaged);
+// 有记忆：进胜利区
+st = mk(); p = st.inv;
+g = st.enemies.filter(e => String(e.key) === '09675a')[0];
+p.location = g.location; p.horror = 0;
+st.flags.shMemento = true;
+S.parleyFor(st, p, g, () => 0.5);
+E.helpers.runTestThen = (state, stat, diff, rng, opts, cb) => { seen = [stat, diff]; cb(true); return { ok: true }; };
+E.act(st, { type: 'choose', choice: '1' });
+eq('buried miner parley is combat(5)', seen, ['combat', 5]);
+eq('memento: horror cost taken', p.horror, 1);
+ok('memento: geist leaves play into victory display', !st.enemies.some(e => e === g) && (st.victoryDisplay || []).some(v => v.id === '09675a'));
+// 09676a：弃支援，费用降低难度
+st = mk(); p = st.inv;
+g = st.enemies.filter(e => String(e.key) === '09676a')[0];
+p.location = g.location;
+p.assets = ['01021']; p.assetInstances = [{ id: '01021' }];
+S.parleyFor(st, p, g, () => 0.5);
+E.helpers.runTestThen = (state, stat, diff, rng, opts, cb) => { seen = [stat, diff]; cb(false); return { ok: true }; };
+E.act(st, { type: 'choose', choice: '01021' });
+eq('foreman parley reduced by printed cost (6-3)', seen, ['intellect', 3]);
+ok('asset discarded for parley', !p.assets.length);
+ok('failed parley keeps geist', st.enemies.some(e => e === g));
+// 强制：将被击败时改为翻面
+st = mk(); p = st.inv;
+g = st.enemies.filter(e => String(e.key) === '09674a')[0];
+g.health = 0;
+E.helpers.killEnemy ? E.helpers.killEnemy(st, g) : S.hooks.enemyWouldBeDefeated(st, { enemy: g });
+ok('forced defeat does not kill geist without memory', st.enemies.some(e => e === g) && g.health === g.maxHealth);
+st.flags.shConsulate = true;
+E.helpers.killEnemy ? E.helpers.killEnemy(st, g) : S.hooks.enemyWouldBeDefeated(st, { enemy: g });
+ok('forced defeat with memory sends geist to victory', !st.enemies.some(e => e === g));
+E.helpers.runTestThen = origT;
 
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

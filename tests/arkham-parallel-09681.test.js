@@ -176,6 +176,19 @@ S.hooks.enemyPhaseEnd(st);
 const golem = (st.enemies || []).filter(e => e.name === ((E.CARDS || {})[cardId] || {}).name || e.cardId === cardId)[0];
 ok('Reassembler spawns golem from deck top', !!golem && golem.hunter === true, golem && golem.name);
 
+console.log('\n== Mini-card labels / decoy exposure ==');
+st = mk();
+eq('initial minis are L/M/R plus one decoy', st.flags.owMinis.length, 4);
+var optsAll = S.concealedMiniOptions(st, st.start);
+ok('mini options hide their identity', optsAll.length === 4 && optsAll.every(function(o) { return !/诱饵|城墟/.test(o.label); }), JSON.stringify(optsAll.map(function(o) { return o.label; })));
+st.flags.owShadows = [{ pos: 'L', locId: '09747a' }];
+st.flags.owDeck = [];
+st.flags.owMinis = [{ uid: 'd1', kind: 'decoy', pos: 'L', loc: st.start }];
+S.exposeConcealedMini(st, st.inv, st.start, 'd1');
+eq('decoy exposure removes the mini', (st.flags.owMinis || []).length, 0);
+ok('decoy exposure does not reveal the City of Remnants', !(st.locations['09747a'] && st.locations['09747a'].revealed === true));
+eq('decoy exposure keeps the shadow', (st.flags.owShadows || []).filter(function(x) { return x.pos === 'L'; }).length, 1);
+
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);
 

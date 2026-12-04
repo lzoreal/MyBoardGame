@@ -211,7 +211,7 @@
       list = list.filter(function (m) { return m.kind === 'decoy' || m.pos === want; });
     }
     return list.map(function (m, i) {
-      return { uid: m.uid, label: (m.kind === 'city' ? '残骸之城' : m.kind === 'nemesis' ? '拟态克星' : '诱饵') + ' ' + (m.pos || (i + 1)) };
+      return { uid: m.uid, label: '隐藏迷你卡 ' + (m.pos || (i + 1)) };
     });
   };
   sc.exposeConcealedMini = function (st, inv, lid, uid) {
