@@ -219,9 +219,19 @@ ok('failed parley keeps geist', st.enemies.some(e => e === g));
 // 强制：将被击败时改为翻面
 st = mk(); p = st.inv;
 g = st.enemies.filter(e => String(e.key) === '09674a')[0];
-g.health = 0;
+g.health = 0; g.damageTaken = 3;
 E.helpers.killEnemy ? E.helpers.killEnemy(st, g) : S.hooks.enemyWouldBeDefeated(st, { enemy: g });
 ok('forced defeat does not kill geist without memory', st.enemies.some(e => e === g) && g.health === g.maxHealth);
+eq('flip-back clears damage taken', g.damageTaken, 0);
+eq('flip-back keeps its attack damage 1', g.damage, 1);
+ok('flip-back exhausts and disengages', g.exhausted === true && g.engaged === false);
+// 有记忆时翻面 → 进胜利区
+st = mk(); p = st.inv; st.flags.shConsulate = true;
+g = st.enemies.filter(e => String(e.key) === '09674a')[0];
+g.health = 0;
+E.helpers.killEnemy ? E.helpers.killEnemy(st, g) : S.hooks.enemyWouldBeDefeated(st, { enemy: g });
+ok('geist with memory goes to victory display', (st.victoryDisplay || []).some(v => v.source === 'geist'));
+ok('geist removed from play after victory', !st.enemies.some(e => e === g));
 st.flags.shConsulate = true;
 E.helpers.killEnemy ? E.helpers.killEnemy(st, g) : S.hooks.enemyWouldBeDefeated(st, { enemy: g });
 ok('forced defeat with memory sends geist to victory', !st.enemies.some(e => e === g));

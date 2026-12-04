@@ -427,9 +427,10 @@
     sc.loseText = '子三娘的红伞一收，吉隆坡的灯火全部熄灭。';
 
     E.ENEMIES = E.ENEMIES || {};
-    E.ENEMIES['09674a'] = Object.assign(E.ENEMIES['09674a'] || {}, { name: '诡怪的阴影', fight: 3, evade: 3, health: 4, damage: 1, horror: 1, traits: '魂灵. 闹鬼' });
-    E.ENEMIES['09675a'] = Object.assign(E.ENEMIES['09675a'] || {}, { name: '被掩埋的矿工', fight: 2, evade: 4, health: 4, damage: 1, horror: 1, traits: '魂灵. 闹鬼' });
-    E.ENEMIES['09676a'] = Object.assign(E.ENEMIES['09676a'] || {}, { name: '被害的工头', fight: 4, evade: 2, health: 5, damage: 1, horror: 1, traits: '魂灵. 闹鬼' });
+    // 三只魂灵：a/c 两版数值相同，差别在「翻面后需要哪段记忆才能真正安息」。
+    E.ENEMIES['09674a'] = Object.assign(E.ENEMIES['09674a'] || {}, { name: '诡怪的阴影', fight: 3, evade: 3, health: 4, damage: 1, horror: 1, traits: '魂灵. 闹鬼. 精英' });
+    E.ENEMIES['09675a'] = Object.assign(E.ENEMIES['09675a'] || {}, { name: '被掩埋的矿工', fight: 2, evade: 4, health: 4, damage: 1, horror: 1, traits: '魂灵. 闹鬼. 精英' });
+    E.ENEMIES['09676a'] = Object.assign(E.ENEMIES['09676a'] || {}, { name: '被害的工头', fight: 4, evade: 2, health: 5, damage: 1, horror: 1, traits: '魂灵. 闹鬼. 精英' });
     ['09674c', '09675c', '09676c'].forEach(function(k, i) { E.ENEMIES[k] = Object.assign(E.ENEMIES[k] || E.ENEMIES[GEIST_KEYS[i]] || {}, { name: E.ENEMIES[GEIST_KEYS[i]] ? E.ENEMIES[GEIST_KEYS[i]].name : '魂灵' }); });
     E.ENEMIES[TZU] = Object.assign(E.ENEMIES[TZU] || {}, { name: '子三娘', subname: '红伞夫人', fight: 2, evade: 2, health: 2, damage: 0, horror: 0, concealed: 2, traits: '人形. 同志会. 精英' });
     E.ENEMIES[TZU2] = Object.assign(E.ENEMIES[TZU2] || {}, { name: '子三娘', subname: '红伞夫人', fight: 2, evade: 2, health: 4, damage: 1, horror: 1, hunter: true, retaliate: true, traits: '人形. 同志会. 精英' });
@@ -461,7 +462,9 @@
         if (k === '09674a') return 'shConsulate';   // 让领事馆难堪
         if (k === '09674c') return 'shPeered';      // 窥见彼岸
         if (k === '09675a') return 'shMemento';     // 找到一件廉价纪念品
+        if (k === '09675c') return 'shBones';       // 找到隐藏的白骨
         if (k === '09676a') return 'shDeepPain';    // 分担忧伤
+        if (k === '09676c') return 'shKitten';      // 换了一只小猫
         return null;
     }
     function resolveGeistFlip(st, e) {
@@ -478,8 +481,9 @@
             checkAct(st);
             return true;
         }
+        // 翻回敌人面：治愈全部伤害（damageTaken 才是已受伤，damage 是它的攻击伤害，不能清零）。
         e.health = Math.max(1, Number(e.maxHealth) || 1);
-        e.damage = 0;
+        e.damageTaken = 0;
         e.engaged = false;
         e.engagedWith = [];
         e.exhausted = true;
@@ -530,6 +534,11 @@
     };
     sc.hooks.enemyEngaged = function(st, ctx) {
         if (ctx && ctx.enemy && String(ctx.enemy.key) === TZU) { st.flags.shTzuRevealed = true; checkAct(st); }
+    };
+    // 官方 Forced：魂灵「将要被击败」时翻面并结算另一面，而不是被击败。
+    sc.hooks.enemyWouldBeDefeated = function(st, ctx) {
+        var e = ctx && ctx.enemy;
+        if (e && e.shGeist) resolveGeistFlip(st, e);
     };
     sc.hooks.enemyDefeated = function(st, ctx) {
         var e = ctx && ctx.enemy; if (!e) return;
