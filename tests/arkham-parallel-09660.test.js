@@ -117,6 +117,56 @@ E.act(st, { type: 'locationAbility', slot: 0 });
 ok('padang failure remembered', !!st.flags.shConsulate);
 E.helpers.runTestThen = origTest;
 
+console.log('\n== Shadow locations 09671 / 09672 / 09673 ==');
+// 09671 商店：共同花线索 → 窥视
+st = mk(); p = st.inv; p.location = P('09671'); p.clues = 1;
+abs = S.locationAbilitiesFor(st, st.locations[P('09671')], p);
+eq('shop one ability', abs.length, 1);
+r = E.act(st, { type: 'locationAbility', slot: 0 });
+ok('shop opens peek choice', r.ok && st.pendingChoice && st.pendingChoice.id === 'shPeek');
+ok('peek remembered', !!st.flags.shPeered);
+eq('shop spent clue', p.clues, 0);
+const peekKey = st.pendingChoice.options[0].key;
+E.act(st, { type: 'choose', choice: peekKey });
+ok('peek reveals mini identity privately', st.logs.some(l => /仅.*查看.*迷你卡是/.test(l)));
+eq('peek leaves mini in place', S.minisAt(st, P('09668')).length, 2);
+// 09672 剧场：动态隐蔽值 + 共同线索回复 2 伤害
+st = mk(); p = st.inv; p.location = P('09672');
+st.keys.find(k => k.cardId === '09680a').charges = 9;
+eq('theater shroud = ceil(charges/2)', E.helpers.effectiveLocationShroud(st, p, st.locations[P('09672')]), 5);
+st.keys.find(k => k.cardId === '09680a').charges = 20;
+eq('theater shroud capped at 8', E.helpers.effectiveLocationShroud(st, p, st.locations[P('09672')]), 8);
+st.keys.find(k => k.cardId === '09680a').charges = 0;
+eq('theater shroud 0 with no charges', E.helpers.effectiveLocationShroud(st, p, st.locations[P('09672')]), 0);
+p.clues = 1; p.damage = 2;
+abs = S.locationAbilitiesFor(st, st.locations[P('09672')], p);
+eq('theater one ability', abs.length, 1);
+r = E.act(st, { type: 'locationAbility', slot: 0 });
+ok('theater heals 2 damage', r.ok && p.damage === 0);
+ok('deep pain remembered', !!st.flags.shDeepPain);
+// 09673 锡矿：检定 / 花线索自动成功 / 失败强制 1 伤害
+st = mk(); p = st.inv; p.location = P('09673'); p.clues = 1; p.damage = 0;
+abs = S.locationAbilitiesFor(st, st.locations[P('09673')], p);
+eq('mine two entries', abs.length, 2);
+const origTest2 = E.helpers.runTestThen;
+E.helpers.runTestThen = (state, stat, diff, rng, opts, cb) => { seen = [stat, diff]; cb(true); return { ok: true }; };
+r = E.act(st, { type: 'locationAbility', slot: 0 });
+eq('mine test is agility(6)', seen, ['agility', 6]);
+ok('mine success remembers bones', !!st.flags.shBones);
+abs = S.locationAbilitiesFor(st, st.locations[P('09673')], p);
+ok('mine blocked after success', !!abs[0].can(st, p) && !!abs[1].can(st, p));
+E.helpers.runTestThen = origTest2;
+st = mk(); p = st.inv; p.location = P('09673'); p.clues = 1;
+abs = S.locationAbilitiesFor(st, st.locations[P('09673')], p);
+r = E.act(st, { type: 'locationAbility', slot: 1 });
+ok('mine auto success via clues', r.ok && !!st.flags.shBones && p.clues === 0);
+st = mk(); p = st.inv; p.location = P('09673'); p.damage = 0;
+S.hooks.testFlowFinished(st, { invId: p.id, success: false, token: 'skull' });
+eq('mine forced damage after failed test', p.damage, 1);
+st = mk(); p = st.inv; p.location = P('09673'); p.damage = 0;
+S.hooks.testFlowFinished(st, { invId: p.id, success: true, token: 'skull' });
+eq('mine no damage on success', p.damage, 0);
+
 console.log('\n== Result ==\npass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);
 

@@ -109,7 +109,7 @@
     BASE[CLUB] = Object.assign(BASE[CLUB] || {}, { name: '雪兰莪俱乐部', clues: 1, shroud: 2, traits: '吉隆坡' });
     BASE[PADANG] = Object.assign(BASE[PADANG] || {}, { name: '雪兰莪俱乐部草坪', clues: 2, shroud: 3, traits: '吉隆坡' });
     BASE[SHOP] = Object.assign(BASE[SHOP] || {}, { name: '美拉提的商店', clues: 0, shroud: 2, traits: '吉隆坡' });
-    BASE[THEATER] = Object.assign(BASE[THEATER] || {}, { name: '哇扬皮影偶戏剧场', clues: 1, shroud: -2, traits: '吉隆坡. 闹鬼' });
+    BASE[THEATER] = Object.assign(BASE[THEATER] || {}, { name: '哇扬皮影偶戏剧场', clues: 1, shroud: 0, traits: '吉隆坡. 闹鬼' });
     BASE[MINE] = Object.assign(BASE[MINE] || {}, { name: '锡矿', clues: 2, shroud: 3, traits: '吉隆坡. 闹鬼' });
     BASE[EAST].links = [WEST, CLUB, SHOP];
     BASE[WEST].links = [EAST, CLUB, MINE];
@@ -226,6 +226,81 @@
                 }
             });
         }
+        if (l.cardId === '09671') {
+            out.push({
+                label: '商店：同地点调查员共同花费 1[每人] 线索，窥视一张迷你卡的已揭示面或一只魂灵的背面（记住「窥见彼岸」）', cost: 1, provokesAoO: true,
+                can: function(state) {
+                    var g = atLoc(state, l.id);
+                    var need = g.length;
+                    var total = g.reduce(function(n, p) { return n + (Number(p.clues) || 0); }, 0);
+                    if (!(need > 0 && total >= need)) return '线索不足';
+                    return (minis(state).length || geists(state).length) ? null : '场上没有可窥视的卡';
+                },
+                use: function(state, p) {
+                    var g = atLoc(state, l.id);
+                    if (!payGroupClues(state, g, g.length)) return { ok: false, text: '线索不足' };
+                    state.flags.shPeered = true;
+                    openPeek(state, l.id, p);
+                    return { ok: true, text: '共同花费线索，记住「窥见彼岸」，选择要窥视的卡。' };
+                }
+            });
+        }
+        if (l.cardId === '09672') {
+            out.push({
+                label: '剧场：同地点调查员共同花费 1[每人] 线索，回复 2 点伤害（记住「分担忧伤」）', cost: 1, provokesAoO: true,
+                can: function(state) {
+                    var g = atLoc(state, l.id);
+                    var need = g.length;
+                    var total = g.reduce(function(n, p) { return n + (Number(p.clues) || 0); }, 0);
+                    return need > 0 && total >= need ? null : '线索不足';
+                },
+                use: function(state) {
+                    var g = atLoc(state, l.id);
+                    if (!payGroupClues(state, g, g.length)) return { ok: false, text: '线索不足' };
+                    var left = 2;
+                    g.forEach(function(p) { if (left > 0 && (Number(p.damage) || 0) > 0) { var d = Math.min(left, Number(p.damage)); p.damage -= d; left -= d; } });
+                    state.flags.shDeepPain = true;
+                    return { ok: true, text: '共同花费线索，回复 2 点伤害，记住「分担忧伤」。' };
+                }
+            });
+        }
+        if (l.cardId === '09673') {
+            var mineGroupClues = function(state) {
+                var g = atLoc(state, l.id);
+                return { g: g, need: g.length, total: g.reduce(function(n, q) { return n + (Number(q.clues) || 0); }, 0) };
+            };
+            var mineCan = function(state) { return state.flags.shBones ? '本局已经找到过白骨' : null; };
+            out.push({
+                label: '锡矿：敏捷(6)，成功抽 2 张牌（每局集团一次）', cost: 1, provokesAoO: true,
+                can: mineCan,
+                use: function(state, p, ll, rng) {
+                    return H.runTestThen(state, 'agility', 6, rng, {}, function(ok) {
+                        if (ok) {
+                            state.flags.shBones = true;
+                            if (H.drawCards) H.drawCards(state, p, 2);
+                            log(state, '你在锡矿发现隐藏的白骨，记住「找到隐藏的白骨」。');
+                        }
+                        return { ok: true };
+                    }) || { ok: true };
+                }
+            });
+            out.push({
+                label: '锡矿：同地点共同花 1[每人] 线索，自动成功（每局集团一次）', cost: 1, provokesAoO: true,
+                can: function(state) {
+                    var c = mineGroupClues(state);
+                    if (state.flags.shBones) return '本局已经找到过白骨';
+                    return c.need > 0 && c.total >= c.need ? null : '线索不足';
+                },
+                use: function(state, p) {
+                    var c = mineGroupClues(state);
+                    if (!payGroupClues(state, c.g, c.need)) return { ok: false, text: '线索不足' };
+                    state.flags.shBones = true;
+                    if (H.drawCards) H.drawCards(state, p, 2);
+                    log(state, '共同花费线索自动成功，你在锡矿发现隐藏的白骨，抽 2 张牌。');
+                    return { ok: true, text: '找到隐藏的白骨。' };
+                }
+            });
+        }
         if (l.cardId === '09670') {
             out.push({
                 label: '草坪：交涉：战斗(4)，成功获得 3 资源（每轮最多成功一次）', cost: 1, provokesAoO: false,
@@ -257,6 +332,25 @@
         p.resources = (Number(p.resources) || 0) + gain;
         st.flags.shKitten = true;
         log(st, p.name + ' 弃掉' + a.name + '，获得 ' + gain + ' 资源，记住「换了一只小猫」。');
+        return true;
+    }
+    // 09671：窥视一张迷你卡的已揭示面，或一只魂灵的背面。
+    function openPeek(st, locId, who) {
+        var opts = [];
+        // 官方：可窥视任意一张隐匿迷你卡的已揭示面，或任意一只在场魂灵的背面。
+        minis(st).forEach(function(m) {
+            opts.push({ key: 'mini:' + m.uid, label: '隐匿迷你卡（' + (loc(st, m.loc) ? loc(st, m.loc).name : '地点') + '）' });
+        });
+        geists(st).forEach(function(e) {
+            opts.push({ key: 'geist:' + e.id, label: (e.name || '魂灵') + '（' + (loc(st, e.location) ? loc(st, e.location).name : '场上') + '）' });
+        });
+        if (!opts.length) return false;
+        var me = who || st.inv;
+        st.pendingChoice = {
+            id: 'shPeek', inv: me && me.id, invName: me && me.name,
+            title: '美拉提的商店', text: '选择要窥视的卡（只有你看到内容）。',
+            data: { kind: 'shPeek' }, options: opts
+        };
         return true;
     }
     function openClubHeal(st, p) {
@@ -336,9 +430,22 @@
         return 0;
     };
     sc.hooks = {};
+    // 09672 剧场的隐蔽值 X = 收割之影充能的一半（向上取整，最多 8）。
+    sc.shroudModifier = function(st, inv, l, base) {
+        if (l && l.cardId === '09672') {
+            return Math.min(8, Math.ceil((Number(charges(st)) || 0) / 2));
+        }
+        return base;
+    };
     sc.hooks.testFlowFinished = function(st, flow) {
-        if (!flow || flow.success) return;
-        if (flow.token === 'cultist') addCharge(st, 1);
+        if (!flow) return;
+        var invT = pget(st, flow.invId) || st.inv;
+        if (!flow.success && invT && String(invT.location) === String(MINE)) {
+            // 09673 强制：在锡矿检定失败后受到 1 点伤害。
+            if (H.takeDamage) H.takeDamage(st, invT, 1);
+            log(st, '锡矿：检定失败后受到 1 点伤害。');
+        }
+        if (!flow.success && flow.token === 'cultist') addCharge(st, 1);
     };
     sc.hooks.enemyEngaged = function(st, ctx) {
         if (ctx && ctx.enemy && String(ctx.enemy.key) === TZU) { st.flags.shTzuRevealed = true; checkAct(st); }
@@ -392,6 +499,23 @@
             return;
         }
         if (p.id === 'shTradeKitten') { tradeAsset(st, inv, p.choice); return; }
+        if (p.id === 'shPeek') {
+            var key = String(p.choice || '');
+            if (key.indexOf('mini:') === 0) {
+                var m = minis(st).filter(function(x) { return String(x.uid) === key.slice(5); })[0];
+                if (!m) return;
+                log(st, '（仅' + inv.name + '查看）这张迷你卡是：' + (m.kind === 'decoy' ? '诱饵' : '子三娘的迷你卡'));
+                m.peeked = true;
+                return;
+            }
+            if (key.indexOf('geist:') === 0) {
+                var e = (st.enemies || []).filter(function(x) { return String(x.id) === key.slice(6); })[0];
+                if (!e) return;
+                e.shPeeked = true;
+                log(st, '（仅' + inv.name + '查看）' + e.name + ' 的背面：替代面「已超度」。');
+            }
+            return;
+        }
         if (p.id === 'shClubHeal') {
             if (String(p.choice) === 'inv') {
                 inv.damage = Math.max(0, (Number(inv.damage) || 0) - 1);
