@@ -7422,8 +7422,23 @@ if (!ok) {
       var inst = p6fIsamaraInst(inv);
       if (inst && !inst.exhausted) p6fReleaseHeld(st, '88044');
     };
+    /* 混沌袋与标记规则（Easy/Standard 面）：[骷髅] -X（X=半个警戒进位）、
+       [邪教徒] 额外揭示一枚，失败警戒 +1、[石板] -3 失败最近敌人靠近、
+       [古神] -5 可提高警戒 1 自动成功。 */
+    P6F.chaosBag = ['+1', '0', '0', '-1', '-1', '-1', '-2', '-2', '-3', '-4',
+      'skull', 'skull', 'cultist', 'tablet', 'elder_thing', 'auto', 'elder_sign'];
+    P6F.tokenRules = {
+      skull: function (st, inv) { return -Math.max(0, Math.ceil((Number(inv && inv.alarmLevel) || 0) / 2)); },
+      cultist: 0,
+      tablet: -3,
+      elder_thing: -5
+    };
     /* 泉源钥匙 Shift：稳定面择一，不稳定面同时结算。 */
     P6F.revealAnotherToken = function (st, token, inv) {
+      if (String(token) === 'cultist') {
+        E.helpers.log(st, '[邪教徒]：额外揭示一枚标记。');
+        return true;
+      }
       var shift = st.flags.p6Shift;
       if (!shift || shift.mode !== 'both') return false;
       if (Number(shift.round) !== Number(st.round)) { st.flags.p6Shift = null; return false; }
@@ -7434,19 +7449,31 @@ if (!ok) {
       return true;
     };
     P6F.testTokenOptions = function (st, flow, inv) {
+      var list = [];
+      if (flow && String(flow.token) === 'elder_thing') {
+        list.push({ key: 'scn:p6elf:auto', label: '[古神]：警戒 +1 自动成功' });
+      }
       var shift = st.flags.p6Shift;
-      if (!shift || shift.mode !== 'choose') return null;
-      if (Number(shift.round) !== Number(st.round)) { st.flags.p6Shift = null; return null; }
-      var tk2 = E.helpers.pickToken(st, (flow && flow.rng) || Math.random);
-      var mod2 = E.helpers.tokenSkillMod(st, tk2, inv);
-      shift.second = tk2;
-      shift.secondMod = mod2;
-      return [
-        { key: 'scn:p6shift:second', label: '改用新标记 ' + E.helpers.tokenText(tk2) },
-        { key: 'scn:p6shift:keep', label: '保留原标记 ' + E.helpers.tokenText((flow && flow.token) || 'none') }
-      ];
+      if (shift && shift.mode === 'choose' && Number(shift.round) === Number(st.round)) {
+        var tk2 = E.helpers.pickToken(st, (flow && flow.rng) || Math.random);
+        var mod2 = E.helpers.tokenSkillMod(st, tk2, inv);
+        shift.second = tk2;
+        shift.secondMod = mod2;
+        list.push({ key: 'scn:p6shift:second', label: '改用新标记 ' + E.helpers.tokenText(tk2) });
+        list.push({ key: 'scn:p6shift:keep', label: '保留原标记 ' + E.helpers.tokenText((flow && flow.token) || 'none') });
+      } else if (shift && shift.mode !== 'choose') {
+        /* 不稳定面无需选择 */
+      }
+      return list.length ? list : null;
     };
     P6F.testTokenChoice = function (st, flow, inv, choice) {
+      if (choice === 'scn:p6elf:auto') {
+        flow.forceAtDifficulty = true;
+        flow.total = flow.difficulty;
+        E.helpers.raiseAlarm(st, inv, 1);
+        E.helpers.log(st, '[古神]：警戒等级 +1，本次检定自动成功。');
+        return;
+      }
       var shift = st.flags.p6Shift;
       if (!shift) return;
       if (choice === 'scn:p6shift:second' && shift.second) {
@@ -7886,7 +7913,7 @@ if (!ok) {
       var target = p6fNearest(st, inv.location, list);
       if (target) {
         var step = E.helpers.nextStepToward(st, target.location, inv.location);
-        if (step) E.helpers.enterEnemyLocation(st, target, step);
+        if (step && step.step) E.helpers.enterEnemyLocation(st, target, step.step);
       }
       E.helpers.runTestThen(st, 'int', 3, rng, { inv: inv }, function (ok) {
         if (ok) return;
@@ -8101,7 +8128,7 @@ if (!ok) {
         if (ex.length) {
           ex.sort(function (a, b) { return p6fDist(st, inv.location, a.location) - p6fDist(st, inv.location, b.location); });
           var step = E.helpers.nextStepToward(st, inv.location, ex[0].location);
-          if (step) E.helpers.enterEnemyLocation(st, ex[0], step);
+          if (step && step.step) E.helpers.enterEnemyLocation(st, ex[0], step.step);
         }
         E.helpers.log(st, '意志检定失败：移动取消，次元催眠被弃置' + (ex.length ? '，' + ex[0].name + ' 向你靠近。' : '。'));
       });
@@ -8316,6 +8343,27 @@ if (!ok) {
         inv.p6fMoveCount = 0;
         E.helpers.log(st, '超越之握收紧后消散。');
       });
+    };
+    /* 混沌标记副作用：[邪教徒] 失败警戒 +1、[石板] 失败最近敌人向你靠近一次。 */
+    P6F.hooks.testResolved = function (st, payload) {
+      if (!payload || !payload.inv) return;
+      var inv = payload.inv;
+      var tokens = [payload.token, payload.token2];
+      if (payload.success) return;
+      if (tokens.indexOf('cultist') >= 0) {
+        E.helpers.raiseAlarm(st, inv, 1);
+        E.helpers.log(st, '[邪教徒]：检定失败，' + (inv.name || '调查员') + ' 的警戒等级 +1。');
+      }
+      if (tokens.indexOf('tablet') >= 0) {
+        var list = (st.enemies || []).filter(function (e) { return e && (Number(e.health) || 0) > 0; });
+        if (!list.length) return;
+        list.sort(function (a, b) { return p6fDist(st, inv.location, a.location) - p6fDist(st, inv.location, b.location); });
+        var step = E.helpers.nextStepToward(st, inv.location, list[0].location);
+        if (step && step.step) {
+          E.helpers.enterEnemyLocation(st, list[0], step.step);
+          E.helpers.log(st, '[石板]：' + list[0].name + ' 向你靠近一次。');
+        }
+      }
     };
     /* 次元复制体：受到伤害后牌库顶面朝下成为 1/1/1/1/1 敌人。 */
     P6F.hooks.enemyDamaged = function (st, payload) {

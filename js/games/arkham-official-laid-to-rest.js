@@ -300,9 +300,9 @@
       const e = nearestEnemy(state, loc.id, (x) => /灵怪|幽灵|Geist|Spectral/.test(String(x.traits || '')));
       if (e) {
         const step = H.nextStepToward(state, e.location, loc.id);
-        if (step) {
-          H.enterEnemyLocation(state, e, step);
-          log(state, e.name + '被闹鬼的田野吸引，移动到' + state.locations[step].name + '。');
+        if (step && step.step) {
+          H.enterEnemyLocation(state, e, step.step);
+          log(state, e.name + '被闹鬼的田野吸引，移动到' + state.locations[step.step].name + '。');
         }
       }
     } else if (vid === '05168') {

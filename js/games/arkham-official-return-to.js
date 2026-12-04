@@ -3035,7 +3035,7 @@
       if (!e || !inv || e.location === inv.location) return;
       if (typeof E.helpers.nextStepToward === 'function') {
         var step = E.helpers.nextStepToward(state, e.location, inv.location);
-        if (step) e.location = step;
+        if (step && step.step) e.location = step.step;
       }
     };
 

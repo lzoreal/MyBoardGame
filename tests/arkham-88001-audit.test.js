@@ -555,5 +555,50 @@ SC().hooks.investigatorWouldEngage(st, { inv: st.players[0], enemy: H.spawnEnemy
 SC().hooks.choiceResolved(st, { choice: 'p6cart:yes', data: { kind: 'p6CartWard', invId: st.players[0].id, enemyId: st.enemies[st.enemies.length - 1].id } });
 eq('现金车记录战役移除', (st.flags.p6CampaignRemoved || []).indexOf('88033') >= 0, true);
 
+/* 混沌袋与官方标记规则。 */
+st = game();
+st.inv = st.players[0];
+eq('混沌袋 17 枚', (st.chaos || []).length, 17);
+eq('骷髅按半警戒进位', H.tokenSkillMod(st, 'skull', { alarmLevel: 5 }), -3);
+eq('石板 -3', H.tokenSkillMod(st, 'tablet', { alarmLevel: 0 }), -3);
+eq('古神 -5', H.tokenSkillMod(st, 'elder_thing', { alarmLevel: 0 }), -5);
+eq('邪教徒无固定修正', H.tokenSkillMod(st, 'cultist', { alarmLevel: 0 }), 0);
+eq('邪教徒额外揭示一枚', SC().revealAnotherToken(st, 'cultist', st.players[0]), true);
+eq('失败时邪教徒警戒 +1', (function () {
+  st.players[0].alarmLevel = 0;
+  SC().hooks.testResolved(st, { inv: st.players[0], token: 'cultist', success: false });
+  return st.players[0].alarmLevel;
+})(), 1);
+eq('成功时邪教徒不加警戒', (function () {
+  st.players[0].alarmLevel = 0;
+  SC().hooks.testResolved(st, { inv: st.players[0], token: 'cultist', success: true });
+  return st.players[0].alarmLevel;
+})(), 0);
+/* 石板失败：最近敌人靠近一次。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88009';
+const tabFoe = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88012');
+const tabBefore = tabFoe.location;
+SC().hooks.testResolved(st, { inv: st.players[0], token: 'tablet', success: false });
+ok('石板失败后敌人靠近', tabFoe.location !== tabBefore, tabBefore + ' -> ' + tabFoe.location);
+/* 古神：可选提高警戒 1 自动成功。 */
+st = game();
+st.inv = st.players[0];
+const elfOpts = SC().testTokenOptions(st, { token: 'elder_thing' }, st.players[0]);
+ok('古神给出自动成功选项', !!elfOpts && elfOpts.some((o) => o.key === 'scn:p6elf:auto'));
+const elfFlow = { token: 'elder_thing', total: 1, difficulty: 4, success: false };
+st.players[0].alarmLevel = 0;
+SC().testTokenChoice(st, elfFlow, st.players[0], 'scn:p6elf:auto');
+eq('古神自动成功生效', elfFlow.forceAtDifficulty, true);
+eq('古神代价警戒 +1', st.players[0].alarmLevel, 1);
+
+/* 引擎路径约定：nextStepToward 返回 { step, dist }，调用方必须取 .step。 */
+st = game();
+st.inv = st.players[0];
+const routeProbe = H.nextStepToward(st, 'oa_88001_88009', 'oa_88001_88012');
+eq('nextStepToward 返回 step 字符串', typeof (routeProbe && routeProbe.step), 'string');
+eq('nextStepToward 返回 dist', typeof (routeProbe && routeProbe.dist), 'number');
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

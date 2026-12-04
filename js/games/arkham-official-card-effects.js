@@ -1531,7 +1531,7 @@
       var mtu = Object.keys(state.locations || {}).filter(function (id) { return !state.locations[id].revealed; })[0];
       if (mtu) {
         var mtuStep = H.nextStepToward(state, inv.location, mtu);
-        if (mtuStep) H.moveInvestigator(state, inv, mtuStep, {});
+        if (mtuStep && mtuStep.step) H.moveInvestigator(state, inv, mtuStep.step, {});
       }
       E.helpers.log(state, card.name + '：朝未揭示地点移动');
       return true;
@@ -5015,8 +5015,8 @@
         takeCluesFrom(state, picker, 1, state.locations[picker.location] || {});
         if (tpvEnemy && tpvEnemy.location !== picker.location) {
           var tpvStep = E.helpers.nextStepToward ? E.helpers.nextStepToward(state, picker.location, tpvEnemy.location) : null;
-          if (tpvStep) {
-            E.helpers.moveInvestigator(state, picker, tpvStep, { free: true });
+          if (tpvStep && tpvStep.step) {
+            E.helpers.moveInvestigator(state, picker, tpvStep.step, { free: true });
             E.helpers.log(state, '尾随猎物：朝敌人地点移动一次');
           }
         }

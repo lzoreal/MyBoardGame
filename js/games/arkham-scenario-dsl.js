@@ -1359,7 +1359,8 @@
         if (sc && typeof sc.chooseRandomLocation === 'function') {
           target = sc.chooseRandomLocation(state, pool, {}, target) || target;
         }
-        const to = E.helpers.nextStepToward(state, e.location, target) || e.location;
+        const route = E.helpers.nextStepToward(state, e.location, target);
+        const to = (route && (route.step || (typeof route === 'string' ? route : null))) || e.location;
         if (!to || to === e.location) return;
         if (E.helpers.enterEnemyLocation) E.helpers.enterEnemyLocation(state, e, to);
         else e.location = to;
