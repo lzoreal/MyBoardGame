@@ -659,10 +659,11 @@
             log(st, '追逐：每个敌人移动并攻击，教派继续增援。');
             return;
         }
-        st.flags.istEclipses = (Number(st.flags.istEclipses) || 0) + 1;
-        var rounds = Math.max(1, (Number(st.flags.istEclipses) || 1));
-        st.flags.istAgendaBack = { remaining: countP(st) * rounds, index: 0 };
-        log(st, '黑暗使徒：结算' + rounds + '轮彰显。');
+        var prev = Number(st.flags.istEclipses) || 0;
+        st.flags.istEclipses = prev + 1;
+        /* 09567 背面：每名调查员结算一次；议程上原本已有的每个日蚀再各追加一次。 */
+        st.flags.istAgendaBack = { remaining: countP(st) + prev, index: 0 };
+        log(st, '黑暗使徒：结算' + (countP(st) + prev) + '次彰显（每名调查员1次 + 原有日蚀' + prev + '个）。');
         agendaBackNext(st);
     }
     sc.hooks.agendaAdvanced = function(st, p) {

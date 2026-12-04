@@ -76,6 +76,20 @@ while (st3.pendingChoice && st3.pendingChoice.id === 'istAgendaBack') {
 ok('背面结算后彰显线索增加', st3.flags.istUnveiled > 0);
 eq('背面结算后翻回正面', st3.agenda.cardId, '09567');
 
+/* 09567 背面：每名调查员 1 次；议程上原有的每个日蚀再追加 1 次。 */
+const stE = E.createInitial([], rng, { scenario: 'oa_09566', investigators: ['detective', 'scholar'] });
+stE.agenda.doom = 4;
+H.advanceAgenda(stE);
+eq('第一次日蚀：2 人各结算 1 次', stE.flags.istAgendaBack && stE.flags.istAgendaBack.remaining, 2);
+while (stE.pendingChoice && stE.pendingChoice.id === 'istAgendaBack') {
+  const cp = stE.pendingChoice;
+  S.hooks.choiceResolved(stE, { id: cp.id, inv: cp.inv, choice: 'clue', data: cp.data });
+}
+stE.agenda.doom = 4;
+H.advanceAgenda(stE);
+eq('第二次日蚀：2 人 + 原有 1 个日蚀 = 3 次', stE.flags.istAgendaBack && stE.flags.istAgendaBack.remaining, 3);
+eq('日食累计 2 个', stE.flags.istEclipses, 2);
+
 const st4 = E.createInitial([], rng, { scenario: 'oa_09566', investigators: ['detective'] });
 const p4 = st4.players[0];
 p4.location = L.uni;
