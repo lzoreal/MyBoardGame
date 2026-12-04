@@ -7344,6 +7344,7 @@ if (!ok) {
       if (cart.health <= 0) {
         cart.health = 0;
         st.flags.p6OutOfSight = true;
+        st.flags.p6CampaignRemoved = (st.flags.p6CampaignRemoved || []).concat(['88033']);
         st.storyAssets = (st.storyAssets || []).filter(function (a) { return a !== cart; });
         E.helpers.log(st, '现金车被击毁：记住「你避开了视线」，把现金车移出游戏。');
       }
@@ -8063,20 +8064,48 @@ if (!ok) {
         + '：本回合只能进行 1 次（不幸受伤）';
     };
     /* 员工通道 88016 背面：进入时相邻地点的调查员须一次性共同花费 4/人线索。 */
-    P6F.moveGate = function (st, inv, from, to) {
-      if (!to || String(to.id) !== P6FL.staff) return null;
-      var need = 4 * Math.max(1, p6fLiving(st).length);
-      if (p6fClues(st) < need) return '进入员工通道需要共同 ' + need + ' 线索（当前 ' + p6fClues(st) + '）';
-      var left = need;
-      p6fLiving(st).forEach(function (p) {
-        if (left <= 0) return;
-        if (String(p.location) !== String(from && from.id)) return;
-        var take = Math.min(left, Number(p.clues) || 0);
-        p.clues -= take; left -= take;
+    P6F.moveGate = function (st, inv, from, to, how) {
+      if (!to) return null;
+      if (String(to.id) === P6FL.staff) {
+        var need = 4 * Math.max(1, p6fLiving(st).length);
+        if (p6fClues(st) < need) return '进入员工通道需要共同 ' + need + ' 线索（当前 ' + p6fClues(st) + '）';
+        var left = need;
+        p6fLiving(st).forEach(function (p) {
+          if (left <= 0) return;
+          if (String(p.location) !== String(from && from.id)) return;
+          var take = Math.min(left, Number(p.clues) || 0);
+          p.clues -= take; left -= take;
+        });
+        if (left > 0) p6fPayClues(st, left);
+        E.helpers.log(st, '进入员工通道：共同花费 ' + need + ' 线索。');
+        return null;
+      }
+      /* 88051 次元催眠：离开附着的 Security 前必须过意志 3；失败取消移动并弃置。 */
+      var fromId = String(from && from.id);
+      if (how === 'p6Hypno' || !fromId) return null;
+      if (!(st.flags.p6Hypnosis || {})[fromId]) return null;
+      if (inv._p6HypnoRunning) return null;
+      inv._p6HypnoRunning = true;
+      E.helpers.log(st, '离开' + ((from.name) || fromId) + '前必须通过意志 3 检定（次元催眠）。');
+      E.helpers.runTestThen(st, 'will', 3, st.rng || Math.random, { inv: inv }, function (ok) {
+        inv._p6HypnoRunning = false;
+        if (ok) {
+          E.helpers.moveInvestigator(st, inv, to.id, { via: 'p6Hypno' });
+          E.helpers.log(st, '你挣脱了次元催眠，顺利离开。');
+          return;
+        }
+        delete st.flags.p6Hypnosis[fromId];
+        var ex = (st.enemies || []).filter(function (e) {
+          return /超维度/.test(String(e.traits || '')) && (Number(e.health) || 0) > 0;
+        });
+        if (ex.length) {
+          ex.sort(function (a, b) { return p6fDist(st, inv.location, a.location) - p6fDist(st, inv.location, b.location); });
+          var step = E.helpers.nextStepToward(st, inv.location, ex[0].location);
+          if (step) E.helpers.enterEnemyLocation(st, ex[0], step);
+        }
+        E.helpers.log(st, '意志检定失败：移动取消，次元催眠被弃置' + (ex.length ? '，' + ex[0].name + ' 向你靠近。' : '。'));
       });
-      if (left > 0) p6fPayClues(st, left);
-      E.helpers.log(st, '进入员工通道：共同花费 ' + need + ' 线索。');
-      return null;
+      return '次元催眠：离开前先结算意志 3 检定';
     };
     /* 进入地点：员工通道额外成本提示；遗物室背面进入代价。 */
     P6F.hooks.enterLocation = function (st, payload) {

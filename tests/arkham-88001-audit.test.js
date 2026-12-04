@@ -526,5 +526,34 @@ eq('主厅恢复后不再停电', !!st.locations['oa_88001_88010'].lightsOut, fa
 eq('公共地点伤害标记各减 1', st.locations['oa_88001_88010'].damage, 1);
 eq('管制区不受影响', st.locations['oa_88001_88016'].damage, 1);
 
+/* 88051 次元催眠：离开附着地点前意志 3，失败取消移动并弃置。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88009';
+st.flags.p6Hypnosis = { 'oa_88001_88009': true };
+st.chaos = ['-4'];
+ok('次元催眠拦下离开', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88010'], 'move'));
+eq('检定失败后仍原地', st.players[0].location, 'oa_88001_88009');
+eq('失败后催眠弃置', !!st.flags.p6Hypnosis['oa_88001_88009'], false);
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88009';
+st.players[0].stats = st.players[0].stats || {};
+st.players[0].stats.will = 99;
+st.flags.p6Hypnosis = { 'oa_88001_88009': true };
+st.chaos = ['+1'];
+SC().moveGate(st, st.players[0], st.locations['oa_88001_88009'], st.locations['oa_88001_88010'], 'move');
+eq('检定成功完成移动', st.players[0].location, 'oa_88001_88010');
+eq('成功不移除催眠附着', !!st.flags.p6Hypnosis['oa_88001_88009'], true);
+
+/* 现金车被击毁写入战役移除记录。 */
+st = game();
+st.inv = st.players[0];
+const cart2 = (st.storyAssets || []).filter((a) => a.key === 'p6CashCart')[0];
+cart2.health = 1;
+SC().hooks.investigatorWouldEngage(st, { inv: st.players[0], enemy: H.spawnEnemy(st, 'oa_e_88001_88035a', st.players[0].location), blocked: false });
+SC().hooks.choiceResolved(st, { choice: 'p6cart:yes', data: { kind: 'p6CartWard', invId: st.players[0].id, enemyId: st.enemies[st.enemies.length - 1].id } });
+eq('现金车记录战役移除', (st.flags.p6CampaignRemoved || []).indexOf('88033') >= 0, true);
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
