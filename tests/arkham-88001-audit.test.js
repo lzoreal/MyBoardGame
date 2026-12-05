@@ -736,6 +736,46 @@ ok('Checkpoint 阿巴兰放在一旁', !(p1.enemies || []).some((e) => /88034/.t
 ok('Checkpoint 警卫在高注赌桌', (p1.enemies || []).some((e) => /88035/.test(String(e.key)) && e.location === 'oa_88001_88014b'));
 ok('Checkpoint 保安队从交谊厅生成', (p1.enemies || []).some((e) => /88037/.test(String(e.key)) && e.location === 'oa_88001_88015b'));
 
+/* 88017 监控室：监视员工改为玩家选择 1/2/3。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88017';
+const secActs = SC().locationAbilitiesFor(st, st.locations['oa_88001_88017'], st.players[0]);
+const secAb = secActs.filter((a) => /监视员工/.test(a.label))[0];
+ok('监控室提供监视员工行动', !!secAb);
+if (secAb) secAb.use(st, st.players[0]);
+eq('监视员工弹出 1/2/3 三选一', st.pendingChoice && st.pendingChoice.options.length, 3);
+if (st.pendingChoice) SC().hooks.choiceResolved(st, { choice: 'p6obs:1', data: st.pendingChoice.data });
+st.pendingChoice = null;
+
+/* 88020 会计室：成功调查超难度 2 点以上 → 2 资源（每回合一次）。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88020';
+st.players[0].resources = 0;
+SC().hooks.testResolved(st, { inv: st.players[0], stat: 'int', success: true, successBy: 2 });
+eq('会计室调查超 2 点得 2 资源', st.players[0].resources, 2);
+SC().hooks.testResolved(st, { inv: st.players[0], stat: 'int', success: true, successBy: 3 });
+eq('同回合不重复触发', st.players[0].resources, 2);
+
+/* 88019 背面：进入老板办公室需每人 2 线索，除非偷到钥匙。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].clues = 1;
+ok('老板办公室需共同 2/人线索', !!SC().moveGate(st, st.players[0], st.locations['oa_88001_88018'], st.locations['oa_88001_88019']));
+st.players[0].clues = 4;
+st.flags.p6Keys = true;
+eq('有钥匙可进老板办公室', SC().moveGate(st, st.players[0], st.locations['oa_88001_88018'], st.locations['oa_88001_88019']), null);
+
+/* 88022 强制：遗物室被翻开后，泉源线索全部移入遗物室。 */
+st = game();
+st.inv = st.players[0];
+st.flags.p6WellspringClues = 7;
+st.locations['oa_88001_88022'].clues = 1;
+SC().hooks.locationRevealed(st, { location: st.locations['oa_88001_88022'] });
+eq('泉源 7 线索移入遗物室', st.locations['oa_88001_88022'].clues, 8);
+eq('泉源线索清零', Number(st.flags.p6WellspringClues) || 0, 0);
+
 /* 88048 次元暗影爬行者：连续两次同类型行动 → 移动一步；每回合一次。 */
 st = game();
 st.inv = st.players[0];

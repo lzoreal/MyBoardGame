@@ -7675,6 +7675,15 @@ if (!ok) {
     function p6fWellspringClues(st) {
       return Math.max(0, Number(st.flags.p6WellspringClues) || 0);
     }
+    /* 88022 强制：遗物室被翻开后，把时运泉源上的线索全部移到遗物室。 */
+    function p6fMoveWellspringClues(st) {
+      var n = p6fWellspringClues(st);
+      var loc = st.locations && st.locations[P6FL.relic];
+      if (!loc || !n) return;
+      loc.clues = (Number(loc.clues) || 0) + n;
+      st.flags.p6WellspringClues = 0;
+      E.helpers.log(st, '时运泉源上的 ' + n + ' 线索移到遗物室。');
+    }
     function p6fTakeWellspring(st, inv) {
       st.flags.p6WellspringTaken = true;
       st.flags.p6WellspringHolder = inv.id;
@@ -8319,10 +8328,11 @@ if (!ok) {
       if (!to) return null;
       var toId = String(to.id);
       if (toId === P6FL.staff) {
-        var need = 4;
+        /* 88016 背面：相邻地点的调查员作为团队花费「每人 4 点」线索。 */
+        var need = 4 * Math.max(1, p6fLiving(st).length);
         var atDoor = p6fLiving(st).filter(function (p) { return String(p.location) === String(from && from.id); });
         var pool = atDoor.reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
-        if (pool < need) return '进入员工通道需要相邻地点的调查员共同花费 ' + need + ' 线索（当前 ' + pool + '）';
+        if (pool < need) return '进入员工通道需要相邻地点的调查员共同花费 ' + need + ' 线索（每人 4，当前 ' + pool + '）';
         var left = need;
         atDoor.forEach(function (p) {
           if (left <= 0) return;
@@ -8331,6 +8341,22 @@ if (!ok) {
         });
         if (left > 0) p6fPayClues(st, left);
         E.helpers.log(st, '进入员工通道：共同花费 ' + need + ' 线索。');
+        return null;
+      }
+      if (toId === P6FL.owner && !st.flags.p6Keys) {
+        /* 88019 背面：除「偷到阿巴兰的钥匙」，相邻地点调查员作为团队花「每人 2 点」线索。 */
+        var needO = 2 * Math.max(1, p6fLiving(st).length);
+        var atDoorO = p6fLiving(st).filter(function (p) { return String(p.location) === String(from && from.id); });
+        var poolO = atDoorO.reduce(function (s, p) { return s + (Number(p.clues) || 0); }, 0);
+        if (poolO < needO) return '进入老板办公室需要相邻地点的调查员共同花费 ' + needO + ' 线索（每人 2，当前 ' + poolO + '）；或先偷到钥匙';
+        var leftO = needO;
+        atDoorO.forEach(function (p) {
+          if (leftO <= 0) return;
+          var takeO = Math.min(leftO, Number(p.clues) || 0);
+          p.clues -= takeO; leftO -= takeO;
+        });
+        if (leftO > 0) p6fPayClues(st, leftO);
+        E.helpers.log(st, '进入老板办公室：共同花费 ' + needO + ' 线索。');
         return null;
       }
       if (toId === P6FL.vault && p6fTaskCount(st, P6F_TASK2) < 4) {
@@ -8376,6 +8402,7 @@ if (!ok) {
     P6F.hooks.locationRevealed = function (st, payload) {
       var loc = payload && (payload.location || payload.loc);
       var id = String((loc && loc.id) || (payload && payload.id) || '');
+      if (id === P6FL.relic) { p6fMoveWellspringClues(st); return; }
       if (id !== P6FL.staff) return;
       if (!p6fBoss(st)) {
         st.flags.p6BossSetAside = false;
@@ -8639,6 +8666,13 @@ if (!ok) {
           E.helpers.log(st, '[石板]：' + list[0].name + ' 向你靠近一次。');
         }
       }
+      /* 88020 反应：成功调查会计室并超过难度 2 点以上 → 获得 2 资源（每回合一次）。 */
+      if (payload.stat === 'int' && payload.success && Number(payload.successBy) >= 2
+        && String(inv.location) === P6FL.counting && inv.p6CountRound !== Number(st.round)) {
+        inv.p6CountRound = Number(st.round);
+        inv.resources = (Number(inv.resources) || 0) + 2;
+        if (E.helpers.log) E.helpers.log(st, inv.name + ' 在会计室多找到了 2 资源。');
+      }
     };
     /* 次元复制体：受到伤害后牌库顶面朝下成为 1/1/1/1/1 敌人。 */
     P6F.hooks.enemyDamaged = function (st, payload) {
@@ -8865,6 +8899,20 @@ if (!ok) {
           pi.threats = (pi.threats || []).filter(function (t) { return !t || t.id !== th[1]; });
           E.helpers.log(st, '灯：一张诡计被移出游戏。');
         }
+      } else if (data.kind === 'p6Observe') {
+        var oi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        var on = Math.max(1, Math.min(3, Number(String(pick || '').split(':')[1]) || 1));
+        var od = p6fDrawIcons(st, on);
+        var oranks = p6fRanks(od);
+        var enemyRanks2 = (st.enemies || []).map(function (e) { return p6fIconOf(e) ? p6fIconOf(e).rank : 0; });
+        if (oranks.some(function (r) { return enemyRanks2.indexOf(r) >= 0; })) p6fTask(st, 'observed', true);
+        var osum = oranks.reduce(function (a, b) { return a + b; }, 0);
+        if (osum >= 19) {
+          var otop = (st.encounter.discard || []).pop();
+          if (otop) { st.encounter.deck = st.encounter.deck || []; st.encounter.deck.push(otop); }
+          if (E.helpers.log) E.helpers.log(st, '监视记录异常：从遭遇弃牌堆取回 1 张。');
+        }
+        if (oi && E.helpers.log) E.helpers.log(st, oi.name + ' 监视员工：弃 ' + on + ' 张，图标点数合计 ' + osum + '。');
       } else if (data.kind === 'p6Mulligan') {
         var mi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
         if (!mi) return;
@@ -9352,19 +9400,17 @@ if (!ok) {
       }
       if (id === P6FL.security) {
         list.push({
-          label: '行动：监视员工（翻 1/2/3 张）', cost: 1,
+          label: '行动：监视员工（选择 1/2/3 张）', cost: 1,
           can: function () { return null; },
-          use: function (s) {
-            var n = 1 + Math.floor((s.rng ? s.rng() : Math.random()) * 3) % 3;
-            var drawn = p6fDrawIcons(s, n);
-            var ranks = p6fRanks(drawn);
-            var enemyRanks = (s.enemies || []).map(function (e) { return p6fIconOf(e) ? p6fIconOf(e).rank : 0; });
-            if (ranks.some(function (r) { return enemyRanks.indexOf(r) >= 0; })) p6fTask(s, 'observed', true);
-            if (ranks.reduce(function (a, b) { return a + b; }, 0) >= 19) {
-              var top = (s.encounter.discard || []).pop();
-              if (top) { s.encounter.deck = s.encounter.deck || []; s.encounter.deck.push(top); }
-            }
-            return { text: '监视员工' };
+          use: function (s, iv) {
+            var q = E.helpers.queueChoice(s, {
+              id: 'p6obs-' + iv.id, kind: 'custom', inv: iv.id, invName: iv.name,
+              title: '监视员工',
+              text: '选择要从遭遇牌堆顶弃掉几张（1、2 或 3）？',
+              options: [{ key: 'p6obs:1', label: '1 张' }, { key: 'p6obs:2', label: '2 张' }, { key: 'p6obs:3', label: '3 张' }],
+              data: { kind: 'p6Observe', invId: iv.id }
+            });
+            return q ? { text: '监视员工：等待选择张数' } : { text: '监视员工' };
           }
         });
         list.push({
@@ -9431,14 +9477,23 @@ if (!ok) {
       }
       if (id === P6FL.counting) {
         list.push({
-          label: '行动：取得金库图纸（共同 10/人资源，有通风口则 5/人）', cost: 1,
+          label: '行动：取得金库图纸（会计室的调查员共同 10/人资源，有通风口则 5/人）', cost: 1,
           can: function (s) {
+            var room = p6fLiving(s).filter(function (p) { return String(p.location) === String(loc.id); });
+            var pool = room.reduce(function (n, p) { return n + (Number(p.resources) || 0); }, 0);
             var need = (s.flags.p6VentFound ? 5 : 10) * Math.max(1, p6fLiving(s).length);
-            return p6fRes(s) < need ? '资源不足 ' + need : null;
+            return pool < need ? '会计室里的资源不足 ' + need + '（当前 ' + pool + '）' : null;
           },
           use: function (s) {
+            var room = p6fLiving(s).filter(function (p) { return String(p.location) === String(loc.id); });
             var need = (s.flags.p6VentFound ? 5 : 10) * Math.max(1, p6fLiving(s).length);
-            if (!p6fPayRes(s, need)) return { text: '资源不足' };
+            var left = need;
+            room.forEach(function (p) {
+              if (left <= 0) return;
+              var take = Math.min(left, Number(p.resources) || 0);
+              p.resources -= take; left -= take;
+            });
+            if (left > 0) return { text: '资源不足' };
             p6fTask(s, 'schematic', true);
             s.flags.p6Schematic = true;
             return { text: '取得图纸' };
@@ -9477,21 +9532,24 @@ if (!ok) {
         }
         [['int', '智力'], ['agi', '敏捷']].forEach(function (pair) {
           list.push({
-            label: '行动：开启遗物室（' + pair[1] + ' 4，成功后共同花费 4 线索）', cost: 1,
+            label: '行动：开启遗物室（' + pair[1] + ' 4，成功后共同花费每人 4 线索）', cost: 1,
             can: function (s) {
               if (s.flags.p6RelicRevealed) return '遗物室已揭露';
-              return p6fClues(s) < 4 ? '线索不足（需共同 4）' : null;
+              var needR = 4 * Math.max(1, p6fLiving(s).length);
+              return p6fClues(s) < needR ? '线索不足（需共同 ' + needR + '）' : null;
             },
             use: function (s, iv) {
+              var needR = 4 * Math.max(1, p6fLiving(s).length);
               if (!s.flags.p6Sigil) {
                 E.helpers.takeDamage(s, iv, 1, { direct: true });
                 E.helpers.takeHorror(s, iv, 1, { direct: true });
               }
               E.helpers.runTestThen(s, pair[0], 4, s.rng || Math.random, { inv: iv }, function (ok) {
                 if (!ok) { E.helpers.log(s, '检定失败，遗物室依旧紧闭。'); return; }
-                if (!p6fPayClues(s, 4)) { E.helpers.log(s, '线索不足 4，无法开启遗物室。'); return; }
+                if (!p6fPayClues(s, needR)) { E.helpers.log(s, '线索不足 ' + needR + '，无法开启遗物室。'); return; }
                 s.flags.p6RelicRevealed = true;
                 if (s.locations[P6FL.relic]) { s.locations[P6FL.relic].inPlay = true; s.locations[P6FL.relic].revealed = true; }
+                p6fMoveWellspringClues(s);
                 E.helpers.log(s, '遗物室的门开了。');
               });
               return { text: '开启遗物室' };
