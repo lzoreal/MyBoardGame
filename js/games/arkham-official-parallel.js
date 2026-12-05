@@ -7656,6 +7656,8 @@ if (!ok) {
         if (!e || !p6fCasino(e)) return;
         if (e.p6BaseAloof === undefined) e.p6BaseAloof = !!e.aloof;
         if (!e.p6BaseAloof) { e.aloof = false; return; }
+        /* 88038 失败效果：非独特赌场敌人本回合内失去冷漠，不受警戒回落影响。 */
+        if (e.aloofUntilRoundEnd === Number(st.round)) { e.aloof = false; return; }
         var loud = (st.players || []).some(function (p) {
           return !p.defeated && !p.resigned && p.location === e.location && (Number(p.alarmLevel) || 0) >= 6;
         });
@@ -7975,10 +7977,11 @@ if (!ok) {
       }
       E.helpers.runTestThen(st, 'int', 3, rng, { inv: inv }, function (ok) {
         if (ok) return;
-        p6fAlarm(st, inv, 1);
+        /* 先记「本回合失去冷漠」，再做警戒刷新，避免刷新把冷漠又恢复。 */
         (st.enemies || []).forEach(function (e) {
-          if (e.location === inv.location && p6fCasino(e) && !e.unique) e.aloofUntilRoundEnd = st.round;
+          if (e.location === inv.location && p6fCasino(e) && !e.unique) e.aloofUntilRoundEnd = Number(st.round);
         });
+        p6fAlarm(st, inv, 1);
       });
     });
     E.registerEncounterEffect('p6fSpotlight', function (st, card, rng, inv) {
@@ -8419,6 +8422,11 @@ if (!ok) {
       var inv = payload && payload.inv;
       if (!inv) return;
       inv.p6fMoveCount = (Number(inv.p6fMoveCount) || 0) + 1;
+      /* 88039 秘法聚光灯强制：你进入附着地点后，警戒 +1。 */
+      if ((st.flags.p6Spotlight || {})[inv.location]) {
+        p6fAlarm(st, inv, 1);
+        E.helpers.log(st, '你走进秘法聚光灯的光圈，警戒 +1。');
+      }
     };
     /* 员工通道被揭露：把放在一旁的阿巴兰（失控面）生成到老板办公室，并将遭遇弃牌堆与「时运之选」遭遇组洗入牌堆。 */
     P6F.hooks.locationRevealed = function (st, payload) {
@@ -9005,6 +9013,7 @@ if (!ok) {
     };
     P6F.hooks.roundEnd = function (st) {
       if (st.phase === 'ended') return;
+      (st.enemies || []).forEach(function (e) { if (e) delete e.aloofUntilRoundEnd; });
       Object.keys(st.flags.p6Spotlight || {}).forEach(function (id) {
         if (!st.flags.p6Spotlight[id]) return;
         p6fAt(st, id).forEach(function (p) { p6fAlarm(st, p, 1); });

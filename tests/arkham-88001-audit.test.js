@@ -154,6 +154,30 @@ SC().hooks.roundEnd(st);
 eq('轮末聚光灯 +1', st.players[0].alarmLevel, 2);
 eq('聚光灯熄灭', st.flags.p6Spotlight[lit], false);
 
+/* 88039 另一条强制：进入附着地点时警戒 +1。 */
+st = game();
+H.runEncounterEffect('p6fSpotlight', st, { id: '88039b' }, rng, st.players[0]);
+const lit2 = Object.keys(st.flags.p6Spotlight).filter((id) => st.flags.p6Spotlight[id])[0];
+const alarmA = Number(st.players[0].alarmLevel);
+st.players[0].location = lit2;
+SC().hooks.enterLocation(st, { inv: st.players[0], to: st.locations[lit2] });
+eq('进入聚光灯地点 +1 警戒', st.players[0].alarmLevel, alarmA + 1);
+
+/* 88038 失败：同地点非独特赌场敌人失去冷漠，持续到本回合末。 */
+st = game();
+st.players[0].location = 'oa_88001_88010';
+const qfoe = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88010');
+qfoe.location = 'oa_88001_88010';
+ok('质疑前警卫冷漠', qfoe.aloof === true);
+st.chaos = ['-8'];
+H.runEncounterEffect('p6fQuestioning', st, { id: '88038b' }, () => 0.05, st.players[0]);
+eq('检定失败后失去冷漠', qfoe.aloof, false);
+H.raiseAlarm(st, st.players[0], 1);
+eq('同回合警戒变化不恢复冷漠', qfoe.aloof, false);
+st.round = Number(st.round) + 1;
+SC().hooks.enemyPhaseStart(st);
+eq('回合结束后恢复冷漠', qfoe.aloof, true);
+
 /* 附加遭遇组：Fortune's Chosen 与 Plan in Shambles。 */
 ok('9 个附加敌人已注册', ['88046a', '88046b', '88047a', '88047b', '88048', '88049a', '88049b', '88050a', '88050b']
   .every((id) => !!E.ENEMIES['oa_e_88001_' + id]));
