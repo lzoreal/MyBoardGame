@@ -240,12 +240,13 @@ st = game();
 st.rng = () => 0.9;
 SC().hooks.agendaAdvanced(st, { stage: 3 });
 eq('议程 3 背面抽到私人纠葛', st.flags.p6FortuneCard, 'p6fEntanglement');
-st.flags.p6Entangled = { on: true, marks: 5 };
+st.flags.p6Entangled = { on: true, horror: 5 };
 st.enemies = [];
 SC().hooks.enemyPhaseEnd(st);
 eq('私人纠葛满 6 点爆发', st.flags.p6Entangled.on, false);
 eq('主调查员获得 1 点精神创伤', st.players[0].trauma.mental, 1);
 eq('最大理智同步 -1', st.players[0].maxSanity, 4);
+eq('爆发的故事卡移出游戏', (st.storyAssets || []).some((a) => a.key === 'p6EntangleCard'), false);
 
 /* 伤害结算前窗口：幸运之盾取消 1 伤。 */
 st = game();
@@ -527,9 +528,9 @@ eq('伤势未用时移动放行', SC().actionGate(st, st.players[0], { type: 'mo
 st.players[0].actionTypesThisTurn = ['move'];
 ok('本回合第二次移动被拒', /只能进行 1 次/.test(String(SC().actionGate(st, st.players[0], { type: 'move' }))));
 eq('其他行动不受限', SC().actionGate(st, st.players[0], { type: 'investigate' }), null);
-st.players[0].p6fInjuryIgnoredRound = Number(st.round);
+st.players[0].p6fInjuryIgnoredTurn = String(st.round) + '#' + String(st.active != null ? st.active : 0);
 eq('豁免后本回合放行', SC().actionGate(st, st.players[0], { type: 'move' }), null);
-st.players[0].p6fInjuryIgnoredRound = null;
+st.players[0].p6fInjuryIgnoredTurn = null;
 st.storyAssets.push({ key: 'p6UnlikelyInjuries', cardId: '88026', name: '不幸受伤', global: true, story: true });
 const injSa = (st.storyAssets || []).filter((a) => a.key === 'p6UnlikelyInjuries')[0];
 const injAb = SC().storyAbilityFor(st, injSa, st.players[0]);
@@ -540,7 +541,11 @@ ok('豁免要求选伤害或恐惧', !!(st.pendingChoice && st.pendingChoice.dat
 SC().hooks.choiceResolved(st, { choice: 'p6inj:damage', data: st.pendingChoice.data });
 st.pendingChoice = null;
 eq('豁免代价 1 点伤害', st.players[0].damage, 1);
-eq('豁免记录本回合', st.players[0].p6fInjuryIgnoredRound, Number(st.round));
+eq('豁免记录本回合', st.players[0].p6fInjuryIgnoredTurn, String(st.round) + '#' + String(st.active != null ? st.active : 0));
+eq('同回合不能再用（每回合一次）', SC().storyAbilityFor(st, injSa, st.players[0]).can(st), '本回合已用过');
+st.active = (Number(st.active) || 0) + 1;
+eq('换到下一名调查员的回合可再用', SC().storyAbilityFor(st, injSa, st.players[0]).can(st), null);
+eq('上一回合的豁免在下个回合失效', SC().actionGate(st, st.players[0], { type: 'move' }), '移动：本回合只能进行 1 次（不幸受伤）');
 
 /* 88016 员工通道：相邻地点的调查员作为团队共同支付 4 线索。 */
 st = game();
@@ -741,6 +746,7 @@ eq('Part I 每人警戒 1', p1.players[0].alarmLevel, 1);
 eq('Part I 任务清空', Object.keys(p1.flags.p6Tasks || {}).length, 0);
 /* 时运之选：开局整组放在一旁，员工通道翻开后洗入，且不会重复。 */
 eq('Part I 时运之选放在一旁', (p1.flags.p6SetAsideChosen || []).join(','), '88046a,88046b,88047a,88047b');
+eq('Part I 三张命运的恶意放在一旁', (p1.flags.p6SetAsideDisfavor || []).join(','), 'p6fLightsOut,p6fInjuries,p6fEntanglement');
 ok('Part I 遭遇牌堆不含时运之选', !(p1.encounter.deck || []).some((c) => /8804[67]/.test(String(c.id))));
 SC().hooks.locationRevealed(p1, { location: p1.locations['oa_88001_88016'] });
 eq('翻开员工通道后洗入 4 张', (p1.encounter.deck || []).filter((c) => /8804[67]/.test(String(c.id))).length, 4);
@@ -835,6 +841,104 @@ eq('下一回合可再次触发', (function () {
   SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'investigate' });
   return sham.location !== shamAt ? 'moved' : 'stay';
 })(), 'moved');
+
+/* ---------- 第十六批：藏匿资产与三张「命运的恶意」 ---------- */
+const assetId = Object.keys(E.CARDS).filter((k) => E.CARDS[k].type === 'asset')[0];
+
+/* 88009 平静大厅：藏匿资产每回合一次（不是每轮一次），并记下面朝下状态。 */
+let ps = game1(2);
+const stashAb = SC().locationAbilitiesFor(ps, ps.locations['oa_88001_88009'], ps.players[0]).filter((a) => /藏进赌场大厅/.test(a.label))[0];
+ok('平静大厅提供藏匿资产行动', !!stashAb);
+ps.players[0].assets = [];
+ps.players[0].hand = [assetId];
+ps.players[0].p6fStashTurn = null;
+ps.active = 0;
+stashAb.use(ps, ps.players[0]);
+eq('藏匿后进入大厅底下记录', (ps.flags.p6Stash || []).length, 1);
+eq('记录为面朝下', ps.flags.p6Stash[0].faceDown, true);
+eq('同回合不能重复藏匿', stashAb.can(ps, ps.players[0]), '本回合已藏过');
+ps.active = 1;
+ps.players[0].hand = [assetId];
+eq('同轮另一位调查员的回合可再藏匿', stashAb.can(ps, ps.players[0]), null);
+ps.players[0].assets = [];
+ps.players[0].hand = [];
+eq('没有资产时不可藏匿', stashAb.can(ps, ps.players[0]), '没有可藏的资产');
+
+/* 第一部分结算：盯梢的每点线索三选一（警戒 / 角色翻面 / 取回藏匿资产）。 */
+let pr = game1();
+pr.players.forEach((p) => { p.resigned = true; });
+pr.flags.p6Part1Done = false;
+pr.flags.p6Stash = [{ owner: pr.players[0].id, card: assetId, faceDown: true }];
+const stakeObj = pr.storyAssets.filter((a) => a.key === 'p6Stakeout')[0];
+stakeObj.clues = 2;
+pr.players[0].hand = [];
+SC().enterPart2(pr);
+eq('盯梢结算弹出选择', pr.pendingChoice && pr.pendingChoice.data.kind, 'p6fPlan');
+eq('三选一：警戒 / 角色 / 藏匿资产', pr.pendingChoice.options.length, 3);
+SC().hooks.choiceResolved(pr, { choice: 'p6plan:stash', data: pr.pendingChoice.data });
+if (pr.choiceQueue && pr.choiceQueue.length) pr.pendingChoice = pr.choiceQueue.shift();
+eq('取回藏匿资产回到主人手牌', pr.players[0].hand.indexOf(assetId) >= 0, true);
+eq('藏匿记录清空', (pr.flags.p6Stash || []).length, 0);
+eq('消耗 1 点线索', pr.flags.p6PlanLeft, 1);
+eq('继续弹出下一点线索的选择', pr.pendingChoice && pr.pendingChoice.data.kind, 'p6fPlan');
+SC().hooks.choiceResolved(pr, { choice: 'p6plan:role', data: pr.pendingChoice.data });
+if (pr.choiceQueue && pr.choiceQueue.length) pr.pendingChoice = pr.choiceQueue.shift();
+eq('角色翻面弹出角色列表', pr.pendingChoice && pr.pendingChoice.data.kind, 'p6fPlanRole');
+const rolePick = pr.pendingChoice.options[0].key;
+SC().hooks.choiceResolved(pr, { choice: rolePick, data: pr.pendingChoice.data });
+eq('角色卡翻到已习练面', (pr.players[0].p6PracticedRoles || []).length, 1);
+const practInst = (pr.players[0].assetInstances || []).filter((a) => a.practiced)[0];
+ok('角色实例标记已习练', !!practInst && /已习练/.test(String(practInst.traits)));
+eq('线索用尽后进入第二部分', pr.flags.p6PlanDone, true);
+eq('盯梢翻到劫案面', (pr.storyAssets.filter((a) => a.key === 'p6Heist')[0] || {}).cardId, '88023b');
+eq('未取回的藏匿不留到第二部分', (pr.flags.p6Stash || []).length, 0);
+
+/* 四张角色卡的已习练面已注册，且能力数值按官方放宽。 */
+eq('已习练角色卡注册', ['88028b', '88029b', '88030b', '88031b'].map((id) => !!(E.CARDS[id] && /已习练/.test(E.CARDS[id].traits))).join(','), 'true,true,true,true');
+ok('面孔已习练面难度 2 且可谈判相邻地点', /（2）/.test(E.CARDS['88028b'].text) && /相邻地点/.test(E.CARDS['88028b'].text));
+ok('盗贼已习练面扩到 2 个地点', /2 个地点以内/.test(E.CARDS['88030b'].text));
+ok('骗子已习练面可改两张图标', /至多两张/.test(E.CARDS['88031b'].text));
+
+/* 88025 灯火熄灭：每个地点 1 个伤害标记、+1 隐匿、地点能力额外行动或恐惧。 */
+let pl = game();
+pl.rng = () => 0;
+SC().hooks.agendaAdvanced(pl, { stage: 3 });
+eq('灯火熄灭抽取', pl.flags.p6FortuneCard, 'p6fLightsOut');
+eq('每个在场地点放 1 个伤害标记', pl.locations['oa_88001_88009b'].damage, 1);
+eq('故事卡进场（88025）', (pl.storyAssets.filter((a) => a.key === 'p6LightsOutCard')[0] || {}).cardId, '88025');
+eq('老板办公室 X 之上升高 1 隐匿', SC().shroudModifier(pl, pl.players[0], pl.locations['oa_88001_88019'], 3),
+  (H.highestAlarm(pl, 'oa_88001_88019') || 0) + 1);
+pl.players[0].actions = 3;
+eq('停电地点能力额外 1 行动', SC().locationActionCost(pl, pl.players[0], pl.locations['oa_88001_88009b'], { cost: 1 }), 1);
+pl.players[0].actions = 1;
+const hBefore = Number(pl.players[0].horror) || 0;
+eq('行动不够改为不额外扣行动', SC().locationActionCost(pl, pl.players[0], pl.locations['oa_88001_88009b'], { cost: 1 }), 0);
+eq('改为承受 1 点恐惧', Number(pl.players[0].horror) - hBefore, 1);
+eq('恢复主厅供电后灯光回来', (function () {
+  SC().hooks.choiceResolved(pl, { choice: 'public', data: { kind: 'p6fPower' } });
+  return pl.locations['oa_88001_88009b'].lightsOut;
+})(), false);
+
+/* 88027 私人纠葛：附在老板办公室；有敌人时每回合累积 2 恐惧；在场者花 1/人线索移除。 */
+let pe = game();
+pe.rng = () => 0.9;
+SC().hooks.agendaAdvanced(pe, { stage: 3 });
+eq('私人纠葛抽取', pe.flags.p6FortuneCard, 'p6fEntanglement');
+ok('私人纠葛附在老板办公室', (pe.storyAssets.filter((a) => a.key === 'p6EntangleCard')[0] || {}).location === 'oa_88001_88019');
+const foeAtOwner = H.spawnEnemy(pe, 'oa_e_88001_88036a', 'oa_88001_88019');
+SC().hooks.enemyPhaseEnd(pe);
+eq('老板办公室有敌人时 +2 恐惧', pe.flags.p6Entangled.horror, 2);
+foeAtOwner.health = 0;
+SC().hooks.enemyPhaseEnd(pe);
+eq('没有敌人时 +1 恐惧', pe.flags.p6Entangled.horror, 3);
+pe.players[0].location = 'oa_88001_88019';
+pe.players[0].clues = 3;
+const entAb = SC().locationAbilitiesFor(pe, pe.locations['oa_88001_88019'], pe.players[0]).filter((a) => /私人纠葛/.test(a.label))[0];
+ok('老板办公室提供营救行动', !!entAb);
+entAb.use(pe, pe.players[0]);
+eq('营救后移除私人纠葛', pe.flags.p6Entangled.on, false);
+eq('花掉 1/人线索', pe.players[0].clues, 2);
+eq('故事卡移出游戏', (pe.storyAssets || []).some((a) => a.key === 'p6EntangleCard'), false);
 
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

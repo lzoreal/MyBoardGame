@@ -7216,6 +7216,21 @@ if (!ok) {
     function p6fAt(st, id) {
       return p6fLiving(st).filter(function (p) { return p.location === id; });
     }
+    /* 「每回合一次」判定键：轮次 + 当前行动者。多人局里一轮包含每人各一个回合。 */
+    function p6fTurnKey(st) {
+      var act = (st && st.active != null) ? st.active : 0;
+      return String(Number(st && st.round) || 0) + '#' + String(act);
+    }
+    /* 只在某地点的一组调查员共同支付线索（如老板办公室的私人纠葛）。 */
+    function p6fPayCluesAt(st, locId, need) {
+      var left = Number(need) || 0;
+      p6fAt(st, locId).forEach(function (p) {
+        if (left <= 0) return;
+        var take = Math.min(left, Number(p.clues) || 0);
+        p.clues -= take; left -= take;
+      });
+      return left <= 0;
+    }
     function p6fBoss(st) {
       return (st.enemies || []).filter(function (e) { return /88034[ab]/.test(String(e.key || '')); })[0];
     }
@@ -7262,6 +7277,49 @@ if (!ok) {
       E.registerContent({ cards: cards });
     })();
     var P6F_ROLE_IDS = ['88028', '88029', '88030', '88031'];
+    /* 角色卡的「已习练」面（88028b–88031b）：第一部分结算时用盯梢线索翻面。 */
+    var P6F_ROLE_PRACTICED = {
+      '88028': {
+        id: '88028b', name: '“面孔” The Face', traits: '角色. 已习练',
+        text: '不可弃置。行动 谈判：选择你所在地点或相邻地点的一名赌场敌人，检定意志或智力（2）。若成功，横置本卡，使任一调查员的警戒降低 1。'
+      },
+      '88029': {
+        id: '88029b', name: '“肌肉” The Muscle', traits: '角色. 已习练',
+        text: '不可弃置。反应：在你击败一名赌场敌人后，横置本卡，使你的警戒降低 1（若你所在地点没有其他赌场敌人，则降低 2）。'
+      },
+      '88030': {
+        id: '88030b', name: '“盗贼” The Thief', traits: '角色. 已习练',
+        text: '不可弃置。反应：当 2 个地点以内的一名赌场敌人结算巡逻时，横置本卡，把该敌人本次巡逻的方向由顺时针改为逆时针（或反之）。'
+      },
+      '88031': {
+        id: '88031b', name: '“骗子” The Grifter', traits: '角色. 已习练',
+        text: '不可弃置。反应：当你在游戏地点能力中检查游戏图标时，横置本卡，选择一项：你的警戒 +1，改变至多两张已弃置图标的点数、花色或颜色；或你的警戒 -1。'
+      }
+    };
+    function p6fRolePracticed(inv, id) {
+      return !!((inv && inv.p6PracticedRoles) || []).some(function (x) { return String(x) === String(id); });
+    }
+    function p6fFlipRolePracticed(st, inv, id) {
+      if (!inv || P6F_ROLE_IDS.indexOf(String(id)) < 0 || p6fRolePracticed(inv, id)) return false;
+      inv.p6PracticedRoles = inv.p6PracticedRoles || [];
+      inv.p6PracticedRoles.push(String(id));
+      var face = P6F_ROLE_PRACTICED[String(id)];
+      var inst = p6fRoleInst(inv, id);
+      if (inst && face) { inst.name = face.name; inst.text = face.text; inst.traits = face.traits; inst.practiced = true; }
+      E.helpers.log(st, (inv.name || '调查员') + ' 的' + (face ? face.name : id) + '翻到「已习练」面。');
+      return true;
+    }
+    (function () {
+      var cards = {};
+      Object.keys(P6F_ROLE_PRACTICED).forEach(function (base) {
+        var face = P6F_ROLE_PRACTICED[base];
+        cards[face.id] = {
+          id: face.id, name: face.name, type: 'asset', cost: 0, slot: '', cannotDiscard: true,
+          traits: face.traits, text: face.text, level: 0
+        };
+      });
+      E.registerContent({ cards: cards });
+    })();
     function p6fRoleInst(inv, id) {
       return ((inv && inv.assetInstances) || []).filter(function (a) { return a.id === id; })[0] || null;
     }
@@ -7270,12 +7328,15 @@ if (!ok) {
       return key ? p6fRoleInst(inv, key) : null;
     }
     E.registerAssetEffect('p6fRoleFace', function (st, inv, card, inst, rng) {
+      var practiced = p6fRolePracticed(inv, '88028');
       var pool = (st.enemies || []).filter(function (e) {
-        return e && e.location === inv.location && p6fCasino(e) && (Number(e.health) || 0) > 0;
+        if (!e || !p6fCasino(e) || (Number(e.health) || 0) <= 0) return false;
+        if (e.location === inv.location) return true;
+        return practiced && p6fDist(st, inv.location, e.location) === 1;
       });
       if (!pool.length) { E.helpers.log(st, '“面孔”：此处没有赌场敌人，无法谈判。'); return; }
       var stat = (E.helpers.totalStat(st, inv, 'int') > E.helpers.totalStat(st, inv, 'will')) ? 'int' : 'will';
-      E.helpers.runTestThen(st, stat, 3, rng || Math.random, { inv: inv }, function (ok) {
+      E.helpers.runTestThen(st, stat, practiced ? 2 : 3, rng || Math.random, { inv: inv }, function (ok) {
         if (!ok) { E.helpers.log(st, '“面孔”的谈判失败。'); return; }
         inst.exhausted = true;
         var best = null;
@@ -7500,15 +7561,14 @@ if (!ok) {
       if (!sa || !inv) return null;
       if (sa.key === 'p6UnlikelyInjuries') {
         return {
-          label: '快速：受到 1 伤或 1 恐，本回合忽略伤势（每回合一次）', cost: 0,
+          label: '快速：受到 1 伤或 1 恐，本回合忽略你的伤势（每回合一次，任一调查员可触发）', cost: 0,
           can: function (s) {
-            var hurt = p6fLiving(s).some(function (p) { return p.p6fInjury; });
-            if (!hurt) return '当前没有不幸伤势';
-            if (Number(s.flags.p6InjuryIgnoreRound) === Number(s.round)) return '本回合已用过';
+            if (!inv.p6fInjury) return '你没有不幸伤势';
+            if (s.flags.p6InjuryIgnoreTurn === p6fTurnKey(s)) return '本回合已用过';
             return null;
           },
           use: function (s, iv) {
-            s.flags.p6InjuryIgnoreRound = Number(s.round);
+            s.flags.p6InjuryIgnoreTurn = p6fTurnKey(s);
             s.pendingChoice = {
               id: 'p6inj-ignore', kind: 'custom', inv: iv.id, invName: iv.name,
               title: '忽略伤势', text: '选择承受 1 点伤害或 1 点恐惧。',
@@ -7577,9 +7637,12 @@ if (!ok) {
     function p6fMuscleReaction(st, inv, dead) {
       var inst = p6fRoleInst(inv, '88029');
       if (!inst || inst.exhausted) return;
+      var practiced = p6fRolePracticed(inv, '88029');
       var others = (st.enemies || []).some(function (x) {
         if (!x || x === dead || (Number(x.health) || 0) <= 0 || !p6fCasino(x)) return false;
-        return x.location === inv.location || p6fDist(st, inv.location, x.location) === 1;
+        if (x.location === inv.location) return true;
+        /* 未习练面：所在地点「或相邻地点」还有其他赌场敌人才只降 1。 */
+        return !practiced && p6fDist(st, inv.location, x.location) === 1;
       });
       inst.exhausted = true;
       var cut = others ? 1 : 2;
@@ -7593,11 +7656,13 @@ if (!ok) {
         if (!thief && i && !i.exhausted) { thief = p; inst = i; }
       });
       if (!thief) return;
+      /* 未习练面只能改相邻地点的巡逻；已习练面扩到 2 个地点以内。 */
+      var range = p6fRolePracticed(thief, '88030') ? 2 : 1;
       var target = null;
       (st.enemies || []).forEach(function (e) {
         if (target || !e || !p6fCasino(e) || e.exhausted || (Number(e.health) || 0) <= 0) return;
-        if (!e || typeof e.patrolTarget !== 'function') return;
-        if (p6fDist(st, thief.location, e.location) > 2) return;
+        if (typeof e.patrolTarget !== 'function') return;
+        if (p6fDist(st, thief.location, e.location) > range) return;
         target = e;
       });
       if (!target) return;
@@ -8128,6 +8193,10 @@ if (!ok) {
       if (!carry && !st.flags.p6ChosenShuffled) {
         st.flags.p6SetAsideChosen = ['88046a', '88046b', '88047a', '88047b'];
       }
+      /* 三张「命运的恶意」故事卡同样放在一旁（第一部分设置过就沿用，未打过第一部分则此处补上）。 */
+      if (!st.flags.p6SetAsideDisfavor || !st.flags.p6SetAsideDisfavor.length) {
+        st.flags.p6SetAsideDisfavor = ['p6fLightsOut', 'p6fInjuries', 'p6fEntanglement'];
+      }
       (st.players || []).forEach(function (p) {
         p.alarmLevel = carry ? (Number(carry.alarm) || 0) : 1;
       });
@@ -8213,6 +8282,8 @@ if (!ok) {
       /* 时运之选遭遇组：第一部分开局整组放在一旁，员工通道翻开后洗入。 */
       st.flags.p6ChosenShuffled = false;
       st.flags.p6SetAsideChosen = ['88046a', '88046b', '88047a', '88047b'];
+      /* 官方第一部分设置：三张「命运的恶意 / 时运不济」故事卡放在一旁（88025 / 88026 / 88027）。 */
+      st.flags.p6SetAsideDisfavor = ['p6fLightsOut', 'p6fInjuries', 'p6fEntanglement'];
       (st.players || []).forEach(function (p) { p.alarmLevel = 1; });
       /* 公共区线索按人数。 */
       [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.highB, P6FL.loungeB].forEach(function (id) {
@@ -8298,29 +8369,70 @@ if (!ok) {
         p6fTask(st, 'isamara', true);
         st.storyAssets.push({ key: 'p6IsamaraCrew', cardId: '88032b', name: '伊莎玛拉（船员）', location: P6FL.lounge, story: true });
       }
-      /* 检查点：藏匿的资产回到各自主人手里。 */
-      (st.flags.p6Stash || []).forEach(function (s) {
-        var owner = (st.players || []).filter(function (p) { return p.id === s.owner; })[0];
-        var card = s.card;
-        if (!owner || !card) return;
-        owner.hand = owner.hand || [];
-        if (owner.hand.indexOf(card) < 0) owner.hand.push(card);
+      /* 官方结算：盯梢上的每 1 点线索 → 团队三选一（警戒 / 角色翻面 / 取回藏匿资产）。
+         未花在线索上的藏匿资产随赌场大厅翻面留在原地，第二部分拿不到。 */
+      var stake = (st.storyAssets || []).filter(function (a) { return a.key === 'p6Stakeout'; })[0];
+      st.flags.p6PlanDone = false;
+      st.flags.p6PlanLeft = stake ? Math.max(0, Number(stake.clues) || 0) : 0;
+      if (st.flags.p6PlanLeft > 0) p6fQueuePlanChoice(st);
+      else p6fFinishPlan(st);
+    };
+    /* 可选「翻面」的角色卡：仍在某名调查员控制下、且还没翻到已习练面。 */
+    function p6fPlanRoleCands(st) {
+      var out = [];
+      (st.players || []).forEach(function (p) {
+        if (!p || p.defeated) return;
+        (p.assetInstances || []).forEach(function (a) {
+          if (!a || P6F_ROLE_IDS.indexOf(String(a.id)) < 0) return;
+          if (p6fRolePracticed(p, a.id)) return;
+          out.push({ inv: p, id: String(a.id) });
+        });
       });
-      st.flags.p6Stash = [];
-      /* 结算 2：每有 1 点线索在「盯梢」上，团队把所有人警戒 -1。 */
+      return out;
+    }
+    function p6fPlanChoiceObj(st) {
+      var opts = [{ key: 'p6plan:alarm', label: '所有调查员警戒 -1' }];
+      if (p6fPlanRoleCands(st).length) opts.push({ key: 'p6plan:role', label: '把一张角色卡翻到「已习练」面' });
+      if ((st.flags.p6Stash || []).length) opts.push({ key: 'p6plan:stash', label: '取回赌场大厅下的藏匿资产（共 ' + st.flags.p6Stash.length + ' 件，一次性）' });
+      var first = (p6fLiving(st)[0] || (st.players || [])[0] || {});
+      return {
+        id: 'p6plan', kind: 'custom', inv: first.id, invName: '团队',
+        title: '盯梢结算',
+        text: '盯梢上还剩 ' + (Number(st.flags.p6PlanLeft) || 0) + ' 点线索：团队选择一项。',
+        options: opts,
+        data: { kind: 'p6fPlan' }
+      };
+    }
+    function p6fQueuePlanChoice(st) {
+      var choice = p6fPlanChoiceObj(st);
+      var ok = E.helpers.queueChoice(st, choice);
+      if (!ok) {
+        st.choiceQueue = st.choiceQueue || [];
+        st.choiceQueue.push(choice);
+      }
+    }
+    function p6fPlanStep(st) {
+      st.flags.p6PlanLeft = Math.max(0, (Number(st.flags.p6PlanLeft) || 0) - 1);
+      var stake = (st.storyAssets || []).filter(function (a) { return a.key === 'p6Stakeout'; })[0];
+      if (stake) stake.clues = st.flags.p6PlanLeft;
+      if (st.flags.p6PlanLeft > 0) p6fQueuePlanChoice(st);
+      else p6fFinishPlan(st);
+    }
+    function p6fFinishPlan(st) {
+      if (st.flags.p6PlanDone) return;
+      st.flags.p6PlanDone = true;
       var stake = (st.storyAssets || []).filter(function (a) { return a.key === 'p6Stakeout'; })[0];
       if (stake) {
-        var n = Math.max(0, Number(stake.clues) || 0);
-        for (var i = 0; i < n; i++) {
-          (st.players || []).forEach(function (p) { E.helpers.reduceAlarm(st, p, 1); });
-        }
-        if (n > 0) E.helpers.log(st, '盯梢上的 ' + n + ' 点线索：每人警戒降低 ' + n + '。');
         stake.key = 'p6Heist';
         stake.cardId = '88023b';
         stake.name = '劫案 The Heist';
         stake.clues = 0;
       }
-      /* 结算 2：任一调查员创伤合计 ≥6 → 需要休息，第二部分议程 2a 放 1 点毁灭。 */
+      (st.flags.p6Stash || []).forEach(function (s) {
+        E.helpers.log(st, '「' + ((E.CARDS[s.card] || {}).name || s.card) + '」仍压在赌场大厅底下，这一夜没能取出来。');
+      });
+      st.flags.p6Stash = [];
+      /* 任一调查员创伤合计 ≥6 → 需要休息，第二部分议程 2a 放 1 点毁灭。 */
       var rest = (st.players || []).some(function (p) {
         return ((Number(p.damage) || 0) + (Number(p.horror) || 0)) >= 6;
       });
@@ -8340,7 +8452,8 @@ if (!ok) {
     var P6F_INJURY_ACTION = { h: 'move', d: 'investigate', c: 'fight', s: 'useAsset' };
     P6F.actionGate = function (st, inv, action) {
       if (!inv || !inv.p6fInjury || !action) return null;
-      if (Number(inv.p6fInjuryIgnoredRound) === Number(st.round)) return null;
+      /* 「直到你的回合结束」：按回合粒度忽略，而不是整轮。 */
+      if (inv.p6fInjuryIgnoredTurn && inv.p6fInjuryIgnoredTurn === p6fTurnKey(st)) return null;
       var limitType = P6F_INJURY_ACTION[inv.p6fInjury];
       if (!limitType || action.type !== limitType) return null;
       var used = (inv.actionTypesThisTurn || []).filter(function (t) { return t === limitType; }).length;
@@ -8530,15 +8643,26 @@ if (!ok) {
         (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
         E.helpers.log(st, '轮盘连续三次红 19，Plan in Shambles 混入遭遇牌库，次元暗影爬行者出现在轮盘赌桌。');
       } else if (stage === 3) {
-        var picks = ['p6fLightsOut', 'p6fInjuries', 'p6fEntanglement'];
+        /* 88004 背面：把放在一旁的三张「命运的恶意」洗混，随机抽 1 张结算。 */
+        var picks = (st.flags.p6SetAsideDisfavor || []).slice();
+        if (!picks.length) picks = ['p6fLightsOut', 'p6fInjuries', 'p6fEntanglement'];
         var pick = picks[Math.floor((st.rng || Math.random)() * picks.length) % picks.length];
         st.flags.p6FortuneCard = pick;
+        st.flags.p6SetAsideDisfavor = (st.flags.p6SetAsideDisfavor || []).filter(function (k) { return k !== pick; });
         E.helpers.log(st, '命运的恶意降临：' + ({ p6fLightsOut: '灯火熄灭', p6fInjuries: '不幸受伤', p6fEntanglement: '私人纠葛' })[pick]);
+        st.storyAssets = (st.storyAssets || []).filter(function (a) {
+          return a.key !== 'p6LightsOutCard' && a.key !== 'p6UnlikelyInjuries' && a.key !== 'p6EntangleCard';
+        });
         if (pick === 'p6fLightsOut') {
           st.flags.p6LightsOut = true;
           P6F_PUBLIC.concat(P6F_RESTRICTED).forEach(function (id) {
-            if (st.locations[id] && st.locations[id].inPlay !== false) st.locations[id].lightsOut = true;
+            var gl = st.locations[id];
+            if (!gl || gl.inPlay === false) return;
+            gl.lightsOut = true;
+            /* 官方：每个地点放 1 个伤害标记；有标记的地点没有灯。 */
+            gl.damage = (Number(gl.damage) || 0) + 1;
           });
+          st.storyAssets.push({ key: 'p6LightsOutCard', cardId: '88025', name: '灯火熄灭 · 命运的恶意', global: true, story: true });
         } else if (pick === 'p6fInjuries') {
           st.flags.p6LightsOut = false;
           var suits = { h: '移动', d: '调查', c: '战斗', s: '激活' };
@@ -8547,16 +8671,19 @@ if (!ok) {
             var d = st.encounter.deck.pop();
             var suit = d && d.icon && d.icon.suit ? d.icon.suit : 'h';
             p.p6fInjury = suit;
-            p.p6fInjuryIgnoredRound = null;
+            p.p6fInjuryIgnoredTurn = null;
             E.helpers.log(st, p.name + ' 的不幸伤势：每回合只能进行 1 次' + suits[suit] + '行动。');
           });
-          st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6UnlikelyInjuries'; });
           st.storyAssets.push({
             key: 'p6UnlikelyInjuries', cardId: '88026', name: '不幸受伤 · 命运的恶意', global: true, story: true
           });
         } else {
           st.flags.p6LightsOut = false;
-          st.flags.p6Entangled = { on: true, marks: 0 };
+          st.flags.p6Entangled = { on: true, horror: 0 };
+          st.storyAssets.push({
+            key: 'p6EntangleCard', cardId: '88027', name: '私人纠葛 · 命运的恶意',
+            location: P6FL.owner, horror: 0, story: true
+          });
           E.helpers.log(st, '私人纠葛附在老板办公室：敌人阶段结束时累积恐惧，满 6 点爆发。');
         }
         (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
@@ -8786,21 +8913,66 @@ if (!ok) {
       var data = payload && payload.data;
       if (!data || !data.kind) return;
       var pick = Array.isArray(payload.choice) ? payload.choice[0] : payload.choice;
+      if (data.kind === 'p6fPlan') {
+        if (pick === 'p6plan:alarm') {
+          (st.players || []).forEach(function (p) { if (!p.defeated) E.helpers.reduceAlarm(st, p, 1); });
+          E.helpers.log(st, '盯梢线索：所有调查员的警戒降低 1。');
+          p6fPlanStep(st);
+          return;
+        }
+        if (pick === 'p6plan:role') {
+          var cands = p6fPlanRoleCands(st);
+          if (!cands.length) { p6fPlanStep(st); return; }
+          var ropts = cands.map(function (c, i) {
+            return { key: 'p6plan:role:' + i, label: (c.inv.name || c.inv.id) + '：' + ((E.CARDS[c.id] || {}).name || c.id) };
+          });
+          var roleChoice = {
+            id: 'p6plan-role', kind: 'custom', inv: data.inv, invName: '团队',
+            title: '把角色翻到「已习练」面',
+            text: '选择一名调查员控制下的一张角色卡。',
+            options: ropts,
+            data: { kind: 'p6fPlanRole', cands: cands.map(function (c) { return { invId: c.inv.id, id: c.id }; }) }
+          };
+          if (!E.helpers.queueChoice(st, roleChoice)) {
+            st.choiceQueue = st.choiceQueue || [];
+            st.choiceQueue.push(roleChoice);
+          }
+          return;
+        }
+        if (pick === 'p6plan:stash') {
+          (st.flags.p6Stash || []).forEach(function (s) {
+            var owner = (st.players || []).filter(function (p) { return p.id === s.owner; })[0];
+            if (!owner || !s.card) return;
+            owner.hand = owner.hand || [];
+            if (owner.hand.indexOf(s.card) < 0) owner.hand.push(s.card);
+          });
+          E.helpers.log(st, '盯梢线索：你们从赌场大厅底下取出面朝下的藏匿资产，各自的资产放回主人起始手牌。');
+          st.flags.p6Stash = [];
+          p6fPlanStep(st);
+          return;
+        }
+        p6fPlanStep(st);
+        return;
+      }
+      if (data.kind === 'p6fPlanRole') {
+        var rm = /^p6plan:role:(\d+)$/.exec(String(pick || ''));
+        var rc = rm && (data.cands || [])[Number(rm[1])];
+        if (rc) {
+          var ri = (st.players || []).filter(function (p) { return p.id === rc.invId; })[0];
+          if (ri && p6fFlipRolePracticed(st, ri, rc.id)) {
+            E.helpers.log(st, '盯梢线索：' + (ri.name || '调查员') + ' 的角色卡翻到「已习练」面。');
+          }
+        }
+        p6fPlanStep(st);
+        return;
+      }
       if (data.kind === 'p6Stash') {
         var si = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
         var m = /^p6stash:(\d+)$/.exec(String(pick || ''));
         if (!si || !m) return;
         var c = (data.cands || [])[Number(m[1])];
         if (!c) return;
-        if (c.where === 'play') {
-          si.assets = (si.assets || []).filter(function (a) { return a !== c.card; });
-        } else {
-          si.hand = (si.hand || []).filter(function (h) { return h !== c.card; });
-        }
-        st.flags.p6Stash = st.flags.p6Stash || [];
-        st.flags.p6Stash.push({ owner: si.id, card: c.card });
-        si.p6fStashRound = st.round;
-        E.helpers.log(st, (si.name || '调查员') + ' 把 1 件资产面朝下藏进赌场大厅底下。');
+        p6fStashTake(st, si, c);
         return;
       }
       if (data.kind === 'p6fPower') {
@@ -8911,6 +9083,11 @@ if (!ok) {
           return;
         }
         p6fAlarm(st, gi, 1);
+        if (pick === 'p6grit:pair' && data.pair && data.pair.length === 2) {
+          E.helpers.log(st, '“骗子”：把两张已弃置图标改为 ' + data.pair.map(p6fIconText).join(' / ') + '。');
+          p6fGameSettle(st, gi, data.pairGain);
+          return;
+        }
         var chIcon = { suit: data.suit, rank: Number(data.rank) || 0 };
         E.helpers.log(st, '“骗子”：把一张已弃置图标改为 ' + p6fIconText(chIcon) + '。');
         p6fGameSettle(st, gi, data.bestGain);
@@ -8986,8 +9163,8 @@ if (!ok) {
         if (!ii || !ii.p6fInjury) return;
         if (pick === 'p6inj:damage') E.helpers.takeDamage(st, ii, 1, { direct: true });
         else E.helpers.takeHorror(st, ii, 1, { direct: true });
-        ii.p6fInjuryIgnoredRound = Number(st.round);
-        E.helpers.log(st, ii.name + ' 本回合忽略不幸伤势。');
+        ii.p6fInjuryIgnoredTurn = p6fTurnKey(st);
+        E.helpers.log(st, ii.name + ' 在你本回合结束前忽略不幸伤势。');
       }
     };
     /* 私人纠葛 88027：敌人阶段结束时累积，满 6 点爆发。 */
@@ -8998,10 +9175,14 @@ if (!ok) {
       var ent = st.flags.p6Entangled;
       if (!ent || !ent.on || st.phase === 'ended') return;
       var here = (st.enemies || []).filter(function (e) { return e.location === P6FL.owner && (Number(e.health) || 0) > 0; }).length;
-      ent.marks = (Number(ent.marks) || 0) + (here ? 2 : 1);
-      E.helpers.log(st, '私人纠葛累积到 ' + ent.marks + ' 点。');
-      if (ent.marks < 6) return;
+      var card = (st.storyAssets || []).filter(function (a) { return a.key === 'p6EntangleCard'; })[0];
+      ent.horror = (Number(ent.horror) || 0) + (here ? 2 : 1);
+      if (card) card.horror = ent.horror;
+      E.helpers.log(st, '私人纠葛累积到 ' + ent.horror + ' 点恐惧。');
+      if (ent.horror < 6) return;
       ent.on = false;
+      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6EntangleCard'; });
+      /* 官方：主调查员受到 1 点精神创伤，每名调查员受到 2 点直接恐惧，然后把这张卡移出游戏。 */
       var lead = p6fLiving(st)[0];
       if (lead) {
         lead.trauma = lead.trauma || { physical: 0, mental: 0 };
@@ -9009,7 +9190,7 @@ if (!ok) {
         lead.maxSanity = Math.max(1, (Number(lead.maxSanity) || 1) - 1);
       }
       p6fLiving(st).forEach(function (p) { E.helpers.takeHorror(st, p, 2, { direct: true }); });
-      E.helpers.log(st, '私人纠葛爆发：主调查员受到 1 点精神创伤，所有人受到 2 点直接恐惧。');
+      E.helpers.log(st, '私人纠葛爆发：主调查员受到 1 点精神创伤，所有人受到 2 点直接恐惧；这张卡移出游戏。');
     };
     P6F.hooks.roundEnd = function (st) {
       if (st.phase === 'ended') return;
@@ -9021,11 +9202,25 @@ if (!ok) {
         E.helpers.log(st, '秘法聚光灯熄灭。');
       });
     };
-    /* 老板办公室：X = 该地点最高警戒等级。 */
+    /* 老板办公室：X = 该地点最高警戒等级；88025 停电：有伤害标记的地点 +1 隐匿。 */
     P6F.shroudModifier = function (st, inv, loc, shroud) {
-      if (loc && loc.id === P6FL.owner) return E.helpers.highestAlarm(st, P6FL.owner);
-      if (loc && loc.lightsOut && st.flags.p6LightsOut) return shroud + 1;
-      return shroud;
+      var base = shroud;
+      if (loc && loc.id === P6FL.owner) base = E.helpers.highestAlarm(st, P6FL.owner);
+      if (loc && loc.lightsOut && st.flags.p6LightsOut) base = Number(base || 0) + 1;
+      return base;
+    };
+    /* 88025 灯火熄灭：停电地点上发动能力，额外付 1 个行动或受 1 点恐惧。 */
+    P6F.locationActionCost = function (st, inv, loc, ab) {
+      if (!st.flags.p6LightsOut || !loc || !loc.lightsOut) return 0;
+      var acts = Number(inv && inv.actions) || 0;
+      var extra = ab && ab.cost != null ? Math.max(0, Number(ab.cost) || 0) : 1;
+      if (acts >= extra + 1) {
+        E.helpers.log(st, '灯火熄灭：为发动这里的能力额外支付 1 个行动。');
+        return 1;
+      }
+      E.helpers.takeHorror(st, inv, 1, { direct: true });
+      E.helpers.log(st, '灯火熄灭：行动不足以支付额外费用，改为承受 1 点恐惧。');
+      return 0;
     };
 
     /* ---------- 地点能力 ---------- */
@@ -9049,22 +9244,31 @@ if (!ok) {
     }
     function p6fSettleDrawn(st, inv, drawn, check) {
       var gain = check(drawn, st, inv);
-      /* 88031「骗子」：检查游戏图标时横置，可 +1 警戒改写一张图标，或 -1 警戒。 */
+      /* 88031「骗子」：检查游戏图标时横置，可 +1 警戒改写图标（已习练面至多两张），或 -1 警戒。 */
       var grit = p6fRoleInst(inv, '88031');
       if (grit && !grit.exhausted) {
         var best = p6fGrifterBest(drawn, check, st, inv);
+        var practiced = p6fRolePracticed(inv, '88031');
+        var pair = practiced ? p6fGrifterBestPair(drawn, check, st, inv, best) : null;
+        var opts = [];
+        if (pair && pair.picks.length === 2) {
+          opts.push({
+            key: 'p6grit:pair',
+            label: '警戒 +1，把两张图标改为 ' + pair.picks.map(p6fIconText).join(' / ') + (pair.gain > gain ? '（可赢 ' + pair.gain + '）' : '')
+          });
+        }
+        opts.push({ key: 'p6grit:change', label: '警戒 +1，把一张图标改为 ' + p6fIconText(best.icon) + (best.gain > gain ? '（可赢 ' + best.gain + '）' : '') });
+        opts.push({ key: 'p6grit:calm', label: '警戒 -1' });
+        opts.push({ key: 'p6grit:skip', label: '不用' });
         var queued = E.helpers.queueChoice(st, {
           id: 'p6grit-' + inv.id, kind: 'custom', inv: inv.id, invName: inv.name,
           title: '“骗子”',
-          text: '本手牌当前赢得 ' + gain + ' 资源。是否横置「骗子」改写一张图标，或调整警戒？',
-          options: [
-            { key: 'p6grit:change', label: '警戒 +1，把一张图标改为 ' + p6fIconText(best.icon) + (best.gain > gain ? '（可赢 ' + best.gain + '）' : '') },
-            { key: 'p6grit:calm', label: '警戒 -1' },
-            { key: 'p6grit:skip', label: '不用' }
-          ],
+          text: '本手牌当前赢得 ' + gain + ' 资源。是否横置「骗子」改写图标，或调整警戒？',
+          options: opts,
           data: {
             kind: 'p6Grifter', invId: inv.id, baseGain: gain, bestGain: best.gain,
-            idx: best.idx, suit: best.icon.suit, rank: best.icon.rank
+            idx: best.idx, suit: best.icon.suit, rank: best.icon.rank,
+            pair: pair ? pair.picks : null, pairGain: pair ? pair.gain : 0
           }
         });
         if (queued) return { text: '检查游戏图标，等待「骗子」结算' };
@@ -9104,6 +9308,17 @@ if (!ok) {
       });
       return out;
     }
+    /* 面朝下压到赌场大厅底下：记下主人与来源，结算时可原样取回。 */
+    function p6fStashTake(st, inv, cand) {
+      if (!cand) return false;
+      if (cand.where === 'play') inv.assets = (inv.assets || []).filter(function (a) { return a !== cand.card; });
+      else inv.hand = (inv.hand || []).filter(function (h) { return h !== cand.card; });
+      st.flags.p6Stash = st.flags.p6Stash || [];
+      st.flags.p6Stash.push({ owner: inv.id, card: cand.card, where: cand.where, faceDown: true });
+      inv.p6fStashTurn = p6fTurnKey(st);
+      E.helpers.log(st, (inv.name || '调查员') + ' 把 1 件资产面朝下藏进赌场大厅底下（大厅底下现有 ' + st.flags.p6Stash.length + ' 件）。');
+      return true;
+    }
     function p6fGrifterBest(drawn, check, st, inv) {
       var best = { gain: check(drawn, st, inv), idx: -1, icon: (drawn[0] && drawn[0].icon) || { suit: 'c', rank: 10 } };
       var suits = ['h', 'd', 'c', 's'];
@@ -9119,8 +9334,36 @@ if (!ok) {
       });
       return best;
     }
-    function p6fRanks(drawn) {
-      return drawn.map(function (d) { return d.icon ? d.icon.rank : 0; }).filter(function (n) { return n > 0; });
+    /* 「骗子」已习练面：至多改写两张图标，取能赢最多的那组。 */
+    function p6fGrifterBestPair(drawn, check, st, inv, single) {
+      var best = { gain: single.gain, picks: (single.idx >= 0 ? [{ idx: single.idx, suit: single.icon.suit, rank: single.icon.rank }] : []) };
+      var suits = ['h', 'd', 'c', 's'];
+      for (var i = 0; i < drawn.length; i++) {
+        if (!drawn[i].icon) continue;
+        for (var j = i + 1; j < drawn.length; j++) {
+          if (!drawn[j].icon) continue;
+          suits.forEach(function (s1) {
+            for (var r1 = 2; r1 <= 14; r1++) {
+              suits.forEach(function (s2) {
+                for (var r2 = 2; r2 <= 14; r2++) {
+                  var alt = drawn.map(function (x, k) {
+                    if (k === i) return { card: x.card, icon: { suit: s1, rank: r1 } };
+                    if (k === j) return { card: x.card, icon: { suit: s2, rank: r2 } };
+                    return x;
+                  });
+                  var g = check(alt, st, inv);
+                  if (g > best.gain) {
+                    best = { gain: g, picks: [{ idx: i, suit: s1, rank: r1 }, { idx: j, suit: s2, rank: r2 }] };
+                  }
+                }
+              });
+            }
+          });
+        }
+      }
+      return best;
+    }
+    function p6fRanks(drawn) {      return drawn.map(function (d) { return d.icon ? d.icon.rank : 0; }).filter(function (n) { return n > 0; });
     }
     function p6fSameRankCount(ranks, n) {
       var counts = {};
@@ -9182,7 +9425,7 @@ if (!ok) {
           list.push({
             label: '行动：把一件资产面朝下藏进赌场大厅（手牌或场上，每回合一次）', cost: 1,
             can: function (s, iv) {
-              if (iv.p6fStashRound === s.round) return '本回合已藏过';
+              if (iv.p6fStashTurn === p6fTurnKey(s)) return '本回合已藏过';
               if (!p6fStashCands(iv).length) return '没有可藏的资产';
               return null;
             },
@@ -9190,11 +9433,7 @@ if (!ok) {
               var cands = p6fStashCands(iv);
               if (!cands.length) return { text: '没有可藏的资产' };
               if (cands.length === 1) {
-                if (cands[0].where === 'play') iv.assets = (iv.assets || []).filter(function (a) { return a !== cands[0].card; });
-                else iv.hand = (iv.hand || []).filter(function (h) { return h !== cands[0].card; });
-                s.flags.p6Stash = s.flags.p6Stash || [];
-                s.flags.p6Stash.push({ owner: iv.id, card: cands[0].card });
-                iv.p6fStashRound = s.round;
+                p6fStashTake(s, iv, cands[0]);
                 return { text: '资产已藏好' };
               }
               var queued = E.helpers.queueChoice(s, {
@@ -9496,6 +9735,26 @@ if (!ok) {
         });
       }
       if (id === P6FL.owner) {
+        /* 88027 私人纠葛：在场者作为团队花 1/人线索，把人救出来（把卡移出游戏）。 */
+        var entCard = (st.storyAssets || []).filter(function (a) { return a.key === 'p6EntangleCard'; })[0];
+        if (entCard) {
+          list.push({
+            label: '行动：花 1/人线索移出「私人纠葛」（营救）', cost: 1,
+            can: function (s) {
+              var need = Math.max(1, p6fLiving(s).length);
+              var have = p6fAt(s, P6FL.owner).reduce(function (n, p) { return n + (Number(p.clues) || 0); }, 0);
+              return have >= need ? null : '在场者线索不足 ' + need;
+            },
+            use: function (s) {
+              var need = Math.max(1, p6fLiving(s).length);
+              if (!p6fPayCluesAt(s, P6FL.owner, need)) return { text: '线索不足' };
+              s.flags.p6Entangled = { on: false, horror: 0 };
+              s.storyAssets = (s.storyAssets || []).filter(function (a) { return a.key !== 'p6EntangleCard'; });
+              E.helpers.log(s, '你们在老板办公室找到了那个人，赶在一切太迟之前把他救了出来。');
+              return { text: '救出人质' };
+            }
+          });
+        }
         list.push({
           label: '行动：取得阿巴兰的印记（无线索时）', cost: 1,
           can: function () { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : (st.flags.p6Sigil ? '已取得' : null); },
