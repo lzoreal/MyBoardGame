@@ -7547,6 +7547,8 @@ if (!ok) {
             var top = deck.shift();
             s.flags.p6PossDeck = deck;
             if (!top) return { text: '可能性牌堆已空' };
+            /* 卡面「结算后把那张牌移出游戏」：写入战役移除记录。 */
+            s.flags.p6CampaignRemoved = (s.flags.p6CampaignRemoved || []).concat(['88043:' + top.key]);
             p6fResolvePossibility(s, iv, top);
             return { text: '翻开可能性：' + top.name };
           }
@@ -8106,6 +8108,10 @@ if (!ok) {
       st.flags.p6VaultOpen = false;
       st.flags.p6RelicRevealed = false;
       st.flags.p6RelicEntered = false;
+      /* 时运之选遭遇组：从零设置时整组放在一旁（员工通道翻开后才洗入）；检查点承接沿用原状态。 */
+      if (!carry && !st.flags.p6ChosenShuffled) {
+        st.flags.p6SetAsideChosen = ['88046a', '88046b', '88047a', '88047b'];
+      }
       (st.players || []).forEach(function (p) {
         p.alarmLevel = carry ? (Number(carry.alarm) || 0) : 1;
       });
@@ -8188,6 +8194,9 @@ if (!ok) {
       st.flags.p6VaultOpen = false;
       st.flags.p6RelicRevealed = false;
       st.flags.p6RelicEntered = false;
+      /* 时运之选遭遇组：第一部分开局整组放在一旁，员工通道翻开后洗入。 */
+      st.flags.p6ChosenShuffled = false;
+      st.flags.p6SetAsideChosen = ['88046a', '88046b', '88047a', '88047b'];
       (st.players || []).forEach(function (p) { p.alarmLevel = 1; });
       /* 公共区线索按人数。 */
       [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.highB, P6FL.loungeB].forEach(function (id) {
@@ -8416,11 +8425,16 @@ if (!ok) {
       var disc = st.encounter.discard || [];
       st.encounter.deck = deck.concat(disc);
       st.encounter.discard = [];
-      [['88046a', '幸运之盾'], ['88046b', '幸运之盾'], ['88047a', '幸运匕首'], ['88047b', '幸运匕首']].forEach(function (x) {
-        st.encounter.deck.push({ id: x[0], effect: 'p6fChosen_' + x[0], name: x[1] });
+      /* 从「放在一旁的时运之选」取牌，而不是凭空生成。 */
+      var aside = st.flags.p6SetAsideChosen;
+      if (!aside || !aside.length) aside = ['88046a', '88046b', '88047a', '88047b'];
+      var named = { '88046a': '幸运之盾', '88046b': '幸运之盾', '88047a': '幸运匕首', '88047b': '幸运匕首' };
+      aside.forEach(function (code) {
+        st.encounter.deck.push({ id: code, effect: 'p6fChosen_' + code, name: named[code] || code });
       });
+      st.flags.p6SetAsideChosen = [];
       if (E.helpers.shuffle) E.helpers.shuffle(st.encounter.deck);
-      E.helpers.log(st, '遭遇弃牌堆与时运之选遭遇组已洗入遭遇牌堆。');
+      E.helpers.log(st, '遭遇弃牌堆与放在一旁的时运之选遭遇组已洗入遭遇牌堆。');
     };
     /* 警戒 ≥6 的即时效果：每名赌场敌人在「警戒 6+ 调查员所在地点」失去冷漠。 */
     /* 88048 次元暗影爬行者：同一阶段内同一调查员连续两次同类型行动后，

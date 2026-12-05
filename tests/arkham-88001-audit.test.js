@@ -415,6 +415,7 @@ const possAb = SC().storyAbilityFor(st, possSa, possInv);
 ok('可能性牌堆能力可用', !!possAb && possAb.cost === 1, possAb && possAb.label);
 possAb.use(st, possInv);
 eq('宝箱 +10 资源', possInv.resources, 10);
+ok('翻开的可能性卡写入战役移除', (st.flags.p6CampaignRemoved || []).some((k) => String(k).indexOf('88043:Jd') === 0));
 eq('用过后本局锁定', !!possAb.can(st), true);
 eq('翻过的牌移出牌堆', (st.flags.p6PossDeck || []).length, 1);
 possInv.damage = 2;
@@ -714,6 +715,14 @@ ok('Part I 伊莎玛拉在百家乐', (p1.storyAssets || []).some((a) => a.key =
 eq('Part I 泉源钥匙 7 线索', p1.flags.p6WellspringClues, 7);
 eq('Part I 每人警戒 1', p1.players[0].alarmLevel, 1);
 eq('Part I 任务清空', Object.keys(p1.flags.p6Tasks || {}).length, 0);
+/* 时运之选：开局整组放在一旁，员工通道翻开后洗入，且不会重复。 */
+eq('Part I 时运之选放在一旁', (p1.flags.p6SetAsideChosen || []).join(','), '88046a,88046b,88047a,88047b');
+ok('Part I 遭遇牌堆不含时运之选', !(p1.encounter.deck || []).some((c) => /8804[67]/.test(String(c.id))));
+SC().hooks.locationRevealed(p1, { location: p1.locations['oa_88001_88016'] });
+eq('翻开员工通道后洗入 4 张', (p1.encounter.deck || []).filter((c) => /8804[67]/.test(String(c.id))).length, 4);
+eq('放在一旁清空', (p1.flags.p6SetAsideChosen || []).length, 0);
+SC().hooks.locationRevealed(p1, { location: p1.locations['oa_88001_88016'] });
+eq('再次翻开不会重复洗入', (p1.encounter.deck || []).filter((c) => /8804[67]/.test(String(c.id))).length, 4);
 const uniAb = SC().locationAbilitiesFor(p1, p1.locations['oa_88001_88011'], p1.players[0]).filter((a) => /击倒带制服的员工/.test(a.label))[0];
 ok('轮盘赌桌出现击倒员工行动', !!uniAb);
 p1.players[0].stats = p1.players[0].stats || {};
