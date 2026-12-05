@@ -7686,6 +7686,19 @@ if (!ok) {
       st.flags.p6WellspringClues = 0;
       E.helpers.log(st, '时运泉源上的 ' + n + ' 线索移到遗物室。');
     }
+    /* 幕/议程背面通用：未撤退者全部被击败并各受 1 点物理创伤。 */
+    function p6fUnresignedPunish(st) {
+      var hit = 0;
+      p6fLiving(st).forEach(function (p) {
+        if (p.resigned) return;
+        p.defeated = true;
+        p.trauma = p.trauma || { physical: 0, mental: 0 };
+        p.trauma.physical = (Number(p.trauma.physical) || 0) + 1;
+        hit += 1;
+        E.helpers.log(st, (p.name || '调查员') + ' 没来得及撤退：被击败并受 1 点物理创伤。');
+      });
+      return hit;
+    }
     function p6fTakeWellspring(st, inv) {
       st.flags.p6WellspringTaken = true;
       st.flags.p6WellspringHolder = inv.id;
@@ -8540,8 +8553,8 @@ if (!ok) {
         }
         (st.players || []).forEach(function (p) { if (!p.defeated) p6fAlarm(st, p, 1); });
       } else if (stage === 4) {
-        p6fLiving(st).forEach(function (p) { p.defeated = true; });
-        E.helpers.endGame(st, 'lose', '赌场清场，你们被押进后巷。');
+        p6fUnresignedPunish(st);
+        E.helpers.endGame(st, 'lose', '赌场清场，你们被押进后巷。（→R3）');
       }
     };
     /* 幕推进背面。 */
@@ -8578,8 +8591,17 @@ if (!ok) {
           });
         }
       } else if (stage === 3) {
-        p6fLiving(st).forEach(function (p) { p.defeated = true; });
-        E.helpers.endGame(st, 'win', '你带着时运泉源冲出了赌场。');
+        /* 88008 正面：所有赌场敌人失去冷漠与巡逻，获得猎手与「猎物：控制时运泉源者」。 */
+        (st.enemies || []).forEach(function (e) {
+          if (!e || !p6fCasino(e)) return;
+          e.aloof = false;
+          e.patrol = false;
+          e.hunter = true;
+          e.p6PreyHolder = true;
+        });
+        E.helpers.log(st, '赌场里的敌人不再装作若无其事，全部朝泉源持有者扑来。');
+        p6fUnresignedPunish(st);
+        E.helpers.endGame(st, 'win', '你带着时运泉源冲出了赌场；没撤退的人被留在了里面。（→R1）');
       }
     };
     P6F.hooks.investigatorResigned = function (st, payload) {
@@ -8590,6 +8612,10 @@ if (!ok) {
         E.helpers.advanceAct(st);
       } else if (st.act.stage === 2 && st.flags.p6WellspringHolder === p.id) {
         E.helpers.advanceAct(st);
+      } else if (st.act.stage === 3 && st.flags.p6WellspringHolder === p.id) {
+        /* 88008 背面：泉源持有者撤退 → 其余未撤退者被击败并各受 1 点物理创伤（→R1）。 */
+        p6fUnresignedPunish(st);
+        E.helpers.endGame(st, 'win', '你带着时运泉源冲出了赌场；没撤退的人被留在了里面。（→R1）');
       }
     };
     /* 触发游戏地点能力后：从时运泉源移除线索（得资源则 2）。 */
@@ -9577,7 +9603,7 @@ if (!ok) {
           can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : (s.flags.p6WellspringTaken ? '已被取走' : null); },
           use: function (s, iv) {
             p6fTakeWellspring(s, iv);
-            if (s.act.stage === 1) E.helpers.advanceAct(s);
+            if (s.act.stage === 1 || s.act.stage === 2) E.helpers.advanceAct(s);
             return { text: '取得时运泉源' };
           }
         });
