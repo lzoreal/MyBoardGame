@@ -1072,7 +1072,7 @@
     Object.keys(FARM).forEach(function (k) { AF[L(k)] = FARM[k]; });
     var FIELD_CODES = ['10636', '10637', '10638', '10639', '10640'];
     var ENEMY_DEFS = {
-      '10643': ['类熊混种', 6, 5, 3, 2, 2, '生物. 怪物. 突变. 精英', { hunter: 1, massive: 1, retaliate: 1, elite: 1, prey: 'lead', healthBonusPerInvestigator: 3 }],
+      '10643': ['类熊混种', 6, 5, 3, 3, 2, '生物. 怪物. 突变. 精英', { hunter: 1, massive: 1, retaliate: 1, elite: 1, prey: 'lead', healthBonusPerInvestigator: 3 }],
       '10644a': ['易羽混种 A', 3, 2, 4, 0, 1, '生物. 怪物. 突变', { aloof: 1, patrol: 1 }],
       '10644b': ['易羽混种 B', 3, 2, 4, 0, 1, '生物. 怪物. 突变', { aloof: 1, patrol: 1 }],
       '10644c': ['易羽混种 C', 3, 2, 4, 0, 1, '生物. 怪物. 突变', { aloof: 1, patrol: 1 }],
@@ -1086,16 +1086,28 @@
       '10648': ['蜿蜒混种', 2, 3, 2, 0, 2, '生物. 怪物. 突变', { aloof: 1, patrol: 1 }]
     };
     var ENEMY_KEYS = Object.keys(ENEMY_DEFS);
+    var SPAWN_TEXT = {
+      '10644a': 'Outer Fields (east)', '10644b': 'Outer Fields (south)', '10644c': 'Outer Fields (west)',
+      '10645a': 'Outer Fields (north)', '10645b': 'Outer Fields (east)', '10645c': 'Outer Fields (south)',
+      '10646': 'Outer Fields location with the fewest enemies',
+      '10647a': 'Outer Fields (north)', '10647b': 'Outer Fields (east)', '10647c': 'Outer Fields (west)',
+      '10648': 'Outer Fields location with the most enemies'
+    };
     Object.keys(ENEMY_DEFS).forEach(function (code) {
-      var d = ENEMY_DEFS[code], kw = d[6];
+      var d = ENEMY_DEFS[code], kw = d[7];
       E.ENEMIES[P + 'e_' + code] = {
         name: d[0], cardId: code, health: d[1], fight: d[2], evade: d[3], damage: d[4], horror: d[5],
         traits: d[6], hunter: !!kw.hunter, massive: !!kw.massive, retaliate: !!kw.retaliate,
         elite: !!kw.elite, aloof: !!kw.aloof, alert: !!kw.alert,
+        unique: code === '10643', victory: code === '10643' ? 2 : 0,
+        spawn: SPAWN_TEXT[code] || null,
         healthBonusPerInvestigator: kw.healthBonusPerInvestigator || 0, prey: kw.prey || null,
         patrolTarget: function () { return [FH]; }
       };
     });
+    /* 让审计/页面看到与 E.ENEMIES 完全一致的官方卡面数据。 */
+    sc.enemies = {};
+    Object.keys(ENEMY_DEFS).forEach(function (code) { sc.enemies[code] = E.ENEMIES[P + 'e_' + code]; });
 
     sc.name = '最长一夜';
     sc.start = FH;
@@ -1142,7 +1154,7 @@
         '10634': [1, 3], '10635': [1, 3], '10636': [3, 2], '10637': [3, 2],
         '10638': [2, 3], '10639': [2, 3], '10640': [2, 3]
       };
-      addLocation(st, FH, { name: '农舍', clues: 2, shroud: 4, traits: '圣所', x: 58, y: 50, cluesPerInvestigator: true });
+      addLocation(st, FH, { name: '农舍', clues: 2, shroud: 4, traits: '圣所', x: 58, y: 50, cluesPerInvestigator: true, attachments: { playerCards: false, traps: false, decoys: false } });
       var afPos = {};
       afPos[L('10635')] = { x: 58, y: 28 };
       afPos[L('10631')] = { x: 25, y: 50 };
@@ -1192,6 +1204,24 @@
       }
       processSetupQueue(st);
       log(st, '夜幕落下。类熊混种出现在西面农田，农舍里的病俘开始哭泣。');
+    };
+    /* 10630 农舍：不能有玩家卡牌附属、陷阱、诱饵（静态声明供审计与页面读取）。 */
+    if (sc.locations && sc.locations[FH]) {
+      sc.locations[FH].attachments = { playerCards: false, traps: false, decoys: false };
+    }
+    /* 10643 类熊混种：移动时所有[[外围农田]]彼此视为相连。 */
+    sc.hooks = sc.hooks || {};
+    sc.hooks.enemyWouldMove = function (st, req) {
+      if (!req || !req.enemy || String(req.enemy.cardId) !== '10643' || !req.enemy.fieldConnected) return;
+      var from = loc(st, req.from);
+      if (!from || !from.fieldCode) return;
+      var cands = (st.players || []).filter(function (p) {
+        var here = p && !p.defeated && !p.resigned && p.location && loc(st, p.location);
+        return here && loc(st, p.location).fieldCode;
+      });
+      if (!cands.length) return;
+      cands.sort(function (a, b) { return distance(st, req.from, a.location) - distance(st, req.from, b.location); });
+      if (cands[0].location !== req.from) req.to = cands[0].location;
     };
 
     function offerEnemyPeek(st, cards) {
@@ -1703,7 +1733,7 @@
       log(st, '着火了！火焰附着在' + (loc(st, target) ? loc(st, target).name : target) + '。');
     });
     sc.encounters = [
-      { key: 'oa_t_10626_10649', name: '无尽夜晚', effect: 'lnEndlessNight', text: '险境：在议程放1毁灭（改为病俘受伤），或对病俘造成2伤害，或受3直接伤害与3直接恐惧。' },
+      { key: 'oa_t_10626_10649', name: '无尽夜晚', effect: 'lnEndlessNight', peril: true, text: '险境。选择一项：从议程移除1个毁灭；对病俘造成2点伤害；或承受3点直接伤害与3点直接恐惧。' },
       { key: 'oa_t_10626_10650', name: '入侵', effect: 'lnIncursion', text: '敏捷(X=毁灭一半)：每差1点，依次重整离农庄最近的突变敌人并令其移动交战攻击。' },
       { key: 'oa_t_fire', name: '着火了！', effect: 'lnFire', text: '显现：附着到最近没有火焰的地点。回合结束时此地每张有生命的卡受到1点直接伤害。行动：敏捷(4)丢弃。' }
     ];

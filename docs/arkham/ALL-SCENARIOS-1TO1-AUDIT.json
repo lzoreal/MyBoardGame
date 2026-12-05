@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T02:23:39.848Z",
+  "generatedAt": "2026-12-05T02:39:02.467Z",
   "scripts": 71,
   "failedScripts": [],
   "official": 153,
@@ -13,17 +13,17 @@
   "officialManual": 153,
   "tiers": {
     "A-已深审(待实测确认)": 86,
-    "A-自动无红旗": 4,
+    "A-自动无红旗": 5,
     "C-中风险": 21,
     "B-轻风险": 13,
-    "D-高风险": 27,
+    "D-高风险": 26,
     "B-单红旗": 2
   },
   "totals": {
-    "flags": 713,
-    "ruleGaps": 432,
+    "flags": 677,
+    "ruleGaps": 429,
     "mismatch": 21,
-    "keyword": 260,
+    "keyword": 227,
     "process": 0,
     "missingVictory": 0,
     "victoryComparable": false
@@ -1269,190 +1269,8 @@
       "flags": {
         "mismatch": [],
         "missingVictory": [],
-        "keywordGaps": [
-          {
-            "id": "10643",
-            "name": "类熊混种",
-            "keyword": "反击"
-          },
-          {
-            "id": "10643",
-            "name": "类熊混种",
-            "keyword": "庞大"
-          },
-          {
-            "id": "10643",
-            "name": "类熊混种",
-            "keyword": "猎物|Prey"
-          },
-          {
-            "id": "10644a",
-            "name": "易羽混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10644a",
-            "name": "易羽混种",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "10644a",
-            "name": "易羽混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10644b",
-            "name": "易羽混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10644b",
-            "name": "易羽混种",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "10644b",
-            "name": "易羽混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10644c",
-            "name": "易羽混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10644c",
-            "name": "易羽混种",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "10644c",
-            "name": "易羽混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10645a",
-            "name": "狼形混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10645a",
-            "name": "狼形混种",
-            "keyword": "反击"
-          },
-          {
-            "id": "10645a",
-            "name": "狼形混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10645b",
-            "name": "狼形混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10645b",
-            "name": "狼形混种",
-            "keyword": "反击"
-          },
-          {
-            "id": "10645b",
-            "name": "狼形混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10645c",
-            "name": "狼形混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10645c",
-            "name": "狼形混种",
-            "keyword": "反击"
-          },
-          {
-            "id": "10645c",
-            "name": "狼形混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10646",
-            "name": "山羊混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10646",
-            "name": "山羊混种",
-            "keyword": "警戒"
-          },
-          {
-            "id": "10646",
-            "name": "山羊混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10647a",
-            "name": "马状混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10647a",
-            "name": "马状混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10647b",
-            "name": "马状混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10647b",
-            "name": "马状混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10647c",
-            "name": "马状混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10647c",
-            "name": "马状混种",
-            "keyword": "巡逻"
-          },
-          {
-            "id": "10648",
-            "name": "蠕滑混种",
-            "keyword": "生成"
-          },
-          {
-            "id": "10648",
-            "name": "蠕滑混种",
-            "keyword": "冷漠"
-          },
-          {
-            "id": "10648",
-            "name": "蠕滑混种",
-            "keyword": "巡逻"
-          }
-        ],
-        "ruleGaps": [
-          {
-            "id": "10630",
-            "name": "农庄",
-            "kind": "地点附属字段缺失"
-          },
-          {
-            "id": "10649",
-            "name": "无尽夜晚",
-            "kind": "Peril未接线"
-          },
-          {
-            "id": "10649",
-            "name": "无尽夜晚",
-            "kind": "Peril未接线"
-          }
-        ],
+        "keywordGaps": [],
+        "ruleGaps": [],
         "processGaps": []
       },
       "test": true,
@@ -1472,9 +1290,9 @@
           "treacheries": 2
         }
       },
-      "flagsCount": 36,
+      "flagsCount": 0,
       "hard": 0,
-      "tier": "D-高风险"
+      "tier": "A-自动无红旗"
     },
     {
       "id": "10651",

@@ -289,6 +289,28 @@ console.log('\n== 10626 最长一夜 ==');
   E.SCENARIOS.oa_10626.hooks.choiceResolved(capSt3, { choice: 'trauma' });
   eq('病俘被击败为R3', capSt3.resolution.key, 'R3');
   eq('R3要求随机基础疯狂', capSt3.flags.fhvRandomMadness, true);
+
+  /* 卡面逐条：10630 附属限制 / 10643 独特胜利 / 10649 险境与移除毁灭 / 相邻农田。 */
+  const bear = st.enemies.find((x) => x.cardId === '10643');
+  ok('农舍声明不能放附属、陷阱、诱饵', st.locations.oa_10626_10630.attachments
+    && st.locations.oa_10626_10630.attachments.playerCards === false
+    && st.locations.oa_10626_10630.attachments.traps === false
+    && st.locations.oa_10626_10630.attachments.decoys === false);
+  eq('类熊混种 3 伤害且关键词生效', [bear.damage, bear.hunter ? 1 : 0, bear.massive ? 1 : 0, bear.retaliate ? 1 : 0].join('/'), '3/1/1/1');
+  eq('类熊混种独特且胜利2', [bear.unique ? 1 : 0, bear.victory].join('/'), '1/2');
+  ok('敌方卡面带官方生成与巡逻', ['10643', '10644a', '10646', '10648'].every(function (code) {
+    const d = E.ENEMIES['oa_10626_e_' + code];
+    return d && typeof d.patrolTarget === 'function' && (code === '10643' || !!d.spawn);
+  }));
+  const peril = E.SCENARIOS.oa_10626.encounters.find((c) => c.effect === 'lnEndlessNight');
+  eq('无尽夜晚险境已接线', !!peril.peril, true);
+  ok('无尽夜晚文本为从议程移除毁灭', /移除1个毁灭/.test(peril.text));
+  st.inv.location = st.flags.lnFieldDirs.e;
+  bear.location = st.flags.lnFieldDirs.w;
+  bear.engaged = false;
+  const bearMove = { enemy: bear, from: bear.location, to: 'oa_10626_10630', blocked: false };
+  E.SCENARIOS.oa_10626.hooks.enemyWouldMove(st, bearMove);
+  eq('类熊移动时从西面农田直接跨到东面农田', bearMove.to, st.flags.lnFieldDirs.e);
 }
 
 console.log('\n== 页面接入 ==');
