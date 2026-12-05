@@ -6441,11 +6441,14 @@ window.ArkhamEngine = (function () {
     if (healed > 0) log(state, (inv.name || '调查员') + ' 治愈 ' + healed + ' 点' + (kind === 'damage' ? '伤害' : '恐惧'));
     return healed;
   }
-  /* 警戒等级（alarm level）：财富与愚行等剧本按调查员记录，0 起步，无上限。 */
+  /* 警戒等级（alarm level）：财富与愚行等剧本按调查员记录，官方规则 1–10。 */
+  function clampAlarm(n) {
+    return Math.min(10, Math.max(1, Number(n) || 0));
+  }
   function raiseAlarm(state, inv, amount) {
     if (!inv) return 0;
     var add = Math.max(0, Number(amount == null ? 1 : amount) || 0);
-    inv.alarmLevel = Math.max(0, (Number(inv.alarmLevel) || 0) + add);
+    inv.alarmLevel = clampAlarm((Number(inv.alarmLevel) || 1) + add);
     if (add > 0) log(state, (inv.name || '调查员') + '的警戒等级提升 ' + add + '（当前 ' + inv.alarmLevel + '）');
     runScenarioHook(state, 'alarmRaised', { inv: inv, amount: add, level: inv.alarmLevel });
     runHooks('alarmRaised', state, { inv: inv, amount: add, level: inv.alarmLevel });
@@ -6454,7 +6457,7 @@ window.ArkhamEngine = (function () {
   function reduceAlarm(state, inv, amount) {
     if (!inv) return 0;
     var cut = Math.max(0, Number(amount == null ? 1 : amount) || 0);
-    inv.alarmLevel = Math.max(0, (Number(inv.alarmLevel) || 0) - cut);
+    inv.alarmLevel = clampAlarm((Number(inv.alarmLevel) || 1) - cut);
     if (cut > 0) log(state, (inv.name || '调查员') + '的警戒等级降低 ' + cut + '（当前 ' + inv.alarmLevel + '）');
     return inv.alarmLevel;
   }
@@ -6561,7 +6564,7 @@ window.ArkhamEngine = (function () {
     hasAction: (type) => !!ACTION_HANDLERS[type],
     cancelAllowed: cancelAllowed, canSpendClues: canSpendClues, canHeal: canHeal,
     healInvestigator: healInvestigator, enemyAttackAllowed: enemyAttackAllowed,
-    raiseAlarm: raiseAlarm, reduceAlarm: reduceAlarm, highestAlarm: highestAlarm, alarmHalf: alarmHalf,
+    raiseAlarm: raiseAlarm, reduceAlarm: reduceAlarm, highestAlarm: highestAlarm, alarmHalf: alarmHalf, clampAlarm: clampAlarm,
     locationFlipAllowed: locationFlipAllowed, cosmosRelink: cosmosRelink, cosmosPlace: cosmosPlace,
     registerContent: registerContent, registerCardEffect: registerCardEffect,
     registerAction: registerAction, registerHook: registerHook,
@@ -6577,7 +6580,7 @@ window.ArkhamEngine = (function () {
       finishInvestigationPhase: finishInvestigationPhase,
       runUpkeep: upkeep,
       defeatInvestigator: applyInvestigatorDefeat,
-      raiseAlarm: raiseAlarm, reduceAlarm: reduceAlarm, highestAlarm: highestAlarm, alarmHalf: alarmHalf }
+      raiseAlarm: raiseAlarm, reduceAlarm: reduceAlarm, highestAlarm: highestAlarm, alarmHalf: alarmHalf, clampAlarm: clampAlarm }
   };
 })();
 

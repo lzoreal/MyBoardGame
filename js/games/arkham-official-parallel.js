@@ -7644,8 +7644,34 @@ if (!ok) {
     var P6F_TASK1 = ['vent', 'highRoller', 'isamara', 'uniform', 'keys', 'cleaned'];
     var P6F_TASK2 = ['medallion', 'observed', 'sigil', 'schematic', 'guard', 'outOfSight', 'decoy', 'mesmerized'];
     function p6fAlarm(st, inv, n) {
-      return E.helpers.raiseAlarm(st, inv, n);
+      var l = E.helpers.raiseAlarm(st, inv, n);
+      p6fRefreshAloof(st);
+      return l;
     }
+    /* 官方：警戒 ≥6 的调查员所在地点的每名赌场敌人失去冷漠（降回 5 会恢复）。 */
+    function p6fRefreshAloof(st) {
+      (st.enemies || []).forEach(function (e) {
+        if (!e || !p6fCasino(e)) return;
+        if (e.p6BaseAloof === undefined) e.p6BaseAloof = !!e.aloof;
+        if (!e.p6BaseAloof) { e.aloof = false; return; }
+        var loud = (st.players || []).some(function (p) {
+          return !p.defeated && !p.resigned && p.location === e.location && (Number(p.alarmLevel) || 0) >= 6;
+        });
+        e.aloof = !loud;
+      });
+    }
+    /* 88023 强制：调查员被淘汰（击败或撤退）时，其线索改放在「盯梢」上。 */
+    function p6fStakeoutClues(st, inv) {
+      var sa = (st.storyAssets || []).filter(function (a) { return a.key === 'p6Stakeout'; })[0];
+      if (!sa || !inv || !(Number(inv.clues) > 0)) return;
+      sa.clues = (Number(sa.clues) || 0) + (Number(inv.clues) || 0);
+      E.helpers.log(st, (inv.name || '调查员') + ' 的 ' + inv.clues + ' 点线索放在「盯梢」上。');
+      inv.clues = 0;
+    }
+    P6F.hooks.investigatorDefeated = function (st, payload) {
+      var p = payload && (payload.inv || payload.investigator);
+      if (p) p6fStakeoutClues(st, p);
+    };
     function p6fWellspringClues(st) {
       return Math.max(0, Number(st.flags.p6WellspringClues) || 0);
     }
@@ -8197,9 +8223,11 @@ if (!ok) {
           if (extra !== id) E.enterAssetInPlay(st, p, extra, { free: true, source: 'role' });
         }
       });
-      /* 伊莎玛拉（驻唱）在百家乐，不显眼面。 */
-      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6IsamaraLounge'; });
-      st.storyAssets.push({ key: 'p6IsamaraLounge', cardId: '88032', name: '伊莎玛拉·奥多涅斯（驻唱）', location: P6FL.baccarat, story: true });
+      /* 伊莎玛拉（驻唱）在百家乐，不显眼面；「盯梢」放在赌场大厅旁。 */
+      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6IsamaraLounge' && a.key !== 'p6Stakeout'; });
+      st.storyAssets.push({ key: 'p6IsamaraLounge', cardId: '88032', name: '伊莎玛拉·奥多涅斯（驻唱）', location: P6FL.baccarat, clues: 0, story: true });
+      st.storyAssets.push({ key: 'p6Stakeout', cardId: '88023', name: '盯梢 The Stakeout', location: P6FL.floorB, clues: 0, story: true, global: true });
+      st.flags.p6IsamaraConvinced = false;
       st.flags.p6IsamaraTaken = false;
       st.flags.p6IsamaraMesmerized = false;
       st.flags.p6OutOfSight = false;
@@ -8226,9 +8254,46 @@ if (!ok) {
         return !(/88034/.test(String(e.key || '')) || e.p6UniformCard);
       });
       p6fSetupPart2(st, { wellspringClues: Number(st.flags.p6WellspringClues) || 7, cleaned: st.flags.p6CleanedHouse });
-      (st.players || []).forEach(function (p) { p.alarmLevel = Number(alarmById[p.id]) || 0; });
-      if (st.flags.p6Tasks.convinced) {
+      (st.players || []).forEach(function (p) { p.alarmLevel = E.helpers.clampAlarm ? E.helpers.clampAlarm(alarmById[p.id] || 1) : (Number(alarmById[p.id]) || 1); });
+      /* 检查点：说服过她 → 翻到船员面放交谊厅；否则放在一旁。 */
+      st.storyAssets = (st.storyAssets || []).filter(function (a) {
+        return a.key !== 'p6IsamaraLounge' && a.key !== 'p6IsamaraCrew';
+      });
+      if (st.flags.p6IsamaraConvinced || (st.flags.p6Tasks || {}).isamara) {
+        st.flags.p6IsamaraConvinced = true;
+        p6fTask(st, 'isamara', true);
         st.storyAssets.push({ key: 'p6IsamaraCrew', cardId: '88032b', name: '伊莎玛拉（船员）', location: P6FL.lounge, story: true });
+      }
+      /* 检查点：藏匿的资产回到各自主人手里。 */
+      (st.flags.p6Stash || []).forEach(function (s) {
+        var owner = (st.players || []).filter(function (p) { return p.id === s.owner; })[0];
+        var card = s.card;
+        if (!owner || !card) return;
+        owner.hand = owner.hand || [];
+        if (owner.hand.indexOf(card) < 0) owner.hand.push(card);
+      });
+      st.flags.p6Stash = [];
+      /* 结算 2：每有 1 点线索在「盯梢」上，团队把所有人警戒 -1。 */
+      var stake = (st.storyAssets || []).filter(function (a) { return a.key === 'p6Stakeout'; })[0];
+      if (stake) {
+        var n = Math.max(0, Number(stake.clues) || 0);
+        for (var i = 0; i < n; i++) {
+          (st.players || []).forEach(function (p) { E.helpers.reduceAlarm(st, p, 1); });
+        }
+        if (n > 0) E.helpers.log(st, '盯梢上的 ' + n + ' 点线索：每人警戒降低 ' + n + '。');
+        stake.key = 'p6Heist';
+        stake.cardId = '88023b';
+        stake.name = '劫案 The Heist';
+        stake.clues = 0;
+      }
+      /* 结算 2：任一调查员创伤合计 ≥6 → 需要休息，第二部分议程 2a 放 1 点毁灭。 */
+      var rest = (st.players || []).some(function (p) {
+        return ((Number(p.damage) || 0) + (Number(p.horror) || 0)) >= 6;
+      });
+      if (rest) {
+        st.flags.p6NeedRest = true;
+        E.helpers.addDoom(st, 1);
+        E.helpers.log(st, '记住：「调查员需要时间休息」——议程 2a 放 1 点毁灭。');
       }
       (st.players || []).forEach(function (p) { p.location = P6FL.floor; });
       E.helpers.log(st, '检查点：赌场换成忙碌之夜，管制区入场，金库门与遗物室开放。');
@@ -8330,9 +8395,11 @@ if (!ok) {
       if (E.helpers.shuffle) E.helpers.shuffle(st.encounter.deck);
       E.helpers.log(st, '遭遇弃牌堆与时运之选遭遇组已洗入遭遇牌堆。');
     };
+    /* 警戒 ≥6 的即时效果：每名赌场敌人在「警戒 6+ 调查员所在地点」失去冷漠。 */
     /* 议程强制：敌人阶段开始，与 ready 赌场敌人同地点 → +1；击败赌场敌人 → +1。 */
     P6F.hooks.enemyPhaseStart = function (st) {
       if (st.phase === 'ended') return;
+      p6fRefreshAloof(st);
       (st.enemies || []).forEach(function (e) {
         if (!p6fCasino(e) || e.exhausted) return;
         p6fAt(st, e.location).forEach(function (p) { p6fAlarm(st, p, 1); });
@@ -8344,7 +8411,7 @@ if (!ok) {
       if (!e || st.phase === 'ended') return;
       var who = (st.players || []).filter(function (p) { return p.id === (payload && payload.inv); })[0];
       if (who && p6fCasino(e)) p6fMuscleReaction(st, who, e);
-      if (p6fCasino(e) && !e.unique) {
+      if (p6fCasino(e)) {
         if (who) p6fAlarm(st, who, 1);
       }
       if (/88034a/.test(String(e.key || '')) && !st.flags.p6BossUnleashed) {
@@ -8358,6 +8425,14 @@ if (!ok) {
       if (!payload || st.phase === 'ended') return;
       var stage = Number(payload.stage) || 0;
       if (stage === 1) {
+        if (st.flags.p6Part1 && !st.flags.p6Part1Done) {
+          /* 第一部分议程 1 翻面 = 结算 1：没撤退的人警戒 +2，直接进检查点。 */
+          st.flags.p6Resolution = 1;
+          (st.players || []).forEach(function (p) { if (p && !p.resigned) p6fAlarm(st, p, 2); });
+          E.helpers.log(st, '你们被“请”出了赌场：没撤退的人警戒 +2。');
+          P6F.enterPart2(st);
+          return;
+        }
         if (p6fRes(st) >= 10 * Math.max(1, p6fLiving(st).length)) {
           st.flags.p6CleanedHouse = true;
           p6fTask(st, 'cleaned', true);
@@ -8415,6 +8490,7 @@ if (!ok) {
       if (!payload || st.phase === 'ended') return;
       var stage = Number(payload.stage) || 0;
       if (st.flags.p6Part1 && !st.flags.p6Part1Done && (stage === 1 || Number(payload.from) === 1)) {
+        st.flags.p6Resolution = st.flags.p6Resolution || 2;
         P6F.enterPart2(st); return;
       }
       if (stage === 1) {
@@ -8450,6 +8526,7 @@ if (!ok) {
     P6F.hooks.investigatorResigned = function (st, payload) {
       var p = payload && payload.inv;
       if (!p || st.phase === 'ended') return;
+      p6fStakeoutClues(st, p);
       if (st.act.stage === 1 && p6fLiving(st).length === 0) {
         E.helpers.advanceAct(st);
       } else if (st.act.stage === 2 && st.flags.p6WellspringHolder === p.id) {
@@ -8493,6 +8570,7 @@ if (!ok) {
     P6F.hooks.alarmRaised = function (st, payload) {
       var inv = payload && payload.inv;
       if (!inv) return;
+      p6fRefreshAloof(st);
       var boss = p6fBoss(st);
       if (boss && Number(inv.alarmLevel) >= 5) boss.hunter = true;
       (st.enemies || []).forEach(function (e) {
@@ -8608,6 +8686,23 @@ if (!ok) {
       var data = payload && payload.data;
       if (!data || !data.kind) return;
       var pick = Array.isArray(payload.choice) ? payload.choice[0] : payload.choice;
+      if (data.kind === 'p6Stash') {
+        var si = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        var m = /^p6stash:(\d+)$/.exec(String(pick || ''));
+        if (!si || !m) return;
+        var c = (data.cands || [])[Number(m[1])];
+        if (!c) return;
+        if (c.where === 'play') {
+          si.assets = (si.assets || []).filter(function (a) { return a !== c.card; });
+        } else {
+          si.hand = (si.hand || []).filter(function (h) { return h !== c.card; });
+        }
+        st.flags.p6Stash = st.flags.p6Stash || [];
+        st.flags.p6Stash.push({ owner: si.id, card: c.card });
+        si.p6fStashRound = st.round;
+        E.helpers.log(st, (si.name || '调查员') + ' 把 1 件资产面朝下藏进赌场大厅底下。');
+        return;
+      }
       if (data.kind === 'p6fPower') {
         var pub = pick === 'public';
         var cleared = 0;
@@ -8752,6 +8847,16 @@ if (!ok) {
           pi.threats = (pi.threats || []).filter(function (t) { return !t || t.id !== th[1]; });
           E.helpers.log(st, '灯：一张诡计被移出游戏。');
         }
+      } else if (data.kind === 'p6Mulligan') {
+        var mi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
+        if (!mi) return;
+        if (pick === 'p6mull:reroll') {
+          var md = p6fDrawIcons(st, Number(data.count) || 5);
+          E.helpers.log(st, mi.name + ' 重调一次。');
+          p6fSettleDrawn(st, mi, md, p6fHighRollerGain);
+        } else {
+          p6fSettleDrawn(st, mi, data.drawn || [], p6fHighRollerGain);
+        }
       } else if (data.kind === 'p6Vault') {
         var vi = (st.players || []).filter(function (p) { return p.id === data.invId; })[0];
         if (!vi) return;
@@ -8809,10 +8914,25 @@ if (!ok) {
     };
 
     /* ---------- 地点能力 ---------- */
-    function p6fGameResult(st, inv, cost, count, check) {
+    function p6fGameResult(st, inv, cost, count, check, allowMull) {
       if ((Number(inv.resources) || 0) < cost) return { text: '资源不足' };
       inv.resources -= cost;
       var drawn = p6fDrawIcons(st, count);
+      if (allowMull) {
+        var gain0 = check(drawn, st, inv);
+        /* 官方「可重调一次」：先看清这手，再决定要不要重抽。 */
+        var queuedM = E.helpers.queueChoice(st, {
+          id: 'p6mull-' + inv.id, kind: 'custom', inv: inv.id, invName: inv.name,
+          title: '重调一次',
+          text: '这手牌当前可赢 ' + gain0 + ' 资源。是否弃掉这 5 张、重抽一次？',
+          options: [{ key: 'p6mull:keep', label: '保留这手' }, { key: 'p6mull:reroll', label: '重调一次' }],
+          data: { kind: 'p6Mulligan', invId: inv.id, drawn: drawn, count: count }
+        });
+        if (queuedM) return { text: '翻 5 张，可选择重调一次' };
+      }
+      return p6fSettleDrawn(st, inv, drawn, check);
+    }
+    function p6fSettleDrawn(st, inv, drawn, check) {
       var gain = check(drawn, st, inv);
       /* 88031「骗子」：检查游戏图标时横置，可 +1 警戒改写一张图标，或 -1 警戒。 */
       var grit = p6fRoleInst(inv, '88031');
@@ -8836,21 +8956,38 @@ if (!ok) {
       }
       return p6fGameSettle(st, inv, gain);
     }
+    /* 高注赌桌的成手判定：全同花 / 顺子 / 同点数 4 张。 */
+    function p6fHighRollerGain(drawn) {
+      var ranks = p6fRanks(drawn);
+      return p6fSameSuit(drawn) || (ranks.length === 5 && p6fSequential(ranks)) || p6fSameRankCount(ranks, 4) ? 8 : 0;
+    }
     function p6fGameSettle(st, inv, gain) {
       var g = Number(gain) || 0;
-      if (g > 0) {
-        inv.resources += g;
-        inv.p6fGainedResource = true;
-        E.helpers.log(st, inv.name + ' 赢得 ' + g + ' 资源。');
-        return { text: '赢得 ' + g + ' 资源', gained: g };
-      }
-      return { text: '这手牌没有赢' };
+      var medallionGame = !!st.flags.p6GameMedallion;
+      if (medallionGame) delete st.flags.p6GameMedallion;
+      if (!g) return { text: '这手牌没有赢' };
+      inv.resources += g;
+      inv.p6fGainedResource = true;
+      E.helpers.log(st, inv.name + ' 赢得 ' + g + ' 资源。');
+      /* 88014b：赢得 8 资源即记住「赢得邪教徒徽章」。 */
+      if (medallionGame) p6fTask(st, 'medallion', true);
+      return { text: '赢得 ' + g + ' 资源', gained: g };
     }
     function p6fIconText(icon) {
       var suit = { h: '♥', d: '♦', c: '♣', s: '♠' }[(icon && icon.suit) || ''] || '?';
       var rank = Number((icon && icon.rank) || 0);
       var label = rank === 14 ? 'A' : rank === 13 ? 'K' : rank === 12 ? 'Q' : rank === 11 ? 'J' : String(rank);
       return label + suit;
+    }
+    /* 88009「藏匿资产」的候选：场上资产 + 手牌里的资产卡。 */
+    function p6fStashCands(inv) {
+      var out = [];
+      (inv.assets || []).forEach(function (a) { out.push({ where: 'play', card: a }); });
+      (inv.hand || []).forEach(function (h) {
+        var cd = E.CARDS[h];
+        if (cd && cd.type === 'asset') out.push({ where: 'hand', card: h });
+      });
+      return out;
     }
     function p6fGrifterBest(drawn, check, st, inv) {
       var best = { gain: check(drawn, st, inv), idx: -1, icon: (drawn[0] && drawn[0].icon) || { suit: 'c', rank: 10 } };
@@ -8926,17 +9063,35 @@ if (!ok) {
           }
         });
         if (id === P6FL.floorB) {
+          /* 88009 平静之夜：把「手牌或场上」的一件资产面朝下藏到赌场大厅底下（每回合一次）。 */
           list.push({
-            label: '行动：把手牌/场上的资产面朝下藏进赌场大厅（每回合一次）', cost: 1,
-            can: function (s, iv) { return iv.p6fStashRound === s.round ? '本回合已藏过' : null; },
+            label: '行动：把一件资产面朝下藏进赌场大厅（手牌或场上，每回合一次）', cost: 1,
+            can: function (s, iv) {
+              if (iv.p6fStashRound === s.round) return '本回合已藏过';
+              if (!p6fStashCands(iv).length) return '没有可藏的资产';
+              return null;
+            },
             use: function (s, iv) {
-              var asset = (iv.assets || [])[0];
-              if (!asset) return { text: '没有可藏的资产' };
-              s.flags.p6Stash = s.flags.p6Stash || [];
-              s.flags.p6Stash.push(asset);
-              iv.assets = iv.assets.filter(function (a) { return a !== asset; });
-              iv.p6fStashRound = s.round;
-              return { text: '资产已藏好' };
+              var cands = p6fStashCands(iv);
+              if (!cands.length) return { text: '没有可藏的资产' };
+              if (cands.length === 1) {
+                if (cands[0].where === 'play') iv.assets = (iv.assets || []).filter(function (a) { return a !== cands[0].card; });
+                else iv.hand = (iv.hand || []).filter(function (h) { return h !== cands[0].card; });
+                s.flags.p6Stash = s.flags.p6Stash || [];
+                s.flags.p6Stash.push({ owner: iv.id, card: cands[0].card });
+                iv.p6fStashRound = s.round;
+                return { text: '资产已藏好' };
+              }
+              var queued = E.helpers.queueChoice(s, {
+                id: 'p6stash-' + iv.id, kind: 'custom', inv: iv.id, invName: iv.name,
+                title: '藏匿资产', text: '选一件手牌或场上的资产，面朝下藏进赌场大厅。',
+                options: cands.slice(0, 6).map(function (c, i) {
+                  var nm = (E.CARDS[c.card] || {}).name || String(c.card);
+                  return { key: 'p6stash:' + i, label: nm + (c.where === 'hand' ? '（手牌）' : '（场上）') };
+                }),
+                data: { kind: 'p6Stash', invId: iv.id, cands: cands.slice(0, 6) }
+              });
+              return { text: queued ? '选择要藏的资产' : '资产已藏好' };
             }
           });
         }
@@ -9038,26 +9193,45 @@ if (!ok) {
           }
         });
       }
-      if (id === P6FL.high || id === P6FL.highB) {
+      if (id === P6FL.highB) {
+        /* 88014 平静之夜：若此处无线索，花 4 资源——记住「扮演高额赌客」，再翻 5 张（可重调一次）。 */
         list.push({
-          label: '行动：高注赌桌（花 4 资源，翻 5 张）', cost: 1,
-          can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : null; },
+          label: '行动：扮演高额赌客（若此处无线索，花 4 资源，翻 5 张）', cost: 1,
+          can: function (s, iv) {
+            if ((Number(loc.clues) || 0) > 0) return '这里还有线索';
+            if ((Number(iv.resources) || 0) < 4) return '资源不足 4';
+            return null;
+          },
           use: function (s, iv) {
-            if ((Number(iv.resources) || 0) < 4) return { text: '资源不足' };
-            var r = p6fGameResult(s, iv, 4, 5, function (drawn) {
-              var ranks = p6fRanks(drawn);
-              return p6fSameSuit(drawn) || (ranks.length === 5 && p6fSequential(ranks)) || p6fSameRankCount(ranks, 4) ? 8 : 0;
-            });
-            if (id === P6FL.highB && r.gained) p6fTask(s, 'medallion', true);
+            if ((Number(loc.clues) || 0) > 0) return { text: '这里还有线索' };
+            p6fTask(s, 'highRoller', true);
+            return p6fGameResult(s, iv, 4, 5, p6fHighRollerGain, true);
+          }
+        });
+      }
+      if (id === P6FL.high) {
+        /* 88014b 忙碌之夜：花 4 资源翻 5 张（可重调一次）；成手则得 8 资源并记住「赢得邪教徒徽章」。 */
+        list.push({
+          label: '行动：高注赌桌（花 4 资源，翻 5 张，可重调一次）', cost: 1,
+          can: function (s, iv) { return (Number(iv.resources) || 0) < 4 ? '资源不足 4' : null; },
+          use: function (s, iv) {
+            s.flags.p6GameMedallion = true;
+            var r = p6fGameResult(s, iv, 4, 5, p6fHighRollerGain, true);
+            if (r.gained) delete s.flags.p6GameMedallion;
             return r;
           }
         });
       }
-      if (id === P6FL.lounge || id === P6FL.loungeB) {
+      if (id === P6FL.loungeB) {
+        /* 88015 平静之夜：若这里没有线索，检定敏捷 3，成功记住「找到通风口」。 */
         list.push({
-          label: '行动：在交谊厅找通风口（敏捷 3）', cost: 1,
-          can: function (s) { return (Number(loc.clues) || 0) > 0 ? '这里还有线索' : (s.flags.p6VentFound ? '已找到通风口' : null); },
+          label: '行动：在交谊厅找通风口（若无线索，敏捷 3）', cost: 1,
+          can: function (s) {
+            if ((Number(loc.clues) || 0) > 0) return '这里还有线索';
+            return s.flags.p6VentFound ? '已找到通风口' : null;
+          },
           use: function (s, iv) {
+            if ((Number(loc.clues) || 0) > 0) return { text: '这里还有线索' };
             E.helpers.runTestThen(s, 'agi', 3, s.rng || Math.random, { inv: iv }, function (ok) {
               if (!ok) return;
               s.flags.p6VentFound = true;
@@ -9067,13 +9241,51 @@ if (!ok) {
             return { text: '寻找通风口' };
           }
         });
-        if (!st.flags.p6IsamaraTaken) {
+      }
+      if (id === P6FL.baccarat) {
+        /* 88032 驻唱面：谈判，检定意志 X（X=在场调查员的最高警戒），成功放 1 线索在她身上。 */
+        var isaLounge = (st.storyAssets || []).filter(function (a) { return a.key === 'p6IsamaraLounge'; })[0];
+        if (isaLounge) {
+          list.push({
+            label: '行动 谈判：说服伊莎玛拉参与劫案（意志 X）', cost: 1,
+            can: function (s, iv) {
+              var need = Math.max(1, p6fLiving(s).length);
+              if (s.flags.p6IsamaraConvinced) return '她已经答应了';
+              if ((Number(isaLounge.clues) || 0) >= need) return '线索已足够';
+              return null;
+            },
+            use: function (s, iv) {
+              var x = Math.max(1, E.helpers.highestAlarm(s, null) || 1);
+              E.helpers.runTestThen(s, 'will', x, s.rng || Math.random, { inv: iv }, function (ok) {
+                if (!ok) { E.helpers.log(s, '伊莎玛拉不愿冒险：谈判失败。'); return; }
+                isaLounge.clues = (Number(isaLounge.clues) || 0) + 1;
+                var need = Math.max(1, p6fLiving(s).length);
+                E.helpers.log(s, '伊莎玛拉身上有 ' + isaLounge.clues + ' / ' + need + ' 线索。');
+                if ((Number(isaLounge.clues) || 0) >= need) {
+                  s.flags.p6IsamaraConvinced = true;
+                  p6fTask(s, 'isamara', true);
+                  E.helpers.log(s, '记住：「伊莎玛拉同意参与劫案」。');
+                }
+              });
+              return { text: '与伊莎玛拉谈判' };
+            }
+          });
+        }
+      }
+      if (id === P6FL.lounge) {
+        /* 88032b 船员面：谈判取得控制权。 */
+        var isaCrew = (st.storyAssets || []).filter(function (a) { return a.key === 'p6IsamaraCrew'; })[0];
+        if (isaCrew && !st.flags.p6IsamaraTaken) {
           list.push({
             label: '行动 谈判：取得伊莎玛拉·奥多涅斯的控制权', cost: 1,
-            can: function () { return null; },
+            can: function (s) {
+              if (!(s.storyAssets || []).some(function (a) { return a.key === 'p6IsamaraCrew'; })) return '伊莎玛拉不在交谊厅';
+              return s.flags.p6IsamaraTaken ? '已经控制她' : null;
+            },
             use: function (s, iv) {
               s.flags.p6IsamaraTaken = true;
               if (E.enterAssetInPlay) E.enterAssetInPlay(s, iv, '88032b', { free: true, source: 'parley' });
+              s.storyAssets = (s.storyAssets || []).filter(function (a) { return a.key !== 'p6IsamaraCrew'; });
               E.helpers.log(s, (iv.name || '调查员') + ' 以谈判取得了伊莎玛拉·奥多涅斯的控制权。');
               return { text: '取得伊莎玛拉' };
             }

@@ -66,10 +66,21 @@ eq('提升 2', p0.alarmLevel, 3);
 H.reduceAlarm(st, p0, 1);
 eq('降低 1', p0.alarmLevel, 2);
 H.reduceAlarm(st, p0, 5);
-eq('不会低于 0', p0.alarmLevel, 0);
+eq('不会低于 1（官方 1–10）', p0.alarmLevel, 1);
 H.raiseAlarm(st, p0, 5);
-eq('highestAlarm', H.highestAlarm(st), 5);
+eq('highestAlarm', H.highestAlarm(st), 6);
 eq('alarmHalf 向上取整', H.alarmHalf(st, p0), 3);
+H.raiseAlarm(st, p0, 10);
+eq('不会高于 10（官方 1–10）', p0.alarmLevel, 10);
+const e35aloof = E.ENEMIES['oa_e_88001_88035a'];
+const aloofEnemy = H.spawnEnemy(st, 'oa_e_88001_88035a', p0.location);
+aloofEnemy.location = p0.location;
+p0.alarmLevel = 5;
+H.raiseAlarm(st, p0, 1);
+eq('警戒 6 时同地赌场敌人失去冷漠', aloofEnemy.aloof, false);
+H.reduceAlarm(st, p0, 2);
+SC().hooks.enemyPhaseStart(st);
+eq('警戒降回 4 恢复冷漠', aloofEnemy.aloof, true);
 
 /* 议程强制：敌人阶段开始，与 ready 赌场敌人同地点 +1；击败 +1。 */
 st = game();
@@ -79,9 +90,9 @@ const guard = H.spawnEnemy(st, 'oa_e_88001_88035a', 'oa_88001_88017');
 guard.exhausted = false;
 SC().hooks.enemyPhaseStart(st);
 eq('敌人阶段开始 +1', st.players[0].alarmLevel, 2);
-st.players[0].alarmLevel = 0;
+st.players[0].alarmLevel = 1;
 SC().hooks.enemyDefeated(st, { enemy: guard, inv: st.players[0].id });
-eq('击败赌场敌人 +1', st.players[0].alarmLevel, 1);
+eq('击败赌场敌人 +1', st.players[0].alarmLevel, 2);
 
 /* 议程 1 背面：团队资源 ≥10/人 → R1。 */
 st = game(2);
@@ -276,10 +287,11 @@ eq('盗贼已横置', thiefInst.exhausted, true);
 SC().hooks.enemyPhaseEnd(st);
 eq('阶段结束恢复逆时针', thiefFoe.patrolDir, -1);
 
-/* 伊莎玛拉：在交谊厅谈判取得控制，再用歌声逃逸赌场敌人。 */
+/* 伊莎玛拉：交谊厅（船员面）谈判取得控制，再用歌声逃逸赌场敌人。 */
 st = game();
 st.inv = st.players[0];
-const lounge = Object.keys(st.locations).map((id) => st.locations[id]).filter((l) => /交谊厅/.test(String(l.name || '')))[0];
+st.storyAssets.push({ key: 'p6IsamaraCrew', cardId: '88032b', name: '伊莎玛拉（船员）', location: 'oa_88001_88015b', story: true });
+const lounge = st.locations['oa_88001_88015b'];
 const loungeAb = SC().locationAbilitiesFor(st, lounge, st.players[0]).filter((a) => /伊莎玛拉/.test(a.label))[0];
 ok('交谊厅有伊莎玛拉谈判项', !!loungeAb);
 loungeAb.use(st, st.players[0]);
@@ -569,15 +581,15 @@ eq('古神 -5', H.tokenSkillMod(st, 'elder_thing', { alarmLevel: 0 }), -5);
 eq('邪教徒无固定修正', H.tokenSkillMod(st, 'cultist', { alarmLevel: 0 }), 0);
 eq('邪教徒额外揭示一枚', SC().revealAnotherToken(st, 'cultist', st.players[0]), true);
 eq('失败时邪教徒警戒 +1', (function () {
-  st.players[0].alarmLevel = 0;
+  st.players[0].alarmLevel = 1;
   SC().hooks.testResolved(st, { inv: st.players[0], token: 'cultist', success: false });
   return st.players[0].alarmLevel;
-})(), 1);
+})(), 2);
 eq('成功时邪教徒不加警戒', (function () {
-  st.players[0].alarmLevel = 0;
+  st.players[0].alarmLevel = 1;
   SC().hooks.testResolved(st, { inv: st.players[0], token: 'cultist', success: true });
   return st.players[0].alarmLevel;
-})(), 0);
+})(), 1);
 /* 石板失败：最近敌人靠近一次。 */
 st = game();
 st.inv = st.players[0];
@@ -593,10 +605,10 @@ st.inv = st.players[0];
 const elfOpts = SC().testTokenOptions(st, { token: 'elder_thing' }, st.players[0]);
 ok('古神给出自动成功选项', !!elfOpts && elfOpts.some((o) => o.key === 'scn:p6elf:auto'));
 const elfFlow = { token: 'elder_thing', total: 1, difficulty: 4, success: false };
-st.players[0].alarmLevel = 0;
+st.players[0].alarmLevel = 1;
 SC().testTokenChoice(st, elfFlow, st.players[0], 'scn:p6elf:auto');
 eq('古神自动成功生效', elfFlow.forceAtDifficulty, true);
-eq('古神代价警戒 +1', st.players[0].alarmLevel, 1);
+eq('古神代价警戒 +1', st.players[0].alarmLevel, 2);
 
 /* 引擎路径约定：nextStepToward 返回 { step, dist }，调用方必须取 .step。 */
 st = game();

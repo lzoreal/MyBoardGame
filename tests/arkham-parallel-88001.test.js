@@ -36,12 +36,13 @@ eq('起点在赌场大厅', p.location, 'oa_88001_88009b');
 eq('17 个地点已注册', Object.keys(st.locations).length, 17);
 ok('遗物室存在且有胜利点', !!st.locations['oa_88001_88022'] && Number(st.locations['oa_88001_88022'].victory) === 1);
 
-/* 交谊厅通风口：敏捷 3 成功后记 flag。 */
-p.location = 'oa_88001_88015b';
-st.locations['oa_88001_88015b'].inPlay = true;
-st.locations['oa_88001_88015b'].clues = 0;
+/* 交谊厅通风口：平静之夜面（88015）敏捷 3 成功后记 flag。 */
+p.location = 'oa_88001_88015';
+st.locations['oa_88001_88015'].inPlay = true;
+st.locations['oa_88001_88015'].clues = 0;
 use('找通风口');
 eq('找到通风口', st.flags.p6VentFound, true);
+p.location = 'oa_88001_88015b';
 
 /* 通风口：共同 2/人线索，开启交谊厅↔守卫室通道。 */
 p.clues = 20;
