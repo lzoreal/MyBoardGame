@@ -4838,11 +4838,16 @@ window.ArkhamEngine = (function () {
   /* 记录行动类型：供剧本读取“上一类型行动”，实现“不能连续同类行动”。 */
   function noteActionType(state, actor, action) {
     if (!actor || !action || NON_ACTION_TYPES[action.type]) return;
+    const prevType = actor.lastActionType || null;
     actor.lastActionType = action.type;
     actor.actionTypesThisTurn = (actor.actionTypesThisTurn || []).concat([action.type]).slice(-12);
     if (!actor.actionsTakenThisTurn) actor.actionsTakenThisTurn = 0;
     actor.actionsTakenThisTurn += 1;
     if (state && state.flags) state.flags.lastActionType = action.type;
+    /* 供剧本实现「同一阶段内连续两次同类型行动」的强制（如 88048）。 */
+    runScenarioHook(state, 'actionPerformed', {
+      inv: actor, type: action.type, previous: prevType, consecutive: !!prevType && prevType === action.type
+    });
   }
 
   function act(state, action, pid, rng) {

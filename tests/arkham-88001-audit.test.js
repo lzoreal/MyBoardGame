@@ -736,5 +736,32 @@ ok('Checkpoint 阿巴兰放在一旁', !(p1.enemies || []).some((e) => /88034/.t
 ok('Checkpoint 警卫在高注赌桌', (p1.enemies || []).some((e) => /88035/.test(String(e.key)) && e.location === 'oa_88001_88014b'));
 ok('Checkpoint 保安队从交谊厅生成', (p1.enemies || []).some((e) => /88037/.test(String(e.key)) && e.location === 'oa_88001_88015b'));
 
+/* 88048 次元暗影爬行者：连续两次同类型行动 → 移动一步；每回合一次。 */
+st = game();
+st.inv = st.players[0];
+st.players[0].location = 'oa_88001_88011';
+const sham = H.spawnEnemy(st, 'oa_e_88001_88048', 'oa_88001_88010');
+eq('爬行者初始在扑克室', sham.location, 'oa_88001_88010');
+SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'investigate' });
+eq('只做一次同类行动不移动', sham.location, 'oa_88001_88010');
+SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'investigate' });
+ok('连续两次同类行动后靠近一步', sham.location !== 'oa_88001_88010');
+const shamAt = sham.location;
+SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'fight' });
+SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'fight' });
+eq('同回合不会再次触发强制移动', sham.location, shamAt);
+eq('同回合换阶段也不再触发（每回合一次）', (function () {
+  st.phase = 'enemy';
+  SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'evade' });
+  SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'evade' });
+  return sham.location !== shamAt ? 'moved' : 'stay';
+})(), 'stay');
+st.round = Number(st.round) + 1;
+eq('下一回合可再次触发', (function () {
+  SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'investigate' });
+  SC().hooks.actionPerformed(st, { inv: st.players[0], type: 'investigate' });
+  return sham.location !== shamAt ? 'moved' : 'stay';
+})(), 'moved');
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

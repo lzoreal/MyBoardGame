@@ -8396,6 +8396,24 @@ if (!ok) {
       E.helpers.log(st, '遭遇弃牌堆与时运之选遭遇组已洗入遭遇牌堆。');
     };
     /* 警戒 ≥6 的即时效果：每名赌场敌人在「警戒 6+ 调查员所在地点」失去冷漠。 */
+    /* 88048 次元暗影爬行者：同一阶段内同一调查员连续两次同类型行动后，
+       ready 且未交战时朝该调查员移动一步（每回合一次）。 */
+    P6F.hooks.actionPerformed = function (st, payload) {
+      var inv = payload && payload.inv;
+      if (!inv || !payload.type) return;
+      var same = inv.p6ActType === payload.type && inv.p6ActPhase === st.phase;
+      inv.p6ActType = payload.type;
+      inv.p6ActPhase = st.phase;
+      if (!same) return;
+      var sh = (st.enemies || []).filter(function (e) { return /88048/.test(String(e.key || '')); })[0];
+      if (!sh || sh.exhausted || sh.engaged || sh.health <= 0) return;
+      if (sh.p6ShamblerRound === Number(st.round)) return;
+      var step = E.helpers.nextStepToward(st, sh.location, inv.location);
+      if (!step || !step.step) return;
+      sh.p6ShamblerRound = Number(st.round);
+      E.helpers.enterEnemyLocation(st, sh, step.step);
+      E.helpers.log(st, sh.name + ' 循着重复的动作气息靠近 ' + inv.name + '。');
+    };
     /* 议程强制：敌人阶段开始，与 ready 赌场敌人同地点 → +1；击败赌场敌人 → +1。 */
     P6F.hooks.enemyPhaseStart = function (st) {
       if (st.phase === 'ended') return;
