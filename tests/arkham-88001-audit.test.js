@@ -685,5 +685,44 @@ takeAb.use(st, st.players[0]);
 eq('取回后资产入场', (st.players[0].assets || []).some((a) => (a.cardId || a.id || a) === '01020'), true);
 eq('取回后清空面朝下记录', st.flags.p6PackageAsset, null);
 
+/* ---------- 第一部分《盯梢》 ---------- */
+function game1(n) {
+  return E.createInitial([], rng, { scenario: 'oa_88001', flags: { p6Part1: true }, investigators: n === 2 ? ['detective', 'scholar'] : undefined });
+}
+let p1 = game1();
+eq('Part I 起点赌场大厅（平静之夜面）', p1.players[0].location, 'oa_88001_88009');
+const inPlay1 = Object.keys(p1.locations).filter((id) => p1.locations[id].inPlay);
+eq('Part I 只放 7 个公共地点', inPlay1.length, 7);
+eq('Part I 公共地点名单', ['oa_88001_88009', 'oa_88001_88014', 'oa_88001_88015', 'oa_88001_88010', 'oa_88001_88011', 'oa_88001_88012', 'oa_88001_88013'].every((id) => inPlay1.includes(id)), true);
+eq('Part I 管制区全部不在场', ['oa_88001_88016', 'oa_88001_88017', 'oa_88001_88018', 'oa_88001_88019', 'oa_88001_88020', 'oa_88001_88021', 'oa_88001_88022'].some((id) => p1.locations[id].inPlay), false);
+ok('Part I 阿巴兰在高注赌桌', (p1.enemies || []).some((e) => /88034a/.test(String(e.key)) && e.location === 'oa_88001_88014'));
+const uni = (p1.enemies || []).filter((e) => e.p6UniformCard)[0];
+ok('Part I 赌场警卫在轮盘赌桌并附 88024', !!uni && uni.location === 'oa_88001_88011');
+ok('Part I 伊莎玛拉在百家乐', (p1.storyAssets || []).some((a) => a.key === 'p6IsamaraLounge' && a.location === 'oa_88001_88012'));
+eq('Part I 泉源钥匙 7 线索', p1.flags.p6WellspringClues, 7);
+eq('Part I 每人警戒 1', p1.players[0].alarmLevel, 1);
+eq('Part I 任务清空', Object.keys(p1.flags.p6Tasks || {}).length, 0);
+const uniAb = SC().locationAbilitiesFor(p1, p1.locations['oa_88001_88011'], p1.players[0]).filter((a) => /击倒带制服的员工/.test(a.label))[0];
+ok('轮盘赌桌出现击倒员工行动', !!uniAb);
+p1.players[0].stats = p1.players[0].stats || {};
+p1.players[0].stats.com = 99;
+p1.players[0].alarmLevel = 1;
+uniAb.use(p1, p1.players[0]);
+eq('击倒员工后记住制服', p1.flags.p6Tasks.uniform, true);
+eq('击倒后警卫离场', (p1.enemies || []).some((e) => e.p6UniformCard), false);
+/* 撤退全员 → 进入 Checkpoint */
+p1 = game1();
+p1.players.forEach((p) => { p.resigned = true; });
+p1.flags.p6Tasks = { uniform: true, highRoller: true, keys: true };
+SC().hooks.investigatorResigned(p1, { inv: p1.players[0] });
+eq('全员撤退后进入 Part II', p1.flags.p6Part1Done, true);
+eq('Checkpoint 后幕推进到 2', Number(p1.act.stage), 2);
+ok('Checkpoint 后忙碌之夜面入场', p1.locations['oa_88001_88009b'].inPlay && p1.locations['oa_88001_88014b'].inPlay && p1.locations['oa_88001_88015b'].inPlay);
+ok('Checkpoint 后管制区入场', p1.locations['oa_88001_88021'].inPlay && p1.locations['oa_88001_88016'].inPlay);
+eq('Checkpoint 保留 Part I 任务', p1.flags.p6Tasks.uniform, true);
+ok('Checkpoint 阿巴兰放在一旁', !(p1.enemies || []).some((e) => /88034/.test(String(e.key))));
+ok('Checkpoint 警卫在高注赌桌', (p1.enemies || []).some((e) => /88035/.test(String(e.key)) && e.location === 'oa_88001_88014b'));
+ok('Checkpoint 保安队从交谊厅生成', (p1.enemies || []).some((e) => /88037/.test(String(e.key)) && e.location === 'oa_88001_88015b'));
+
 console.log('\n88001 审计专项: ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -489,7 +489,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
 <script src="../js/games/arkham-official-fhv-final.js?v=20261127e"></script>
 <script src="../js/games/arkham-official-fhv-prelude.js?v=20261127a"></script>
 <script src="../js/games/arkham-official-tsk-09501.js?v=20261126f"></script>
-<script src="../js/games/arkham-official-parallel.js?v=20261205m"></script>
+<script src="../js/games/arkham-official-parallel.js?v=20261205n"></script>
 <script src="../js/games/arkham-official-eote-heart.js?v=20261203h1"></script>
 <script src="../js/games/arkham-official-eote-night.js?v=20261203n1"></script>
 <script src="../js/games/arkham-official-eote-ice.js?v=20261203i1"></script>
@@ -1411,6 +1411,9 @@ button:disabled{cursor:not-allowed;opacity:.42}
         const rec = recordRdPreamble(route);
         startFlags.rdPreambleRoute = rec.route || 'alone';
         startFlags.rdPreambleTime = Number(rec.time) || 1;
+      }
+      if (pickedChapter === 'oa_88001' && (camp.chapters || []).indexOf('oa_88001') < 0) {
+        startFlags.p6Part1 = true;
       }
       const upgradesById = {};
       roster.forEach((id) => { upgradesById[id] = currentUpgrades(id); });
@@ -3040,7 +3043,7 @@ button:disabled{cursor:not-allowed;opacity:.42}
       get: () => state,
       start: (id) => {
         pickedChapter = id;
-        state = E.createInitial([], Math.random, { scenario: id });
+        state = E.createInitial([], Math.random, { scenario: id, flags: id === 'oa_88001' ? { p6Part1: true } : undefined });
         closeSheet(); render();
         return state;
       },

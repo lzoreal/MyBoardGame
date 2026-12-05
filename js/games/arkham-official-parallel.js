@@ -8051,8 +8051,13 @@ if (!ok) {
     P6F_LINKS[P6FL.guard] = [P6FL.staff, P6FL.counting];
     P6F_LINKS[P6FL.relic] = [P6FL.vault];
     P6F.hooks.setup = function (st) {
-      var carry = st.flags.p6Carry || null;
-      st.flags.p6Tasks = {};
+      if (st.flags.p6Part1) return p6fSetupPart1(st);
+      return p6fSetupPart2(st, null);
+    };
+    function p6fSetupPart2(st, carryIn) {
+      var carry = carryIn || st.flags.p6Carry || null;
+      var keepTasks = carryIn ? (st.flags.p6Tasks || {}) : {};
+      st.flags.p6Tasks = keepTasks;
       /* 第一部分的「取得员工制服」属于承接项，不在第二部分现场取得。 */
       if (carry && carry.uniform) st.flags.p6Tasks.uniform = true;
       st.flags.p6WellspringClues = carry ? (Number(carry.wellspringClues) || 0) : 7;
@@ -8131,6 +8136,102 @@ if (!ok) {
         key: 'p6Possibilities', cardId: '88043', name: '可能性牌堆', global: true, story: true,
         remaining: st.flags.p6PossDeck.length
       });
+    }
+    /* ---------- 第一部分《盯梢》：只放公共区、平静之夜面、只跑第 1 幕 ---------- */
+    function p6fSetupPart1(st) {
+      var n = Math.max(1, (st.players || []).length);
+      st.flags.p6Tasks = {};
+      st.flags.p6Part1Done = false;
+      st.flags.p6WellspringClues = 7;
+      st.flags.p6WellspringTaken = false;
+      st.flags.p6WellspringHolder = null;
+      st.flags.p6BossUnleashed = false;
+      st.flags.p6BossSetAside = false;
+      st.flags.p6FortuneCard = null;
+      st.flags.p6Spotlight = {};
+      st.flags.p6VentOpen = false;
+      st.flags.p6VaultOpen = false;
+      st.flags.p6RelicRevealed = false;
+      st.flags.p6RelicEntered = false;
+      (st.players || []).forEach(function (p) { p.alarmLevel = 1; });
+      /* 公共区线索按人数。 */
+      [P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots, P6FL.highB, P6FL.loungeB].forEach(function (id) {
+        var l = st.locations[id];
+        if (!l) return;
+        if (l.cluesFixed !== true) l.clues = Number(l.baseClues || l.clues || 0) * (id === P6FL.highB || id === P6FL.loungeB ? n : 1);
+      });
+      var calmPublic = [P6FL.floorB, P6FL.highB, P6FL.loungeB, P6FL.poker, P6FL.roulette, P6FL.baccarat, P6FL.slots];
+      Object.keys(P6FL).forEach(function (k) {
+        var id = P6FL[k];
+        if (st.locations[id]) { st.locations[id].inPlay = false; st.locations[id].revealed = false; }
+      });
+      calmPublic.forEach(function (id) {
+        if (!st.locations[id]) return;
+        st.locations[id].inPlay = true;
+        st.locations[id].revealed = true;
+      });
+      var calmLinks = {};
+      calmLinks[P6FL.highB] = [P6FL.loungeB, P6FL.baccarat];
+      calmLinks[P6FL.loungeB] = [P6FL.roulette, P6FL.highB];
+      calmLinks[P6FL.roulette] = [P6FL.slots, P6FL.loungeB];
+      calmLinks[P6FL.slots] = [P6FL.floorB, P6FL.roulette];
+      calmLinks[P6FL.floorB] = [P6FL.poker, P6FL.slots];
+      calmLinks[P6FL.poker] = [P6FL.baccarat, P6FL.floorB];
+      calmLinks[P6FL.baccarat] = [P6FL.highB, P6FL.poker];
+      Object.keys(calmLinks).forEach(function (id) { if (st.locations[id]) st.locations[id].links = calmLinks[id].slice(); });
+      (st.players || []).forEach(function (p) { if (!p.defeated && !p.resigned) p.location = P6FL.floorB; });
+      /* 官方：阿巴兰（红宝石戒指）在高注赌桌；赌场警卫在轮盘赌桌并附上 88024 正面。 */
+      if (!p6fBoss(st)) E.helpers.spawnEnemy(st, 'oa_e_88001_88034a', P6FL.highB);
+      if (!(st.enemies || []).some(function (e) { return /88035a/.test(String(e.key || '')); })) {
+        var ug = E.helpers.spawnEnemy(st, 'oa_e_88001_88035a', P6FL.roulette);
+        if (ug) ug.p6UniformCard = true;
+        st.flags.p6FortuneGuardSpawned = true;
+      }
+      /* 队伍角色：单人拿 2 个，多人各 1 个。 */
+      p6fLiving(st).forEach(function (p, i) {
+        var id = P6F_ROLE_IDS[i % P6F_ROLE_IDS.length];
+        p.p6fRole = id;
+        if (E.enterAssetInPlay) E.enterAssetInPlay(st, p, id, { free: true, source: 'role' });
+        if (n === 1 && E.enterAssetInPlay) {
+          var extra = P6F_ROLE_IDS[(i + 1) % P6F_ROLE_IDS.length];
+          if (extra !== id) E.enterAssetInPlay(st, p, extra, { free: true, source: 'role' });
+        }
+      });
+      /* 伊莎玛拉（驻唱）在百家乐，不显眼面。 */
+      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6IsamaraLounge'; });
+      st.storyAssets.push({ key: 'p6IsamaraLounge', cardId: '88032', name: '伊莎玛拉·奥多涅斯（驻唱）', location: P6FL.baccarat, story: true });
+      st.flags.p6IsamaraTaken = false;
+      st.flags.p6IsamaraMesmerized = false;
+      st.flags.p6OutOfSight = false;
+      st.flags.p6ShiftRound = 0;
+      st.flags.p6Shift = null;
+      st.flags.p6Stash = [];
+      st.flags.p6PackageUsed = false;
+      st.flags.p6PackageAsset = null;
+      st.flags.p6PackageAtVault = false;
+      st.storyAssets = (st.storyAssets || []).filter(function (a) { return a.key !== 'p6CashCart' && a.key !== 'p6Possibilities'; });
+      E.helpers.log(st, '第一部分《盯梢》：公共区已布置，阿巴兰在高注赌桌，警卫带着可偷的制服在轮盘赌桌。');
+    }
+    /* 第一部分结束 → 按「从 Checkpoint」布置第二部分。 */
+    P6F.enterPart2 = function (st) {
+      if (st.flags.p6Part1Done) return;
+      st.flags.p6Part1Done = true;
+      var alarmById = {};
+      (st.players || []).forEach(function (p) { alarmById[p.id] = Number(p.alarmLevel) || 0; });
+      /* 第一部分撤退时团队资源 ≥10/人 → 记住「清空赌场」。 */
+      var teamRes = (st.players || []).reduce(function (n, p) { return n + (Number(p.resources) || 0); }, 0);
+      st.flags.p6CleanedHouse = teamRes >= 10 * Math.max(1, (st.players || []).length);
+      /* 检查点重排：第一部分留在场上的阿巴兰与带制服的警卫都收回，按第二部分设置重摆。 */
+      st.enemies = (st.enemies || []).filter(function (e) {
+        return !(/88034/.test(String(e.key || '')) || e.p6UniformCard);
+      });
+      p6fSetupPart2(st, { wellspringClues: Number(st.flags.p6WellspringClues) || 7, cleaned: st.flags.p6CleanedHouse });
+      (st.players || []).forEach(function (p) { p.alarmLevel = Number(alarmById[p.id]) || 0; });
+      if (st.flags.p6Tasks.convinced) {
+        st.storyAssets.push({ key: 'p6IsamaraCrew', cardId: '88032b', name: '伊莎玛拉（船员）', location: P6FL.lounge, story: true });
+      }
+      (st.players || []).forEach(function (p) { p.location = P6FL.floor; });
+      E.helpers.log(st, '检查点：赌场换成忙碌之夜，管制区入场，金库门与遗物室开放。');
     };
     /* 恶魔之眼 A♠：本局中该调查员揭示的古神标记视为自动失败。 */
     P6F.forceFailToken = function (st, token, inv) {
@@ -8313,6 +8414,9 @@ if (!ok) {
     P6F.hooks.actAdvanced = function (st, payload) {
       if (!payload || st.phase === 'ended') return;
       var stage = Number(payload.stage) || 0;
+      if (st.flags.p6Part1 && !st.flags.p6Part1Done && (stage === 1 || Number(payload.from) === 1)) {
+        P6F.enterPart2(st); return;
+      }
       if (stage === 1) {
         (st.players || []).forEach(function (p) { if (p.defeated) p6fAlarm(st, p, 2); });
         if (p6fRes(st) >= 10 * Math.max(1, p6fLiving(st).length)) {
@@ -8785,6 +8889,31 @@ if (!ok) {
       var list = [];
       if (!loc || !inv) return list;
       var id = loc.id;
+      /* 88024 正面「如果制服合身……」：附着的员工只能在此地以战斗 3 击倒。 */
+      var uniformFoe = (st.enemies || []).filter(function (e) { return e && e.p6UniformCard && e.location === id && (Number(e.health) || 0) > 0; })[0];
+      if (uniformFoe) {
+        list.push({
+          label: '行动：战斗 3 击倒带制服的员工（仅对该敌人）', cost: 1,
+          can: function () { return null; },
+          use: function (s, iv) {
+            E.helpers.runTestThen(s, 'com', 3, s.rng || Math.random, { inv: iv }, function (ok) {
+              if (!ok) { p6fAlarm(s, iv, 1); E.helpers.log(s, '没能击倒员工，警戒 +1。'); return; }
+              p6fTask(s, 'uniform', true);
+              var others = (s.enemies || []).filter(function (x) {
+                if (!x || x === uniformFoe || (Number(x.health) || 0) <= 0) return false;
+                if (x.location === id) return true;
+                var l = s.locations[id];
+                return !!(l && (l.links || []).indexOf(x.location) >= 0);
+              });
+              if (others.length) p6fAlarm(s, iv, 1);
+              s.enemies = (s.enemies || []).filter(function (x) { return x !== uniformFoe; });
+              s.storyAssets = (s.storyAssets || []).filter(function (a) { return a.key !== 'p6UniformCard'; });
+              E.helpers.log(s, '你击倒了员工，取得了合身的制服。');
+            });
+            return { text: '击倒员工取制服' };
+          }
+        });
+      }
       if (id === P6FL.floor || id === P6FL.floorB) {
         list.push({
           label: '行动：撤退（Resign）', cost: 1,
@@ -8955,13 +9084,14 @@ if (!ok) {
             label: '行动：通风口潜入守卫室（共同 2/人线索，每局一次）', cost: 1,
             can: function (s) {
               if (s.flags.p6VentOpen) return '通风口已打开';
-              var need = 2 * Math.max(1, p6fLiving(s).length);
+              var need = 2 * Math.max(1, p6fLiving(s).filter(function (p) { return p.location === P6FL.lounge; }).length);
               return p6fClues(s) < need ? '线索不足 ' + need : null;
             },
             use: function (s) {
-              var need = 2 * Math.max(1, p6fLiving(s).length);
+              var need = 2 * Math.max(1, p6fLiving(s).filter(function (p) { return p.location === P6FL.lounge; }).length);
               if (!p6fPayClues(s, need)) return { text: '线索不足' };
               s.flags.p6VentOpen = true;
+              p6fLiving(s).forEach(function (p) { if (p.location === P6FL.lounge) p.location = P6FL.guard; });
               if (s.locations[P6FL.staff]) { s.locations[P6FL.staff].inPlay = true; s.locations[P6FL.staff].revealed = true; }
               var g = s.locations[P6FL.guard];
               if (g && g.links && g.links.indexOf(P6FL.lounge) < 0) g.links.push(P6FL.lounge);
